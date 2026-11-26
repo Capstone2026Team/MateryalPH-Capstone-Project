@@ -49,6 +49,6 @@ export function OrderLocationPanel({ order }: { order: OrderDetail }) {
       : error ? <StatusMessage tone="error">{error}<Button variant="quiet" onClick={() => setAttempt(value => value + 1)}>Retry route</Button></StatusMessage>
         : <AsyncLoading compact label="Loading driving estimate…" />)}
     {order.destination?.accessInstructions && <div className="grid gap-1 text-sm"><p className="font-semibold">Access instructions</p><p className="whitespace-pre-wrap break-words leading-6 text-text-secondary">{order.destination.accessInstructions}</p></div>}
-    {navigation && <a className="inline-flex min-h-11 w-fit items-center gap-2 text-sm font-semibold text-action-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring" href={navigation} target="_blank" rel="noopener noreferrer"><Navigation size={16} aria-hidden="true" />{delivery ? 'Open directions' : 'Open in Google Maps'}</a>}
+    {navigation && <a className="inline-flex min-h-11 w-fit items-center gap-2 text-sm font-semibold text-text-action underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring" href={navigation} target="_blank" rel="noopener noreferrer"><Navigation size={16} aria-hidden="true" />{delivery ? 'Open directions' : 'Open in Google Maps'}</a>}
   </div>
 }

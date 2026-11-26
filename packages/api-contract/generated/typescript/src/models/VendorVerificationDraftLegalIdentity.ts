@@ -47,12 +47,25 @@ export interface VendorVerificationDraftLegalIdentity {
     /**
      *
      */
-    idType?: string | null;
+    idType?: VendorVerificationDraftLegalIdentityIdTypeEnum | null;
     /**
      *
      */
     idNumber?: string | null;
 }
+
+
+/**
+ * @export
+ */
+export const VendorVerificationDraftLegalIdentityIdTypeEnum = {
+    NationalId: 'NATIONAL_ID',
+    DriversLicense: 'DRIVERS_LICENSE',
+    Passport: 'PASSPORT',
+    Umid: 'UMID',
+} as const;
+export type VendorVerificationDraftLegalIdentityIdTypeEnum = typeof VendorVerificationDraftLegalIdentityIdTypeEnum[keyof typeof VendorVerificationDraftLegalIdentityIdTypeEnum];
+
 
 /**
  * Check if a given object implements the VendorVerificationDraftLegalIdentity interface.

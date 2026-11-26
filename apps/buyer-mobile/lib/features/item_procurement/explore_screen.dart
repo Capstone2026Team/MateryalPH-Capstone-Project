@@ -77,7 +77,7 @@ class _ExploreScreenState extends State<ExploreScreen>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
+    backgroundColor: BuyerTheme.of(context).surface,
     appBar: buyerTabAppBar(
       context,
       'Materials Catalog',
@@ -210,9 +210,9 @@ class _ExploreScreenState extends State<ExploreScreen>
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: BuyerTheme.of(context).surface,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: BuyerTheme.border),
+            border: Border.all(color: BuyerTheme.of(context).border),
           ),
           child: Row(
             children: [
@@ -220,12 +220,12 @@ class _ExploreScreenState extends State<ExploreScreen>
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: BuyerTheme.brandSoft,
+                  color: BuyerTheme.of(context).brandSoft,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   LucideIcons.chartLine,
-                  color: BuyerTheme.action,
+                  color: BuyerTheme.of(context).action,
                 ),
               ),
               const SizedBox(width: 12),
@@ -239,9 +239,9 @@ class _ExploreScreenState extends State<ExploreScreen>
                     ),
                     Text(
                       message,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                   ],
@@ -251,7 +251,7 @@ class _ExploreScreenState extends State<ExploreScreen>
               Icon(
                 enabled ? LucideIcons.chevronRight : LucideIcons.lockKeyhole,
                 size: 18,
-                color: BuyerTheme.muted,
+                color: BuyerTheme.of(context).muted,
               ),
             ],
           ),

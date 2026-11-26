@@ -6,8 +6,6 @@ use App\Domain\Compliance\ComplianceReferenceProvider;
 use App\Domain\Compliance\ComplianceRegisterSource;
 use App\Domain\Compliance\ComplianceTextExtractor;
 use App\Domain\Files\FileMalwareScanner;
-use App\Domain\Finance\DemoWithholdingEvidenceAdapter;
-use App\Domain\Finance\WithholdingEvidenceAdapter;
 use App\Domain\Geography\PlacesProvider;
 use App\Domain\Geography\RouteProvider;
 use App\Domain\Identity\AccessTokenIssuer;
@@ -19,8 +17,11 @@ use App\Domain\Notifications\MailProvider;
 use App\Domain\Notifications\PushGateway;
 use App\Domain\Operations\ScheduledTaskRecorder;
 use App\Domain\Payments\PaymentGateway;
+use App\Domain\Payments\XenditBalanceGateway;
 use App\Domain\Settings\PlatformSettings;
 use App\Domain\Vendors\AddressGeocoder;
+use App\Domain\Vendors\BusinessEvidenceTextExtractor;
+use App\Domain\Vendors\IdentityTextExtractor;
 use App\Domain\Vendors\PsgcProvider;
 use App\Domain\Vendors\PublicStoreMediaStorage;
 use App\Domain\Vendors\XenditAccountVerificationGateway;
@@ -42,7 +43,10 @@ use App\Infrastructure\Notifications\FakePushGateway;
 use App\Infrastructure\Notifications\FcmPushGateway;
 use App\Infrastructure\Notifications\GmailApiTransport;
 use App\Infrastructure\Notifications\LaravelMailProvider;
+use App\Infrastructure\Ocr\TesseractBusinessEvidenceTextExtractor;
+use App\Infrastructure\Ocr\TesseractIdentityTextExtractor;
 use App\Infrastructure\Payments\ConfiguredXenditAccountVerificationGateway;
+use App\Infrastructure\Payments\ConfiguredXenditBalanceGateway;
 use App\Infrastructure\Payments\FakePaymentGateway;
 use App\Infrastructure\Payments\XenditPaymentSessionGateway;
 use App\Infrastructure\Storage\CloudinaryPublicStoreMediaStorage;
@@ -66,11 +70,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        if (config('app.imported_data_recovery_enabled') && $this->app->environment(['staging', 'testing'])) {
+        if (config('app.imported_data_recovery_enabled') && $this->app->environment(['development', 'staging', 'testing'])) {
             $this->app->extend('encrypter', fn (Encrypter $encrypter): Encrypter => (new ImportedValueEncrypter(
                 $encrypter->getKey(), (string) config('app.cipher'),
             ))->previousKeys($encrypter->getPreviousKeys()));
         }
+        $this->app->bind(IdentityTextExtractor::class, TesseractIdentityTextExtractor::class);
+        $this->app->bind(BusinessEvidenceTextExtractor::class, TesseractBusinessEvidenceTextExtractor::class);
         $this->app->bind(MailProvider::class, LaravelMailProvider::class);
         $this->app->bind(ClamAvDaemonFileMalwareScanner::class, fn () => new ClamAvDaemonFileMalwareScanner(
             (string) config('malware.clamd_address'), (int) config('malware.clamd_timeout_seconds'),
@@ -90,6 +96,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(AddressGeocoder::class, ConfiguredGoogleMapsGeocoder::class);
         $this->app->bind(PsgcProvider::class, PsgcCloudProvider::class);
         $this->app->bind(XenditAccountVerificationGateway::class, ConfiguredXenditAccountVerificationGateway::class);
+        $this->app->bind(XenditBalanceGateway::class, ConfiguredXenditBalanceGateway::class);
         $this->app->bind(ComplianceReferenceProvider::class, RegisterComplianceReferenceProvider::class);
         $this->app->bind(ComplianceRegisterSource::class, HttpComplianceRegisterSource::class);
         $this->app->bind(ComplianceTextExtractor::class, fn ($app) => $app->make(
@@ -97,7 +104,6 @@ class AppServiceProvider extends ServiceProvider
         ));
         $this->app->bind(PlacesProvider::class, GooglePlacesProvider::class);
         $this->app->bind(RouteProvider::class, GoogleRoutesProvider::class);
-        $this->app->singleton(WithholdingEvidenceAdapter::class, DemoWithholdingEvidenceAdapter::class);
         // Effective Platform Settings are read once per request or queued job and forgotten after a change.
         $this->app->scoped(PlatformSettings::class);
         // One adapter per process: the deterministic simulator keeps its injected failures for the whole request.

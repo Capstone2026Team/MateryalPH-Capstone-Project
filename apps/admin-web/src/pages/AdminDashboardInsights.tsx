@@ -98,7 +98,7 @@ export function CategoryInsights({ marketplace }: { marketplace: AdminDashboardM
 export function AreaSegmentsPanel({ marketplace }: { marketplace: AdminDashboardMarketplace }) {
   const areas = marketplace.areas
   return <DashboardPanel density="compact" title={`Market segments by ${areas.childrenLabel.toLowerCase()}`} description="Areas grouped by supply and demand; supports Vendor recruitment decisions."
-    action={<Link to="/analytics" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-action-primary">Marketplace Analytics<ArrowRight size={14} aria-hidden="true" /></Link>}>
+    action={<Link to="/analytics" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-action">Marketplace Analytics<ArrowRight size={14} aria-hidden="true" /></Link>}>
     {areas.state !== 'OK' ? <SegmentScatter title="Areas by active Vendors and confirmed orders" xLabel="Active Vendors" yLabel="Confirmed orders" groups={[]} points={[]} emptyReason={`${areas.reason ?? 'Not enough areas with data to show segments.'}${areas.excludedSuppressed > 0 ? ` ${formatCount(areas.excludedSuppressed)} areas with a suppressed cell are left out.` : ''}`} /> : <div className="grid gap-3">
       <SegmentScatter title="Areas by active Vendors and confirmed orders" xLabel="Active Vendors" yLabel="Confirmed orders" groups={areas.segments.map(segment => segment.label)}
         points={areas.points.map(point => ({ key: point.name, label: point.name, x: point.vendors, y: point.orders, group: point.segment }))} />
@@ -122,11 +122,11 @@ export function VendorHealthPanel({ health }: { health: AdminDashboardVendorHeal
   const segments = health.segments
   return <div className="grid gap-4">
     <DashboardPanel density="compact" title="Vendor health indicator" description={`${formatCount(health.total)} active Tier 2 Vendors, classified by the System Workflow thresholds.`}
-      action={<Link to="/scores" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-action-primary">Score Monitoring<ArrowRight size={14} aria-hidden="true" /></Link>}>
+      action={<Link to="/scores" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-action">Score Monitoring<ArrowRight size={14} aria-hidden="true" /></Link>}>
       <div className="grid gap-3">
         <ShareBar variant="donut" label="Vendors by health indicator" empty="No active Vendors yet." segments={health.classes.map(item => ({ key: item.key, label: item.label, value: item.count, colorVar: CLASS_SLOTS[item.key] ?? '--mp-viz-series-1' }))} />
         {health.attention.length > 0 && <ul className="divide-y divide-border-default">{health.attention.map(vendor => <li key={vendor.vendorId} className="grid gap-1 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-2"><Link to={`/scores/${vendor.vendorId}`} className="text-sm font-semibold text-text-strong hover:text-action-primary">{vendor.storeName}</Link><IndicatorClassBadge value={vendor._class} label={vendor.label} /></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><Link to={`/scores/${vendor.vendorId}`} className="text-sm font-semibold text-text-strong hover:text-text-action">{vendor.storeName}</Link><IndicatorClassBadge value={vendor._class} label={vendor.label} /></div>
           <p className="text-xs text-text-secondary">VPS {vendor.vps ?? '—'} · OHS {vendor.ohs ?? '—'} · {vendor.reasons.join(' ')}</p></li>)}</ul>}
         <MethodNote>Classification: a fixed decision tree using only published scores and the System Workflow thresholds (VPS below 3.00 or OHS below 2.50, then any OHS metric outside its no-penalty band). It creates no flag, warning or sanction; enforcement remains a reasoned Admin decision.</MethodNote>
       </div>

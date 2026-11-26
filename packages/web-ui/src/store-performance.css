@@ -2,17 +2,17 @@
 .mp-performance-vps-gauge { margin: 0 auto 12px; text-align: center; }
 .mp-performance-star-gauge { width: 216px; height: 122px; }
 .mp-performance-vps-gauge figcaption { display: grid; gap: 4px; font-size: 11px; color: var(--mp-color-text-secondary); }
-.mp-performance-vps-gauge strong { margin-top: 6px; font-size: 38px; line-height: 1.2; color: var(--mp-color-action-primary); font-weight: 650; font-variant-numeric: tabular-nums; }
+.mp-performance-vps-gauge strong { margin-top: 6px; font-size: 38px; line-height: 1.2; color: var(--mp-color-text-action); font-weight: 650; font-variant-numeric: tabular-nums; }
 .mp-performance-vps-gauge small { font-size: 13px; font-weight: 400; color: var(--mp-color-text-secondary); }
 .mp-performance-publication { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
-.mp-performance-publication svg { color: var(--mp-color-action-primary); }
+.mp-performance-publication svg { color: var(--mp-color-text-action); }
 .mp-performance-vps-status { text-align: center; font-size: 12px; line-height: 1.6; font-weight: 500; }
 .mp-performance-vps-formula { margin-top: 8px; text-align: center; color: var(--mp-color-text-secondary); font-size: 11px; line-height: 1.6; }
 .mp-performance-vps-components { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--mp-color-border-default); }
 .mp-performance-vps-components li > p { font-size: 11px; line-height: 1.6; }
 .mp-performance-vps-components > ul { gap: 16px; }
 .mp-performance-component-row { position: relative; padding-left: 34px; }
-.mp-performance-component-icon { position: absolute; inset: 1px auto auto 0; display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--mp-radius-control); color: var(--mp-color-action-primary); background: var(--mp-color-brand-orange-50); }
+.mp-performance-component-icon { position: absolute; inset: 1px auto auto 0; display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--mp-radius-control); color: var(--mp-color-text-action); background: var(--mp-color-brand-orange-50); }
 .mp-performance-vps-facts { display: grid; gap: 10px; margin-top: auto; padding-top: 16px; font-size: 12px; }
 .mp-performance-vps-facts > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding-top: 10px; border-top: 1px solid var(--mp-color-border-default); }
 .mp-performance-vps-facts dt { color: var(--mp-color-text-secondary); font-size: 11px; }
@@ -37,7 +37,7 @@
 .mp-performance-rate-metric dt { color: var(--mp-color-text-secondary); font-size: 11px; line-height: 1.6; font-weight: 500; }
 .mp-performance-rate-value { color: var(--mp-color-text-strong); font-size: 28px; font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .mp-performance-rate-detail { color: var(--mp-color-text-secondary); font-size: 11px; line-height: 1.6; }
-.mp-performance-rate-graphic { position: absolute; right: 0; top: 50%; width: 64px; height: 64px; transform: translateY(-50%); color: var(--mp-color-action-primary); }
+.mp-performance-rate-graphic { position: absolute; right: 0; top: 50%; width: 64px; height: 64px; transform: translateY(-50%); color: var(--mp-color-text-action); }
 .mp-performance-rate-graphic > svg:first-child { width: 64px; height: 64px; fill: none; stroke-width: 5; }
 .mp-performance-rate-graphic > svg:last-child { position: absolute; top: 22px; left: 22px; }
 .mp-performance-rate-track { stroke: var(--mp-color-surface-canvas); }
@@ -58,10 +58,10 @@
 .mp-performance-criteria { display: grid; font-size: 12px; }
 .mp-performance-criteria > div { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 5px 8px; padding-block: 8px; }
 .mp-performance-criteria dt { grid-column: 1 / 3; display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--mp-color-text-strong); line-height: 1.5; }
-.mp-performance-criterion-icon, .mp-performance-factor-icon { display: grid; place-items: center; flex-shrink: 0; width: 24px; height: 24px; border-radius: 6px; color: var(--mp-color-action-primary); background: var(--mp-color-brand-orange-50); }
+.mp-performance-criterion-icon, .mp-performance-factor-icon { display: grid; place-items: center; flex-shrink: 0; width: 24px; height: 24px; border-radius: 6px; color: var(--mp-color-text-action); background: var(--mp-color-brand-orange-50); }
 .mp-performance-criteria dd { display: contents; }
 .mp-performance-criterion-value { grid-column: 3; display: flex; align-items: center; gap: 4px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.mp-performance-criterion-value svg { color: var(--mp-color-action-primary); fill: currentColor; }
+.mp-performance-criterion-value svg { color: var(--mp-color-text-action); fill: currentColor; }
 .mp-performance-criterion-value small { color: var(--mp-color-text-secondary); font-size: 11px; font-weight: 400; }
 .mp-performance-criterion-track { grid-column: 2 / -1; display: block; height: 4px; overflow: hidden; border-radius: var(--mp-radius-pill); background: var(--mp-color-surface-canvas); }
 .mp-performance-criterion-track > span { display: block; height: 100%; border-radius: inherit; background: var(--mp-color-action-primary); }
@@ -94,7 +94,7 @@
 .mp-performance-badge-copy p { font-size: 11px; line-height: 1.6; color: var(--mp-color-text-secondary); }
 .mp-performance-badges-note { margin-top: 12px; color: var(--mp-color-text-secondary); font-size: 11px; line-height: 1.6; }
 .mp-performance-earned-count { display: inline-flex; align-items: center; gap: 6px; align-self: start; padding: 7px 9px; border-radius: var(--mp-radius-control); background: var(--mp-color-brand-orange-50); color: var(--mp-color-text-strong); font-size: 11px; white-space: nowrap; }
-.mp-performance-earned-count > svg { color: var(--mp-color-action-primary); }
+.mp-performance-earned-count > svg { color: var(--mp-color-text-action); }
 .mp-performance-earned-count strong { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .mp-performance-earned-count strong span { font-size: 11px; font-weight: 400; }
 .mp-performance-emblem { position: relative; display: block; width: 52px; height: 62px; color: var(--mp-color-text-secondary); }
@@ -104,7 +104,7 @@
 .mp-performance-emblem-inner { fill: var(--mp-color-surface-primary); stroke: var(--mp-color-border-default); stroke-width: 1; }
 .mp-performance-emblem-symbol { position: absolute; top: 13px; left: 14px; }
 .mp-performance-emblem-check { position: absolute; bottom: 1px; right: -2px; fill: var(--mp-color-surface-primary); color: var(--mp-color-status-success); }
-.mp-performance-emblem[data-status="EARNED"] { color: var(--mp-color-action-primary); }
+.mp-performance-emblem[data-status="EARNED"] { color: var(--mp-color-text-action); }
 .mp-performance-emblem[data-status="EARNED"] :is(.mp-performance-emblem-ribbon, .mp-performance-emblem-seal) { fill: var(--mp-color-brand-orange-50); stroke: var(--mp-color-action-primary); }
 .mp-performance-emblem[data-status="SUPPRESSED"] .mp-performance-emblem-seal { stroke: var(--mp-color-status-warning); }
 @media (min-width: 640px) { .mp-performance-response-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mp-performance-rate-metric + .mp-performance-rate-metric { border-top: 0; border-left: 1px solid var(--mp-color-border-default); padding-top: 0; padding-left: 16px; } }

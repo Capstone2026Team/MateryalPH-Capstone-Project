@@ -151,9 +151,9 @@ class _ProjectArchivesScreenState extends State<ProjectArchivesScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               children: [
-                const Text(
+                Text(
                   'Archived items can be restored for 30 days. Required transaction and audit records are retained after permanent deletion.',
-                  style: TextStyle(color: BuyerTheme.muted),
+                  style: TextStyle(color: BuyerTheme.of(context).muted),
                 ),
                 if (page != null && page!.items.isEmpty)
                   const StateMessage(

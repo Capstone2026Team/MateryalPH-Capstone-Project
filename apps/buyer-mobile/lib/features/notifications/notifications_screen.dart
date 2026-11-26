@@ -115,10 +115,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                   sliver: SliverToBoxAdapter(
                     child: Material(
-                      color: Colors.white,
+                      color: BuyerTheme.of(context).surface,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
-                        side: const BorderSide(color: BuyerTheme.border),
+                        side: BorderSide(color: BuyerTheme.of(context).border),
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: Column(
@@ -168,7 +168,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             icon: const Icon(LucideIcons.checkCheck, size: 18),
             label: const Text('Mark all as read'),
             style: TextButton.styleFrom(
-              foregroundColor: BuyerTheme.action,
+              foregroundColor: BuyerTheme.of(context).action,
               minimumSize: const Size(44, 44),
               padding: const EdgeInsets.symmetric(horizontal: 8),
             ),
@@ -189,11 +189,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         onSelected: (_) => onTap(),
         labelStyle: TextStyle(
           fontWeight: FontWeight.w600,
-          color: active ? Colors.white : BuyerTheme.ink,
+          color: active ? Colors.white : BuyerTheme.of(context).ink,
         ),
         selectedColor: BuyerTheme.action,
-        backgroundColor: Colors.white,
-        side: BorderSide(color: active ? BuyerTheme.action : BuyerTheme.border),
+        backgroundColor: BuyerTheme.of(context).surface,
+        side: BorderSide(
+          color: active
+              ? BuyerTheme.of(context).action
+              : BuyerTheme.of(context).border,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       ),
     );
@@ -278,14 +282,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               Container(
                 width: 40,
                 height: 40,
-                decoration: const BoxDecoration(
-                  color: BuyerTheme.brandSoft,
+                decoration: BoxDecoration(
+                  color: BuyerTheme.of(context).brandSoft,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   _categoryIcon(item.category),
                   size: 20,
-                  color: BuyerTheme.action,
+                  color: BuyerTheme.of(context).action,
                 ),
               ),
               const SizedBox(width: 12),
@@ -303,7 +307,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     Text(
                       item.body,
                       style: textTheme.bodyMedium?.copyWith(
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -315,24 +319,24 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         Text(
                           formatManilaIsoDateTime(item.createdAt),
                           style: textTheme.bodySmall?.copyWith(
-                            color: BuyerTheme.muted,
+                            color: BuyerTheme.of(context).muted,
                           ),
                         ),
                         if (item.mandatory)
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 LucideIcons.lock,
                                 size: 12,
-                                color: BuyerTheme.muted,
+                                color: BuyerTheme.of(context).muted,
                               ),
                               const SizedBox(width: 4),
                               Flexible(
                                 child: Text(
                                   'Required notice',
                                   style: textTheme.bodySmall?.copyWith(
-                                    color: BuyerTheme.muted,
+                                    color: BuyerTheme.of(context).muted,
                                   ),
                                 ),
                               ),
@@ -343,12 +347,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ],
                 ),
               ),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(left: 4, top: 10),
                 child: Icon(
                   LucideIcons.chevronRight,
                   size: 20,
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
               ),
             ],

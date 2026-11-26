@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { Button, CommissionEmailBadge, CommissionStatementBadge, DenseLedgerTable, DocumentExportButton, FilterTabs, FinanceBreakdownPanel, FinanceDetails, Pagination, SidePanel, StatusMessage, formatManilaDateTime, formatPesoCentavos } from '@materyalph/web-ui'
+import { CommissionStatementTaxBreakdownFromJSON } from '@materyalph/api-client-ts'
+import { Button, CommissionEmailBadge, CommissionInvoice, CommissionStatementBadge, DashboardPanel, DenseLedgerTable, DocumentExportButton, FilterTabs, FinanceDetails, Pagination, SidePanel, StatusMessage, formatManilaDateTime, formatPesoCentavos } from '@materyalph/web-ui'
 import { getCommissionStatement, resendCommissionEmail } from '../lib/finance-api'
 import { record, records } from '../lib/admin-format'
 import { useLoad } from '../lib/operations-hooks'
@@ -29,25 +30,23 @@ export function CommissionStatementDrawer({ id, onClose, onChanged }: { id: stri
       <FilterTabs label="Statement detail" appearance="tabs" chips={[{ value: 'summary', label: 'Summary' }, { value: 'charges', label: 'Charges and credits' }, { value: 'payments', label: 'Payments' }, { value: 'activity', label: 'Activity and emails' }]} value={tab} onChange={setTab} />
       {error && <StatusMessage tone="error">{error}</StatusMessage>}{message && <StatusMessage tone="success">{message}</StatusMessage>}
       {detail.error ? <ErrorState message={detail.error} onRetry={detail.retry} /> : !data ? <LoadingState /> : <>
-        <div className="flex flex-wrap items-center justify-between gap-2"><CommissionStatementBadge state={String(data.state)} overdue={Boolean(data.overdue)} />{data.can_export === true && <DocumentExportButton basePath={import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'} audience="admin" types={['FEE_STATEMENT']} resourceId={id} title={String(data.reference)} />}</div>
-        {tab === 'summary' && <>
-          <FinanceDetails items={[[ 'Vendor', String(data.vendor_name) ], [ 'Statement', String(data.reference) ], [ 'Period', `${String(data.period_start)} – ${String(data.period_end)}` ], [ 'Due date', data.state === 'DRAFT' ? 'Set on issuance' : `${String(data.due_on)} · end of day, Asia/Manila` ]]} />
-          <FinanceBreakdownPanel title="Commission statement" caption="Statement calculation" rows={[
-            { key: 'before', label: 'Commission before credits', amount: formatPesoCentavos(Number(data.charges_centavos)) },
-            { key: 'credits', label: 'Credits applied', amount: formatPesoCentavos(-Number(data.credits_centavos)) },
-            { key: 'after', label: 'Commission after credits', amount: formatPesoCentavos(Math.max(0, Number(data.charges_centavos) - Number(data.credits_centavos))), total: true },
-            { key: 'paid', label: 'Paid before refunds', amount: formatPesoCentavos(Number(data.paid_centavos)) },
-            { key: 'due', label: 'Amount due', amount: Number(data.outstanding_centavos) === 0 ? 'Paid in full' : formatPesoCentavos(Number(data.outstanding_centavos)), total: true },
-          ]} />
-          <div className="grid gap-2 border-t border-border-default pt-3"><h3 className="text-sm font-semibold">Email activity</h3>{emails.length === 0 ? <p className="text-sm text-text-secondary">No tracked issue email. Earlier deliveries remain in notification history.</p> : emails.map(email => <div key={String(email.id)} className="flex flex-wrap items-center gap-2"><CommissionEmailBadge state={String(email.state)} /><span className="text-xs text-text-secondary">{email.sent_at ? formatManilaDateTime(String(email.sent_at)) : 'Waiting for delivery'}</span></div>)}</div>
-        </>}
-        {tab === 'charges' && <>
-          <h3 className="text-sm font-semibold">Saved rates applied</h3>
-          <DenseLedgerTable caption="Statement rates" compact rows={records(data.rate_breakdown)} rowKey={row => String(row.rate_label)} columns={[
+        {(tab !== 'summary' || data.can_export === true) && <div className="flex flex-wrap items-center justify-between gap-2">{tab !== 'summary' && <CommissionStatementBadge state={String(data.state)} overdue={Boolean(data.overdue)} />}{data.can_export === true && <div className="ml-auto"><DocumentExportButton basePath={import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'} audience="admin" types={['FEE_STATEMENT']} resourceId={id} title={String(data.reference)} /></div>}</div>}
+        {tab === 'summary' && <CommissionInvoice audience="admin" vendorName={String(data.vendor_name)} statement={{
+          reference: String(data.reference), state: String(data.state), overdue: Boolean(data.overdue),
+          periodStart: String(data.period_start), periodEnd: String(data.period_end), issuedOn: data.issued_on ? String(data.issued_on) : null, dueOn: data.due_on ? String(data.due_on) : null,
+          chargesCentavos: Number(data.charges_centavos), creditsCentavos: Number(data.credits_centavos), paidCentavos: Number(data.paid_centavos), outstandingCentavos: Number(data.outstanding_centavos),
+          taxBreakdown: data.tax_breakdown ? CommissionStatementTaxBreakdownFromJSON(data.tax_breakdown) : null,
+          sampleNotice: String(data.sample_notice ?? 'SAMPLE statement — not an official invoice. TEST/DEMO billing.'),
+        }}>
+          <DashboardPanel embedded density="compact" title="Commission breakdown" description="Saved order rates. Materials are after discounts and exclude materials VAT.">
+            <DenseLedgerTable caption="Statement rates" compact responsive rows={records(data.rate_breakdown)} rowKey={row => String(row.rate_label)} emptyText="No saved commission rates are available." columns={[
             { key: 'rate', header: 'Rate', cell: row => String(row.rate_label) },
             { key: 'basis', header: 'Eligible materials', className: 'text-right tabular-nums', headerClassName: 'text-right', cell: row => formatPesoCentavos(Number(row.basis_centavos)) },
             { key: 'commission', header: 'Commission', className: 'text-right tabular-nums', headerClassName: 'text-right', cell: row => formatPesoCentavos(Number(row.commission_centavos)) },
           ]} />
+          </DashboardPanel>
+        </CommissionInvoice>}
+        {tab === 'charges' && <>
           <p className="text-xs text-text-secondary">Each line uses its saved order rate. Eligible materials are after discounts and exclude materials VAT.</p>
           <DenseLedgerTable caption="Statement charges and credits" compact rows={records(record(data.lines).items)} rowKey={row => String(row.id)} columns={[
             { key: 'description', header: 'Charge / credit', cell: row => <div className="grid gap-1"><span>{String(row.description)}</span><span className="text-xs text-text-secondary">{String(row.order_reference ?? '')}</span></div> },

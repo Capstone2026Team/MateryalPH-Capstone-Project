@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme.dart';
 
 String compactBadgeQuantity(String quantity) {
   final parts = quantity.split('.');
@@ -29,7 +30,7 @@ class CountBadge extends StatelessWidget {
         largeSize: 20,
         isLabelVisible: visible,
         label: Text(compactBadgeQuantity(quantity)),
-        backgroundColor: Theme.of(context).colorScheme.error,
+        backgroundColor: BuyerTheme.of(context).token('action-danger'),
         textColor: Colors.white,
         textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
         child: child,
@@ -42,7 +43,7 @@ class CountBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.error,
+          color: BuyerTheme.of(context).token('action-danger'),
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(

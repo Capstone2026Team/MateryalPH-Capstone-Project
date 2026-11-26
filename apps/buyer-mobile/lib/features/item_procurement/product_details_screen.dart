@@ -347,7 +347,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   Widget build(BuildContext context) {
     final detail = _detail;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       bottomNavigationBar: detail == null ? null : _actions(detail),
       body: SafeArea(bottom: false, child: _body()),
     );
@@ -510,16 +510,16 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       if (detail.brand != null || detail.categoryName != null)
         Text(
           [?detail.brand, ?detail.categoryName].join(' · '),
-          style: const TextStyle(fontSize: 13, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 13, color: BuyerTheme.of(context).muted),
         ),
       const SizedBox(height: 8),
       if (variant?.unitPriceCentavos != null)
         Text(
           '${formatPeso(variant!.unitPriceCentavos!)} / ${variant.unitName}',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w800,
-            color: BuyerTheme.action,
+            color: BuyerTheme.of(context).action,
           ),
         ),
       if (variant?.vatLabel != null)
@@ -528,7 +528,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   variant.includedVatCentavos! > 0
               ? '${variant.vatLabel} · includes ${formatPeso(variant.includedVatCentavos!)} VAT'
               : variant.vatLabel!,
-          style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         ),
       const SizedBox(height: 6),
       Wrap(
@@ -631,9 +631,6 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               value: _quantity,
               unitName: variant.unitName,
               decimals: stepDecimals(variant.quantityStep),
-              hint: detail.readyMixed == null
-                  ? null
-                  : 'Not sure? Request a free site inspection below.',
               onChanged: (value) => setState(() => _quantity = value),
             ),
         ],
@@ -662,7 +659,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         ),
         Text(
           detail.fulfillmentNotice,
-          style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         ),
       ],
       if (detail.readyMixed != null) ..._readyMixed(detail),
@@ -715,17 +712,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       const SizedBox(height: 12),
       Text(
         'Details current as of ${formatManilaTimestamp(detail.currentAsOf)}',
-        style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+        style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
       ),
     ];
   }
 
-  /// Ready-mixed concrete: mixer-only Site Delivery and the free site
-  /// inspection for Buyers who do not yet know the volume.
+  /// Ready-mixed concrete: mixer-only Site Delivery.
   List<Widget> _readyMixed(ListingDetailView detail) {
     final concrete = detail.readyMixed!;
-    final open = concrete.openInspection;
-    final request = widget.navigation.requestSiteInspection;
     return [
       const SizedBox(height: 12),
       StatusBand(
@@ -733,36 +727,6 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         title: 'Delivered by Concrete Mixer Truck / Transit Mixer',
         message: concrete.notice,
       ),
-      const SizedBox(height: 8),
-      if (open != null)
-        StatusBand(
-          tone: BandTone.info,
-          title: open.status == 'SCHEDULED'
-              ? 'Your free site inspection is scheduled'
-              : 'Your free site inspection request was sent',
-          message: 'The store will quote the measured volume in Messages.',
-          action: TextButton(
-            onPressed: () => widget.navigation.openConversation(
-              context,
-              open.conversationId,
-            ),
-            child: const Text('Open conversation'),
-          ),
-        )
-      else if (concrete.siteInspectionAvailable && request != null)
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(48),
-          ),
-          onPressed: () async {
-            await request(context, detail, _variantId);
-            if (mounted) await _load();
-          },
-          icon: const Icon(LucideIcons.ruler, size: 18),
-          label: const Text(
-            'Not sure of the volume? Request a free site inspection',
-          ),
-        ),
     ];
   }
 
@@ -778,7 +742,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       const SizedBox(height: 16),
       Text(
         'Products in ${detail.categoryName ?? 'the same category'} within your ${widget.explore.radiusKm} km radius.',
-        style: const TextStyle(color: BuyerTheme.muted),
+        style: TextStyle(color: BuyerTheme.of(context).muted),
       ),
       const SizedBox(height: 12),
       if (_relatedProducts.loading)
@@ -911,7 +875,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   Widget _vendor(ListingDetailView detail) => Container(
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Row(
       children: [
@@ -931,13 +895,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
                 child: Row(
                   children: [
-                    const CircleAvatar(
+                    CircleAvatar(
                       radius: 20,
-                      backgroundColor: BuyerTheme.brandSoft,
+                      backgroundColor: BuyerTheme.of(context).brandSoft,
                       child: Icon(
                         LucideIcons.store,
                         size: 20,
-                        color: BuyerTheme.action,
+                        color: BuyerTheme.of(context).action,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -960,9 +924,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           if (detail.vendorAddress != null)
                             Text(
                               detail.vendorAddress!,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
-                                color: BuyerTheme.muted,
+                                color: BuyerTheme.of(context).muted,
                               ),
                             ),
                         ],
@@ -984,7 +948,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               : _toggleFavorite,
           icon: Icon(
             _favorite ? LucideIcons.heartOff : LucideIcons.heart,
-            color: BuyerTheme.action,
+            color: BuyerTheme.of(context).action,
           ),
         ),
       ],
@@ -1003,9 +967,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: BuyerTheme.border)),
+        decoration: BoxDecoration(
+          color: BuyerTheme.of(context).surface,
+          border: Border(top: BorderSide(color: BuyerTheme.of(context).border)),
         ),
         child: Row(
           children: [
@@ -1024,8 +988,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             Expanded(
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: BuyerTheme.brandSoft,
-                  foregroundColor: BuyerTheme.actionPressed,
+                  backgroundColor: BuyerTheme.of(context).brandSoft,
+                  foregroundColor: BuyerTheme.of(context).actionPressed,
                 ),
                 onPressed: canAdd ? () => _finalize(buy: false) : null,
                 icon: _adding
@@ -1084,7 +1048,7 @@ class _FulfillmentNote extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 16, color: BuyerTheme.successStrong),
+      Icon(icon, size: 16, color: BuyerTheme.of(context).successStrong),
       const SizedBox(width: 4),
       Flexible(
         child: Text(
@@ -1092,7 +1056,7 @@ class _FulfillmentNote extends StatelessWidget {
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: BuyerTheme.successStrong,
+            color: BuyerTheme.of(context).successStrong,
           ),
         ),
       ),
@@ -1120,7 +1084,7 @@ class _GalleryState extends State<_Gallery> {
     if (widget.images.isEmpty) {
       return Container(
         height: height,
-        color: BuyerTheme.canvas,
+        color: BuyerTheme.of(context).canvas,
         alignment: Alignment.center,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1130,16 +1094,16 @@ class _GalleryState extends State<_Gallery> {
               width: height * 0.5,
               height: height * 0.5,
               excludeFromSemantics: true,
-              errorBuilder: (_, _, _) => const Icon(
+              errorBuilder: (_, _, _) => Icon(
                 LucideIcons.package,
                 size: 48,
-                color: BuyerTheme.muted,
+                color: BuyerTheme.of(context).muted,
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'No product photo',
-              style: TextStyle(color: BuyerTheme.muted),
+              style: TextStyle(color: BuyerTheme.of(context).muted),
             ),
           ],
         ),
@@ -1149,7 +1113,7 @@ class _GalleryState extends State<_Gallery> {
       children: [
         Container(
           height: height,
-          color: BuyerTheme.canvas,
+          color: BuyerTheme.of(context).canvas,
           child: PageView.builder(
             itemCount: widget.images.length,
             onPageChanged: (value) => setState(() => _page = value),

@@ -13,7 +13,7 @@ final class FinancePolicy
     public function review(User $user, string $permission, int|string $preparerId): bool
     {
         return $user->account_type === 'ADMIN'
-            && in_array($permission, ['finance.review_tax', 'finance.approve_statements'], true)
+            && $permission === 'finance.approve_statements'
             && (string) $user->getKey() !== (string) $preparerId
             && $this->access->allows($user, $permission);
     }

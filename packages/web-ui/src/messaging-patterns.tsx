@@ -1,5 +1,5 @@
 import { AsyncLoading } from './async-state'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChatAttachment, ChatIdentity, ChatMessage, ChatQuotationVersion, ChatStore, ConversationView, ChatWorkPackageAttachment } from '@materyalph/api-client-ts'
 import { BadgeCheck, Check, CheckCheck, Download, FileText, ImageOff, MessageSquare, Search } from 'lucide-react'
 import { Button } from './button'
@@ -9,14 +9,27 @@ import { quotationChangeNotes, type QuotationChangeNote } from './quotation-chan
 import { QuotationMaterialLines, QuotationPaymentBreakdown } from './quotation-details'
 import './messaging-patterns.css'
 import { WorkPackageAttachment } from './work-package-attachment'
+import { StatusMessage } from './status-message'
 
 export const conversationLabel = (conversation: ConversationView) => conversation.purpose === 'FULFILLMENT' ? 'Order coordination' : conversation.contextType === 'PROJECT_BASED' ? conversation.inquiryLabel ?? 'Work Package inquiry' : 'Inquiry'
 
-export function ConversationInbox({ rows, selected, selectedBuyerThreadId, onSelect, disabled = false, loadAvatar }: { rows: ConversationView[]; selected: string | null; selectedBuyerThreadId?: string | undefined; onSelect: (id: string) => void; disabled?: boolean; loadAvatar?: (path: string) => Promise<Blob> }) {
+export function ConversationInbox({ rows, selected, selectedBuyerThreadId, onSelect, disabled = false, loadAvatar, hasMore = false, loadingMore = false, loadMoreError, onLoadMore }: { rows: ConversationView[]; selected: string | null; selectedBuyerThreadId?: string | undefined; onSelect: (id: string) => void; disabled?: boolean; loadAvatar?: (path: string) => Promise<Blob>; hasMore?: boolean; loadingMore?: boolean; loadMoreError?: string | null; onLoadMore?: () => void }) {
   const [query, setQuery] = useState('')
+  const scroll = useRef<HTMLDivElement>(null)
+  const loadNearBottom = useCallback(() => {
+    const element = scroll.current
+    if (element && element.clientHeight > 0 && element.scrollHeight - element.scrollTop - element.clientHeight < 200 && hasMore && !loadingMore && !loadMoreError) onLoadMore?.()
+  }, [hasMore, loadingMore, loadMoreError, onLoadMore])
+  useEffect(() => { loadNearBottom() }, [loadNearBottom, rows, query])
+  useEffect(() => {
+    if (!scroll.current || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(loadNearBottom)
+    observer.observe(scroll.current)
+    return () => observer.disconnect()
+  }, [loadNearBottom])
   const visible = rows.filter(row => `${row.buyer?.displayName ?? ''} ${row.lastMessagePreview ?? ''} ${conversationLabel(row)} ${row.handler?.displayName ?? ''} ${row.orderId ?? ''} ${row.id}`.toLowerCase().includes(query.trim().toLowerCase()))
-  return <>
-    <div className="chat-inbox-search"><label><Search size={16} aria-hidden="true" /><span className="sr-only">Search conversations on this page</span><input type="search" placeholder="Search conversations…" value={query} onChange={event => setQuery(event.target.value)} /></label><p>Search inquiries, handlers or references on this page.</p></div>
+  return <div className="chat-sidebar-scroll" ref={scroll} onScroll={loadNearBottom} role="region" aria-label="Conversation list" tabIndex={0}>
+    <div className="chat-inbox-search"><label><Search size={16} aria-hidden="true" /><span className="sr-only">Search loaded conversations</span><input type="search" placeholder="Search conversations…" value={query} onChange={event => setQuery(event.target.value)} /></label><p>Search loaded inquiries, handlers or references.</p></div>
     <ul className="chat-inbox-list" aria-label="Conversations">{visible.map(row => {
       const unreadCount = row.unreadCount + (row.canListFulfillmentConversations ? row.fulfillmentUnreadCount ?? 0 : 0)
       return <li key={row.id}>
@@ -27,8 +40,10 @@ export function ConversationInbox({ rows, selected, selectedBuyerThreadId, onSel
         </button>
       </li>
     })}</ul>
-    {visible.length === 0 && <p className="chat-inbox-empty" role="status">{rows.length ? 'No matching conversations on this page.' : 'No conversations yet. Buyer inquiries will appear here.'}</p>}
-  </>
+    {visible.length === 0 && !loadingMore && <p className="chat-inbox-empty" role="status">{rows.length ? 'No matching conversations loaded.' : 'No conversations yet. Buyer inquiries will appear here.'}</p>}
+    {loadingMore && <div className="p-4"><AsyncLoading compact label="Loading more conversations…" /></div>}
+    {loadMoreError && <div className="p-4"><StatusMessage tone="error">{loadMoreError}</StatusMessage><Button variant="quiet" onClick={onLoadMore}>Retry loading conversations</Button></div>}
+  </div>
 }
 
 /** The server's body for an attachment-only message; it adds nothing beside the file itself. */

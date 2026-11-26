@@ -6,7 +6,7 @@ namespace App\Domain\Finance;
 
 use Illuminate\Support\Facades\DB;
 
-/** Imported tax identities must keep their existing cumulative withholding groups across environment keys. */
+/** Imported registration identities keep their canonical hashes across environment keys. */
 final class TaxpayerIdentityHash
 {
     public static function taxpayerKey(string $value): string
@@ -22,7 +22,7 @@ final class TaxpayerIdentityHash
     private static function resolve(string $value, string $column): string
     {
         $hash = hash_hmac('sha256', $value, (string) config('app.key'));
-        if (! config('app.imported_data_recovery_enabled') || ! app()->environment(['staging', 'testing'])) {
+        if (! config('app.imported_data_recovery_enabled') || ! app()->environment(['development', 'staging', 'testing'])) {
             return $hash;
         }
         $canonical = DB::table('imported_encrypted_values')

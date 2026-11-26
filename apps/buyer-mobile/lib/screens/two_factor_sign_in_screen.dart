@@ -131,7 +131,7 @@ class _TwoFactorSignInScreenState extends State<TwoFactorSignInScreen> {
       if (!didPop) Navigator.of(context).pop(true);
     },
     child: Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       appBar: buyerAppBar(context, 'Two-Factor Authentication'),
       body: SafeArea(
         child: AuthContent(
@@ -164,7 +164,7 @@ class _TwoFactorSignInScreenState extends State<TwoFactorSignInScreen> {
               ? 'Each recovery code works once. Signing in with one signs out your other devices and gives you a new set.'
               : 'Open your authenticator app and enter the 6-digit code shown for MateryalPH.',
           textAlign: TextAlign.center,
-          style: const TextStyle(color: BuyerTheme.muted, height: 1.5),
+          style: TextStyle(color: BuyerTheme.of(context).muted, height: 1.5),
         ),
         const SizedBox(height: 28),
         if (_useRecovery)
@@ -236,10 +236,10 @@ class _TwoFactorSignInScreenState extends State<TwoFactorSignInScreen> {
         ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
       ),
       const SizedBox(height: 8),
-      const Text(
+      Text(
         'You used a recovery code, so all your old codes stopped working. Keep these somewhere safe — they are shown only once.',
         textAlign: TextAlign.center,
-        style: TextStyle(color: BuyerTheme.muted, height: 1.5),
+        style: TextStyle(color: BuyerTheme.of(context).muted, height: 1.5),
       ),
       const SizedBox(height: 24),
       RecoveryCodesPanel(codes: _replacementCodes!),
@@ -268,14 +268,14 @@ class _ShieldBadge extends StatelessWidget {
     child: Container(
       width: 72,
       height: 72,
-      decoration: const BoxDecoration(
-        color: BuyerTheme.brandSoft,
+      decoration: BoxDecoration(
+        color: BuyerTheme.of(context).brandSoft,
         shape: BoxShape.circle,
       ),
-      child: const Icon(
+      child: Icon(
         LucideIcons.shieldCheck,
         size: 36,
-        color: BuyerTheme.action,
+        color: BuyerTheme.of(context).action,
       ),
     ),
   );

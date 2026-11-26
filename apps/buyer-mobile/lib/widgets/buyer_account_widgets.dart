@@ -46,7 +46,7 @@ class BuyerMenuRow extends StatelessWidget {
           size: 24,
           color: destructive
               ? Theme.of(context).colorScheme.error
-              : BuyerTheme.muted,
+              : BuyerTheme.of(context).muted,
         ),
         title: Semantics(
           label: positiveBadgeQuantity(badgeQuantity)
@@ -60,7 +60,7 @@ class BuyerMenuRow extends StatelessWidget {
               style: TextStyle(
                 color: destructive
                     ? Theme.of(context).colorScheme.error
-                    : BuyerTheme.ink,
+                    : BuyerTheme.of(context).ink,
               ),
             ),
           ),
@@ -81,8 +81,8 @@ class BuyerMenuRow extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: statusPositive
-                        ? BuyerTheme.brandSoft
-                        : BuyerTheme.canvas,
+                        ? BuyerTheme.of(context).brandSoft
+                        : BuyerTheme.of(context).canvas,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
@@ -91,18 +91,18 @@ class BuyerMenuRow extends StatelessWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: statusPositive
-                          ? BuyerTheme.action
-                          : BuyerTheme.muted,
+                          ? BuyerTheme.of(context).action
+                          : BuyerTheme.of(context).muted,
                     ),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
             ],
-            const Icon(
+            Icon(
               LucideIcons.chevronRight,
               size: 20,
-              color: BuyerTheme.muted,
+              color: BuyerTheme.of(context).muted,
             ),
           ],
         ),
@@ -124,7 +124,7 @@ class BuyerSectionLabel extends StatelessWidget {
       child: Text(
         label.toUpperCase(),
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: BuyerTheme.muted,
+          color: BuyerTheme.of(context).muted,
           fontWeight: FontWeight.w600,
           letterSpacing: .8,
         ),
@@ -159,10 +159,10 @@ class BuyerAccountSection extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: BuyerTheme.brandSoft,
+              color: BuyerTheme.of(context).brandSoft,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, size: 22, color: BuyerTheme.action),
+            child: Icon(icon, size: 22, color: BuyerTheme.of(context).action),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -175,7 +175,7 @@ class BuyerAccountSection extends StatelessWidget {
                     title,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: BuyerTheme.ink,
+                      color: BuyerTheme.of(context).ink,
                     ),
                   ),
                 ),
@@ -183,7 +183,7 @@ class BuyerAccountSection extends StatelessWidget {
                 Text(
                   description,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                     height: 1.45,
                   ),
                 ),
@@ -207,7 +207,7 @@ class BuyerDetailGroup extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -252,7 +252,7 @@ class BuyerDetailRow extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Icon(icon, size: 20, color: BuyerTheme.muted),
+            child: Icon(icon, size: 20, color: BuyerTheme.of(context).muted),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -262,7 +262,7 @@ class BuyerDetailRow extends StatelessWidget {
                 Text(
                   label,
                   style: text.labelMedium?.copyWith(
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -271,14 +271,14 @@ class BuyerDetailRow extends StatelessWidget {
                     ? Text(
                         value,
                         style: text.bodyMedium?.copyWith(
-                          color: BuyerTheme.muted,
+                          color: BuyerTheme.of(context).muted,
                           height: 1.45,
                         ),
                       )
                     : SelectableText(
                         value,
                         style: text.bodyLarge?.copyWith(
-                          color: BuyerTheme.ink,
+                          color: BuyerTheme.of(context).ink,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -325,15 +325,15 @@ class BuyerIdentity extends StatelessWidget {
         Container(
           width: avatarSize,
           height: avatarSize,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: BuyerTheme.brandSoft,
+            color: BuyerTheme.of(context).brandSoft,
           ),
           clipBehavior: Clip.antiAlias,
           child: photoBytes == null
               ? Icon(
                   LucideIcons.user,
-                  color: BuyerTheme.action,
+                  color: BuyerTheme.of(context).action,
                   size: centered ? 48 : 30,
                 )
               : Image.memory(
@@ -342,7 +342,7 @@ class BuyerIdentity extends StatelessWidget {
                   fit: BoxFit.cover,
                   errorBuilder: (_, error, stack) => Icon(
                     LucideIcons.user,
-                    color: BuyerTheme.action,
+                    color: BuyerTheme.of(context).action,
                     size: centered ? 48 : 30,
                   ),
                 ),
@@ -368,12 +368,12 @@ class BuyerIdentity extends StatelessWidget {
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
             ),
             if (!centered && profile.emailVerified == true)
-              const Tooltip(
+              Tooltip(
                 message: 'Email verified',
                 child: Icon(
                   LucideIcons.badgeCheck,
                   size: 20,
-                  color: BuyerTheme.action,
+                  color: BuyerTheme.of(context).action,
                   semanticLabel: 'Email verified',
                 ),
               ),
@@ -384,14 +384,14 @@ class BuyerIdentity extends StatelessWidget {
         Text(
           profile.email,
           textAlign: centered ? TextAlign.center : TextAlign.start,
-          style: const TextStyle(color: BuyerTheme.muted),
+          style: TextStyle(color: BuyerTheme.of(context).muted),
         ),
         const SizedBox(height: 4),
         Text(
           profile.mobileE164?.trim().isNotEmpty == true
               ? profile.mobileE164!
               : 'Phone number not added',
-          style: TextStyle(color: BuyerTheme.muted, fontSize: 13),
+          style: TextStyle(color: BuyerTheme.of(context).muted, fontSize: 13),
         ),
       ],
     );
@@ -425,7 +425,7 @@ class BuyerIdentity extends StatelessWidget {
             IconButton(
               tooltip: 'Search',
               onPressed: onSearch,
-              icon: const Icon(LucideIcons.search, color: BuyerTheme.ink),
+              icon: Icon(LucideIcons.search, color: BuyerTheme.of(context).ink),
             ),
             BuyerNotificationButton(onPressed: onNotifications),
           ],
@@ -479,8 +479,11 @@ class _EditableAvatar extends StatelessWidget {
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white,
-                border: Border.all(color: BuyerTheme.brandSoft, width: 2),
+                color: BuyerTheme.of(context).surface,
+                border: Border.all(
+                  color: BuyerTheme.of(context).brandSoft,
+                  width: 2,
+                ),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x14000000),
@@ -500,14 +503,14 @@ class _EditableAvatar extends StatelessWidget {
                     children: [
                       FittedBox(child: avatar),
                       if (uploading)
-                        const ColoredBox(
+                        ColoredBox(
                           color: Color(0x66000000),
                           child: Center(
                             child: SizedBox.square(
                               dimension: 32,
                               child: BuyerLoadingIndicator(
                                 strokeWidth: 3,
-                                color: Colors.white,
+                                color: BuyerTheme.of(context).surface,
                               ),
                             ),
                           ),
@@ -538,8 +541,11 @@ class _EditableAvatar extends StatelessWidget {
                             shape: BoxShape.circle,
                             color: enabled
                                 ? BuyerTheme.action
-                                : BuyerTheme.muted,
-                            border: Border.all(color: Colors.white, width: 3),
+                                : BuyerTheme.of(context).muted,
+                            border: Border.all(
+                              color: BuyerTheme.of(context).surface,
+                              width: 3,
+                            ),
                           ),
                           child: const Icon(
                             LucideIcons.pencil,
@@ -570,7 +576,7 @@ class BuyerUnavailableScreen extends StatelessWidget {
   final StateArtwork artwork;
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
+    backgroundColor: BuyerTheme.of(context).surface,
     appBar: buyerAccountBar(context, title),
     body: SafeArea(child: BuyerUnavailableContent(artwork: artwork)),
   );

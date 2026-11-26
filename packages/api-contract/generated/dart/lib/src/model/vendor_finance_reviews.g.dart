@@ -12,10 +12,6 @@ class _$VendorFinanceReviews extends VendorFinanceReviews {
   @override
   final BuiltList<BuiltMap<String, JsonObject?>> statements;
   @override
-  final BuiltList<BuiltMap<String, JsonObject?>> taxAdjustments;
-  @override
-  final BuiltList<BuiltMap<String, JsonObject?>> evidence;
-  @override
   final BuiltList<VendorFinanceReviewsOpenReviewsInner> openReviews;
 
   factory _$VendorFinanceReviews(
@@ -25,8 +21,6 @@ class _$VendorFinanceReviews extends VendorFinanceReviews {
   _$VendorFinanceReviews._(
       {required this.label,
       required this.statements,
-      required this.taxAdjustments,
-      required this.evidence,
       required this.openReviews})
       : super._();
   @override
@@ -44,8 +38,6 @@ class _$VendorFinanceReviews extends VendorFinanceReviews {
     return other is VendorFinanceReviews &&
         label == other.label &&
         statements == other.statements &&
-        taxAdjustments == other.taxAdjustments &&
-        evidence == other.evidence &&
         openReviews == other.openReviews;
   }
 
@@ -54,8 +46,6 @@ class _$VendorFinanceReviews extends VendorFinanceReviews {
     var _$hash = 0;
     _$hash = $jc(_$hash, label.hashCode);
     _$hash = $jc(_$hash, statements.hashCode);
-    _$hash = $jc(_$hash, taxAdjustments.hashCode);
-    _$hash = $jc(_$hash, evidence.hashCode);
     _$hash = $jc(_$hash, openReviews.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -66,8 +56,6 @@ class _$VendorFinanceReviews extends VendorFinanceReviews {
     return (newBuiltValueToStringHelper(r'VendorFinanceReviews')
           ..add('label', label)
           ..add('statements', statements)
-          ..add('taxAdjustments', taxAdjustments)
-          ..add('evidence', evidence)
           ..add('openReviews', openReviews))
         .toString();
   }
@@ -87,19 +75,6 @@ class VendorFinanceReviewsBuilder
   set statements(ListBuilder<BuiltMap<String, JsonObject?>>? statements) =>
       _$this._statements = statements;
 
-  ListBuilder<BuiltMap<String, JsonObject?>>? _taxAdjustments;
-  ListBuilder<BuiltMap<String, JsonObject?>> get taxAdjustments =>
-      _$this._taxAdjustments ??= ListBuilder<BuiltMap<String, JsonObject?>>();
-  set taxAdjustments(
-          ListBuilder<BuiltMap<String, JsonObject?>>? taxAdjustments) =>
-      _$this._taxAdjustments = taxAdjustments;
-
-  ListBuilder<BuiltMap<String, JsonObject?>>? _evidence;
-  ListBuilder<BuiltMap<String, JsonObject?>> get evidence =>
-      _$this._evidence ??= ListBuilder<BuiltMap<String, JsonObject?>>();
-  set evidence(ListBuilder<BuiltMap<String, JsonObject?>>? evidence) =>
-      _$this._evidence = evidence;
-
   ListBuilder<VendorFinanceReviewsOpenReviewsInner>? _openReviews;
   ListBuilder<VendorFinanceReviewsOpenReviewsInner> get openReviews =>
       _$this._openReviews ??=
@@ -117,8 +92,6 @@ class VendorFinanceReviewsBuilder
     if ($v != null) {
       _label = $v.label;
       _statements = $v.statements.toBuilder();
-      _taxAdjustments = $v.taxAdjustments.toBuilder();
-      _evidence = $v.evidence.toBuilder();
       _openReviews = $v.openReviews.toBuilder();
       _$v = null;
     }
@@ -146,8 +119,6 @@ class VendorFinanceReviewsBuilder
             label: BuiltValueNullFieldError.checkNotNull(
                 label, r'VendorFinanceReviews', 'label'),
             statements: statements.build(),
-            taxAdjustments: taxAdjustments.build(),
-            evidence: evidence.build(),
             openReviews: openReviews.build(),
           );
     } catch (_) {
@@ -155,10 +126,6 @@ class VendorFinanceReviewsBuilder
       try {
         _$failedField = 'statements';
         statements.build();
-        _$failedField = 'taxAdjustments';
-        taxAdjustments.build();
-        _$failedField = 'evidence';
-        evidence.build();
         _$failedField = 'openReviews';
         openReviews.build();
       } catch (e) {

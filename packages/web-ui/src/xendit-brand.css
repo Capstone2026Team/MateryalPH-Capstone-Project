@@ -1,0 +1,22 @@
+.mp-xendit-logo { display: inline-flex; flex-shrink: 0; }
+.mp-xendit-logo > span { width: 44px; height: 44px; border-radius: 12px; }
+.mp-xendit-logo img { width: 27px; height: 27px; }
+.mp-xendit-link { display: grid; grid-template-columns: minmax(64px, 1fr) minmax(48px, 1.5fr) minmax(64px, 1fr); align-items: start; width: 100%; max-width: 360px; margin-inline: auto; padding-block: 8px; }
+.mp-xendit-link-node { display: grid; justify-items: center; gap: 8px; font-size: .8125rem; font-weight: 500; color: var(--mp-color-text-secondary); }
+.mp-xendit-store-mark { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--mp-color-border-default); border-radius: 12px; background: var(--mp-color-surface-primary); color: var(--mp-color-text-action); }
+.mp-xendit-link-line { position: relative; display: grid; place-items: center; height: 44px; }
+.mp-xendit-link-line::before { content: ''; position: absolute; inset-inline: 0; top: 21px; border-top: 1px dashed var(--mp-color-border-default); }
+.mp-xendit-link-line > span { z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--mp-color-border-default); border-radius: 50%; background: var(--mp-color-surface-primary); color: var(--mp-color-text-secondary); }
+.mp-xendit-link[data-state="connected"] .mp-xendit-link-line::before { border-color: var(--mp-color-status-success-text); }
+.mp-xendit-link[data-state="connected"] .mp-xendit-link-line > span { border-color: var(--mp-color-status-success-border); color: var(--mp-color-status-success-text); background: var(--mp-color-status-success-surface); }
+.mp-xendit-onboarding { display: grid; min-width: 0; gap: 20px; }
+.mp-xendit-onboarding > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+.mp-xendit-onboarding-brand { display: flex; align-items: center; gap: 12px; }
+.mp-xendit-onboarding-brand strong { font-size: 1.125rem; font-weight: 600; }
+.mp-xendit-onboarding-brand p { margin-top: 2px; font-size: .875rem; color: var(--mp-color-text-secondary); }
+.mp-xendit-onboarding-link { display: grid; gap: 16px; padding: 20px; border: 1px solid var(--mp-color-border-default); border-radius: 12px; background: var(--mp-color-surface-canvas); }
+.mp-xendit-onboarding-facts { display: flex; flex-wrap: wrap; gap: 12px 32px; padding-top: 16px; border-top: 1px solid var(--mp-color-border-default); }
+.mp-xendit-onboarding-facts > div { display: grid; gap: 4px; }
+.mp-xendit-onboarding-facts dt { font-size: .8125rem; color: var(--mp-color-text-secondary); }
+.mp-xendit-onboarding-facts dd { font-size: .875rem; font-weight: 500; }
+.mp-xendit-onboarding-action { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }

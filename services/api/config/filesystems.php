@@ -76,14 +76,16 @@ $filesystems = [
 ];
 
 // Imported records keep their original disk names and object keys. Both aliases
-// remain private and are enabled only for the explicitly configured staging import.
-if (env('APP_ENV') === 'staging' && filter_var(env('STAGING_LEGACY_FILES_ON_S3', false), FILTER_VALIDATE_BOOL)) {
+// remain private and are enabled only for an explicitly configured environment recovery.
+$stagingImport = env('APP_ENV') === 'staging' && filter_var(env('STAGING_LEGACY_FILES_ON_S3', false), FILTER_VALIDATE_BOOL);
+$localRecovery = env('APP_ENV') === 'development' && filter_var(env('LOCAL_RECOVERY_LEGACY_FILES_ON_S3', false), FILTER_VALIDATE_BOOL);
+if ($stagingImport || $localRecovery) {
     foreach (['local', 'public'] as $legacyDisk) {
         $filesystems['disks'][$legacyDisk] = array_merge($filesystems['disks']['s3'], [
             'root' => 'imports/'.$legacyDisk,
             'url' => null,
             'visibility' => 'private',
-            'options' => ['ServerSideEncryption' => 'AES256'],
+            'options' => $stagingImport ? ['ServerSideEncryption' => 'AES256'] : [],
         ]);
     }
 }

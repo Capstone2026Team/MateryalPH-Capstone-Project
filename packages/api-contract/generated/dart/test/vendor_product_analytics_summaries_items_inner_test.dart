@@ -42,6 +42,12 @@ void main() {
       // TODO
     });
 
+    // All-time visible Product Quality average and count across variants, independent of the activity period and separate from store MQS. Null without reviews.view; an unrated product has a null average and zero count.
+    // ProductRatingSummary productRating
+    test('to test the property `productRating`', () async {
+      // TODO
+    });
+
     // BuiltList<int> dailyViews
     test('to test the property `dailyViews`', () async {
       // TODO

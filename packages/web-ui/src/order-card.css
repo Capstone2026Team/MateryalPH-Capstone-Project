@@ -1,0 +1,42 @@
+.mp-order-card {
+  --mp-order-tint: var(--mp-color-brand-orange-50);
+  --mp-order-edge: var(--mp-color-text-action);
+  border-inline-start: 3px solid color-mix(in srgb, var(--mp-order-edge) 45%, var(--mp-color-border-default));
+}
+.mp-order-card[data-fulfillment="PICKUP"] {
+  --mp-order-tint: var(--mp-color-status-info-surface);
+  --mp-order-edge: var(--mp-color-status-info-text);
+}
+.mp-order-card__header {
+  background: color-mix(in srgb, var(--mp-order-tint) 55%, var(--mp-color-surface-primary));
+}
+.mp-order-gallery { width: 112px; min-width: 0; flex-shrink: 0; }
+.mp-order-gallery__photo { position: relative; isolation: isolate; touch-action: pan-y; }
+.mp-order-gallery__photo > span { position: relative; z-index: 1; }
+.mp-order-gallery__photo[data-stacked] { margin-top: 6px; }
+.mp-order-gallery__photo[data-stacked]::before,
+.mp-order-gallery__photo[data-stacked]::after {
+  content: "";
+  position: absolute;
+  inset: -3px -3px 3px 3px;
+  border: 1px solid var(--mp-color-border-default);
+  border-radius: var(--mp-radius-control);
+  background: var(--mp-color-surface-primary);
+}
+.mp-order-gallery__photo[data-stacked]::before { inset: -6px -6px 6px 6px; background: var(--mp-color-surface-raised); }
+.mp-order-gallery__controls { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+.mp-order-gallery__controls button { position: absolute; top: calc(50% - 22px); display: grid; place-items: center; width: 44px; height: 44px; background: transparent; color: var(--mp-color-text-strong); cursor: pointer; pointer-events: auto; border-radius: var(--mp-radius-control); }
+.mp-order-gallery__controls button:first-child { left: 0; }
+.mp-order-gallery__controls button:last-child { right: 0; }
+.mp-order-gallery__controls button svg { filter: drop-shadow(0 0 1px var(--mp-color-surface-primary)) drop-shadow(0 0 2px var(--mp-color-surface-primary)); }
+.mp-order-gallery__controls button:hover { color: var(--mp-color-text-action); }
+.mp-order-gallery__counter { position: absolute; top: 5px; right: 5px; border: 1px solid var(--mp-color-border-default); border-radius: var(--mp-radius-pill); padding: 1px 6px; background: var(--mp-color-surface-primary); color: var(--mp-color-text-strong); font-size: 10px; line-height: 16px; }
+.mp-order-gallery button:focus-visible { outline: 2px solid var(--mp-color-focus-ring); outline-offset: 2px; }
+.mp-order-gallery__caption { position: absolute; z-index: 2; left: 1px; right: 1px; bottom: 1px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; border-radius: 0 0 calc(var(--mp-radius-control) - 1px) calc(var(--mp-radius-control) - 1px); padding: 4px 6px; background: var(--mp-color-surface-primary); color: var(--mp-color-text-strong); font-size: 11px; line-height: 14px; }
+@media (min-width: 640px) {
+  .mp-order-gallery { display: flex; align-self: stretch; width: 176px; }
+  .mp-order-gallery__photo { flex: 1; min-height: 176px; }
+  .mp-order-gallery__photo > span { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .mp-order-gallery__photo img { object-fit: contain; }
+}
+@media (forced-colors: active) { .mp-order-card { border-inline-start-color: CanvasText; } }

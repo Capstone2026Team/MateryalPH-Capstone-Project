@@ -9,7 +9,6 @@ import '../map_discovery/select_location_screen.dart';
 import '../map_discovery/supplier_map.dart' show kMapsClientConfigured;
 import 'package:flutter/material.dart';
 
-import '../../design_system/components/buyer_overlays.dart';
 import '../orders/orders_repository.dart';
 import '../orders/order_details_screen.dart' show RescanProjectOrder;
 import '../projects/projects_repository.dart';
@@ -22,7 +21,6 @@ import 'procurement_repository.dart';
 import 'product_details_screen.dart';
 import 'ranking_preferences_screen.dart';
 import 'search_results_screen.dart';
-import 'site_inspection_sheet.dart';
 import 'material_search_screen.dart';
 import '../trust/analytics_repository.dart';
 import '../trust/materials_analytics_screen.dart';
@@ -130,53 +128,6 @@ class ProcurementNavigation {
       ),
     );
   }
-
-  /// Ready-mixed concrete: ask the store for a free site inspection when the
-  /// volume is unknown, then follow it in the store conversation. Null when
-  /// messaging is not available in this context.
-  Future<void> Function(
-    BuildContext context,
-    ListingDetailView detail,
-    String? variantId,
-  )?
-  get requestSiteInspection => messaging == null
-      ? null
-      : (context, detail, variantId) async {
-          final repository = messaging!;
-          final conversation = await showBuyerBottomSheet<String>(
-            context: context,
-            builder: (_) => SiteInspectionSheet(
-              productName: detail.displayName,
-              storeName: detail.vendorName,
-              locations: explore.savedLocations,
-              initialLocationId: explore.origin?.locationId,
-              submit:
-                  ({
-                    required locationId,
-                    required preferredDate,
-                    required key,
-                    notes,
-                  }) => repository.requestSiteInspection(
-                    listingId: detail.listingId,
-                    variantId: variantId,
-                    locationId: locationId,
-                    preferredDate: preferredDate,
-                    key: key,
-                    notes: notes,
-                  ),
-            ),
-          );
-          if (conversation != null && context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'Inspection requested. The store replies in Messages.',
-                ),
-              ),
-            );
-            await openConversation(context, conversation);
-          }
-        };
 
   Future<void> setChatDelivery(
     BuildContext context,

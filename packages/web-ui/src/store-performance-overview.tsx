@@ -9,7 +9,7 @@ import './store-performance.css'
 
 export function PerformanceRating({ value, label, empty }: { value: string | number | null | undefined; label: string; empty: string }) {
   return <span role="img" className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm" aria-label={`${label}: ${value == null ? empty : `${Number(value).toFixed(2)} out of 5`}`}>
-    <Star size={15} aria-hidden="true" className={value == null ? 'text-text-secondary' : 'text-action-primary'} />
+    <Star size={15} aria-hidden="true" className={value == null ? 'text-text-secondary' : 'text-text-action'} />
     {value == null ? <span className="text-text-secondary">{empty}</span> : <><strong className="tabular-nums">{Number(value).toFixed(2)}</strong><span className="text-xs text-text-secondary">/ 5</span></>}
   </span>
 }
@@ -44,8 +44,8 @@ export function PublishedRatingCard({ title, description, icon, score, criteria,
 }
 
 /** The same published Vendor MQS, wherever its existing score permission permits it. */
-export function MaterialQualityCard({ score }: { score?: PublishedScore | undefined }) {
-  return <PublishedRatingCard title="Material quality (MQS)" description="Quality across your sold materials" icon={<BadgeCheck size={26} />} score={score} criteria={[{ label: 'Product Quality', icon: <BadgeCheck size={15} />, value: publishedScoreValue(score) }]} calculation="Average of eligible Product Quality ratings across your sold products over a rolling 90 days. Published after at least five eligible product ratings. Separate from an individual product's rating." note="Rolling 90 days · Product Quality across your sold materials." />
+export function MaterialQualityCard({ score, showBreakdown = true, children }: { score?: PublishedScore | undefined; showBreakdown?: boolean; children?: ReactNode }) {
+  return <PublishedRatingCard title="Material quality (MQS)" description="Quality across your sold materials" icon={<BadgeCheck size={26} />} score={score} criteria={showBreakdown ? [{ label: 'Product Quality', icon: <BadgeCheck size={15} />, value: publishedScoreValue(score) }] : []} calculation="Average of eligible Product Quality ratings across your sold products over a rolling 90 days. Published after at least five eligible product ratings. Separate from an individual product's rating." note="Rolling 90 days · Product Quality across your sold materials.">{children}</PublishedRatingCard>
 }
 
 export function VendorPerformanceCard({ score, publicLabel, facts, calculation, components = [] }: { score?: PublishedScore | undefined; publicLabel: string; facts: { label: string; value: ReactNode }[]; calculation: ReactNode; components?: PublishedScore[] }) {

@@ -7,7 +7,6 @@ namespace Tests\Feature\Api;
 use App\Domain\Compliance\ComplianceTextExtractor;
 use App\Domain\Disputes\DisputeRules;
 use App\Domain\Enforcement\EnforcementService;
-use App\Domain\Finance\RemittanceAssessmentService;
 use App\Domain\Geography\PlacesProvider;
 use App\Domain\Geography\RadiusPolicy;
 use App\Domain\Geography\RouteProvider;
@@ -89,12 +88,11 @@ final class PhaseSixteenAdminOperationsTest extends TestCase
         $this->signInAdmin($this->admin('ADMIN_SUPERADMIN'));
         $paths = ['/api/v1/admin/enforcement', '/api/v1/admin/integrations/failures',
             '/api/v1/admin/integrations/failures?kind=JOBS', '/api/v1/admin/budget-overrides', '/api/v1/admin/finance/kpis',
-            '/api/v1/admin/finance/remittances', '/api/v1/admin/finance/evidence', '/api/v1/admin/finance/tax-adjustments',
             '/api/v1/admin/finance/payments', '/api/v1/admin/finance/review-items', '/api/v1/admin/finance/statements',
             '/api/v1/admin/order-operations/refunds', '/api/v1/admin/order-operations/reimbursements',
             '/api/v1/admin/order-operations/cancellation-requests', '/api/v1/admin/disputes', '/api/v1/admin/reviews',
             '/api/v1/admin/product-compliance', '/api/v1/admin/audit-log', '/api/v1/admin/notifications/failures',
-            '/api/v1/admin/reports', '/api/v1/admin/reports/tax'];
+            '/api/v1/admin/reports'];
         foreach (['REQUESTS', 'RECORDS', 'MISMATCHES'] as $view) {
             $paths[] = '/api/v1/admin/invoices?view='.$view;
         }
@@ -655,56 +653,6 @@ final class PhaseSixteenAdminOperationsTest extends TestCase
             ->assertJsonPath('errors.0.code', 'ACTIVATION_NOT_READY');
         self::assertNull(DB::table('vendor_payment_accounts')->where('vendor_organization_id', $store->id)->value('connection_status'));
         self::assertNotSame('ACTIVE', (string) DB::table('vendor_organizations')->where('id', $store->id)->value('store_activation_status'));
-    }
-
-    public function test_tax_adjustments_need_two_named_finance_users_and_post_a_linked_entry_and_vendor_review_status_is_owner_only(): void
-    {
-        [$store, $owner, , $orderId] = $this->paidPickup('Finance Store');
-        $assessment = DB::table('remittance_assessments')->where('order_id', $orderId)->first();
-        self::assertNotNull($assessment, 'The verified collection was assessed.');
-        $adjustmentId = DB::transaction(static fn () => app(RemittanceAssessmentService::class)->openAdjustmentForRefund((string) $assessment->id, null, 100000, 'A refund was confirmed after assessment.'));
-        $preparer = $this->admin('ADMIN_SUPERADMIN');
-        $reviewer = $this->admin('ADMIN_SUPERADMIN');
-        $this->signInAdmin($preparer);
-        $this->getJson('/api/v1/admin/finance/tax-adjustments')->assertOk()->assertJsonPath('data.0.id', $adjustmentId)->assertJsonPath('data.0.allowed_actions', ['PREPARE'])
-            ->assertJsonPath('meta.label', 'DEMO — No real funds or BIR filing');
-        $corrected = max(0, (int) $assessment->withheld_centavos - 500);
-        $this->postJson('/api/v1/admin/finance/tax-adjustments/'.$adjustmentId.'/prepare', ['corrected_withheld_centavos' => $corrected, 'reason' => 'Refund reduced the qualifying base.',
-            'certificate_impact' => 'REISSUE_REQUIRED', 'evidence_reference' => 'Refund event reference'])->assertOk()->assertJsonPath('data.state', 'UNDER_REVIEW')->assertJsonPath('data.allowed_actions', [])
-            ->assertJsonPath('data.after_values.gross_basis_centavos', (int) $assessment->gross_basis_centavos)->assertJsonPath('data.after_values.withheld_centavos', $corrected);
-        $this->postJson('/api/v1/admin/finance/tax-adjustments/'.$adjustmentId.'/review', ['decision' => 'APPROVED', 'reason' => 'Self-approval must be refused.'])->assertStatus(409)
-            ->assertJsonPath('errors.0.code', 'PREPARER_CANNOT_REVIEW');
-        $this->signInAdmin($reviewer);
-        $this->postJson('/api/v1/admin/finance/tax-adjustments/'.$adjustmentId.'/review', ['decision' => 'APPROVED', 'reason' => 'Reviewed the refund evidence and base.'])->assertOk()->assertJsonPath('data.state', 'APPROVED');
-        $accumulatorBefore = DB::table('vendor_withholding_accumulators')->where('organization_id', $store->id)->value('g_accumulated_centavos');
-        $this->postJson('/api/v1/admin/finance/tax-adjustments/'.$adjustmentId.'/post', [])->assertOk()->assertJsonPath('data.state', 'POSTED');
-        self::assertTrue(DB::table('financial_posting_batches')->where('source_event_key', 'DEMO_FLOW:CWT_ADJUSTMENT:'.$adjustmentId)->exists() || (int) $assessment->withheld_centavos === $corrected);
-        self::assertSame((int) $assessment->withheld_centavos, (int) DB::table('remittance_assessments')->where('id', $assessment->id)->value('withheld_centavos'), 'The posted assessment is never rewritten.');
-        self::assertSame($accumulatorBefore, DB::table('vendor_withholding_accumulators')->where('organization_id', $store->id)->value('g_accumulated_centavos'), 'Refunds never restore FIN-04A relief.');
-
-        $collectedAt = DB::table('remittance_collections')->where('remittance_group_id', $assessment->remittance_group_id)->min('collected_at');
-        $package = $this->withHeader('Idempotency-Key', (string) Str::uuid7())->postJson('/api/v1/admin/reports/tax', [
-            'form' => '1601-EQ', 'period_start' => CarbonImmutable::parse((string) $collectedAt)->setTimezone('Asia/Manila')->startOfQuarter()->toDateString(),
-            'withholding_entity' => $assessment->assigned_withholding_entity, 'vendor_organization_id' => $store->id,
-        ])->assertCreated()->json('data');
-        self::assertNotContains('TAX_ADJUSTMENT_REVIEW_REQUIRED', $package['snapshot']['blockers'], 'A posted reviewed correction can be included in a new report.');
-        self::assertSame($corrected, $package['snapshot']['tax_centavos']);
-
-        $kpis = $this->getJson('/api/v1/admin/finance/kpis')->assertOk()->json('data');
-        self::assertSame(['gross_gmv', 'cancelled_gmv', 'refunded_gmv', 'net_gmv', 'online_payments', 'buyer_processing_fees', 'cash_on_delivery', 'in_store', 'buyer_payments',
-            'cancellation_refunds', 'dispute_refunds', 'other_refunds', 'cash_reimbursements', 'buyer_refunds', 'pending_buyer_refunds', 'net_buyer_payments'], array_column($kpis['commerce'], 'key'));
-        self::assertSame([], array_intersect(array_column($kpis['commerce'], 'key'), array_column($kpis['finance'], 'key')), 'Marketplace money is reported apart from CWT, commission, revenue, platform cash and receivables.');
-        self::assertContains('assessed_cwt', array_column($kpis['finance'], 'key'));
-        $this->getJson('/api/v1/admin/finance/remittances')->assertOk()->assertJsonPath('data.0.order_reference', (string) DB::table('orders')->where('id', $orderId)->value('reference'));
-        $this->signInAdmin($this->admin('ADMIN_USER_MANAGEMENT'));
-        $this->getJson('/api/v1/admin/finance/tax-adjustments')->assertForbidden();
-        $this->getJson('/api/v1/admin/finance/kpis')->assertForbidden();
-
-        $this->signInStoreMember($owner);
-        $reviews = $this->getJson('/api/v1/vendor/finance/reviews')->assertOk()->assertJsonPath('data.tax_adjustments.0.state', 'POSTED')->json('data');
-        self::assertStringNotContainsString('taxpayer', strtolower((string) json_encode($reviews)));
-        $this->signInStoreMember($this->teamMember($store, 'STORE_MANAGER'));
-        $this->getJson('/api/v1/vendor/finance/reviews')->assertForbidden();
     }
 
     public function test_operations_home_shows_only_the_queues_each_role_may_open(): void

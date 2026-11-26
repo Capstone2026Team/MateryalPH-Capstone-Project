@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime';
+import type { ProductRatingSummary } from './ProductRatingSummary';
+import {
+    ProductRatingSummaryFromJSON,
+    ProductRatingSummaryFromJSONTyped,
+    ProductRatingSummaryToJSON,
+    ProductRatingSummaryToJSONTyped,
+} from './ProductRatingSummary';
 import type { DashboardRate } from './DashboardRate';
 import {
     DashboardRateFromJSON,
@@ -56,6 +63,10 @@ export interface VendorProductAnalyticsSummariesItemsInner {
      */
     conversion: DashboardRate;
     /**
+     * All-time visible Product Quality average and count across variants, independent of the activity period and separate from store MQS. Null without reviews.view; an unrated product has a null average and zero count.
+     */
+    productRating?: ProductRatingSummary | null;
+    /**
      *
      */
     dailyViews: Array<number>;
@@ -92,6 +103,7 @@ export function VendorProductAnalyticsSummariesItemsInnerFromJSONTyped(json: any
         'viewers': json['viewers'],
         'orders': json['orders'],
         'conversion': DashboardRateFromJSON(json['conversion']),
+        'productRating': json['product_rating'] === undefined ? undefined : json['product_rating'] === null ? null : ProductRatingSummaryFromJSON(json['product_rating']),
         'dailyViews': json['daily_views'],
     };
 }
@@ -114,6 +126,7 @@ export function VendorProductAnalyticsSummariesItemsInnerToJSONTyped(value?: Ven
         'viewers': value['viewers'],
         'orders': value['orders'],
         'conversion': DashboardRateToJSON(value['conversion']),
+        'product_rating': ProductRatingSummaryToJSON(value['productRating']),
         'daily_views': value['dailyViews'],
     };
 }

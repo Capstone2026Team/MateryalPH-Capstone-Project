@@ -78,26 +78,6 @@ export interface VendorEarnings {
      */
     physicalCollectionsCentavos: number;
     /**
-     *
-     */
-    providerChargesCentavos: number;
-    /**
-     *
-     */
-    simulatedCwtCentavos: number;
-    /**
-     *
-     */
-    estimatedRemittanceCashCentavos: number;
-    /**
-     * Original collected amounts, including Buyer processing fees, of POSTED assessments and confirmed fully refunded VOIDED assessments in the selected assessment-date range. Fully refunded amounts appear in both collections and refunds and cancel out; their provider charge, CWT and net cash remain zero.
-     */
-    remittanceCollectionsCentavos: number;
-    /**
-     * Refund allocations already applied to remittances plus subsequent confirmed full and partial refunds, counted once and allocated up to the original collection. Includes fully refunded VOIDED assessments, so refund visibility is preserved without counting refunded money as earnings. Pending and failed refunds do not reduce cash. Uses the same assessment-date range as estimated_remittance_cash_centavos.
-     */
-    remittanceRefundsCentavos: number;
-    /**
      * Signed commission earnings less approved credits, by earned_at and approved_at respectively; shared with Admin Finance. Can be negative in a credit-only period.
      */
     earnedCommissionCentavos: number;
@@ -136,11 +116,6 @@ export function instanceOfVendorEarnings(value: object): value is VendorEarnings
     if ((!('onlineRefundsCentavos' in (value as Record<string, any>)) && !('online_refunds_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['onlineRefundsCentavos'] === undefined && (value as Record<string, any>)['online_refunds_centavos'] === undefined)) return false;
     if ((!('buyerProcessingFeesCentavos' in (value as Record<string, any>)) && !('buyer_processing_fees_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['buyerProcessingFeesCentavos'] === undefined && (value as Record<string, any>)['buyer_processing_fees_centavos'] === undefined)) return false;
     if ((!('physicalCollectionsCentavos' in (value as Record<string, any>)) && !('physical_collections_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['physicalCollectionsCentavos'] === undefined && (value as Record<string, any>)['physical_collections_centavos'] === undefined)) return false;
-    if ((!('providerChargesCentavos' in (value as Record<string, any>)) && !('provider_charges_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['providerChargesCentavos'] === undefined && (value as Record<string, any>)['provider_charges_centavos'] === undefined)) return false;
-    if ((!('simulatedCwtCentavos' in (value as Record<string, any>)) && !('simulated_cwt_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['simulatedCwtCentavos'] === undefined && (value as Record<string, any>)['simulated_cwt_centavos'] === undefined)) return false;
-    if ((!('estimatedRemittanceCashCentavos' in (value as Record<string, any>)) && !('estimated_remittance_cash_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['estimatedRemittanceCashCentavos'] === undefined && (value as Record<string, any>)['estimated_remittance_cash_centavos'] === undefined)) return false;
-    if ((!('remittanceCollectionsCentavos' in (value as Record<string, any>)) && !('remittance_collections_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['remittanceCollectionsCentavos'] === undefined && (value as Record<string, any>)['remittance_collections_centavos'] === undefined)) return false;
-    if ((!('remittanceRefundsCentavos' in (value as Record<string, any>)) && !('remittance_refunds_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['remittanceRefundsCentavos'] === undefined && (value as Record<string, any>)['remittance_refunds_centavos'] === undefined)) return false;
     if ((!('earnedCommissionCentavos' in (value as Record<string, any>)) && !('earned_commission_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['earnedCommissionCentavos'] === undefined && (value as Record<string, any>)['earned_commission_centavos'] === undefined)) return false;
     if ((!('estimatedCommissionCentavos' in (value as Record<string, any>)) && !('estimated_commission_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['estimatedCommissionCentavos'] === undefined && (value as Record<string, any>)['estimated_commission_centavos'] === undefined)) return false;
     if ((!('unpaidStatementsCentavos' in (value as Record<string, any>)) && !('unpaid_statements_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['unpaidStatementsCentavos'] === undefined && (value as Record<string, any>)['unpaid_statements_centavos'] === undefined)) return false;
@@ -169,11 +144,6 @@ export function VendorEarningsFromJSONTyped(json: any, ignoreDiscriminator: bool
         'onlineRefundsCentavos': json['online_refunds_centavos'],
         'buyerProcessingFeesCentavos': json['buyer_processing_fees_centavos'],
         'physicalCollectionsCentavos': json['physical_collections_centavos'],
-        'providerChargesCentavos': json['provider_charges_centavos'],
-        'simulatedCwtCentavos': json['simulated_cwt_centavos'],
-        'estimatedRemittanceCashCentavos': json['estimated_remittance_cash_centavos'],
-        'remittanceCollectionsCentavos': json['remittance_collections_centavos'],
-        'remittanceRefundsCentavos': json['remittance_refunds_centavos'],
         'earnedCommissionCentavos': json['earned_commission_centavos'],
         'estimatedCommissionCentavos': json['estimated_commission_centavos'],
         'unpaidStatementsCentavos': json['unpaid_statements_centavos'],
@@ -203,11 +173,6 @@ export function VendorEarningsToJSONTyped(value?: VendorEarnings | null, ignoreD
         'online_refunds_centavos': value['onlineRefundsCentavos'],
         'buyer_processing_fees_centavos': value['buyerProcessingFeesCentavos'],
         'physical_collections_centavos': value['physicalCollectionsCentavos'],
-        'provider_charges_centavos': value['providerChargesCentavos'],
-        'simulated_cwt_centavos': value['simulatedCwtCentavos'],
-        'estimated_remittance_cash_centavos': value['estimatedRemittanceCashCentavos'],
-        'remittance_collections_centavos': value['remittanceCollectionsCentavos'],
-        'remittance_refunds_centavos': value['remittanceRefundsCentavos'],
         'earned_commission_centavos': value['earnedCommissionCentavos'],
         'estimated_commission_centavos': value['estimatedCommissionCentavos'],
         'unpaid_statements_centavos': value['unpaidStatementsCentavos'],

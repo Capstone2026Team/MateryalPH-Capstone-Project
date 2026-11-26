@@ -184,8 +184,8 @@ class _WalkthroughState extends State<_Walkthrough>
                               Expanded(
                                 child: Text(
                                   'QUICK TOUR · ${_index + 1} OF ${widget.steps.length}',
-                                  style: const TextStyle(
-                                    color: BuyerTheme.muted,
+                                  style: TextStyle(
+                                    color: BuyerTheme.of(context).muted,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -206,7 +206,7 @@ class _WalkthroughState extends State<_Walkthrough>
                               value: (_index + 1) / widget.steps.length,
                               minHeight: 3,
                               color: BuyerTheme.action,
-                              backgroundColor: BuyerTheme.border,
+                              backgroundColor: BuyerTheme.of(context).border,
                             ),
                           ),
                           const SizedBox(height: 20),
@@ -221,12 +221,12 @@ class _WalkthroughState extends State<_Walkthrough>
                                 Container(
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: BuyerTheme.canvas,
+                                    color: BuyerTheme.of(context).canvas,
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Icon(
                                     _step.icon,
-                                    color: BuyerTheme.action,
+                                    color: BuyerTheme.of(context).action,
                                     size: 26,
                                   ),
                                 ),
@@ -238,10 +238,10 @@ class _WalkthroughState extends State<_Walkthrough>
                                     liveRegion: true,
                                     child: Text(
                                       _step.title,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 22,
                                         fontWeight: FontWeight.w700,
-                                        color: BuyerTheme.ink,
+                                        color: BuyerTheme.of(context).ink,
                                       ),
                                     ),
                                   ),
@@ -249,10 +249,10 @@ class _WalkthroughState extends State<_Walkthrough>
                                 const SizedBox(height: 8),
                                 Text(
                                   _step.description,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     height: 1.6,
-                                    color: BuyerTheme.muted,
+                                    color: BuyerTheme.of(context).muted,
                                   ),
                                 ),
                               ],

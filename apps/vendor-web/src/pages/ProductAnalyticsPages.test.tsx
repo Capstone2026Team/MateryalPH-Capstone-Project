@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { InventoryRowFromJSON, parseDate, ResponseError } from '@materyalph/api-client-ts'
 import { PortalResourceProvider } from '@materyalph/web-ui'
@@ -14,7 +14,7 @@ import { ProductInsightStrip } from './ProductAnalyticsPages'
 
 vi.mock('../lib/product-analytics-api', async original => ({ ...await original<typeof import('../lib/product-analytics-api')>(), getProductAnalytics: vi.fn(), getProductAnalyticsDetail: vi.fn(), getProductSummaries: vi.fn() }))
 vi.mock('../lib/trust-api', async original => ({ ...await original<typeof import('../lib/trust-api')>(), getStorePerformance: vi.fn(), listReviews: vi.fn() }))
-vi.mock('../lib/catalog-api', async original => ({ ...await original<typeof import('../lib/catalog-api')>(), getListing: vi.fn(), getCatalogFileUrl: vi.fn() }))
+vi.mock('../lib/catalog-api', async original => ({ ...await original<typeof import('../lib/catalog-api')>(), getListing: vi.fn(), getCatalogFileUrl: vi.fn(), listListings: vi.fn() }))
 vi.mock('../lib/inventory-api', async original => ({ ...await original<typeof import('../lib/inventory-api')>(), listInventory: vi.fn(), confirmStock: vi.fn(), listMovements: vi.fn(), listPriceHistory: vi.fn() }))
 vi.mock('../lib/vendor-status', async original => ({ ...await original<typeof import('../lib/vendor-status')>(), useOnboardingSnapshot: vi.fn() }))
 vi.mock('../lib/catalog-access', async original => ({ ...await original<typeof import('../lib/catalog-access')>(), storeName: () => 'Test Supply' }))
@@ -72,9 +72,71 @@ function listing(): catalog.CatalogListing {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.mocked(catalog.listListings).mockResolvedValue({ items: [], meta: { total: 63, lastPage: 4, statusCounts: { ACTIVE: 40, TEMPORARILY_HIDDEN_STOCK_NOT_CONFIRMED: 6, DRAFT: 9, INACTIVE: 3, PENDING_COMPLIANCE: 2, PENDING_ADMIN_REVIEW: 2, REJECTED: 1 } } })
   vi.mocked(catalog.getListing).mockResolvedValue(listing())
   vi.mocked(catalog.getCatalogFileUrl).mockImplementation(async fileId => `https://media.example.test/${fileId}.png`)
   vi.mocked(api.getProductAnalyticsDetail).mockResolvedValue(productDetail())
+})
+
+test('listing counts use the whole catalog and keep hidden, inactive and pending statuses distinct', async () => {
+  snapshot(['catalog.manage', 'portal.products'])
+  vi.mocked(api.getProductAnalytics).mockResolvedValue(overview())
+  render(<MemoryRouter initialEntries={['/analytics/products']}><VendorProductAnalyticsOverviewPage /></MemoryRouter>)
+  const summary = screen.getByRole('region', { name: 'At a glance' })
+  const listingSection = within(summary).getByRole('region', { name: 'Product listings' })
+  const listings = within(listingSection)
+  await waitFor(() => expect(listings.getAllByRole('definition')).toHaveLength(4))
+  expect(listings.getAllByRole('definition').map(item => item.textContent)).toEqual(['63', '40', '6', '9'])
+  expect(listings.getByRole('link', { name: /Inactive 3/ })).toHaveAttribute('href', '/products?status=INACTIVE')
+  expect(listings.getByRole('link', { name: /Pending compliance 2/ })).toHaveAttribute('href', '/products?status=PENDING_COMPLIANCE')
+  expect(listings.getByRole('link', { name: /Pending review 2/ })).toHaveAttribute('href', '/products?status=PENDING_ADMIN_REVIEW')
+  expect(listings.getByRole('link', { name: /Rejected 1/ })).toHaveAttribute('href', '/products?status=REJECTED')
+  expect(listings.getByRole('link', { name: /Manage listings/ })).toHaveAttribute('href', '/products')
+  expect(catalog.listListings).toHaveBeenCalledExactlyOnceWith({})
+  fireEvent.click(screen.getByRole('radio', { name: '7 days' }))
+  await waitFor(() => expect(api.getProductAnalytics).toHaveBeenLastCalledWith(7, 'views', 1))
+  expect(within(summary).getByRole('region', { name: 'Product listings' })).toBe(listingSection)
+  expect(catalog.listListings).toHaveBeenCalledTimes(1)
+  expect(listings.getAllByRole('definition').map(item => item.textContent)).toEqual(['63', '40', '6', '9'])
+})
+
+test.each([
+  ['Total listings', ''], ['Active', '?status=ACTIVE'],
+  ['Hidden', '?status=TEMPORARILY_HIDDEN_STOCK_NOT_CONFIRMED'], ['Drafts', '?status=DRAFT'],
+])('%s opens the matching catalog filter', async (label, search) => {
+  snapshot(['catalog.manage', 'portal.products'])
+  vi.mocked(api.getProductAnalytics).mockResolvedValue(overview())
+  function Destination() { return <p>Catalog opened{useLocation().search}</p> }
+  render(<MemoryRouter initialEntries={['/analytics/products']}><Routes><Route path="/analytics/products" element={<VendorProductAnalyticsOverviewPage />} /><Route path="/products" element={<Destination />} /></Routes></MemoryRouter>)
+  fireEvent.click(await screen.findByRole('button', { name: `Filter: ${label}` }))
+  expect(screen.getByText(`Catalog opened${search}`)).toBeVisible()
+})
+
+test('listing counts load and retry independently without presenting a failed request as an empty catalog', async () => {
+  snapshot(['catalog.manage', 'portal.products'])
+  vi.mocked(api.getProductAnalytics).mockResolvedValue(overview())
+  let resolveCounts!: (value: Awaited<ReturnType<typeof catalog.listListings>>) => void
+  vi.mocked(catalog.listListings).mockReturnValueOnce(new Promise(resolve => { resolveCounts = resolve }))
+  render(<MemoryRouter initialEntries={['/analytics/products']}><VendorProductAnalyticsOverviewPage /></MemoryRouter>)
+  const listings = within(screen.getByRole('region', { name: 'Product listings' }))
+  expect(listings.getByText('Loading listing counts…')).toBeVisible()
+  expect(listings.queryByRole('definition')).not.toBeInTheDocument()
+  await act(async () => resolveCounts({ items: [], meta: {} }))
+  fireEvent.click(await listings.findByRole('button', { name: 'Try again' }))
+  await waitFor(() => expect(listings.getAllByRole('definition')).toHaveLength(4))
+  expect(await screen.findByRole('region', { name: 'Product views and orders' })).toBeVisible()
+  expect(api.getProductAnalytics).toHaveBeenCalledTimes(1)
+})
+
+test('an empty catalog shows zero counts and an add-product shortcut while analytics failures retain listing counts', async () => {
+  snapshot(['catalog.manage', 'portal.products'])
+  vi.mocked(catalog.listListings).mockResolvedValue({ items: [], meta: { total: 0, statusCounts: {} } })
+  vi.mocked(api.getProductAnalytics).mockRejectedValue(new Error('Analytics unavailable'))
+  render(<MemoryRouter initialEntries={['/analytics/products']}><VendorProductAnalyticsOverviewPage /></MemoryRouter>)
+  const listings = within(screen.getByRole('region', { name: 'Product listings' }))
+  expect(await listings.findByRole('link', { name: /Add your first product/ })).toHaveAttribute('href', '/products/new')
+  expect(listings.getAllByRole('definition').map(item => item.textContent)).toEqual(['0', '0', '0', '0'])
+  expect(listings.queryByText('Other statuses')).not.toBeInTheDocument()
 })
 
 const qualityPerformance = (published = true) => ({ calculated: true, scores: [{ key: 'MQS', value: '4.00', published, sampleCount: published ? 6 : 4, minimumSample: 5, window: 'Rolling 90 days', statusText: published ? 'Published' : 'Needs 5 eligible product ratings' }] }) as unknown as trust.StorePerformance
@@ -93,6 +155,9 @@ test.each([
   await screen.findByRole('region', { name: 'Product views and orders' })
   if (scores) {
     expect(await screen.findByRole('figure', { name: 'Material quality (MQS): 4.00 out of 5' })).toBeVisible()
+    const materialQuality = within(screen.getByRole('region', { name: 'Material quality (MQS)' }))
+    expect(materialQuality.queryByText('Rating breakdown')).not.toBeInTheDocument()
+    expect(materialQuality.getByRole('region', { name: 'Top-rated products' })).toBeVisible()
     expect(screen.getByText('6 eligible ratings')).toBeVisible()
     expect(trust.getStorePerformance).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('radio', { name: '7 days' }))
@@ -107,7 +172,7 @@ test.each([
     expect(ranked.getByRole('link', { name: 'Deformed Bar 10mm' })).toHaveAttribute('href', '/analytics/products/l2')
     expect(ranked.getByText('4.80 / 5')).toBeVisible()
     expect(ranked.getByText('12 ratings')).toBeVisible()
-    expect(screen.getByText(/Individual product averages are separate/)).toBeVisible()
+    expect(screen.getByText(/All-time product ratings; separate/)).toBeVisible()
   } else expect(screen.queryByRole('region', { name: 'Top-rated products' })).not.toBeInTheDocument()
 })
 
@@ -139,6 +204,10 @@ test('a product manager without score access opens Product analytics directly, w
   expect(trust.getStorePerformance).not.toHaveBeenCalled()
   expect(api.getProductAnalytics).toHaveBeenCalledWith(30, 'views', 1)
   expect(screen.getByText('20.00%')).toBeInTheDocument()
+  const summary = within(screen.getByRole('region', { name: 'At a glance' }))
+  expect(summary.getAllByText('Product views', { exact: true })).toHaveLength(1)
+  expect(summary.getAllByRole('term')).toHaveLength(7)
+  expect(summary.getByText('2 of 2 products viewed')).toBeVisible()
   expect(screen.queryByText(/₱/)).not.toBeInTheDocument()
   const selling = screen.getByRole('list', { name: 'Top selling products' })
   expect(within(selling).getByRole('link', { name: 'Portland Cement 40kg' })).toHaveAttribute('href', '/analytics/products/l1')
@@ -150,11 +219,51 @@ test('a product manager without score access opens Product analytics directly, w
   expect(screen.getByRole('region', { name: 'Product demand patterns' }).closest('details')).toBeNull()
   expect(screen.queryByRole('combobox', { name: 'Sort products' })).not.toBeInTheDocument()
   expect(screen.getByRole('radio', { name: 'Most viewed' })).toBeChecked()
-  for (const title of ['Product views and orders', 'Top selling products', 'Top performing products', 'Most viewed products', 'Suggestions', 'Category share', 'Frequently ordered together', 'Product performance segments', 'Views by category', 'All products']) {
+  expect(screen.queryByRole('region', { name: 'Most viewed products' })).not.toBeInTheDocument()
+  for (const title of ['Product views and orders', 'Top selling products', 'Top performing products', 'Suggestions', 'Category share', 'Views by category', 'Frequently ordered together', 'Product performance segments', 'All products']) {
     const panel = screen.getByRole('region', { name: title })
     expect(within(panel).getByLabelText(`Chart details for ${title}`), title).toBeInTheDocument()
   }
   expect(screen.queryByRole('radio', { name: 'Highest sales value' })).not.toBeInTheDocument()
+})
+
+test.each([false, true])('category sales and views have separate cards and preserve sales-value access: owner=%s', async sales => {
+  snapshot(['catalog.manage', ...(sales ? ['finance.view'] : [])])
+  vi.mocked(api.getProductAnalytics).mockResolvedValue(overview(sales))
+  render(<PortalResourceProvider><MemoryRouter initialEntries={['/analytics/products']}><VendorProductAnalyticsOverviewPage /></MemoryRouter></PortalResourceProvider>)
+  const category = within(await screen.findByRole('region', { name: 'Category share' }))
+  const views = within(screen.getByRole('region', { name: 'Views by category' }))
+  expect(category.queryByRole('group', { name: 'Measure' })).not.toBeInTheDocument()
+  expect(category.getByRole('img', { name: /^Category share, total/ })).toBeVisible()
+  expect(views.getByText('12 views')).toBeVisible()
+  expect(views.getByText('5 views')).toBeVisible()
+  expect(views.getByText('4 orders')).toBeVisible()
+  expect(views.queryByText(/₱/)).not.toBeInTheDocument()
+  if (sales) expect(category.getAllByText('₱4,800.00').length).toBeGreaterThan(0)
+  else expect(screen.queryByText(/₱/)).not.toBeInTheDocument()
+  expect(api.getProductAnalytics).toHaveBeenCalledTimes(1)
+  fireEvent.click(screen.getByRole('radio', { name: '7 days' }))
+  await waitFor(() => expect(api.getProductAnalytics).toHaveBeenLastCalledWith(7, 'views', 1))
+  expect(await within(screen.getByRole('region', { name: 'Views by category' })).findByText('12 views')).toBeVisible()
+  const updatedCategory = within(screen.getByRole('region', { name: 'Category share' }))
+  fireEvent.click(updatedCategory.getByLabelText('Chart details for Category share'))
+  expect(updatedCategory.getByText('By category.')).toBeVisible()
+})
+
+test('category views remain readable without orders and explain an empty view result', async () => {
+  snapshot(['catalog.manage'])
+  const data = overview()
+  data.categories = [{ category: 'Steel', views: 5, orders: 0, valueCentavos: null }]
+  vi.mocked(api.getProductAnalytics).mockResolvedValue(data)
+  const view = render(<MemoryRouter><VendorProductAnalyticsOverviewPage /></MemoryRouter>)
+  const category = within(await screen.findByRole('region', { name: 'Category share' }))
+  expect(category.getByText('No category had orders in this period.')).toBeVisible()
+  expect(within(screen.getByRole('region', { name: 'Views by category' })).getByText('5 views')).toBeVisible()
+  view.unmount()
+  vi.mocked(api.getProductAnalytics).mockResolvedValue({ ...data, categories: [] })
+  render(<MemoryRouter><VendorProductAnalyticsOverviewPage /></MemoryRouter>)
+  const empty = within(await screen.findByRole('region', { name: 'Views by category' }))
+  expect(empty.getByText('No category was viewed in this period.')).toBeVisible()
 })
 
 test('the Owner opens scores and product analytics separately, with peso values and working period and sort filters', async () => {
@@ -165,6 +274,7 @@ test('the Owner opens scores and product analytics separately, with peso values 
   expect(await screen.findByRole('region', { name: 'No daily calculation yet' })).toBeInTheDocument()
   expect(screen.queryByRole('tab')).not.toBeInTheDocument()
   expect(api.getProductAnalytics).not.toHaveBeenCalled()
+  expect(catalog.listListings).not.toHaveBeenCalled()
   scores.unmount()
   render(<MemoryRouter initialEntries={['/analytics/products?page=2&sort=orders']}><VendorProductAnalyticsOverviewPage /></MemoryRouter>)
   expect((await screen.findAllByText('₱4,800.00')).length).toBeGreaterThan(0)
@@ -175,6 +285,25 @@ test('the Owner opens scores and product analytics separately, with peso values 
   fireEvent.click(screen.getByRole('radio', { name: 'Highest sales value' }))
   await waitFor(() => expect(api.getProductAnalytics).toHaveBeenLastCalledWith(90, 'value', 1))
   expect(screen.getByRole('radio', { name: 'Highest sales value' })).toBeChecked()
+})
+
+test.each([false, true])('All loads full history, survives sorting and retains sales authorization: owner=%s', async sales => {
+  snapshot(['catalog.manage', ...(sales ? ['finance.view'] : [])])
+  vi.mocked(api.getProductAnalytics).mockResolvedValue(overview(sales))
+  render(<PortalResourceProvider><MemoryRouter initialEntries={['/analytics/products?days=90&sort=orders&page=2']}><VendorProductAnalyticsOverviewPage /></MemoryRouter></PortalResourceProvider>)
+  await screen.findByRole('region', { name: 'All products' })
+  fireEvent.click(screen.getByRole('radio', { name: 'All' }))
+  await waitFor(() => expect(api.getProductAnalytics).toHaveBeenLastCalledWith('all', 'orders', 1))
+  expect(screen.getByRole('radio', { name: 'All' })).toBeChecked()
+  const summary = within(screen.getByRole('region', { name: 'At a glance' }))
+  expect(summary.queryByText(/previous|No comparison/)).not.toBeInTheDocument()
+  if (!sales) expect(screen.queryByText(/₱/)).not.toBeInTheDocument()
+  expect(within(screen.getByRole('list', { name: 'Top selling products' })).getByRole('link', { name: 'Portland Cement 40kg' })).toHaveAttribute('href', '/analytics/products/l1?days=all')
+  fireEvent.click(screen.getByRole('radio', { name: 'Best conversion' }))
+  await waitFor(() => expect(api.getProductAnalytics).toHaveBeenLastCalledWith('all', 'conversion', 1))
+  fireEvent.click(screen.getByRole('radio', { name: '30 days' }))
+  await waitFor(() => expect(api.getProductAnalytics).toHaveBeenLastCalledWith(30, 'conversion', 1))
+  expect(within(screen.getByRole('region', { name: 'At a glance' })).getAllByText('vs previous 30 days').length).toBeGreaterThan(0)
 })
 
 test('roles without either grant are denied before any request, and a failed load can be retried', async () => {
@@ -285,6 +414,17 @@ test.each([false, true])('Vendor product summary keeps unavailable-comparison in
   if (!sales) expect(summary.queryByText(/₱/)).not.toBeInTheDocument()
 })
 
+test('a direct All product link retains its period and allows switching back to a numeric range', async () => {
+  snapshot(['catalog.manage'])
+  render(<MemoryRouter initialEntries={['/analytics/products/l1?days=all']}><Routes><Route path="/analytics/products/:listingId" element={<VendorProductAnalyticsPage />} /></Routes></MemoryRouter>)
+  await screen.findByRole('heading', { name: 'Portland Cement 40kg' })
+  expect(api.getProductAnalyticsDetail).toHaveBeenCalledWith('l1', 'all')
+  expect(screen.getByRole('radio', { name: 'All' })).toBeChecked()
+  expect(within(screen.getByRole('region', { name: 'At a glance' })).queryByText(/previous|No comparison/)).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('radio', { name: '90 days' }))
+  await waitFor(() => expect(api.getProductAnalyticsDetail).toHaveBeenLastCalledWith('l1', 90))
+})
+
 test('a product page shows its standing, funnel, suggestions and an edit shortcut', async () => {
   snapshot(['catalog.manage'])
   render(<MemoryRouter initialEntries={['/analytics/products/l1']}><Routes><Route path="/analytics/products/:listingId" element={<VendorProductAnalyticsPage />} /></Routes></MemoryRouter>)
@@ -292,6 +432,8 @@ test('a product page shows its standing, funnel, suggestions and an edit shortcu
   expect(api.getProductAnalyticsDetail).toHaveBeenCalledWith('l1', 30)
   expect(screen.getByText('#1 of 2 by views')).toBeInTheDocument()
   expect(screen.getByText('Segment: Popular and converting')).toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: 'At a glance' })).getAllByRole('term')).toHaveLength(3)
+  expect(screen.queryByText('Rank by orders')).not.toBeInTheDocument()
   expect(screen.getByText(/Store average 20.00%/)).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /Edit listing/ })).toHaveAttribute('href', '/products/l1')
   fireEvent.click(screen.getByText('More product insights', { exact: true }))

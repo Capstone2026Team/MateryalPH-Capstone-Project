@@ -13,6 +13,8 @@ Name | Type
 `orders` | number
 `valueCentavos` | number
 `vatCentavos` | number
+`deliveryCentavos` | number
+`totalCentavos` | number
 
 ## Example
 
@@ -28,6 +30,8 @@ const example = {
   "orders": null,
   "valueCentavos": null,
   "vatCentavos": null,
+  "deliveryCentavos": null,
+  "totalCentavos": null,
 } satisfies VendorEarningsProduct
 
 console.log(example)

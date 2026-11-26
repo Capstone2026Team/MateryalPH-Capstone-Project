@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Orders;
 
-use App\Domain\Finance\RemittanceAssessmentService;
-use App\Domain\Finance\WithholdingThresholdService;
+use App\Domain\Finance\FinanceReviewItems;
 use App\Domain\Fulfillment\FulfillmentRecords;
 use App\Domain\Messaging\FulfillmentThreadService;
 use App\Domain\Operations\OutboxPublisher;
@@ -22,10 +21,8 @@ use Illuminate\Support\Str;
  *   4. exactly one CANCELLATION refund instruction per original online payment (REFUND_PENDING), each capped by its
  *      capture less successful and in-flight refunds, its line/VAT allocation from the original snapshot, and its
  *      provider request queued for immediately after commit
- *   5. an ADJUSTMENT_REQUIRED tax review for every posted remittance assessment of a refunded or retained payment;
- *      posted CWT is never recovered automatically and FIN-04A status is never reset
- *   6. the NFR event for a Vendor cancellation of a confirmed order
- *   7. CANCELLED through the shared state machine, the fulfillment thread read-only, notices and audit
+ *   5. the NFR event for a Vendor cancellation of a confirmed order
+ *   6. CANCELLED through the shared state machine, the fulfillment thread read-only, notices and audit
  *
  * A retry finds the existing decision and changes nothing. Filing nothing here ever opens a dispute.
  */
@@ -36,7 +33,6 @@ final class CancellationFinalizer
         private readonly OrderRelease $release,
         private readonly CancellationRefundPlanner $planner,
         private readonly RefundService $refunds,
-        private readonly RemittanceAssessmentService $assessments,
         private readonly FulfillmentRecords $records,
         private readonly FulfillmentThreadService $threads,
         private readonly OrderNotifier $notifier,
@@ -72,7 +68,7 @@ final class CancellationFinalizer
         $this->release->release($order, OrderStates::CANCELLED, $reasonCode, $actor);
         $this->physical($order, $decisionId, $plan);
         $refundIds = $this->createRefunds($order, $decisionId, $plan, $actor);
-        $this->taxReview($order, $plan, $refundIds);
+
         if ($ctx['cause'] === 'VENDOR' && ! in_array($before, [...OrderStates::PENDING_ACCEPTANCE, OrderStates::AWAITING_PAYMENT], true)) {
             DB::table('nfr_events')->insertOrIgnore(['id' => (string) Str::uuid7(), 'order_id' => $order->id, 'vendor_organization_id' => $order->vendor_organization_id,
                 'cancellation_decision_id' => $decisionId, 'reason_code' => (string) $ctx['reason_code'], 'order_state_before' => $before, 'environment' => 'TEST', 'occurred_at' => now(), 'created_at' => now()]);
@@ -173,27 +169,12 @@ final class CancellationFinalizer
     }
 
     /**
-     * @param  array<string, mixed>  $plan
-     * @param  array<string, string>  $refundIds
-     */
-    private function taxReview(object $order, array $plan, array $refundIds): void
-    {
-        foreach ($plan['online'] as $item) {
-            foreach (DB::table('remittance_assessments')->where('payment_id', $item['payment_id'])->where('calculation_state', 'POSTED')->pluck('id') as $assessmentId) {
-                $this->assessments->openAdjustmentForRefund((string) $assessmentId, $refundIds[$item['payment_id']] ?? null, (int) $item['refund_centavos'],
-                    'Order '.$order->reference.' was cancelled after this collection was assessed. Review the posted withholding; refund success never recovers tax from the BIR automatically'
-                    .((int) $item['retained_centavos'] > 0 ? ', and the retained NRPC keeps its original tax record for review.' : '.'));
-            }
-        }
-    }
-
-    /**
      * @param  array{cause: string, decided_by: string, decision_code: string}  $ctx
      * @param  array<string, mixed>  $plan
      */
     private function notify(object $order, array $ctx, array $plan): void
     {
-        $peso = static fn (int $centavos): string => '₱'.WithholdingThresholdService::pesos($centavos);
+        $peso = static fn (int $centavos): string => '₱'.FinanceReviewItems::pesos($centavos);
         $parts = [];
         if ($plan['online_refund_total_centavos'] > 0) {
             $parts[] = 'A refund of '.$peso((int) $plan['online_refund_total_centavos']).' to your original payment method was initiated. We confirm it only after the payment provider processes it.';

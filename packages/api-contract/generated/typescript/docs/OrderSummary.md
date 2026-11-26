@@ -1,7 +1,7 @@
 
 # OrderSummary
 
-Buyer rows add next_action, payment_retryable and the My Orders card fields (fulfillment_conversation, card_actions, return_refund_due_at, dispute_case_id, payment_channel_name, closure_reason); Vendor rows add buyer, primary_action and nrpc_indicator.
+Buyer rows add next_action, payment_retryable and the My Orders card fields (fulfillment_conversation, card_actions, return_refund_due_at, dispute_case_id, payment_channel_name, closure_reason); Vendor rows add buyer, primary_action, nrpc_indicator and item_previews.
 
 ## Properties
 
@@ -18,6 +18,7 @@ Name | Type
 `paymentMethod` | string
 `lineCount` | number
 `firstLine` | [OrderFirstLine](OrderFirstLine.md)
+`itemPreviews` | [Array&lt;VendorOrderItemPreview&gt;](VendorOrderItemPreview.md)
 `materialsCentavos` | number
 `deliveryCentavos` | number
 `commercialTotalCentavos` | number
@@ -54,6 +55,7 @@ const example = {
   "paymentMethod": null,
   "lineCount": null,
   "firstLine": null,
+  "itemPreviews": null,
   "materialsCentavos": null,
   "deliveryCentavos": null,
   "commercialTotalCentavos": null,

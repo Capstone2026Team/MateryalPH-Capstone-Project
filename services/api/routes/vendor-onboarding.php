@@ -23,6 +23,8 @@ Route::prefix('vendors/onboarding')->middleware([
     Route::post('/store-email/confirm', [VendorOnboardingController::class, 'confirmStoreEmailVerification'])->middleware('throttle:account-security');
     Route::delete('/documents/pending/{requirementKey}', [VendorOnboardingController::class, 'removePendingDocument']);
     Route::post('/documents', [VendorOnboardingController::class, 'uploadDocument']);
+    Route::post('/documents/{fileId}/extract-identity', [VendorOnboardingController::class, 'extractIdentity'])->whereUuid('fileId')->middleware('throttle:account-security');
+    Route::post('/documents/{fileId}/extract-business-evidence', [VendorOnboardingController::class, 'extractBusinessEvidence'])->whereUuid('fileId')->middleware('throttle:account-security');
     Route::post('/media', [VendorOnboardingController::class, 'uploadMedia']);
     Route::delete('/media/{mediaId}', [VendorOnboardingController::class, 'removeMedia'])->whereUuid('mediaId');
     Route::get('/files/{fileId}', [VendorOnboardingController::class, 'signedFile'])->whereUuid('fileId');

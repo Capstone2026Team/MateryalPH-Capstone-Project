@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type R
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, EyeOff, MapPinned } from 'lucide-react'
 import { chartLeftInset, chartMinimumWidth, chartTicks } from './chart-layout'
 import { ChartEmptyFrame } from './chart-empty-frame'
-import { loadGoogleMaps } from './google-maps'
+import { loadGoogleMaps, watchGoogleMapTheme } from './google-maps'
 import { Button } from './button'
 import { geoShapeViewBox, projectGeoFeatures } from './geo-map-geometry'
 import { referenceContext, useReferenceBoundaries } from './geo-reference-boundaries'
@@ -46,7 +46,7 @@ export function GeoBreadcrumbs({ items, onSelect }: { items: { code: string | nu
         const last = index === items.length - 1
         return <li key={item.code ?? 'PH'} className="flex min-w-0 items-center gap-1">
           {last ? <span aria-current="page" className="break-words font-semibold text-text-strong">{item.name}</span>
-            : <button type="button" onClick={() => onSelect(item.code)} className="min-h-11 break-words rounded-control px-1 font-semibold text-action-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus-ring">{item.name}</button>}
+            : <button type="button" onClick={() => onSelect(item.code)} className="min-h-11 break-words rounded-control px-1 font-semibold text-text-action underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus-ring">{item.name}</button>}
           {!last && <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-text-secondary" />}
         </li>
       })}
@@ -77,7 +77,7 @@ type DataLayer = {
   addListener: (event: string, handler: (event: { feature: DataFeature }) => void) => { remove: () => void }
   setMap: (map: unknown) => void
 }
-type MapsApi = { maps: { Map: new (element: HTMLElement, options: Record<string, unknown>) => { fitBounds: (bounds: unknown) => void }; Data: new () => DataLayer; LatLngBounds: new () => { extend: (point: unknown) => void; isEmpty: () => boolean } } }
+type MapsApi = { maps: { Map: new (element: HTMLElement, options: Record<string, unknown>) => { fitBounds: (bounds: unknown) => void; setOptions?: (options: Record<string, unknown>) => void }; Data: new () => DataLayer; LatLngBounds: new () => { extend: (point: unknown) => void; isEmpty: () => boolean } } }
 
 /**
  * Drillable choropleth. Google Maps uses authorized boundary geometry when configured; a local SVG renders the same
@@ -96,6 +96,12 @@ export function GeoChoroplethMap({ browserKey, renderer = 'basemap', layout = 's
   callbacks.current = { onFocus, onSelect, areas }
   const [state, setState] = useState<'fallback' | 'loading' | 'map'>('fallback')
   const [pickedCode, setPickedCode] = useState('')
+  const [themeRevision, setThemeRevision] = useState(0)
+  useEffect(() => {
+    const observer = new MutationObserver(() => setThemeRevision(value => value + 1))
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => observer.disconnect()
+  }, [])
   const statusId = useId()
   const reference = useReferenceBoundaries(scope?.code)
   const byCode = useMemo(() => new Map(areas.map(area => [area.code, area])), [areas])
@@ -125,14 +131,19 @@ export function GeoChoroplethMap({ browserKey, renderer = 'basemap', layout = 's
   const labels = showNames ? layoutGeoLabels(shapes, labelNames, viewBox, pixelsPerUnit, focusedCode ?? selectedCode) : []
   const hatchId = useId()
   const focused = focusedCode ? byCode.get(focusedCode) : undefined
+  const statusMessage = (area?: GeoAreaValue) => area
+    ? <><span className="font-semibold">{area.name}</span> · {area.levelLabel}: {area.suppressed ? `Suppressed small cell${area.note ? `: ${area.note}` : ''}` : area.value === null ? 'No value' : `${formatValue(area.value)} ${metricLabel.toLowerCase()}`}{area.drillable ? ' · Select to drill down' : ''}</>
+    : scope?.code ? `Viewing ${scope.name}. ${areas.length > 0 ? 'Select an available area to explore further.' : 'This is the most detailed available view.'}` : 'Click a region to view its map and marketplace activity. Use the area selector or comparison table for keyboard navigation.'
 
   useEffect(() => {
     if (renderer === 'outline' || !browserKey || mapFeatures.length === 0 || !container.current) { setState('fallback'); return }
     let active = true
+    let stopTheme: (() => void) | undefined
     setState('loading')
     void loadGoogleMaps<MapsApi>(browserKey).then(google => {
       if (!active || !container.current) return
       const map = new google.maps.Map(container.current, { center: { lat: 12.8797, lng: 121.774 }, zoom: 5, gestureHandling: 'cooperative', streetViewControl: false, mapTypeControl: false, clickableIcons: false })
+      stopTheme = watchGoogleMapTheme(map)
       const data = new google.maps.Data()
       data.addGeoJson({ type: 'FeatureCollection', features: mapFeatures })
       data.setMap(map)
@@ -149,7 +160,7 @@ export function GeoChoroplethMap({ browserKey, renderer = 'basemap', layout = 's
       layer.current = data
       setState('map')
     }).catch(() => { if (active) setState('fallback') })
-    return () => { active = false; layer.current?.setMap(null); layer.current = null }
+    return () => { active = false; stopTheme?.(); layer.current?.setMap(null); layer.current = null }
   }, [browserKey, mapFeatures, renderer])
 
   useEffect(() => {
@@ -161,9 +172,9 @@ export function GeoChoroplethMap({ browserKey, renderer = 'basemap', layout = 's
     data.setStyle(feature => {
       const area = byCode.get(String(feature.getProperty('code')))
       const isSelected = area?.code === selectedCode || area?.code === focusedCode
-      return { fillColor: area?.suppressed ? suppressed : color(choroplethBin(area?.value ?? null, thresholds)), fillOpacity: 0.85, strokeColor: isSelected ? '#1f2937' : '#ffffff', strokeWeight: isSelected ? 3 : 1, clickable: true }
+      return { fillColor: area?.suppressed ? suppressed : color(choroplethBin(area?.value ?? null, thresholds)), fillOpacity: 0.85, strokeColor: styles.getPropertyValue(isSelected ? '--mp-color-text-strong' : '--mp-color-surface-primary').trim(), strokeWeight: isSelected ? 3 : 1, clickable: true }
     })
-  }, [byCode, thresholds, selectedCode, focusedCode, state])
+  }, [byCode, thresholds, selectedCode, focusedCode, state, themeRevision])
 
   const mappedCodes = new Set(shapes.map(shape => shape.code))
   const unmapped = areas.filter(area => !mappedCodes.has(area.code) && (state !== 'map' || missingCodes.includes(area.code)))
@@ -192,10 +203,13 @@ export function GeoChoroplethMap({ browserKey, renderer = 'basemap', layout = 's
         </g>
       </svg>}
     </div>
-    <p id={statusId} role="status" aria-live="polite" className="min-h-11 rounded-control bg-surface-canvas px-4 py-3 text-sm text-text-strong">
-      {focused ? <><span className="font-semibold">{focused.name}</span> · {focused.levelLabel}: {focused.suppressed ? `Suppressed small cell${focused.note ? `: ${focused.note}` : ''}` : focused.value === null ? 'No value' : `${formatValue(focused.value)} ${metricLabel.toLowerCase()}`}{focused.drillable ? ' · Select to drill down' : ''}</>
-        : scope?.code ? `Viewing ${scope.name}. ${areas.length > 0 ? 'Select an available area to explore further.' : 'This is the most detailed available view.'}` : `Click a region to view its map and marketplace activity. Use the area selector or comparison table for keyboard navigation.`}
-    </p>
+    <div className="mp-geo-map-status min-h-11 rounded-control bg-surface-canvas px-4 py-3 text-sm text-text-strong">
+      <p id={statusId} role="status" aria-live="polite">{statusMessage(focused)}</p>
+      <div className="mp-geo-map-status-sizing" aria-hidden="true">
+        <span>{statusMessage()}</span>
+        {areas.map(area => <span key={area.code}>{statusMessage(area)}</span>)}
+      </div>
+    </div>
     {reference.loading && <AsyncLoading compact label="Loading area borders…" />}
     {reference.error && <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary"><p>Detailed area borders could not load.</p><Button variant="quiet" onClick={reference.retry}>Retry borders</Button></div>}
     {!reference.loading && unmapped.length > 0 && <p className="flex items-start gap-2 text-xs leading-5 text-text-secondary"><MapPinned size={14} aria-hidden="true" className="mt-0.5 shrink-0" />Boundary outlines are unavailable for {unmapped.length} {unmapped.length === 1 ? 'area' : 'areas'} at this level. Use the area selector or comparison table to explore them.</p>}
@@ -252,7 +266,7 @@ export function SortableDataTable<T>({ caption, columns, rows, rowKey, focusedKe
           return <tr key={key} data-highlighted={highlighted || undefined} onMouseEnter={() => onFocusRow?.(key)} onMouseLeave={() => onFocusRow?.(null)}>
             {first && <th scope="row" className="sticky left-0 z-1 border-b border-r border-border-default px-4 py-3 text-left font-normal">
               {onSelectRow ? <button type="button" onClick={() => onSelectRow(row)} onFocus={() => onFocusRow?.(key)} onBlur={() => onFocusRow?.(null)} aria-label={rowLabel?.(row)}
-                className="min-h-11 w-full rounded-control text-left font-semibold leading-5 text-action-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus-ring">{first.cell(row)}</button> : first.cell(row)}
+                className="min-h-11 w-full rounded-control text-left font-semibold leading-5 text-text-action underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus-ring">{first.cell(row)}</button> : first.cell(row)}
             </th>}
             {rest.map(column => <td key={column.key} style={{ minWidth: column.minWidth }} className={`border-b border-border-default px-4 py-3 ${column.numeric ? 'whitespace-nowrap text-right tabular-nums' : ''}`}>{column.cell(row)}</td>)}
           </tr>
@@ -267,18 +281,26 @@ export function SortableDataTable<T>({ caption, columns, rows, rowKey, focusedKe
  * width instead of scaling with a wide panel. Falls back to the given width where ResizeObserver is unavailable.
  */
 export function useMeasuredWidth(fallback: number, minimum = 480): [RefCallback<HTMLDivElement>, number] {
+  const [frame, width] = useMeasuredFrame(fallback, minimum)
+  return [frame, width]
+}
+
+function useMeasuredFrame(fallback: number, minimum: number, measureHeight = false): [RefCallback<HTMLDivElement>, number, number] {
   const [frame, setFrame] = useState<HTMLDivElement | null>(null)
   const [width, setWidth] = useState(fallback)
+  const [height, setHeight] = useState(176)
   useEffect(() => {
     if (!frame || typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(entries => {
       const measured = Math.round(entries[0]?.contentRect.width ?? 0)
       if (measured > 0) setWidth(Math.max(minimum, measured))
+      const measuredHeight = Math.round(entries[0]?.contentRect.height ?? 0)
+      if (measureHeight && measuredHeight > 0) setHeight(Math.max(176, measuredHeight))
     })
     observer.observe(frame)
     return () => observer.disconnect()
-  }, [frame, minimum])
-  return [setFrame, width]
+  }, [frame, minimum, measureHeight])
+  return [setFrame, width, height]
 }
 
 const NICE_STEPS = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
@@ -314,17 +336,17 @@ const LINE_DASHES = ['', '6 3', '2 3', '8 3 2 3', '8 3 2 3 2 3', '1 3']
  * series are named in the wrapping legend and in the focus text. Lines also have distinct dash patterns so identity
  * does not depend on colour; the caller renders the table view.
  */
-export function TrendLineChart({ title, labels, series, formatValue, formatTooltipValue = formatValue, emptyReason, forecast, markers = [], formatLabel = (label: string) => label, variant = 'line', overview, integerAxis = false }: {
+export function TrendLineChart({ title, labels, series, formatValue, formatTooltipValue = formatValue, emptyReason, forecast, markers = [], formatLabel = (label: string) => label, variant = 'line', overview, integerAxis = false, fillHeight = false }: {
   title: string; labels: string[]; series: TrendSeries[]; formatValue: (value: number) => string; emptyReason: string
   forecast?: TrendForecast | null | undefined; markers?: TrendMarker[]; formatLabel?: (label: string) => string
-  variant?: 'line' | 'area' | 'bar'; overview?: TrendOverview; formatTooltipValue?: (value: number) => string; integerAxis?: boolean
+  variant?: 'line' | 'area' | 'bar'; overview?: TrendOverview; formatTooltipValue?: (value: number) => string; integerAxis?: boolean; fillHeight?: boolean
 }) {
   const summaryId = useId()
   const tooltipId = useId()
   const figure = useRef<HTMLElement>(null)
   const [focus, setFocus] = useState<number | null>(null)
   const [showEstimates, setShowEstimates] = useState(false)
-  const [frame, measured] = useMeasuredWidth(600, overview ? 160 : 240)
+  const [frame, measured, measuredHeight] = useMeasuredFrame(600, overview ? 160 : 240, fillHeight)
   const keyboardNavigation = useRef(false)
   useEffect(() => {
     if (focus === null) return
@@ -346,7 +368,7 @@ export function TrendLineChart({ title, labels, series, formatValue, formatToolt
   const ticks = integerAxis ? [...new Set([0, Math.ceil(high / 2), high])] : [0, high / 2, high]
   const tickLabels = ticks.map(formatValue)
   const axisLabels = allLabels.map(formatLabel)
-  const height = 176, left = chartLeftInset(tickLabels, 48), right = 16, top = 12, bottom = 28
+  const height = fillHeight ? measuredHeight : 176, left = chartLeftInset(tickLabels, 48), right = 16, top = 12, bottom = 28
   const isBar = (item: TrendSeries) => (item.kind ?? (variant === 'bar' ? 'bar' : 'line')) === 'bar'
   const bars = series.filter(isBar)
   const lines = series.filter(item => !isBar(item))
@@ -402,8 +424,8 @@ export function TrendLineChart({ title, labels, series, formatValue, formatToolt
     const marker = markerAt.get(index)
     return `${formatLabel(labels[index] ?? '')}: ${series.map(item => `${item.label} ${item.values[index] === null || item.values[index] === undefined ? 'suppressed or no value' : (item.formatValue ?? formatTooltipValue)(item.values[index] ?? 0)}`).join('; ')}${marker ? ` · ${marker}` : ''}`
   }
-  return <figure ref={figure} className={`mp-viz m-0 min-w-0 ${overview ? 'mp-trend-overview' : ''} ${all.every(value => value === 0) ? 'mp-viz-muted' : ''}`} data-chart-variant={variant}>
-    <figcaption id={summaryId} className="sr-only">{title}: {series.map(item => item.label).join(' and ')} over {labels.length} periods; {gaps} suppressed or empty periods.{ahead ? ` Followed by a ${ahead.labels.length}-period ${ahead.label.toLowerCase()} with a 95% range.` : ''}{visibleMarkers.length ? ` ${visibleMarkers.length} marked periods.` : ''} Use the arrow keys to read exact values; the table lists every value.</figcaption>
+  return <figure ref={figure} className={`mp-viz m-0 min-w-0 ${overview ? 'mp-trend-overview' : ''} ${all.every(value => value === 0) ? 'mp-viz-muted' : ''}`} data-chart-variant={variant} data-fill-height={fillHeight || undefined}>
+    <figcaption id={summaryId} className="sr-only">{title}: {series.map(item => item.label).join(' and ')} over {labels.length} periods; {gaps} suppressed or empty periods.{ahead ? ` Followed by a ${ahead.labels.length}-period ${ahead.label.toLowerCase()} with a 95% range.` : ''}{visibleMarkers.length ? ` ${visibleMarkers.length} marked periods.` : ''} Use the arrow keys to read exact values.</figcaption>
     {overview && <dl className="mp-trend-total"><dt>{overview.label}</dt><dd>{overview.value}</dd></dl>}
     <div className={overview ? 'mp-trend-overview-legend' : 'mb-3 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1'}><ul aria-label={overview?.context} className="flex flex-wrap content-start gap-x-4 gap-y-1 text-xs leading-5 text-text-secondary">
       {series.map((item, index) => <li key={item.key} className="flex min-w-0 max-w-full items-center gap-2">
@@ -413,7 +435,7 @@ export function TrendLineChart({ title, labels, series, formatValue, formatToolt
       {ahead && <li className="flex min-w-0 max-w-full items-center gap-2"><span aria-hidden="true" className="mp-viz-forecast-swatch h-3 w-5 shrink-0" /><span className="min-w-0 break-words">{ahead.label} (95% range)</span></li>}
       {visibleMarkers.length > 0 && <li className="flex min-w-0 max-w-full items-center gap-2"><span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rotate-45 border-2 border-text-strong bg-surface-primary" /><span className="min-w-0 break-words">Marked period</span></li>}
     </ul>{(forecast?.labels.length || markers.length > 0) ? <button type="button" aria-pressed={showEstimates} onClick={() => { setShowEstimates(current => !current); setFocus(null) }} className="min-h-11 rounded-control px-2 text-xs font-medium text-text-secondary hover:bg-surface-canvas focus-visible:outline-2 focus-visible:outline-focus-ring">{showEstimates ? 'Hide' : 'Show'} {forecast?.labels.length ? 'forecast' : 'unusual days'}</button> : null}</div>
-    <div className={overview ? 'mp-trend-overview-plot relative' : 'relative'} onMouseLeave={() => { if (!keyboardNavigation.current) setFocus(null) }}><div ref={frame} className={overview ? 'overflow-hidden' : 'overflow-x-auto'}>
+    <div className={`mp-trend-plot ${overview ? 'mp-trend-overview-plot relative' : 'relative'}`} onMouseLeave={() => { if (!keyboardNavigation.current) setFocus(null) }}><div ref={frame} className={`mp-trend-frame ${overview ? 'overflow-hidden' : 'overflow-x-auto'}`}>
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-labelledby={summaryId} aria-describedby={overview && focusedIndex !== null ? tooltipId : undefined} tabIndex={0} onKeyDown={move} onBlur={() => { keyboardNavigation.current = false; setFocus(null) }} onFocus={() => { if (overview) { keyboardNavigation.current = true; setFocus(0) } }}
         style={{ minWidth: minimumWidth }} className="h-auto w-full rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">
         {ahead && <rect x={x(labels.length) - band / 2} y={top} width={x(total - 1) - x(labels.length) + band} height={height - top - bottom} fill="var(--mp-viz-forecast-region)" />}
@@ -484,7 +506,7 @@ export function DemandHeatmap({ caption, columns, rows, formatValue }: { caption
             const value = cell.value === null ? null : Number(cell.value)
             const bin = choroplethBin(value, thresholds)
             return <td key={columns[index]?.id ?? index} title={cell.reason ?? undefined} className={`${cell.suppressed ? 'mp-viz-hatch ' : ''}border-b border-l border-border-default px-4 py-3 text-right tabular-nums ${value !== null && value > 0 ? 'font-semibold' : ''}`}
-              style={cell.suppressed ? undefined : { background: binFill(bin), color: bin >= 4 ? '#ffffff' : value === 0 || value === null ? 'var(--mp-color-text-secondary)' : 'var(--mp-color-text-strong)' }}>
+              style={cell.suppressed ? undefined : { background: binFill(bin), color: bin >= 4 ? 'var(--mp-color-text-on-action)' : bin >= 2 ? 'var(--mp-color-text-on-accent)' : value === 0 || value === null ? 'var(--mp-color-text-secondary)' : 'var(--mp-color-text-strong)' }}>
               {cell.suppressed ? <span className="inline-flex items-center gap-1 font-semibold text-text-strong"><EyeOff size={14} aria-hidden="true" />Suppressed</span> : value === null ? '—' : formatValue(value)}
             </td>
           })}</tr>)}{visibleRows.length === 0 && <tr><td colSpan={columns.length + 1} className="px-4 py-6 text-center text-text-secondary">{rows.length === 0 ? 'No child areas at this geographic level.' : 'No areas with recorded demand in these columns. Clear “Hide zero-demand areas” to view every area.'}</td></tr>}</tbody>

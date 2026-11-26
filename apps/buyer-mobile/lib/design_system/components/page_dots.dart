@@ -22,7 +22,9 @@ class PageDots extends StatelessWidget {
             width: dot == index ? 16 : 6,
             height: 6,
             decoration: BoxDecoration(
-              color: dot == index ? BuyerTheme.action : BuyerTheme.border,
+              color: dot == index
+                  ? BuyerTheme.action
+                  : BuyerTheme.of(context).border,
               borderRadius: BorderRadius.circular(3),
             ),
           ),

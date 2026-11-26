@@ -17,7 +17,6 @@ part 'finance_kpis.g.dart';
 ///
 /// Properties:
 /// * [label]
-/// * [scenario]
 /// * [period]
 /// * [commerce]
 /// * [finance]
@@ -29,9 +28,6 @@ part 'finance_kpis.g.dart';
 abstract class FinanceKpis implements Built<FinanceKpis, FinanceKpisBuilder> {
   @BuiltValueField(wireName: r'label')
   String get label;
-
-  @BuiltValueField(wireName: r'scenario')
-  String get scenario;
 
   @BuiltValueField(wireName: r'period')
   FinanceKpisPeriod get period;
@@ -83,11 +79,6 @@ class _$FinanceKpisSerializer implements PrimitiveSerializer<FinanceKpis> {
     yield r'label';
     yield serializers.serialize(
       object.label,
-      specifiedType: const FullType(String),
-    );
-    yield r'scenario';
-    yield serializers.serialize(
-      object.scenario,
       specifiedType: const FullType(String),
     );
     yield r'period';
@@ -160,13 +151,6 @@ class _$FinanceKpisSerializer implements PrimitiveSerializer<FinanceKpis> {
             specifiedType: const FullType(String),
           ) as String;
           result.label = valueDes;
-          break;
-        case r'scenario':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.scenario = valueDes;
           break;
         case r'period':
           final valueDes = serializers.deserialize(

@@ -49,11 +49,9 @@ final class VerificationDraftProgress
         $type = $value('business_type', $organization->business_type ?? null);
         $company = in_array($type, ['PARTNERSHIP', 'CORPORATION', 'ONE_PERSON_CORPORATION', 'COOPERATIVE'], true);
         $role = $value('representative_relationship', $representative['relationship'] ?? 'PROPRIETOR');
-        $relief = $value('tax_relief_claimed', array_key_exists('tax_relief_claimed', $taxDetails) ? ($taxDetails['tax_relief_claimed'] ? 'yes' : 'no') : '');
         $configuration = ['business_type' => $type ?: null, 'representative_role' => $role,
             'identity_id_type' => $value('identity_id_type', $organization->identity_id_type ?? null),
-            'representative_id_type' => $value('representative_id_type', $representative['id_type'] ?? null),
-            'declaration_claim' => $relief === '' ? null : $relief === 'yes'];
+            'representative_id_type' => $value('representative_id_type', $representative['id_type'] ?? null)];
         $definitions = app(OnboardingRequirementResolver::class)->resolve($configuration);
         $statuses = [];
         $rules = (new VendorVerificationDraftRequest)->rules();
@@ -129,9 +127,6 @@ final class VerificationDraftProgress
         $taxFields = ['tax_profile.tin' => $value('tin', ! empty($tax->tin_encrypted) ? Crypt::decryptString($tax->tin_encrypted) : ''),
             'tax_profile.vat_category' => $value('vat_category', ($taxDetails['vat_declared'] ?? false) ? ($tax->vat_category ?? '') : '')];
         $statuses['tax_profile'] = $group($taxFields, array_keys($taxFields));
-        if (! in_array($relief, ['yes', 'no'], true) || ($relief === 'yes' && ! preg_match('/^(20[0-9]{2}|2100)$/D', (string) $value('declaration_year', $taxDetails['declaration_year'] ?? '')))) {
-            $statuses['tax_profile'] = 'IN_PROGRESS';
-        }
         $representativeFields = [];
         foreach (['full_name' => 'name', 'position' => 'position', 'email' => 'email', 'phone' => 'phone', 'relationship' => 'relationship', 'id_type' => 'id_type', 'id_number' => 'id_number'] as $field => $formField) {
             $representativeFields['representative.'.$field] = $value('representative_'.$formField, $representative[$field === 'id_number' ? 'id_number_last4' : $field] ?? '');

@@ -73,7 +73,7 @@ export function InvoiceDetailSummary({ data, record, actions, recordAction, prep
       <div className="mp-invoice-total"><span>Invoice total</span><span>{formatPesoCentavos(total)}</span></div>
       {!draft && record?.reconciliationState === 'INVOICE_RECONCILIATION_REQUIRED' && <div><span>Difference</span><span>{formatPesoCentavos(record.reconciliationDifferenceCentavos)}</span></div>}
     </div>}
-    {download && data.canOpenFiles && <div className="mp-invoice-attachment"><FileCheck2 size={22} aria-hidden="true" className="shrink-0 text-status-success" /><div className="min-w-0"><p className="text-sm font-semibold">{draft ? 'Invoice copy uploaded' : 'Sent invoice copy'}</p><p className="mt-1 break-all text-xs text-text-secondary">{fileName ?? 'Invoice document'}</p><SignedFileButton url={download.url} label="Open invoice copy" apiBasePath={apiBasePath} /></div></div>}
+    {download && data.canOpenFiles && <div className="mp-invoice-attachment"><FileCheck2 size={22} aria-hidden="true" className="shrink-0 text-success-strong" /><div className="min-w-0"><p className="text-sm font-semibold">{draft ? 'Invoice copy uploaded' : 'Sent invoice copy'}</p><p className="mt-1 break-all text-xs text-text-secondary">{fileName ?? 'Invoice document'}</p><SignedFileButton url={download.url} label="Open invoice copy" apiBasePath={apiBasePath} /></div></div>}
     {!draft && record && <div className="grid gap-3">
       <div className="flex items-start gap-2 text-sm"><FileCheck2 size={17} className="mt-0.5 shrink-0 text-text-secondary" aria-hidden="true" /><span>{reconciliation}</span></div>
       {record.reconciliationNote && <p className="text-sm leading-6 text-text-secondary">Explanation: {record.reconciliationNote}</p>}

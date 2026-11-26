@@ -69,7 +69,7 @@ final class PayableAmounts
 
     /**
      * Allocates a balance collection between remaining materials and remaining delivery by largest remainder, after
-     * prior collections were allocated the same way, so delivery and VAT are excluded from the CWT base exactly once.
+     * prior collections were allocated the same way, preserving the original delivery and VAT allocations.
      *
      * @return array{delivery_allocated_centavos: int, materials_allocated_centavos: int, vat_allocated_centavos: int}
      */

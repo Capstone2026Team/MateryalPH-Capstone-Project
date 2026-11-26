@@ -127,7 +127,7 @@ class _BuyerRatingsSectionState extends State<BuyerRatingsSection> {
               Icon(
                 score == null ? Icons.star_outline : Icons.star,
                 size: 18,
-                color: BuyerTheme.action,
+                color: BuyerTheme.of(context).action,
               ),
               const SizedBox(width: 4),
               Text(
@@ -155,7 +155,7 @@ class _BuyerRatingsSectionState extends State<BuyerRatingsSection> {
               child: const BuyerLoadingProgress(),
             ),
           if (_error != null) ...[
-            Text(_error!, style: const TextStyle(color: BuyerTheme.ink)),
+            Text(_error!, style: TextStyle(color: BuyerTheme.of(context).ink)),
             TextButton(
               onPressed: () => _load(_requestedPage),
               child: const Text('Retry ratings'),
@@ -173,12 +173,18 @@ class _BuyerRatingsSectionState extends State<BuyerRatingsSection> {
             const SizedBox(height: 4),
             Text(
               '${summary.count} eligible ${summary.count == 1 ? 'rating' : 'ratings'} in the last ${summary.windowDays} days.',
-              style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 12,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
             if (summary.score == null)
               Text(
                 'Your score appears after ${summary.minimumCount} eligible completed transactions.',
-                style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
             TextButton.icon(
               onPressed: () => setState(() => _expanded = !_expanded),
@@ -236,8 +242,8 @@ class _ReceivedRating extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(vertical: 16),
-    decoration: const BoxDecoration(
-      border: Border(top: BorderSide(color: BuyerTheme.border)),
+    decoration: BoxDecoration(
+      border: Border(top: BorderSide(color: BuyerTheme.of(context).border)),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -249,7 +255,7 @@ class _ReceivedRating extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           '${row.orderReference} · ${formatManilaDateTime(row.submittedAt)}',
-          style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         ),
         const SizedBox(height: 8),
         if (row.ratings.inquirySeriousness != null)

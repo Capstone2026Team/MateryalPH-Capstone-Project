@@ -23,16 +23,16 @@ class RankingPreferencesHubScreen extends StatelessWidget {
         children: [
           Text(
             'Choose how MateryalPH orders results. Item-Based and Project-Based ranking are saved separately.',
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: BuyerTheme.muted),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: BuyerTheme.of(context).muted,
+            ),
           ),
           const SizedBox(height: 16),
           Material(
-            color: Colors.white,
+            color: BuyerTheme.of(context).surface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: BuyerTheme.border),
+              side: BorderSide(color: BuyerTheme.of(context).border),
             ),
             clipBehavior: Clip.antiAlias,
             child: Column(
@@ -86,11 +86,11 @@ class _RankingRow extends StatelessWidget {
             Container(
               width: 40,
               height: 40,
-              decoration: const BoxDecoration(
-                color: BuyerTheme.brandSoft,
+              decoration: BoxDecoration(
+                color: BuyerTheme.of(context).brandSoft,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 20, color: BuyerTheme.action),
+              child: Icon(icon, size: 20, color: BuyerTheme.of(context).action),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -107,18 +107,18 @@ class _RankingRow extends StatelessWidget {
                   Text(
                     onTap == null ? 'Not available right now.' : description,
                     style: textTheme.bodyMedium?.copyWith(
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
                 ],
               ),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(left: 4, top: 10),
               child: Icon(
                 LucideIcons.chevronRight,
                 size: 20,
-                color: BuyerTheme.muted,
+                color: BuyerTheme.of(context).muted,
               ),
             ),
           ],

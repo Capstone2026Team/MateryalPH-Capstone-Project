@@ -4,6 +4,9 @@
 @section('heading', 'Verify your MateryalPH account')
 
 @section('content')
+@if(in_array($accountType ?? null, ['BUYER', 'VENDOR', 'ADMIN'], true))
+<p style="margin: 0 0 12px; font-size: 16px; line-height: 26px; color: #1F2937;">This code is for your {{ ucfirst(strtolower($accountType)) }} account.</p>
+@endif
 <p style="margin: 0; font-size: 16px; line-height: 26px; color: #1F2937;">Use this six-digit code for {{ str_replace('_', ' ', strtolower($purpose)) }}:</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 20px 0 0;">
 <tr>

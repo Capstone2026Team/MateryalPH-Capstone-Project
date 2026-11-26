@@ -7,7 +7,6 @@ import '../../design_system/components/buyer_overlays.dart';
 import '../../design_system/components/count_badge.dart';
 import '../../design_system/components/order_components.dart';
 import '../../design_system/components/procurement_components.dart';
-import '../../design_system/generated/color_tokens.dart';
 import '../../design_system/theme.dart';
 import '../disputes/dispute_models.dart' show DisputeDetailView;
 import '../disputes/dispute_screens.dart';
@@ -473,7 +472,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: BuyerTheme.canvas,
+    backgroundColor: BuyerTheme.of(context).canvas,
     appBar: buyerAppBar(
       context,
       _title,
@@ -511,7 +510,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
         children: [
           if (_hub) ...[
             ColoredBox(
-              color: Colors.white,
+              color: BuyerTheme.of(context).surface,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                 child: SegmentedTabs(
@@ -526,7 +525,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
               ),
             ),
             ColoredBox(
-              color: Colors.white,
+              color: BuyerTheme.of(context).surface,
               child: FilterPillRow(
                 pills: [
                   for (final (value, label) in _groups)
@@ -543,7 +542,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
               ),
             ),
           ],
-          const Divider(height: 1, color: BuyerTheme.border),
+          Divider(height: 1, color: BuyerTheme.of(context).border),
           Expanded(child: _body()),
         ],
       ),
@@ -779,14 +778,16 @@ class _OrderCard extends StatelessWidget {
       'EXPIRED',
     }.contains(state);
     final refund = order.state('REFUND');
-    final secondary = _secondary();
+    final secondary = _secondary(context);
     final primary = _primary();
     return Material(
-      color: Colors.white,
+      color: BuyerTheme.of(context).surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-          color: _next == null ? BuyerTheme.border : BuyerTheme.action,
+          color: _next == null
+              ? BuyerTheme.of(context).border
+              : BuyerTheme.action,
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -817,7 +818,10 @@ class _OrderCard extends StatelessWidget {
                 order.vendorName,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
               const SizedBox(height: 10),
               if (order.submittedAt != null)
@@ -841,7 +845,7 @@ class _OrderCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 _ReasonBox(reason: order.closureReason!),
               ],
-              const Divider(height: 24, color: BuyerTheme.border),
+              Divider(height: 24, color: BuyerTheme.of(context).border),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -857,18 +861,18 @@ class _OrderCard extends StatelessWidget {
                     children: [
                       Text(
                         formatPeso(order.commercialTotalCentavos),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
-                          color: BuyerTheme.action,
+                          color: BuyerTheme.of(context).action,
                         ),
                       ),
                       if (order.deliveryPending)
-                        const Text(
+                        Text(
                           '+ delivery fee',
                           style: TextStyle(
                             fontSize: 12,
-                            color: BuyerTheme.muted,
+                            color: BuyerTheme.of(context).muted,
                           ),
                         ),
                     ],
@@ -905,14 +909,21 @@ class _OrderCard extends StatelessWidget {
                 const SizedBox(height: 10),
                 Text(
                   'Return/Refund available until ${formatManilaDateTime(order.returnRefundDueAt!)}',
-                  style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
               ],
               const SizedBox(height: 12),
               if (review)
-                const Row(
+                Row(
                   children: [
-                    Icon(LucideIcons.star, size: 16, color: BuyerTheme.action),
+                    Icon(
+                      LucideIcons.star,
+                      size: 16,
+                      color: BuyerTheme.of(context).action,
+                    ),
                     SizedBox(width: 8),
                     Expanded(child: Text('View or write reviews')),
                     Icon(LucideIcons.chevronRight, size: 18),
@@ -944,7 +955,7 @@ class _OrderCard extends StatelessWidget {
     );
   }
 
-  Widget? _secondary() {
+  Widget? _secondary(BuildContext context) {
     final (String, VoidCallback?)? choice = switch (true) {
       _ when onReportProblem != null => ('Report a problem', onReportProblem),
       _ when onReturnRefund != null => ('Return/Refund', onReturnRefund),
@@ -961,8 +972,8 @@ class _OrderCard extends StatelessWidget {
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, 44),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        backgroundColor: BuyerTheme.brandSoft,
-        foregroundColor: BuyerTheme.actionPressed,
+        backgroundColor: BuyerTheme.of(context).brandSoft,
+        foregroundColor: BuyerTheme.of(context).actionPressed,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       child: Text(choice.$1, textAlign: TextAlign.center, maxLines: 2),
@@ -1004,7 +1015,7 @@ class _Fact extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: const TextStyle(fontSize: 13, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 13, color: BuyerTheme.of(context).muted),
           ),
         ),
         const SizedBox(width: 12),
@@ -1026,27 +1037,33 @@ class _ReasonBox extends StatelessWidget {
 
   final String reason;
 
-  static const _error = Color(MateryalColorTokens.statusError);
-
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
     decoration: BoxDecoration(
-      color: Color.lerp(Colors.white, _error, 0.06),
+      color: Color.lerp(
+        BuyerTheme.of(context).surface,
+        BuyerTheme.of(context).token('status-error'),
+        0.06,
+      ),
       borderRadius: BorderRadius.circular(8),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(LucideIcons.circleAlert, size: 16, color: _error),
+        Icon(
+          LucideIcons.circleAlert,
+          size: 16,
+          color: BuyerTheme.of(context).token('status-error'),
+        ),
         const SizedBox(width: 6),
         Expanded(
           child: Text(
             'Reason: $reason',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: BuyerTheme.ink,
+              color: BuyerTheme.of(context).ink,
             ),
           ),
         ),
@@ -1063,11 +1080,15 @@ class _NextStepBand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = next == null ? BuyerTheme.muted : BuyerTheme.actionPressed;
+    final color = next == null
+        ? BuyerTheme.of(context).muted
+        : BuyerTheme.of(context).actionPressed;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: next == null ? BuyerTheme.canvas : BuyerTheme.brandSoft,
+        color: next == null
+            ? BuyerTheme.of(context).canvas
+            : BuyerTheme.of(context).brandSoft,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -1119,8 +1140,8 @@ class _MessageButton extends StatelessWidget {
       onPressed: unavailable ? null : onPressed,
       style: IconButton.styleFrom(
         minimumSize: const Size(44, 44),
-        foregroundColor: BuyerTheme.action,
-        side: const BorderSide(color: BuyerTheme.border),
+        foregroundColor: BuyerTheme.of(context).action,
+        side: BorderSide(color: BuyerTheme.of(context).border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       icon: CountBadge(

@@ -9,7 +9,7 @@ use App\Domain\Identity\AuthenticationException;
 use Illuminate\Http\Request;
 
 /**
- * Deny-by-default finance authorization. Store-wide Earnings, protected Transaction History, withholding and
+ * Deny-by-default finance authorization. Store-wide Earnings, protected Transaction History and
  * commission statements, finance exports, notices and dashboard fields are Vendor Owner only (finance.view held
  * by the OWNER role); a Store Manager's operational order/invoice access never reaches them. Paying a statement
  * needs finance.pay. Admin finance uses the existing finance.* permissions; preparer and reviewer must differ.

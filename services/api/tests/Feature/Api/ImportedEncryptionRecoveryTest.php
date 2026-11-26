@@ -102,6 +102,7 @@ final class ImportedEncryptionRecoveryTest extends TestCase
         ]);
         $staging = app('encrypter');
         $this->store($original, $staging->encryptString(json_encode($details, JSON_THROW_ON_ERROR)));
+        $this->app->instance('env', 'development');
         config()->set('app.imported_data_recovery_enabled', true);
         (new AppServiceProvider($this->app))->register();
         Crypt::clearResolvedInstance('encrypter');
@@ -128,6 +129,7 @@ final class ImportedEncryptionRecoveryTest extends TestCase
             'import_batch_id' => (string) Str::uuid7(), 'created_at' => now(),
         ]);
         self::assertSame($stagingHash, TaxpayerIdentityHash::taxpayerKey($key));
+        $this->app->instance('env', 'development');
         config()->set('app.imported_data_recovery_enabled', true);
 
         self::assertSame($canonical, TaxpayerIdentityHash::taxpayerKey($key));

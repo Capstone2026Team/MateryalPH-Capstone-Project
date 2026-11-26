@@ -1,5 +1,5 @@
 import { useVendorTutorial } from '../components/VendorTutorial'
-import { BackNavigation, DashboardHeader, EnforcementNoticePopup, PageHeader as SharedPageHeader, InfoNote, PortalPagePatterns, FinanceSection, PhysicalPaymentOptions, VendorDeliverySetup } from '@materyalph/web-ui'
+import { BackNavigation, DashboardHeader, EnforcementNoticePopup, PageHeader as SharedPageHeader, OnboardingWelcome, OnboardingHeader, PortalPagePatterns, FinanceSection, PhysicalPaymentOptions, VendorDeliverySetup } from '@materyalph/web-ui'
 import { useParams } from 'react-router-dom'
 import { AsyncLoading, RequestErrorState } from '@materyalph/web-ui'
 import { VendorInsightsWorkspace } from './VendorDashboardInsights'
@@ -34,7 +34,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import {
   AccountWorkspace, VendorTeamInvitations, VendorTeamActivity, VendorTeamMembers, useAccountVerification, type RequestAccountVerification,
-  DeliveryVehicles, emptyDeliveryVehicle, ChoiceField, FieldRow, OnboardingFormSection, EmailVerificationPanel, AuthorityScopePanel, DocumentUploadField,
+  DeliveryVehicles, emptyDeliveryVehicle, ChoiceField, FieldRow, OnboardingFormSection, EmailVerificationPanel, DocumentUploadField,
   Button,
   Field, FormErrors,
   PortalShell,
@@ -63,6 +63,7 @@ import { StoreBusinessInformation, StoreLocation, StoreVacationMode } from '../c
 import { VendorAccountDeletion } from '../components/VendorAccountDeletion'
 import { getFinanceOverview, section, updatePhysicalPayments, type PhysicalPaymentSettings } from '../lib/finance-api'
 import { VendorBusinessAddress } from '../components/VendorBusinessAddress'
+import { governmentIdTypes, readVerificationDocument, verificationScanKey, type VerificationScan, type VerificationScanStatus } from '../lib/verification-document-scan'
 import {
   activateVendorStore,
   connectVendorPayment,
@@ -93,7 +94,7 @@ const vendorModules: Record<string, string> = { orders: 'Orders', fulfillment: '
 const vendorModuleIcons = { orders: FileText, fulfillment: Truck, messages: MessageSquare, invoices: ReceiptText, disputes: Scale, products: Package, vehicles: Truck, wallet: Wallet, performance: ChartNoAxesCombined, product_analytics: LineChart, reviews: Star, earnings: CreditCard }
 const vendorNavigation: PortalNavSection[] = [
   { label: 'Overview', items: [{ label: 'Dashboard', href: '/dashboard', icon: <LayoutDashboard size={16} aria-hidden="true" /> }] },
-  ...[['Store Operations', ['orders', 'fulfillment', 'messages', 'invoices', 'disputes', 'reviews']], ['Store Management', ['products', 'vehicles', 'wallet']], ['Analytics', ['performance', 'product_analytics']]].map(([label, keys]) => ({ label: label as string, items: (keys as string[]).map(key => ({ label: vendorModules[key] ?? key, href: key === 'fulfillment' ? '/fulfillment' : key === 'products' ? '/products' : key === 'vehicles' ? '/vehicles' : key === 'orders' ? '/orders' : key === 'disputes' ? '/disputes' : key === 'invoices' ? '/invoices' : key === 'messages' ? '/messages' : key === 'wallet' ? '/finance' : key === 'earnings' ? '/finance/earnings' : key === 'performance' ? '/performance' : key === 'product_analytics' ? '/analytics/products' : key === 'reviews' ? '/reviews' : `/preview/${key}`, icon: (() => { const Icon = vendorModuleIcons[key as keyof typeof vendorModuleIcons]; return <Icon size={18} aria-hidden="true" /> })() })) })),
+  ...[['Store Operations', ['orders', 'fulfillment', 'messages', 'invoices', 'disputes']], ['Store Management', ['products', 'vehicles', 'wallet']], ['Analytics', ['performance', 'product_analytics', 'reviews']]].map(([label, keys]) => ({ label: label as string, items: (keys as string[]).map(key => ({ label: vendorModules[key] ?? key, href: key === 'fulfillment' ? '/fulfillment' : key === 'products' ? '/products' : key === 'vehicles' ? '/vehicles' : key === 'orders' ? '/orders' : key === 'disputes' ? '/disputes' : key === 'invoices' ? '/invoices' : key === 'messages' ? '/messages' : key === 'wallet' ? '/finance' : key === 'earnings' ? '/finance/earnings' : key === 'performance' ? '/performance' : key === 'product_analytics' ? '/analytics/products' : key === 'reviews' ? '/reviews' : `/preview/${key}`, icon: (() => { const Icon = vendorModuleIcons[key as keyof typeof vendorModuleIcons]; return <Icon size={18} aria-hidden="true" /> })() })) })),
   { label: 'Vendor Team Accounts', items: [{ label: 'Team Accounts', href: '/team', icon: <Users size={16} aria-hidden="true" /> }, { label: 'Team Tracking', href: '/preview/tracking', icon: <Activity size={16} aria-hidden="true" /> }] },
   { label: 'Store Profile', items: [{ label: 'Store Profile', href: '/store-profile', icon: <Store size={16} aria-hidden="true" /> }] },
 ]
@@ -232,7 +233,15 @@ export function VendorShell({ activeHref, accountLabel, accountStatus, children,
     catch (cause) { setLogoutError(await readableOnboardingError(cause)) }
     finally { setSigningOut(false) }
   }
-  if (activeHref === '/welcome' || activeHref.startsWith('/onboarding')) return <div className="min-h-screen bg-surface-canvas text-text-strong"><header className="flex flex-wrap items-center justify-between gap-3 border-b border-border-default bg-surface-primary px-6 py-4"><Link to="/dashboard" className="text-xl font-bold">Materyal<span className="text-action-primary">PH</span></Link><p className="text-xs text-text-secondary" aria-label="System date">{portalDate()}</p>{tutorial.helpButton}<PortalAccountMenu portal="vendors" basePath={import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'} onNavigate={navigate} onSignOut={logout} /></header><main id="main-content" data-vendor-guide-path={tutorial.pagePath} className="mx-auto max-w-7xl p-5 sm:p-8">{refreshError && <StatusMessage tone="error">{refreshError}</StatusMessage>}{children}</main></div>
+  if (activeHref === '/welcome' || activeHref.startsWith('/onboarding')) return <div className="min-h-screen bg-surface-canvas text-text-strong">
+    <OnboardingHeader
+      brand={<Link to="/dashboard" className="inline-flex min-h-11 items-center text-xl font-bold">Materyal<span className="text-text-action">PH</span></Link>}
+      date={portalDate()}
+      help={tutorial.helpButton}
+      account={<PortalAccountMenu portal="vendors" basePath={import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'} onNavigate={navigate} onSignOut={logout} />}
+    />
+    <main id="main-content" data-vendor-guide-path={tutorial.pagePath} className="mx-auto max-w-7xl p-5 sm:p-8">{refreshError && <StatusMessage tone="error">{refreshError}</StatusMessage>}{children}</main>
+  </div>
   return <PortalShell tutorialNavigationOpen={tutorial.navigationOpen} tutorialAction={tutorial.helpButton} contentLayout={activeHref === '/preview/tracking' ? 'full' : 'standard'} apiBasePath={import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'} onSignOut={logout} onNavigate={navigate} notificationUnreadCount={navigationUpdates?.['/notifications'] ?? 0} portalLabel="VENDOR PORTAL" pageTitle={activeHref === '/settings' ? 'Settings' : activeHref === '/notifications' ? 'Notifications' : activeHref === '/store-profile' ? 'Store Profile' : activeHref.includes('onboarding') ? 'Vendor Onboarding' : vendorNavigation.flatMap(section => section.items).find(item => item.href === activeHref)?.label ?? 'Dashboard'} dateLabel={portalDate()} sections={navigation} activeHref={activeHref} accountLabel={accountLabel} accountStatus={accountStatus ?? 'Vendor account'} accountAvatarUrl={storeLogoUrl} accountScore={accountScore} headerActions={<><Link className="inline-flex min-h-11 items-center px-3 text-sm font-semibold" to="/support/requests">Support</Link><Link className="inline-flex min-h-11 items-center px-3 text-sm font-semibold" to="/settings">Account</Link><Button variant="secondary" disabled={signingOut} onClick={() => void logout()}>{signingOut ? 'Signing out…' : 'Sign out'}</Button></>}>{logoutError && <StatusMessage tone="error">{logoutError}</StatusMessage>}{refreshError && navigationSnapshot && <StatusMessage tone="error">{refreshError}</StatusMessage>}<EnforcementNoticePopup basePath={import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'} enabled={Boolean(navigationSnapshot) && !signingOut} /><PortalPagePatterns.Provider value><div className="vendor-page text-sm" data-vendor-guide-path={tutorial.pagePath}>{tutorial.content}{children}</div></PortalPagePatterns.Provider></PortalShell>
 }
 
@@ -257,11 +266,21 @@ export function VendorWelcomePage() {
   if (!snapshot) return null
 
   const org = record(snapshot.organization)
-  return <VendorShell refreshError={error} navigationData={snapshot} activeHref="/welcome" accountLabel={stringValue(org.storeName, 'Vendor Owner')} accountStatus="Pending onboarding"><div className="mx-auto flex min-h-[calc(100vh-10rem)] max-w-3xl items-center justify-center"><section className="w-full border-y border-border-default py-12 text-center sm:py-16"><div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brand-orange-50 text-action-primary"><Store size={30} aria-hidden="true" /></div><div className="mt-6 text-left"><PageHeader eyebrow="Welcome to MateryalPH" title="Let’s prepare your store for review." description="Complete Store Verification and Store Setup to prepare for activation." /></div><div className="mx-auto mt-8 grid max-w-2xl gap-3 text-left sm:grid-cols-2"><WelcomeTrack icon={<FileCheck2 size={20} aria-hidden="true" />} title="Store Verification" text="Business identity, address, classification, tax profile, and private evidence." /><WelcomeTrack icon={<Store size={20} aria-hidden="true" />} title="Store Setup" text="Public profile, fulfillment, operating hours, and a Xendit TEST connection." /></div><div className="mt-9">{actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}</div><div className="mt-4 flex flex-wrap justify-center gap-3"><Button disabled={busy} onClick={() => void continueOnboarding()}>{busy ? 'Saving…' : 'Continue'} <ArrowRight size={16} aria-hidden="true" /></Button></div><div className="mt-6"><InfoNote>You can save drafts and return later. Store Setup can be completed while Store Verification is pending, but Store Activation stays gated until all required decisions are complete.</InfoNote></div></section></div></VendorShell>
-}
-
-function WelcomeTrack({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
-  return <div className="flex gap-3 border border-border-default bg-surface-primary p-4"><div className="mt-0.5 text-action-primary">{icon}</div><div><h2 className="font-semibold">{title}</h2><p className="mt-1 text-sm leading-6 text-text-secondary">{text}</p></div></div>
+  return <VendorShell refreshError={error} navigationData={snapshot} activeHref="/welcome" accountLabel={stringValue(org.storeName, 'Vendor Owner')} accountStatus="Pending onboarding">
+    <OnboardingWelcome
+      icon={<Store size={28} aria-hidden="true" />}
+      eyebrow="Welcome to MateryalPH"
+      title="Let’s prepare your store for review."
+      description="Complete Store Verification and Store Setup to prepare for activation. We’ll guide you through each part."
+      tracks={[
+        { icon: <FileCheck2 size={22} aria-hidden="true" />, title: 'Store Verification', description: 'Business identity, address, classification, tax profile, and private evidence.' },
+        { icon: <Store size={22} aria-hidden="true" />, title: 'Store Setup', description: 'Public profile, fulfillment, operating hours, and a Xendit TEST connection.' },
+      ]}
+      error={actionError && <StatusMessage tone="error">{actionError}</StatusMessage>}
+      actions={<Button disabled={busy} onClick={() => void continueOnboarding()}>{busy ? 'Saving…' : 'Continue'} <ArrowRight size={16} aria-hidden="true" /></Button>}
+      note="You can complete Store Setup while Store Verification is pending. Store Activation becomes available after all required decisions are complete."
+    />
+  </VendorShell>
 }
 
 export function VendorDashboardPage() {
@@ -305,7 +324,7 @@ export function VendorDashboardPage() {
       <DashboardPanel density="compact" title="Marketplace readiness">
         <dl className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 text-xs leading-4">
           <dt className="text-text-secondary">Store activation</dt>
-          <dd className="inline-flex items-center justify-end gap-1.5 font-semibold text-status-success"><CheckCircle2 size={14} aria-hidden="true" />Active</dd>
+          <dd className="inline-flex items-center justify-end gap-1.5 font-semibold text-success-strong"><CheckCircle2 size={14} aria-hidden="true" />Active</dd>
           <dt className="text-text-secondary">Marketplace discoverability</dt>
           <dd className="max-w-32 text-right font-semibold text-text-strong">{statusLabel(stringValue(activation.marketplaceDiscoverabilityStatus, 'NO_ACTIVE_LISTINGS'))}</dd>
         </dl>
@@ -321,8 +340,8 @@ export function VendorDashboardPage() {
       {activationReady && <Button className="w-fit" disabled={busy} onClick={() => void activate()}>{busy ? 'Recording…' : 'Request Store Activation'} <ArrowRight size={16} aria-hidden="true" /></Button>}
       {!activationReady && finalBlockers.length > 0 && <section aria-label="Final activation steps"><StatusMessage><h2 className="font-semibold">Finish store activation</h2><ul className="mt-2 list-disc space-y-1 pl-5">{finalBlockers.map((blocker, index) => <li key={`${stringValue(blocker.key)}-${index}`}>{stringValue(blocker.reason)}</li>)}</ul>{agreementsRequired && <Link to="/settings#Agreements" className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-control border border-border-default bg-surface-primary px-4 font-semibold text-text-strong hover:bg-surface-canvas">Review required agreements<ArrowRight size={16} aria-hidden="true" /></Link>}</StatusMessage></section>}
       <div className="grid gap-5 lg:grid-cols-2">
-        <div className="space-y-3"><Checklist title="Store Verification" section={verificationSection} /><p className="text-sm text-text-secondary">Review status: <strong className="text-text-strong">{statusLabel(verificationStatus)}</strong></p><Link className="inline-flex min-h-11 items-center font-semibold text-action-primary" to="/onboarding/verification">{verificationStatus === 'APPROVED' ? 'Review Store Verification' : 'Continue Store Verification / Review requirements'}</Link></div>
-        <div className="space-y-3"><Checklist title="Store Setup" section={setupSection} /><p className="text-sm text-text-secondary">Setup status: <strong className="text-text-strong">{statusLabel(setupStatus)}</strong></p><Link className="inline-flex min-h-11 items-center font-semibold text-action-primary" to="/onboarding/setup">{setupStatus === 'COMPLETED' ? 'Review Store Setup' : setupProgress.total > 0 && setupProgress.complete === setupProgress.total ? 'Complete Store Setup' : 'Continue Store Setup'}</Link></div>
+        <div className="space-y-3"><Checklist title="Store Verification" section={verificationSection} /><p className="text-sm text-text-secondary">Review status: <strong className="text-text-strong">{statusLabel(verificationStatus)}</strong></p><Link className="inline-flex min-h-11 items-center font-semibold text-text-action" to="/onboarding/verification">{verificationStatus === 'APPROVED' ? 'Review Store Verification' : 'Continue Store Verification / Review requirements'}</Link></div>
+        <div className="space-y-3"><Checklist title="Store Setup" section={setupSection} /><p className="text-sm text-text-secondary">Setup status: <strong className="text-text-strong">{statusLabel(setupStatus)}</strong></p><Link className="inline-flex min-h-11 items-center font-semibold text-text-action" to="/onboarding/setup">{setupStatus === 'COMPLETED' ? 'Review Store Setup' : setupProgress.total > 0 && setupProgress.complete === setupProgress.total ? 'Complete Store Setup' : 'Continue Store Setup'}</Link></div>
       </div>
     </div>
   </VendorShell>
@@ -363,12 +382,15 @@ function VerificationWorkspace({ snapshot, onSaved, onRefresh }: { snapshot: Ven
   const [reviewing, setReviewing] = useState(false)
   const status = stringValue(record(snapshot.verification).status)
   useAutomaticRefresh(onRefresh, { enabled: !reviewing && ['SUBMITTED', 'PENDING_VERIFICATION'].includes(status), intervalMs: 30_000 })
-  if (record(snapshot.verification).status === 'PENDING_VERIFICATION' && !reviewing) return <section className="mx-auto max-w-2xl space-y-6 border-y border-border-default py-10 text-center"><CheckCircle2 className="mx-auto text-status-success" size={40} aria-hidden="true" /><h2 className="text-2xl font-semibold">Business information and documentation successfully submitted.</h2><p className="text-text-secondary">Your Store Verification is awaiting Admin review. You may start Store Setup now; Store Activation remains subject to all required approvals.</p><div className="flex flex-wrap justify-center gap-4"><Link className="inline-flex min-h-11 items-center rounded-control bg-action-primary px-5 font-semibold text-white" to="/onboarding/setup">Proceed to Store Setup</Link><Button variant="secondary" onClick={() => setReviewing(true)}>Review submitted information</Button></div></section>
+  if (record(snapshot.verification).status === 'PENDING_VERIFICATION' && !reviewing) return <section className="mx-auto max-w-2xl space-y-6 border-y border-border-default py-10 text-center"><CheckCircle2 className="mx-auto text-success-strong" size={40} aria-hidden="true" /><h2 className="text-2xl font-semibold">Business information and documentation successfully submitted.</h2><p className="text-text-secondary">Your Store Verification is awaiting Admin review. You may start Store Setup now; Store Activation remains subject to all required approvals.</p><div className="flex flex-wrap justify-center gap-4"><Link className="inline-flex min-h-11 items-center rounded-control bg-action-primary px-5 font-semibold text-white" to="/onboarding/setup">Proceed to Store Setup</Link><Button variant="secondary" onClick={() => setReviewing(true)}>Review submitted information</Button></div></section>
   return <VerificationForm key={['PENDING_VERIFICATION', 'APPROVED'].includes(stringValue(record(snapshot.verification).status)) ? 'submitted' : 'editable'} snapshot={snapshot} onSaved={onSaved} onRefresh={onRefresh} />
 }
 
 type PendingDocumentContext = {
-  editing?: boolean; files: Record<string, File>; pending: JsonRecord[]; errors: Record<string, string>; busy: boolean; select: (key: string, file: File | null) => void }
+  scanStatus?: (key: string) => VerificationScanStatus | undefined
+  retryScan?: (key: string) => void
+  editing?: boolean; files: Record<string, File>; pending: JsonRecord[]; errors: Record<string, string>; busy: boolean; select: (key: string, file: File | null) => void
+}
 const PendingDocuments = createContext<PendingDocumentContext>({ files: {}, pending: [], errors: {}, busy: false, select: () => {} })
 
 function InlineError({ name }: { name: string }) {
@@ -401,19 +423,31 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
   const currentAddressDraft = record(verification.formState).address_payload
   const reviewAddress = Array.isArray(currentAddressDraft) && currentAddressDraft[0] ? record(JSON.parse(String(currentAddressDraft[0]))) : address
   const tax = record(verification.taxProfile)
-  const details = { ...record(tax.details), ...(savedValue('tax_relief_claimed') ? { taxReliefClaimed: savedValue('tax_relief_claimed') === 'yes' } : {}) }
   const legalIdentity = record(verification.legalIdentity)
+  const readOnly = verification.status === 'PENDING_VERIFICATION' || (!editing && verification.status === 'APPROVED')
+  const [reviewDetails, setReviewDetails] = useState(() => {
+    const mode = savedValue('document_review_mode')
+    if (editing || readOnly) return true
+    if (mode) return mode === 'DETAILS'
+    return Boolean(org.storeName || org.storeEmailVerified || legalIdentity.surname || legalIdentity.companyRegisteredName || tax.tinLast4 ||
+      ['store_name', 'individual_surname', 'company_registered_name', 'representative_name', 'tin'].some(name => savedValue(name)))
+  })
   const [selectedBusinessType, setSelectedBusinessType] = useState(savedValue('business_type', stringValue(org.businessType)))
   const [representativeRole, setRepresentativeRole] = useState(savedValue('representative_relationship', stringValue(record(verification.representative).relationship, 'PROPRIETOR')))
   const [identityType, setIdentityType] = useState(savedValue('identity_id_type', stringValue(legalIdentity.idType)))
-  const [representativeIdType, setRepresentativeIdType] = useState(savedValue('representative_id_type', stringValue(record(verification.representative).idType)))
+  const storedIdentityType = savedValue('identity_id_type', stringValue(legalIdentity.idType))
+  const storedRepresentativeIdType = savedValue('representative_id_type', stringValue(record(verification.representative).idType))
+  const [representativeIdType, setRepresentativeIdType] = useState(storedRepresentativeIdType)
+  const savedPrivateFields = Array.isArray(initialState.saved_private_fields) ? initialState.saved_private_fields : []
+  const savedTin = savedPrivateFields.includes('tin')
+  const savedIdentityNumber = identityType === storedIdentityType && savedPrivateFields.includes('identity_id_number')
+  const savedRepresentativeNumber = representativeIdType === storedRepresentativeIdType && savedPrivateFields.includes('representative_id_number')
   const [preview, setPreview] = useState<JsonRecord>({})
   const [previewError, setPreviewError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const savedTaxReason = sectionFor(snapshot, 'STORE_VERIFICATION').steps.find(item => item.key === 'tax_profile')?.reason ?? ''
   const [previewPending, setPreviewPending] = useState(false)
   const [previewRetry, setPreviewRetry] = useState(0)
-  const [declarationClaim, setDeclarationClaim] = useState(booleanValue(details.taxReliefClaimed))
   useEffect(() => {
     if (!selectedBusinessType) return
     let current = true
@@ -444,6 +478,11 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
 
   const [files, setFiles] = useState<Record<string, File>>({})
   const [removedFiles, setRemovedFiles] = useState<Set<string>>(new Set())
+  const [scans, setScans] = useState<Record<string, VerificationScanStatus>>({})
+  const [scanRunning, setScanRunning] = useState(false)
+  const changedByVendor = useRef(new Set<string>())
+  const maskedFields = useRef(new Set<string>())
+  maskedFields.current = new Set([...(savedTin ? ['tin'] : []), ...(savedIdentityNumber ? ['identity_id_number'] : []), ...(savedRepresentativeNumber ? ['representative_id_number'] : [])])
   const latest = useRef(snapshot)
   latest.current = snapshot
   const staged = useRef<Record<string, File>>({})
@@ -452,7 +491,80 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
   const editRevision = useRef(0)
   const failedRevision = useRef<number | null>(null)
   const [editVersion, setEditVersion] = useState(0)
-  function markDirty() { editRevision.current++; setEditVersion(value => value + 1); setDirty(true) }
+  const markDirty = useCallback(() => { editRevision.current++; setEditVersion(value => value + 1); setDirty(true) }, [])
+  const pendingDocuments = arrayValue(verification.pendingDocuments).filter(doc => !removedFiles.has(stringValue(doc.requirementKey)))
+  const currentDocuments = arrayValue(verification.documents)
+  const idKeys = (type: string, front: string, back: string) => type === 'PASSPORT' ? [front] : [front, back]
+  const identityKeys = individualIdentityRequired ? idKeys(identityType, 'identity_evidence', 'identity_back_evidence') : []
+  const representativeKeys = companyIdentityRequired || (selectedBusinessType === 'SOLE_PROPRIETORSHIP' && representativeRole !== 'PROPRIETOR')
+    ? idKeys(representativeIdType, 'representative_identity', 'representative_identity_back') : []
+  const scanKeys = selectedBusinessType ? [...identityKeys, ...representativeKeys, 'business_registration', 'bir_cor', 'lgu_permit'] : []
+  const candidates = new Map<string, VerificationScan>()
+  for (const key of scanKeys) {
+    const pending = pendingDocuments.find(doc => doc.requirementKey === key)
+    const idType = key.startsWith('representative_identity') ? representativeIdType : key.startsWith('identity_') ? identityType : undefined
+    const fileId = stringValue(pending?.fileId)
+    if (fileId && (idType === undefined || governmentIdTypes.includes(idType)) && (!files[key] || staged.current[key] === files[key])) {
+      candidates.set(key, { key, fileId, idType, businessType: selectedBusinessType })
+    }
+  }
+  const currentCandidates = useRef(candidates)
+  currentCandidates.current = candidates
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
+  const getScanStatus = (key: string) => {
+    const scan = candidates.get(key)
+    return scan ? scans[verificationScanKey(scan)] : undefined
+  }
+  const nextScanKey = Array.from(candidates.values()).map(verificationScanKey).find(key => !scans[key])
+  useEffect(() => {
+    if (!nextScanKey || busy || scanRunning || readOnly) return
+    const scan = Array.from(currentCandidates.current.values()).find(candidate => verificationScanKey(candidate) === nextScanKey)
+    if (!scan) return
+    setScanRunning(true)
+    setScans(current => ({ ...current, [nextScanKey]: 'reading' }))
+    void readVerificationDocument(scan).then(({ status, values }) => {
+      if (!mounted.current) return
+      const currentScan = currentCandidates.current.get(scan.key)
+      if (currentScan && verificationScanKey(currentScan) === nextScanKey && formRef.current) {
+        let applied = false
+        for (const [name, value] of Object.entries(values)) {
+          if (changedByVendor.current.has(name) || maskedFields.current.has(name)) continue
+          const field = formRef.current.elements.namedItem(name)
+          if (field instanceof HTMLInputElement && !field.value.trim()) {
+            field.value = field.maxLength > 0 && value.length > field.maxLength ? '' : value
+            applied ||= field.value !== ''
+          } else if (name === 'vat_category' && field instanceof RadioNodeList && !field.value) {
+            field.value = value
+            applied ||= field.value !== ''
+          }
+        }
+        if (applied) markDirty()
+      }
+      setScans(current => ({ ...current, [nextScanKey]: status }))
+    }).catch(() => {
+      if (mounted.current) setScans(current => ({ ...current, [nextScanKey]: 'unavailable' }))
+    }).finally(() => {
+      if (mounted.current) setScanRunning(false)
+    })
+  }, [busy, markDirty, nextScanKey, readOnly, scanRunning])
+  const readyToReview = scanKeys.length > 0 && scanKeys.every(key => {
+    if (record(preview[key]).applicable === false) return true
+    if (candidates.has(key)) {
+      const status = getScanStatus(key)
+      return Boolean(status && status !== 'reading')
+    }
+    return currentDocuments.some(doc => doc.requirementKey === key && !doc.supersededAt && doc.status === 'APPROVED')
+  })
+  useEffect(() => {
+    if (!reviewDetails && (readOnly || readyToReview)) {
+      setReviewDetails(true)
+      if (!readOnly) markDirty()
+    }
+  }, [markDirty, readOnly, readyToReview, reviewDetails])
   const restored = useRef(false)
   useEffect(() => {
     if (restored.current || !formRef.current) return
@@ -489,10 +601,15 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
     }
   }
   async function persistFiles() {
+    let uploaded = false
     for (const [key, file] of Object.entries(files)) {
       if (staged.current[key] === file) continue
-      try { await uploadVendorDocument(key, file); staged.current[key] = file }
-      catch (cause) { await showError(cause, key); return false }
+      try { await uploadVendorDocument(key, file); staged.current[key] = file; uploaded = true }
+      catch (cause) {
+        if (uploaded) publish(await getVendorOnboarding())
+        await showError(cause, key)
+        return false
+      }
     }
     publish(await getVendorOnboarding())
     return true
@@ -511,6 +628,7 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
       }
       state.representative_relationship = [representativeRole]
       state.privacy_notice_version = [privacyVersion]
+      state.document_review_mode = [reviewDetails ? 'DETAILS' : 'UPLOADS']
       const current = latest.current
       publish(await saveVendorVerificationDraft({ lockVersion: numberValue(record(current.organization).lockVersion, 1), draftLockVersion: numberValue(arrayValue(current.drafts).find(item => item.workstream === 'STORE_VERIFICATION')?.lockVersion, 0), formState: JSON.stringify(state) }))
       if (!await persistFiles()) { failedRevision.current = editRevision.current; return false }
@@ -535,6 +653,11 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
   }, [registerBeforeLeave])
   async function save() {
     if (!formRef.current || working.current || submitting.current) return
+    if (!reviewDetails) {
+      setStep(0)
+      setMessage({ tone: 'error', text: 'Upload the required documents, then review and complete your business information.' })
+      return
+    }
     submitting.current = true
     try {
       if (!await saveDraft(true)) return
@@ -556,7 +679,7 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
       if (established) draft.dateEstablished = new Date(`${established}T00:00:00Z`)
       if (candidateEmail) draft.storeEmail = candidateEmail
       if (storePhone) draft.storePhone = storePhone
-      if (companyIdentityRequired || individualIdentityRequired) draft.legalIdentity = { sameAsOwner: data.get('same_as_owner') === 'on', surname: stringValue(data.get('individual_surname')).trim() || null, firstName: stringValue(data.get('individual_first_name')).trim() || null, middleName: stringValue(data.get('individual_middle_name')).trim() || null, suffix: stringValue(data.get('individual_suffix')).trim() || null, companyRegisteredName: stringValue(data.get('company_registered_name')).trim() || null, idType: stringValue(data.get('identity_id_type')).trim() || null, ...(stringValue(data.get('identity_id_number')).trim() ? { idNumber: stringValue(data.get('identity_id_number')).trim() } : {}) }
+      if (companyIdentityRequired || individualIdentityRequired) draft.legalIdentity = { sameAsOwner: data.get('same_as_owner') === 'on', surname: stringValue(data.get('individual_surname')).trim() || null, firstName: stringValue(data.get('individual_first_name')).trim() || null, middleName: stringValue(data.get('individual_middle_name')).trim() || null, suffix: stringValue(data.get('individual_suffix')).trim() || null, companyRegisteredName: stringValue(data.get('company_registered_name')).trim() || null, idType: (stringValue(data.get('identity_id_type')).trim() || null) as import('@materyalph/api-client-ts').VendorVerificationDraftLegalIdentityIdTypeEnum | null, ...(stringValue(data.get('identity_id_number')).trim() ? { idNumber: stringValue(data.get('identity_id_number')).trim() } : {}) }
       const representativeName = stringValue(data.get('representative_name')).trim()
       if ((companyIdentityRequired || representativeRole !== 'PROPRIETOR') && representativeName) draft.representative = { fullName: representativeName, sameAsOwner: data.get('representative_same_as_owner') === 'on', position: stringValue(data.get('representative_position')).trim() || null, email: stringValue(data.get('representative_email')).trim() || null, phone: stringValue(data.get('representative_phone')).trim() || null, relationship: stringValue(data.get('representative_relationship')).trim() || null,
         relationshipOther: stringValue(data.get('representative_relationship_other')) || null,
@@ -564,7 +687,7 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
         authorityEvidenceVersionId: stringValue(data.get('authority_evidence_version_id')) || null,
         authorityDocumentType: (stringValue(data.get('authority_document_type')) || null) as Exclude<import('@materyalph/api-client-ts').VendorVerificationDraftRepresentative['authorityDocumentType'], undefined>,
         authorityDocumentDate: data.get('authority_document_date') ? new Date(`${data.get('authority_document_date')}T00:00:00Z`) : null,
-        authorityScopes: new Set(data.getAll('authority_scopes').map(String) as import('@materyalph/api-client-ts').VendorVerificationDraftRepresentativeAuthorityScopesEnum[]), idType: stringValue(data.get('representative_id_type')) as NonNullable<import('@materyalph/api-client-ts').VendorVerificationDraftRepresentative['idType']>, ...(data.get('representative_id_number') ? { idNumber: stringValue(data.get('representative_id_number')) } : {}) }
+        idType: stringValue(data.get('representative_id_type')) as NonNullable<import('@materyalph/api-client-ts').VendorVerificationDraftRepresentative['idType']>, ...(data.get('representative_id_number') ? { idNumber: stringValue(data.get('representative_id_number')) } : {}) }
       if (businessType === 'SOLE_PROPRIETORSHIP' && representativeRole === 'PROPRIETOR' && record(verification.representative).id) draft.representative = { fullName: stringValue(record(verification.owner).fullName, stringValue(record(verification.representative).fullName)), sameAsOwner: true, relationship: 'PROPRIETOR' }
       const supplierType = stringValue(data.get('supplier_type'))
       if (supplierType) draft.classification = { supplierType: supplierType, niches: data.getAll('niches').map(String), customLabels: new Set(data.getAll('custom_labels').map(String)) }
@@ -578,20 +701,12 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
       }
       const taxpayerKey = stringValue(data.get('taxpayer_key')).trim()
       const tin = stringValue(data.get('tin')).trim()
-      const declarationChoice = stringValue(data.get('tax_relief_claimed'))
-      const taxReliefClaimed = declarationChoice === 'yes'
-      const taxFieldsPresent = taxpayerKey || tin || stringValue(data.get('vat_category')) || declarationChoice || stringValue(data.get('bir_cor_reference')).trim() || stringValue(data.get('declaration_type')).trim() || stringValue(data.get('threshold_position')).trim() || stringValue(data.get('submission_date')) || stringValue(data.get('outside_platform_as_of')) || taxReliefClaimed || numberValue(tax.version, 0) > 0
+      const taxFieldsPresent = taxpayerKey || tin || savedTin || stringValue(data.get('vat_category')) || stringValue(data.get('bir_cor_reference')).trim() || numberValue(tax.version, 0) > 0
       if (taxFieldsPresent) {
         const birCorReference = stringValue(data.get('bir_cor_reference')).trim()
         const entityClass = businessType === 'SOLE_PROPRIETORSHIP' ? 'INDIVIDUAL' : businessType === 'ONE_PERSON_CORPORATION' ? 'CORPORATION' : businessType
         const registrationCategory = stringValue(data.get('registration_category')).trim()
         const vatCategory = stringValue(data.get('vat_category'))
-        const fiscalYearStartMonth = Number(data.get('fiscal_year_start_month'))
-        const declarationType = stringValue(data.get('declaration_type')).trim()
-        const thresholdPosition = stringValue(data.get('threshold_position')).trim()
-        const submissionDate = stringValue(data.get('submission_date'))
-        const outsidePlatformAsOf = stringValue(data.get('outside_platform_as_of'))
-        const withholdingScenario = stringValue(data.get('withholding_scenario'))
         draft.taxProfile = {
           ...(taxpayerKey ? { taxpayerKey } : {}),
           ...(tin ? { tin } : {}),
@@ -599,14 +714,6 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
           ...(entityClass ? { entityClass: entityClass as NonNullable<import('@materyalph/api-client-ts').VendorVerificationDraftTaxProfile['entityClass']> } : {}),
           ...(registrationCategory ? { registrationCategory } : {}),
           ...(vatCategory ? { vatCategory: vatCategory as NonNullable<import('@materyalph/api-client-ts').VendorVerificationDraftTaxProfile['vatCategory']> } : {}),
-          ...(Number.isFinite(fiscalYearStartMonth) ? { fiscalYearStartMonth } : {}),
-          declarationType: declarationType || null,
-          thresholdPosition: thresholdPosition || null,
-          submissionDate: submissionDate ? new Date(`${submissionDate}T00:00:00Z`) : null,
-          outsidePlatformAsOf: outsidePlatformAsOf ? new Date(`${outsidePlatformAsOf}T00:00:00Z`) : null,
-          ...(withholdingScenario ? { withholdingScenario: withholdingScenario as NonNullable<import('@materyalph/api-client-ts').VendorVerificationDraftTaxProfile['withholdingScenario']> } : {}),
-          ...(declarationChoice ? { taxReliefClaimed } : {}),
-          declarationYear: data.get('declaration_year') ? Number(data.get('declaration_year')) : null,
         }
       }
       const invalidFields: Record<string, string> = {}
@@ -629,7 +736,16 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
     } finally { submitting.current = false }
   }
 
-  return <FormErrors.Provider value={fieldErrors}><PendingDocuments.Provider value={{ files, pending: arrayValue(record(snapshot.verification).pendingDocuments).filter(doc => !removedFiles.has(stringValue(doc.requirementKey))), errors: fieldErrors, busy, editing, select: (key, file) => {
+  return <FormErrors.Provider value={fieldErrors}><PendingDocuments.Provider value={{
+    files, pending: pendingDocuments, scanStatus: getScanStatus, retryScan: key => {
+      const scan = candidates.get(key)
+      if (!scan) return
+      setScans(current => {
+        const next = { ...current }
+        delete next[verificationScanKey(scan)]
+        return next
+      })
+    }, errors: fieldErrors, busy, editing, select: (key, file) => {
     setFieldErrors(current => { const next = { ...current }; delete next[key]; return next })
     setFiles(current => { const next = { ...current }; if (file) next[key] = file; else delete next[key]; return next }); markDirty()
     if (file) setRemovedFiles(current => { const next = new Set(current); next.delete(key); return next })
@@ -649,31 +765,32 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
       <Button type="button" variant="quiet" disabled={busy} onClick={() => navigate('/onboarding/setup')}>Continue later to Store Setup</Button>
       {step === 3 && <Button type="button" disabled={busy || (verification.status === 'PENDING_VERIFICATION' || (!editing && verification.status === 'APPROVED'))} onClick={() => void save()}>{busy ? submitting.current ? 'Submitting…' : 'Saving…' : 'Submit for Admin Review'}</Button>}</>}>
     {message && <p role={message.tone === 'error' ? 'alert' : 'status'} className={`mb-4 text-sm ${message.tone === 'error' ? 'text-status-error' : 'text-text-secondary'}`}>{message.text}{message.tone === 'error' && failedRevision.current !== null && <Button type="button" variant="quiet" disabled={busy} onClick={() => void saveDraft()}>Retry save</Button>}{message.text.startsWith('This draft changed') && <Button type="button" variant="quiet" onClick={() => { void getVendorOnboarding().then(publish).catch(showError) }}>Reload latest version</Button>}</p>}
-    <form id="verification-draft" noValidate ref={formRef} onChange={(event) => { if (event.target instanceof HTMLInputElement && event.target.type === 'file') return; markDirty(); if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) {
+    <form id="verification-draft" noValidate ref={formRef} onChange={(event) => { if (event.target instanceof HTMLInputElement && (!event.target.name || event.target.type === 'file')) return; markDirty(); if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) {
+      changedByVendor.current.add(event.target.name)
       const title = event.target.labels?.[0]?.textContent?.trim() || statusLabel(event.target.name)
       if (title) setEditedFields(fields => [...new Set([...fields, title])])
       if (event.target.name === 'business_type') setSelectedBusinessType(event.target.value)
-      if (event.target.name === 'tax_relief_claimed') setDeclarationClaim(event.target.value === 'yes')
       if (event.target.name === 'representative_relationship') setRepresentativeRole(event.target.value)
       if (event.target.name === 'identity_id_type') setIdentityType(event.target.value)
       if (event.target.name === 'representative_id_type') setRepresentativeIdType(event.target.value)
     } }} onSubmit={event => { event.preventDefault(); void save() }}><fieldset className="min-w-0">
       <OnboardingStepContent active={step === 0}><div className="grid min-w-0 gap-6">
-        <FormSection panel title="Business Type" description="Choose the legal structure shown on your registration evidence."><div className="grid gap-2 sm:grid-cols-2">{['SOLE_PROPRIETORSHIP', 'PARTNERSHIP', 'CORPORATION', 'ONE_PERSON_CORPORATION', 'COOPERATIVE'].map(type => <label key={type} className="flex min-h-11 items-center gap-3 text-sm"><input type="radio" name="business_type" value={type} checked={selectedBusinessType === type} onChange={() => setSelectedBusinessType(type)} aria-invalid={Boolean(fieldErrors.business_type)} className="h-5 w-5 accent-action-primary" />{type === 'ONE_PERSON_CORPORATION' ? 'One Person Corporation (OPC)' : statusLabel(type)}</label>)}</div><InlineError name="business_type" /></FormSection>
+        <p className="text-sm text-text-secondary">{readOnly ? 'Review the business information and evidence submitted to Admin.' : reviewDetails ? 'Review the document details, correct any errors, and complete the mandatory fields marked with *.' : 'Choose your business type and upload the required documents. Once scanning finishes, you can review and complete your details.'}</p>
+        <FormSection panel title="Business Type" description="Choose the legal structure shown on your registration evidence."><div className="grid gap-2 sm:grid-cols-2">{['SOLE_PROPRIETORSHIP', 'PARTNERSHIP', 'CORPORATION', 'ONE_PERSON_CORPORATION', 'COOPERATIVE'].map(type => <label key={type} className="flex min-h-11 items-center gap-3 text-sm"><input type="radio" name="business_type" required value={type} checked={selectedBusinessType === type} onChange={() => setSelectedBusinessType(type)} aria-invalid={Boolean(fieldErrors.business_type)} className="h-5 w-5 accent-action-primary" />{type === 'ONE_PERSON_CORPORATION' ? 'One Person Corporation (OPC)' : statusLabel(type)}</label>)}</div><InlineError name="business_type" /></FormSection>
         {previewPending && <p role="status">Updating applicable requirements…</p>}{previewError && <StatusMessage tone="error">{previewError} <Button type="button" variant="secondary" onClick={() => setPreviewRetry(value => value + 1)}>Retry requirements</Button></StatusMessage>}
-        {(individualIdentityRequired || companyIdentityRequired) && <FormSection panel title="Registered Legal Identity" description="Review these names against the applicable government identification and registration records. Prefill does not verify your identity.">
-          {individualIdentityRequired && <><label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="same_as_owner" defaultChecked={booleanValue(legalIdentity.sameAsOwner)} onChange={event => { if (event.target.checked) { const owner = stringValue(record(verification.owner).fullName).trim().split(/\s+/); const surname = owner.pop() ?? ''; for (const [name, value] of [['individual_surname', surname], ['individual_first_name', owner.join(' ')]] as const) { const field = event.target.form?.elements.namedItem(name); if (field instanceof HTMLInputElement) field.value = value } } }} />Same as Vendor Owner’s full legal name</label><FieldRow><Field label="Surname" name="individual_surname" required maxLength={100} defaultValue={stringValue(legalIdentity.surname)} /><Field label="First name" name="individual_first_name" required maxLength={100} defaultValue={stringValue(legalIdentity.firstName)} /></FieldRow><FieldRow><Field label="Middle name" name="individual_middle_name" maxLength={100} defaultValue={stringValue(legalIdentity.middleName)} /><Field label="Suffix" name="individual_suffix" maxLength={10} defaultValue={stringValue(legalIdentity.suffix)} /></FieldRow></>}
-          {companyIdentityRequired && <Field label="Company registered name" name="company_registered_name" required minLength={2} maxLength={200} defaultValue={stringValue(legalIdentity.companyRegisteredName)} hint="The official legal name recorded by the government registration authority." />}
-          {individualIdentityRequired && <FormSection title="Government-Issued Identification" description="Private identification must correspond to the legally relevant person named in this application.">
-          {individualIdentityRequired && <><FieldRow><SelectField label="Government ID type" name="identity_id_type" defaultValue={identityType} options={['NATIONAL_ID', 'DRIVERS_LICENSE', 'PASSPORT', 'UMID', 'OTHER']} />{identityType && <Field placeholder={`Enter your ${statusLabel(identityType).toLowerCase()} number`} label="Government ID number" name="identity_id_number" type="password" autoComplete="off" hint={stringValue(legalIdentity.idNumberLast4) ? `Current ID ends in ${legalIdentity.idNumberLast4}. Leave blank to retain it.` : 'Stored encrypted and masked on read.'} />}</FieldRow>{!identityType && <p className="text-sm text-text-secondary">Select your Government ID type to enter its number and upload the required sides.</p>}{identityType && <DocumentChecklist key={identityType} identityLayout embedded keys={['identity_evidence', ...(identityType !== 'PASSPORT' ? ['identity_back_evidence'] : [])]} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={selectedBusinessType !== stringValue(org.businessType)} />}</>}
+        {(individualIdentityRequired || companyIdentityRequired) && <div hidden={!individualIdentityRequired && !reviewDetails}><FormSection panel title="Registered Legal Identity" description={reviewDetails ? "Check the legal name against your ID and registration documents." : "Upload the government ID for the registered individual."}>
+          {individualIdentityRequired && <div hidden={!reviewDetails}><div className="grid gap-5"><label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="same_as_owner" defaultChecked={booleanValue(legalIdentity.sameAsOwner)} onChange={event => { if (event.target.checked) { const owner = stringValue(record(verification.owner).fullName).trim().split(/\s+/); const surname = owner.pop() ?? ''; for (const [name, value] of [['individual_surname', surname], ['individual_first_name', owner.join(' ')]] as const) { const field = event.target.form?.elements.namedItem(name); if (field instanceof HTMLInputElement) field.value = value } } }} />Same as Vendor Owner’s full legal name</label><FieldRow><Field label="Surname" name="individual_surname" required maxLength={100} defaultValue={stringValue(legalIdentity.surname)} /><Field label="First name" name="individual_first_name" required maxLength={100} defaultValue={stringValue(legalIdentity.firstName)} /></FieldRow><FieldRow><Field label="Middle name" name="individual_middle_name" maxLength={100} defaultValue={stringValue(legalIdentity.middleName)} /><Field label="Suffix" name="individual_suffix" maxLength={10} defaultValue={stringValue(legalIdentity.suffix)} /></FieldRow></div></div>}
+          {companyIdentityRequired && <div hidden={!reviewDetails}><Field label="Company registered name" name="company_registered_name" required minLength={2} maxLength={200} defaultValue={stringValue(legalIdentity.companyRegisteredName)} hint="The official legal name recorded by the government registration authority." /></div>}
+          {individualIdentityRequired && <FormSection title="Government-Issued Identification" description="Use a clear copy of the ID that matches the legal name.">
+          {individualIdentityRequired && <><FieldRow><SelectField label="Government ID type" name="identity_id_type" defaultValue={identityType} options={governmentIdTypes} required />{identityType && <div hidden={!reviewDetails}><Field required={!savedIdentityNumber && !legalIdentity.idNumberLast4} maxLength={64} label="Government ID number" name="identity_id_number" type="text" autoComplete="off" hint={stringValue(legalIdentity.idNumberLast4) ? `Current ID ends in ${legalIdentity.idNumberLast4}. Leave blank to retain it.` : savedIdentityNumber ? 'An ID number is saved in your draft. Enter it again to replace it.' : 'Stored encrypted and masked on read.'} /></div>}</FieldRow>{!identityType && <p className="text-sm text-text-secondary">Select your Government ID type to upload the required sides.</p>}{identityType && <DocumentChecklist key={identityType} identityLayout embedded uploadFirst={!reviewDetails} keys={['identity_evidence', ...(identityType !== 'PASSPORT' ? ['identity_back_evidence'] : [])]} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={selectedBusinessType !== stringValue(org.businessType)} />}</>}
           </FormSection>}
-        </FormSection>}
-        {selectedBusinessType === 'SOLE_PROPRIETORSHIP' && <FormSection panel title="Authorized Representative and Authority to Act" description="A proprietor representing their own business does not need separate Authority Evidence."><label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={representativeRole !== 'PROPRIETOR'} onChange={event => setRepresentativeRole(event.target.checked ? 'AUTHORIZED_REPRESENTATIVE' : 'PROPRIETOR')} />Someone other than the proprietor represents the business</label>{representativeRole === 'PROPRIETOR' && <p>Not applicable — the sole proprietor is the representative.</p>}{representativeRole !== 'PROPRIETOR' && <RepresentativeInformation embedded representative={{ ...record(verification.representative), ...(savedValue('authority_document_type') ? { authorityDocumentType: savedValue('authority_document_type') } : {}) }} owner={record(verification.owner)} documents={arrayValue(verification.documents)} review={record(verification.authorityReview)} role={representativeRole} idType={representativeIdType} authorityEvidence={<DocumentChecklist embedded reviewUploads keys={['authority_to_act']} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={selectedBusinessType !== stringValue(org.businessType)} />} identityEvidence={representativeIdType ? <DocumentChecklist key={representativeIdType} identityLayout embedded keys={['representative_identity', ...(representativeIdType !== 'PASSPORT' ? ['representative_identity_back'] : [])]} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={dirty || busy || selectedBusinessType !== stringValue(org.businessType)} /> : null} />}</FormSection>}
-        {companyIdentityRequired && <RepresentativeInformation representative={{ ...record(verification.representative), ...(savedValue('authority_document_type') ? { authorityDocumentType: savedValue('authority_document_type') } : {}) }} owner={record(verification.owner)} documents={arrayValue(verification.documents)} review={record(verification.authorityReview)} role={representativeRole} idType={representativeIdType} authorityEvidence={<DocumentChecklist embedded reviewUploads keys={['authority_to_act']} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={selectedBusinessType !== stringValue(org.businessType)} />} identityEvidence={representativeIdType ? <DocumentChecklist key={representativeIdType} identityLayout embedded keys={['representative_identity', ...(representativeIdType !== 'PASSPORT' ? ['representative_identity_back'] : [])]} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={dirty || busy || selectedBusinessType !== stringValue(org.businessType)} /> : null} />}
-        <FormSection panel title="Business identity" description="The registered business name and public Store name are separate values."><FieldRow>{companyIdentityRequired && <Field label="Registered Business Name" name="legal_business_name" required minLength={2} maxLength={200} defaultValue={stringValue(org.legalBusinessName, stringValue(org.registeredName))} />}<Field label="Date established" name="date_established" required type="date" max={new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Manila' }).format(new Date())} defaultValue={dateInput(org.dateEstablished)} /></FieldRow><Field label="Public Store Name" name="store_name" required minLength={2} maxLength={100} defaultValue={stringValue(org.storeName)} /></FormSection>
-        <StoreContactInformation snapshot={snapshot} onSaved={onSaved} initialEmail={savedValue('store_email', stringValue(org.storeEmail))} />
-        <BusinessTaxInformation tax={tax} details={details} errors={{ ...(savedTaxReason.startsWith('Enter your 9-digit TIN') ? { tin: savedTaxReason } : {}), ...fieldErrors }} evidence={<DocumentChecklist embedded reviewUploads keys={['bir_cor']} declarationClaim={declarationClaim} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={selectedBusinessType !== stringValue(org.businessType)} />} declarationEvidence={<DocumentChecklist embedded reviewUploads keys={['tax_relief_evidence']} declarationClaim={declarationClaim} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={selectedBusinessType !== stringValue(org.businessType)} />} />
-        <FormSection panel title="Business and Compliance Evidence" description="Select the required documents. They stay pending until you submit for Admin Review."><DocumentChecklist embedded reviewUploads keys={['business_registration', 'lgu_permit']} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={selectedBusinessType !== stringValue(org.businessType)} /></FormSection>
+        </FormSection></div>}
+        {selectedBusinessType === 'SOLE_PROPRIETORSHIP' && <div hidden={!reviewDetails}><FormSection panel title="Authorized Representative and Authority to Act" description="A proprietor representing their own business does not need separate Authority Evidence."><label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={representativeRole !== 'PROPRIETOR'} onChange={event => setRepresentativeRole(event.target.checked ? 'AUTHORIZED_REPRESENTATIVE' : 'PROPRIETOR')} />Someone other than the proprietor represents the business</label>{representativeRole === 'PROPRIETOR' && <p>Not applicable — the sole proprietor is the representative.</p>}{representativeRole !== 'PROPRIETOR' && <RepresentativeInformation embedded savedIdNumber={savedRepresentativeNumber} representative={{ ...record(verification.representative), ...(savedValue('authority_document_type') ? { authorityDocumentType: savedValue('authority_document_type') } : {}) }} owner={record(verification.owner)} documents={arrayValue(verification.documents)} review={record(verification.authorityReview)} role={representativeRole} idType={representativeIdType} authorityEvidence={<DocumentChecklist embedded reviewUploads keys={['authority_to_act']} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={selectedBusinessType !== stringValue(org.businessType)} />} identityEvidence={representativeIdType ? <DocumentChecklist key={representativeIdType} identityLayout embedded uploadFirst={!reviewDetails} keys={['representative_identity', ...(representativeIdType !== 'PASSPORT' ? ['representative_identity_back'] : [])]} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={dirty || busy || selectedBusinessType !== stringValue(org.businessType)} /> : null} />}</FormSection></div>}
+        {companyIdentityRequired && <RepresentativeInformation savedIdNumber={savedRepresentativeNumber} uploadOnly={!reviewDetails} identitySectionTitle={individualIdentityRequired ? "Representative Identification" : "Registered Legal Identity"} representative={{ ...record(verification.representative), ...(savedValue('authority_document_type') ? { authorityDocumentType: savedValue('authority_document_type') } : {}) }} owner={record(verification.owner)} documents={arrayValue(verification.documents)} review={record(verification.authorityReview)} role={representativeRole} idType={representativeIdType} authorityEvidence={<DocumentChecklist embedded reviewUploads keys={['authority_to_act']} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={selectedBusinessType !== stringValue(org.businessType)} />} identityEvidence={representativeIdType ? <DocumentChecklist key={representativeIdType} identityLayout embedded uploadFirst={!reviewDetails} keys={['representative_identity', ...(representativeIdType !== 'PASSPORT' ? ['representative_identity_back'] : [])]} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={dirty || busy || selectedBusinessType !== stringValue(org.businessType)} /> : null} />}
+        <div hidden={!reviewDetails}><div className="grid gap-6"><FormSection panel title="Business identity" description="The registered business name and public Store name are separate values."><FieldRow>{companyIdentityRequired && <Field label="Registered Business Name" name="legal_business_name" required minLength={2} maxLength={200} defaultValue={stringValue(org.legalBusinessName, stringValue(org.registeredName))} />}<Field label="Date established" name="date_established" required type="date" max={new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Manila' }).format(new Date())} defaultValue={dateInput(org.dateEstablished)} /></FieldRow><Field label="Public Store Name" name="store_name" required minLength={2} maxLength={100} defaultValue={stringValue(org.storeName)} /></FormSection>
+        <StoreContactInformation snapshot={snapshot} onSaved={onSaved} initialEmail={savedValue('store_email', stringValue(org.storeEmail))} /></div></div>
+        <BusinessTaxInformation uploadOnly={!reviewDetails} savedTin={savedTin} tax={tax} errors={{ ...(savedTaxReason.startsWith('Enter your 9-digit TIN') ? { tin: savedTaxReason } : {}), ...fieldErrors }} evidence={<DocumentChecklist embedded uploadFirst={!reviewDetails} keys={['bir_cor']} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={selectedBusinessType !== stringValue(org.businessType)} />} />
+        <FormSection panel title="Business and Compliance Evidence" description="Upload your Mayor’s Permit and the registration certificate for your business type."><DocumentChecklist twoColumns embedded uploadFirst={!reviewDetails} keys={['lgu_permit', 'business_registration']} businessType={selectedBusinessType} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={selectedBusinessType !== stringValue(org.businessType)} /></FormSection>
       </div></OnboardingStepContent>
       <OnboardingStepContent active={step === 1}><div className="grid gap-5"><p className="text-sm text-text-secondary">Find your registered business address on Google Maps or enter it manually. Check that the details match your business documents.</p><InlineError name="address_payload" /><VendorBusinessAddress initial={address} restoreDraft={Boolean(savedValue('address_payload'))} active={step === 1} onDirty={markDirty} /></div></OnboardingStepContent>
       <OnboardingStepContent active={step === 2}><SupplierClassification classification={classification} onDirty={markDirty} /></OnboardingStepContent>
@@ -712,12 +829,12 @@ function SupplierClassification({ classification, onDirty }: { classification: J
   return <div className="grid min-w-0 gap-6">
     <p className="max-w-3xl text-sm leading-6 text-text-secondary">Select your supplier type and one or more construction-material niches. Vehicle and equipment rental services are not supported.</p>
     <fieldset className="min-w-0" aria-describedby="supplier_type-error"><legend className="mb-2 font-semibold">Supplier type</legend><div className="grid gap-3 sm:grid-cols-3">{[['WHOLESALER_DISTRIBUTOR', 'Wholesaler or Distributor'], ['RETAIL_HARDWARE_STORE', 'Retail Hardware Store'], ['SPECIALIZED_SUPPLIER', 'Specialized Supplier']].map(([value, label]) => <label key={value} className="flex min-h-11 items-center gap-3 rounded-control border border-border-default p-3 text-sm"><input type="radio" name="supplier_type" value={value} defaultChecked={classification.supplierType === value} required />{label}</label>)}</div><InlineError name="supplier_type" /></fieldset>
-    <fieldset className="min-w-0"><legend className="mb-3 font-semibold">Supplier Niches</legend><div className="grid gap-2 sm:grid-cols-2">{supplierNiches.map(niche => <label key={niche} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-control border px-3 py-2 text-sm ${selected.includes(niche) ? 'border-action-primary bg-brand-orange-50' : 'border-border-default hover:bg-surface-canvas'}`}><input type="checkbox" className="h-5 w-5 shrink-0 accent-action-primary" name="niches" value={niche} checked={selected.includes(niche)} onChange={event => { setSelected(event.target.checked ? [...selected, niche] : selected.filter(item => item !== niche)); onDirty() }} /><span><span className="block font-medium">{niche}</span><span className="mt-1 block text-xs text-text-secondary">{supplierNicheDescriptions[supplierNiches.indexOf(niche)]}</span></span></label>)}</div><InlineError name="niches" /></fieldset>
+    <fieldset className="min-w-0"><legend className="mb-3 font-semibold">Supplier Niches</legend><div className="grid gap-2 sm:grid-cols-2">{supplierNiches.map(niche => <label key={niche} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-control border px-3 py-2 text-sm ${selected.includes(niche) ? 'border-text-action bg-brand-orange-50' : 'border-border-default hover:bg-surface-canvas'}`}><input type="checkbox" className="h-5 w-5 shrink-0 accent-action-primary" name="niches" value={niche} checked={selected.includes(niche)} onChange={event => { setSelected(event.target.checked ? [...selected, niche] : selected.filter(item => item !== niche)); onDirty() }} /><span><span className="block font-medium">{niche}</span><span className="mt-1 block text-xs text-text-secondary">{supplierNicheDescriptions[supplierNiches.indexOf(niche)]}</span></span></label>)}</div><InlineError name="niches" /></fieldset>
     {selected.includes('Other Category') && <div><CustomLabelInput values={customLabels} onChange={labels => { setCustomLabels(labels); onDirty() }} /><InlineError name="custom_labels" /></div>}
   </div>
 }
 
-function RepresentativeInformation({ representative, owner, documents, role, review, idType, identityEvidence, authorityEvidence, embedded = false }: { representative: JsonRecord; owner: JsonRecord; documents: JsonRecord[]; role: string; review: JsonRecord; idType: string; identityEvidence: ReactNode; authorityEvidence: ReactNode; embedded?: boolean }) {
+function RepresentativeInformation({ representative, owner, documents, role, review, idType, identityEvidence, authorityEvidence, embedded = false, uploadOnly = false, identitySectionTitle, savedIdNumber }: { savedIdNumber: boolean; uploadOnly?: boolean; identitySectionTitle?: string; representative: JsonRecord; owner: JsonRecord; documents: JsonRecord[]; role: string; review: JsonRecord; idType: string; identityEvidence: ReactNode; authorityEvidence: ReactNode; embedded?: boolean }) {
   const [documentType, setDocumentType] = useState(stringValue(representative.authorityDocumentType))
   const [source, setSource] = useState(stringValue(representative.authorityEvidenceSource, 'SEPARATE_AUTHORITY_DOCUMENT'))
   const accepted = documents.filter(doc => doc.requirementKey === 'business_registration' && !doc.supersededAt && doc.status === 'APPROVED')
@@ -726,63 +843,51 @@ function RepresentativeInformation({ representative, owner, documents, role, rev
     if (!event.target.checked) return
     for (const [name, value] of [['representative_name', owner.fullName], ['representative_email', owner.email], ['representative_phone', owner.phone]]) { const field = event.target.form?.elements.namedItem(String(name)); if (field instanceof HTMLInputElement) field.value = stringValue(value) }
   }
-  return <FormSection panel={!embedded} title="Authorized Representative / Authorized Signatory" description="The Vendor Owner account and legal authority are separate. Changes create a new version and reopen Admin review.">
+  return <FormSection panel={!embedded} title={uploadOnly ? identitySectionTitle ?? "Representative Identification" : "Authorized Representative / Authorized Signatory"} description={uploadOnly ? "Upload the government ID of the person acting for the organization." : "The Vendor Owner account and legal authority are separate. Changes create a new version and reopen Admin review."}>
+    <div hidden={uploadOnly}><div className="grid gap-5">
     <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="representative_same_as_owner" defaultChecked={booleanValue(representative.sameAsOwner)} onChange={fillOwner} />This representative is the Vendor Owner account holder</label>
     <FieldRow><Field label="Representative full legal name" name="representative_name" required defaultValue={stringValue(representative.fullName)} maxLength={150} /><Field label="Position / Title" name="representative_position" required defaultValue={stringValue(representative.position)} maxLength={100} /></FieldRow>
     <FieldRow><Field label="Representative email" name="representative_email" required type="email" defaultValue={stringValue(representative.email)} /><Field label="Representative phone" name="representative_phone" required inputMode="tel" defaultValue={stringValue(representative.phone)} /></FieldRow>
-    <SelectField label="Relationship to the business" name="representative_relationship" defaultValue={role === 'PROPRIETOR' ? '' : role} options={['OFFICER', 'EMPLOYEE', 'ACCOUNTANT', 'AUTHORIZED_REPRESENTATIVE', 'CORPORATE_REPRESENTATIVE', 'COOPERATIVE_REPRESENTATIVE', 'OTHER']} />
+    <SelectField label="Relationship to the business" name="representative_relationship" defaultValue={role === 'PROPRIETOR' ? '' : role} required options={['OFFICER', 'EMPLOYEE', 'ACCOUNTANT', 'AUTHORIZED_REPRESENTATIVE', 'CORPORATE_REPRESENTATIVE', 'COOPERATIVE_REPRESENTATIVE', 'OTHER']} />
     {role === 'OTHER' && <Field label="Other relationship" name="representative_relationship_other" defaultValue={stringValue(representative.relationshipOther)} />}
-    <FieldRow><SelectField label="Representative government ID type" name="representative_id_type" defaultValue={idType} options={['NATIONAL_ID', 'DRIVERS_LICENSE', 'PASSPORT', 'UMID', 'OTHER']} />{idType && <Field placeholder={`Enter your ${statusLabel(idType).toLowerCase()} number`} label="Representative government ID number" name="representative_id_number" type="password" autoComplete="off" hint={representative.idNumberLast4 ? `Current ID ends in ${representative.idNumberLast4}. Leave blank to retain it.` : 'Private verification information.'} />}</FieldRow>
-    {!idType && <p className="text-sm text-text-secondary">Select the representative’s Government ID type to enter its number and upload the required sides.</p>}
+    </div></div>
+    <FieldRow><SelectField label="Representative government ID type" name="representative_id_type" defaultValue={idType} options={governmentIdTypes} required />{idType && <div hidden={uploadOnly}><Field required={!savedIdNumber && !representative.idNumberLast4} maxLength={64} label="Representative government ID number" name="representative_id_number" type="text" autoComplete="off" hint={representative.idNumberLast4 ? `Current ID ends in ${representative.idNumberLast4}. Leave blank to retain it.` : savedIdNumber ? 'An ID number is saved in your draft. Enter it again to replace it.' : 'Private verification information.'} /></div>}</FieldRow>
+    {!idType && <p className="text-sm text-text-secondary">Select the representative’s Government ID type to upload the required sides.</p>}
     {identityEvidence}
-    <fieldset className="grid gap-5 border-t border-border-default pt-5" onChange={event => { const target = event.target; if (target instanceof HTMLSelectElement && target.name === 'authority_document_type') setDocumentType(target.value) }}><legend className="font-semibold">Authority to Act for the Organization</legend>
+    <div hidden={uploadOnly}><div className="grid gap-5"><fieldset className="grid gap-5 border-t border-border-default pt-5" onChange={event => { const target = event.target; if (target instanceof HTMLSelectElement && target.name === 'authority_document_type') setDocumentType(target.value) }}><legend className="font-semibold">Authority to Act for the Organization</legend>
       {existingAllowed && <label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={source === 'EXISTING_REGISTRATION_EVIDENCE'} onChange={event => setSource(event.target.checked ? 'EXISTING_REGISTRATION_EVIDENCE' : 'SEPARATE_AUTHORITY_DOCUMENT')} />Use accepted registration evidence for this officer</label>}
       <input type="hidden" name="authority_evidence_source" value={existingAllowed ? source : 'SEPARATE_AUTHORITY_DOCUMENT'} />
-      {existingAllowed && source === 'EXISTING_REGISTRATION_EVIDENCE' ? <label className="grid gap-2">Accepted registration evidence<select name="authority_evidence_version_id" defaultValue={stringValue(representative.authorityEvidenceVersionId)} className="min-h-12 border border-border-default rounded-control px-3"><option value="">Select evidence</option>{accepted.map(doc => <option key={stringValue(doc.id)} value={stringValue(doc.id)}>{stringValue(doc.originalName)} · Version {numberValue(doc.version)}</option>)}</select><span className="text-sm">The Admin must confirm these records establish this officer’s authority.</span></label> : <><p className="text-sm">Required — upload separate Authority Evidence for an employee, accountant or representative whose authority is not established.</p><FieldRow><SelectField label="Authority document type" name="authority_document_type" defaultValue={documentType} options={['SECRETARYS_CERTIFICATE', 'BOARD_RESOLUTION', 'SPECIAL_POWER_OF_ATTORNEY', 'PARTNERSHIP_AUTHORIZATION', 'COOPERATIVE_BOARD_RESOLUTION', 'OTHER_APPROVED']} />{documentType && <Field label="Authority document date" name="authority_document_date" type="date" max={new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Manila' }).format(new Date())} defaultValue={dateInput(representative.authorityDocumentDate)} />}</FieldRow>{!documentType && <p className="text-sm text-text-secondary">Select an Authority document type to add its date, request authority scopes and upload evidence for review.</p>}</>}
-      {((existingAllowed && source === 'EXISTING_REGISTRATION_EVIDENCE') || documentType) && <AuthorityScopePanel selected={Array.isArray(representative.authorityScopes) ? representative.authorityScopes.map(String) : []} />}
+      {existingAllowed && source === 'EXISTING_REGISTRATION_EVIDENCE' ? <label className="grid gap-2">Accepted registration evidence *<select name="authority_evidence_version_id" required defaultValue={stringValue(representative.authorityEvidenceVersionId)} className="min-h-12 border border-border-default rounded-control px-3"><option value="">Select evidence</option>{accepted.map(doc => <option key={stringValue(doc.id)} value={stringValue(doc.id)}>{stringValue(doc.originalName)} · Version {numberValue(doc.version)}</option>)}</select><span className="text-sm">The Admin must confirm these records establish this officer’s authority.</span></label> : <><p className="text-sm">Required — upload separate Authority Evidence for an employee, accountant or representative whose authority is not established.</p><FieldRow><SelectField label="Authority document type" name="authority_document_type" required defaultValue={documentType} options={['SECRETARYS_CERTIFICATE', 'BOARD_RESOLUTION', 'SPECIAL_POWER_OF_ATTORNEY', 'PARTNERSHIP_AUTHORIZATION', 'COOPERATIVE_BOARD_RESOLUTION', 'OTHER_APPROVED']} />{documentType && <Field label="Authority document date" name="authority_document_date" type="date" max={new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Manila' }).format(new Date())} defaultValue={dateInput(representative.authorityDocumentDate)} />}</FieldRow>{!documentType && <p className="text-sm text-text-secondary">Select an authority document type to add its date and upload evidence for review.</p>}</>}
       {!(existingAllowed && source === 'EXISTING_REGISTRATION_EVIDENCE') && documentType && <div key={documentType}>{authorityEvidence}</div>}
     </fieldset>
     <p role="status" className="text-sm">Admin authority decision: {statusLabel(stringValue(review.decision, 'PENDING_VERIFICATION'))}{review.scope ? ` · ${String(review.scope).replaceAll('_', ' ')}` : ''}</p>{review.reason && <p className="text-sm text-status-error">{String(review.reason)}</p>}
     <p className="text-sm">Final attestation requires the current Owner-linked representative and explicit Admin approval for the applicable scope.</p>
+    </div></div>
   </FormSection>
 }
 
-function BusinessTaxInformation({ tax, details, errors, evidence, declarationEvidence }: { tax: JsonRecord; details: JsonRecord; errors: Record<string, string>; evidence: ReactNode; declarationEvidence: ReactNode }) {
-  const [declaration, setDeclaration] = useState(typeof details.taxReliefClaimed === 'boolean' ? (details.taxReliefClaimed ? 'yes' : 'no') : '')
-  return <><FormSection panel title="Tax Information" description="Your tax information is reviewed with Business Information. Payment Configuration references this Tax Profile; you will not need to enter it again. Only masked TIN values are returned after saving.">
-    <FormSection title="Tax Identity" description="Use the identifiers shown on your BIR registration record.">
-      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-2">
-      <Field label="Taxpayer Identification Number (TIN)" name="tin" id="tin" error={errors.tin ?? ''} type="password" inputMode="numeric" pattern="([0-9]{12,14}|[0-9]{3}-[0-9]{3}-[0-9]{3}-[0-9]{3,5})" minLength={12} maxLength={17} autoComplete="off" placeholder="123-456-789-000" hint={`Your 9-digit TIN and 3 to 5 digit branch code. Please use “000” as your branch code if you don’t have one (e.g. 999-999-999-000).${tax.tinLast4 ? ' A TIN is saved. Leave blank to retain it.' : ''}`} />
-      <fieldset><legend className="text-sm font-semibold">Value Added Tax Registration Status</legend><div className="flex flex-wrap gap-6">{[['VAT', 'VAT Registered'], ['NON_VAT', 'Non-VAT Registered']].map(([value, label]) => <label key={value} className="flex min-h-11 items-center gap-3 text-sm"><input type="radio" aria-describedby="vat_category-error" name="vat_category" value={value} defaultChecked={tax.vatCategory === value} className="h-5 w-5 accent-action-primary" />{label}</label>)}</div><InlineError name="vat_category" /></fieldset>
+function BusinessTaxInformation({ tax, errors, evidence, uploadOnly, savedTin }: { uploadOnly: boolean; savedTin: boolean; tax: JsonRecord; errors: Record<string, string>; evidence: ReactNode }) {
+  return <FormSection panel title="Tax Information" description={uploadOnly ? "Upload your BIR Certificate of Registration." : "Use your BIR registration details. Payment Configuration uses this Tax Profile."}>
+    <FieldRow>
+      <div hidden={uploadOnly}><div className="grid min-w-0 content-start gap-5">
+        <Field required={!savedTin && !tax.tinLast4} label="Taxpayer Identification Number (TIN)" name="tin" id="tin" error={errors.tin ?? ''} type="text" inputMode="numeric" pattern="([0-9]{12,14}|[0-9]{3}-[0-9]{3}-[0-9]{3}-[0-9]{3,5})" minLength={12} maxLength={17} autoComplete="off" hint={`9-digit TIN followed by your 3- to 5-digit branch code. Use 000 if you have no branch code.${savedTin || tax.tinLast4 ? ' A TIN is saved; leave blank to retain it.' : ' Stored encrypted and masked after saving.'}`} />
+        <fieldset><legend className="text-sm font-semibold">Value Added Tax Registration Status <span aria-hidden="true" className="text-status-error">*</span></legend><div className="flex flex-wrap gap-x-6">{[['VAT', 'VAT Registered'], ['NON_VAT', 'Non-VAT Registered']].map(([value, label]) => <label key={value} className="flex min-h-11 items-center gap-3 text-sm"><input type="radio" aria-describedby="vat_category-error" name="vat_category" required value={value} defaultChecked={tax.vatCategory === value} className="h-5 w-5 accent-action-primary" />{label}</label>)}</div><InlineError name="vat_category" /></fieldset>
+        <Field label="BIR Certificate of Registration (BIR Form 2303) reference" name="bir_cor_reference" maxLength={160} defaultValue={stringValue(tax.birCorReference)} />
+      </div></div>
+      <div className={uploadOnly ? "grid min-w-0 content-start gap-5 md:col-span-2" : "grid min-w-0 content-start gap-5"}>
+        {evidence}
+        <p hidden={uploadOnly} className="text-sm text-text-secondary"><span className="font-medium text-text-strong">Verified VAT status: {statusLabel(stringValue(tax.vatVerifiedCategory, 'PENDING_VERIFICATION'))}.</span> Admin checks your declared VAT status against the uploaded certificate. Expiration may be Not Applicable.</p>
       </div>
-    </FormSection>
-    <div className="grid min-w-0 items-start gap-6 lg:grid-cols-2">
-    <div className="min-w-0">{evidence}</div>
-    <FormSection title="Verification & References" description="Provide the supporting registration reference and fiscal year details.">
-      <div className="grid max-w-xl gap-5">
-      <Field label="BIR Certificate of Registration (BIR Form 2303) reference" name="bir_cor_reference" defaultValue={stringValue(tax.birCorReference)} />
-      <Field label="Fiscal year start month" name="fiscal_year_start_month" type="number" min="1" max="12" hint="Month number from 1 (January) to 12 (December)." defaultValue={String(numberValue(tax.fiscalYearStartMonth, 1))} />
-      </div>
-    </FormSection>
-    </div>
-    <FormSection panel title="Sworn Declaration">
-      <StatusMessage tone="info" dismissLabel="Dismiss Sworn Declaration guidance"><ul className="list-disc space-y-2 pl-5"><li>A BIR-received declaration may be submitted when applicable annual gross remittances are expected not to exceed ₱500,000.00.</li><li>Admin review and applicable BIR rules apply. Selecting Yes does not grant tax relief.</li><li>Standard withholding is 1% of one-half of applicable gross remittances (equivalent to 0.5%), subject to configured rules.</li></ul></StatusMessage>
-      <p className="font-medium">Will you submit the applicable BIR-received Sworn Declaration?</p>
-      <div className="flex flex-wrap gap-6">{([['yes', 'Yes'], ['no', 'No — use applicable standard withholding']] as const).map(([value, label]) => <label key={value} className="flex min-h-11 items-center gap-3 text-sm"><input type="radio" name="tax_relief_claimed" value={value} checked={declaration === value} onChange={() => setDeclaration(value)} className="h-5 w-5 accent-action-primary" />{label}</label>)}</div>
-      <InlineError name="tax_relief_claimed" />
-      {declaration === 'yes' && <><div className="max-w-xl"><Field label="Declaration taxable year" name="declaration_year" type="number" min="2000" max="2100" defaultValue={stringValue(details.declarationYear, String(new Date().getFullYear()))} /></div><p className="text-sm text-text-secondary">Select the BIR-received / BIR-stamped PDF to include with your submission.</p>{declarationEvidence}</>}
-    </FormSection>
+    </FieldRow>
   </FormSection>
-      <StatusMessage tone="info"><div className="grid gap-2"><span className="font-semibold">Verified VAT status: {statusLabel(stringValue(tax.vatVerifiedCategory, 'PENDING_VERIFICATION'))}</span><p>Admin reviews your declared VAT status against your BIR Certificate of Registration. Uploading a COR does not verify this Tax Profile. Expiration may be Not Applicable.</p></div></StatusMessage>
-    <StatusMessage tone="info" dismissLabel="Dismiss withholding information"><p className="font-semibold">Withholding information · FIN-04A</p><ul className="mt-2 list-disc space-y-2 pl-5"><li>Cumulative gross remittances reaching ₱500,000.01 in a taxable year make the entire crossing remittance and every later remittance that year subject to withholding.</li><li>This applies regardless of an uploaded declaration. Uploading a declaration grants no exemption, reduced withholding or threshold relief.</li></ul></StatusMessage>
-  </>
 }
 
 const FormSection = OnboardingFormSection
 
-function SelectField({ label, name, defaultValue, options }: { label: string; name: string; defaultValue: string; options: string[] }) {
+function SelectField({ label, name, defaultValue, options, required = false }: { label: string; name: string; defaultValue: string; options: string[]; required?: boolean }) {
   const errors = useContext(FormErrors)
-  return <div className="grid gap-2 text-sm font-semibold"><label htmlFor={name}>{label}</label><select aria-invalid={Boolean(errors[name])} aria-describedby={errors[name] ? `${name}-error` : undefined} className="min-h-12 w-full rounded-control border border-border-default aria-invalid:border-status-error bg-surface-primary px-3 text-base font-normal text-text-strong" id={name} name={name} defaultValue={defaultValue}><option value="">Select an option</option>{options.map((option) => <option key={option} value={option}>{statusLabel(option)}</option>)}</select><InlineError name={name} /></div>
+  const labels: Record<string, string> = { NATIONAL_ID: 'National ID', DRIVERS_LICENSE: 'Driver’s License', PASSPORT: 'Passport', UMID: 'UMID' }
+  return <div className="grid content-start gap-2 text-sm font-semibold"><label htmlFor={name}>{label}{required && <span aria-hidden="true" className="text-status-error"> *</span>}</label><select required={required} aria-invalid={Boolean(errors[name])} aria-describedby={errors[name] ? `${name}-error` : undefined} className="min-h-12 w-full rounded-control border border-border-default aria-invalid:border-status-error sm:min-h-11 bg-surface-primary px-3 text-base font-normal text-text-strong" id={name} name={name} defaultValue={defaultValue}><option value="">Select an option</option>{options.map((option) => <option key={option} value={option}>{labels[option] ?? statusLabel(option)}</option>)}</select><InlineError name={name} /></div>
 }
 
 function StoreContactInformation({ snapshot, onSaved, initialEmail }: { snapshot: VendorOnboardingSnapshot; onSaved: (snapshot: VendorOnboardingSnapshot) => void; initialEmail: string }) {
@@ -793,28 +898,38 @@ function StoreContactInformation({ snapshot, onSaved, initialEmail }: { snapshot
     phone={<div className="min-w-0"><Field label="Store phone" name="store_phone" required defaultValue={stringValue(org.storePhone)} inputMode="tel" /><label className="mt-2 flex min-h-11 items-center gap-3 text-sm"><input className="h-5 w-5 accent-action-primary" type="checkbox" onChange={event => { if (event.target.checked) { const field = event.target.form?.elements.namedItem('store_phone'); if (field instanceof HTMLInputElement) field.value = stringValue(record(record(snapshot.verification).owner).phone) } }} />Same as Vendor Owner phone number</label></div>} />
 }
 
-function DocumentChecklist({ snapshot, embedded = false, keys, preview = {}, declarationClaim, identityLayout = false }: { snapshot: VendorOnboardingSnapshot; onRefresh: () => Promise<void>; embedded?: boolean; keys?: string[]; preview?: JsonRecord; pendingChanges?: boolean; declarationClaim?: boolean; identityLayout?: boolean; reviewUploads?: boolean }) {
+function DocumentChecklist({ snapshot, embedded = false, keys, preview = {}, identityLayout = false, twoColumns = false, uploadFirst = false, businessType = '' }: { snapshot: VendorOnboardingSnapshot; onRefresh: () => Promise<void>; embedded?: boolean; keys?: string[]; preview?: JsonRecord; pendingChanges?: boolean; identityLayout?: boolean; twoColumns?: boolean; uploadFirst?: boolean; businessType?: string; reviewUploads?: boolean }) {
   const context = useContext(PendingDocuments)
   const section = sectionFor(snapshot, 'STORE_VERIFICATION')
   const documents = arrayValue(record(snapshot.verification).documents)
-  return <section className={`grid min-w-0 items-start gap-6 ${identityLayout ? 'md:grid-cols-2' : ''}`} aria-label={embedded ? 'Required evidence' : 'Documents'}>
+  const registrationLabel = businessType === 'SOLE_PROPRIETORSHIP' ? 'DTI Registration' : businessType === 'COOPERATIVE' ? 'CDA Registration' : ['PARTNERSHIP', 'CORPORATION', 'ONE_PERSON_CORPORATION'].includes(businessType) ? 'SEC Registration' : 'Business Registration'
+  return <section className={`grid min-w-0 items-start gap-x-6 gap-y-4 ${identityLayout || twoColumns ? 'md:grid-cols-2' : ''}`} aria-label={embedded ? 'Required evidence' : 'Documents'}>
+    <p className="col-span-full text-sm text-text-secondary">Private JPG, PNG or PDF, up to 10 MB each. Use a clear image with all edges visible.</p>
     {(keys ?? ['business_registration', 'lgu_permit']).map(key => {
       const requirement = section.steps.find(item => item.key === key)
       const resolved = record(preview[key])
-      if (key === 'tax_relief_evidence' ? !declarationClaim : resolved.applicable === false || (!Object.keys(resolved).length && requirement?.status === 'NOT_APPLICABLE')) return null
-      const label = key === 'bir_cor' ? 'BIR Certificate of Registration (BIR Form 2303)' : identityLayout ? `${key.startsWith('representative_identity') ? 'Representative government ID' : 'Government ID'} — ${key.includes('back') ? 'back' : 'front'}` : stringValue(resolved.label, requirement?.label ?? statusLabel(key))
+      if (resolved.applicable === false || (!Object.keys(resolved).length && requirement?.status === 'NOT_APPLICABLE')) return null
+      const label = key === 'lgu_permit' ? "Business Permit (Mayor's Permit)" : key === 'business_registration' ? registrationLabel : key === 'bir_cor' ? 'BIR Certificate of Registration (BIR Form 2303)' : identityLayout ? `${key.startsWith('representative_identity') ? 'Representative government ID' : 'Government ID'} — ${key.includes('back') ? 'back' : 'front'}` : stringValue(resolved.label, requirement?.label ?? statusLabel(key))
       const current = documents.find(doc => doc.requirementKey === key && !doc.supersededAt)
       const pending = context.pending.find(doc => doc.requirementKey === key)
       const correction = ['CHANGES_REQUIRED', 'REJECTED', 'EXPIRED'].includes(stringValue(current?.status, requirement?.status))
       const locked = ['SUBMITTED', 'PENDING_VERIFICATION', ...(context.editing ? [] : ['APPROVED'])].includes(stringValue(current?.status, requirement?.status))
       const error = context.errors[key]
+      const scanStatus = context.scanStatus?.(key)
+      const level = stringValue(resolved.level, requirement?.level ?? 'REQUIRED')
       return <div key={key} className={`grid min-w-0 content-start gap-3 border-t pt-4 ${error || correction ? 'border-status-error' : 'border-border-default'}`}>
-        <h3 className="font-semibold">{label}</h3>
-        <p className="text-sm">{statusLabel(stringValue(resolved.level, requirement?.level ?? 'REQUIRED'))} · {pending || context.files[key] ? 'Pending Submission' : correction ? 'Correction Required' : current ? statusLabel(stringValue(current.status)) : 'Not selected'}</p>
+        <h3 className="text-sm font-semibold">{label}{['REQUIRED', 'CONDITIONALLY_REQUIRED'].includes(level) && <span aria-hidden="true" className="text-status-error"> *</span>}</h3>
+        {(!uploadFirst || pending || context.files[key] || current || correction) && <p className="text-sm">{statusLabel(level)} · {pending || context.files[key] ? 'Pending Submission' : correction ? 'Correction Required' : current ? statusLabel(stringValue(current.status)) : 'Not selected'}</p>}
         {correction && requirement?.reason && <p className="text-sm text-status-error">Admin reason: {requirement.reason}</p>}
-        <p className="text-sm text-text-secondary">Private {key === 'tax_relief_evidence' ? 'PDF' : 'JPG, JPEG, PNG or PDF'}, up to 10 MB. Admin checks the document after submission.</p>
-        {current && <div className="grid min-w-0 gap-2 text-sm"><p className="break-all">{stringValue(current.originalName)} · {correction ? 'Previous submitted version' : 'Version'} {numberValue(current.version)}</p><PrivateEvidenceButton apiBasePath={import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'} loadUrl={() => getVendorPrivateFileUrl(stringValue(current.fileId))}>View submitted document</PrivateEvidenceButton></div>}
-        {!locked && <><DocumentUploadField label={label} name={key} file={context.files[key] ?? null} savedFile={pending ? { name: stringValue(pending.originalName), size: numberValue(pending.byteSize) } : undefined} pdfOnly={key === 'tax_relief_evidence'} busy={context.busy} error={error} onChange={file => context.select(key, file)} />{pending && <PrivateEvidenceButton apiBasePath={import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'} loadUrl={() => getVendorPrivateFileUrl(stringValue(pending.fileId))}>View saved document</PrivateEvidenceButton>}{correction && (pending || context.files[key]) && <p className="text-sm">Replacement for version {numberValue(current?.version)}. Submit for Admin Review to send the new version.</p>}</>}
+
+        {current && <div className="grid min-w-0 gap-2 text-sm"><p className="truncate text-text-secondary" title={stringValue(current.originalName)}>{stringValue(current.originalName)} · {correction ? 'Previous submitted version' : 'Version'} {numberValue(current.version)}</p><PrivateEvidenceButton apiBasePath={import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'} loadUrl={() => getVendorPrivateFileUrl(stringValue(current.fileId))}>View submitted document</PrivateEvidenceButton></div>}
+        {!locked && <><DocumentUploadField compact label={label} name={key} file={context.files[key] ?? null} savedFile={pending ? { name: stringValue(pending.originalName), size: numberValue(pending.byteSize) } : undefined} busy={context.busy} error={error} onChange={file => context.select(key, file)} />{pending && <PrivateEvidenceButton apiBasePath={import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'} loadUrl={() => getVendorPrivateFileUrl(stringValue(pending.fileId))}>View saved document</PrivateEvidenceButton>}{correction && (pending || context.files[key]) && <p className="text-sm">Replacement for version {numberValue(current?.version)}. Submit for Admin Review to send the new version.</p>}</>}
+        {pending && !locked && scanStatus === 'reading' && <AsyncLoading label="Scanning document…" />}
+        {pending && !locked && scanStatus === 'filled' && <p role="status" className="text-sm text-text-secondary">Scan complete. Check the details against your document.</p>}
+        {pending && !locked && (scanStatus === 'unreadable' || scanStatus === 'unavailable') && <div className="flex flex-wrap items-center gap-x-3">
+          <p role="status" className="text-sm text-text-secondary">{scanStatus === 'unavailable' ? 'Scanning is temporarily unavailable. You can enter details during review.' : 'No matching details were read. You can enter them during review.'}</p>
+          <Button type="button" variant="quiet" disabled={context.busy} onClick={() => context.retryScan?.(key)}>Retry scan</Button>
+        </div>}
         {locked && error && <p role="alert" className="text-sm text-status-error">{error}</p>}
       </div>
     })}
@@ -985,9 +1100,9 @@ function SetupForm({ snapshot, onSaved, onRefresh }: { snapshot: VendorOnboardin
       <OnboardingStepContent active={step === 1}><fieldset hidden={!deliveryRequired} disabled={!deliveryRequired} className="mt-8 min-w-0"><DeliveryVehicles onImagePending={(key, pending) => { if (pending) pendingImages.current.add(key); else pendingImages.current.delete(key) }} errors={deliveryErrors} vehicles={vehicles} onChange={next => { editRevision.current += 1; setVehicles(next); setVehiclesTouched(true); setDirty(true) }} uploadImage={uploadVehicleImage} resolveImage={resolveVehicleImage} coverageKm={numberValue(delivery.maximumDistanceKm, 50)} /></fieldset></OnboardingStepContent>
     </fieldset></form>
     <OnboardingStepContent active={step === 1}><VendorDeliverySetup method={servicesCapability} state={snapshot.setup.deliverySetup}
-      staffAction={<Link to="/team" className="inline-flex min-h-11 items-center text-action-primary underline">Manage Fulfillment Staff</Link>}
-      vehicleAction={<Link to="/vehicles" className="inline-flex min-h-11 items-center text-action-primary underline">Manage Vehicles</Link>}
-      locationAction={<Link to="/onboarding/verification" className="inline-flex min-h-11 items-center text-action-primary underline">Update store location</Link>}
+      staffAction={<Link to="/team" className="inline-flex min-h-11 items-center text-text-action underline">Manage Fulfillment Staff</Link>}
+      vehicleAction={<Link to="/vehicles" className="inline-flex min-h-11 items-center text-text-action underline">Manage Vehicles</Link>}
+      locationAction={<Link to="/onboarding/verification" className="inline-flex min-h-11 items-center text-text-action underline">Update store location</Link>}
       activationAction={<Button type="button" variant="secondary" disabled={busy || dirty || !snapshot.setup.deliverySetup?.ready || snapshot.setup.deliverySetup.enabled} onClick={() => void activateDelivery()}>{snapshot.setup.deliverySetup?.enabled ? 'Vendor Delivery activated' : 'Activate Vendor Delivery'}</Button>} /></OnboardingStepContent>
 
     <OnboardingStepContent active={step === 2}><XenditConnection
@@ -1030,7 +1145,7 @@ function MediaUploader({ snapshot, onRefresh, beforeUpload, embedded = false }: 
     catch (cause) { setMessage(`Failed to remove image. ${await readableOnboardingError(cause)}`) }
     finally { setBusy(false) }
   }
-  return <section className={embedded ? '' : 'mp-card mp-card-padded'} aria-labelledby="media-title"><div className="flex items-start gap-3"><ImagePlus className="mt-1 shrink-0 text-action-primary" size={22} aria-hidden="true" /><div><h2 id="media-title" className="text-lg font-semibold">Store media</h2><p className="mt-2 text-sm leading-6 text-text-secondary">A logo and banner are required for Public Store Profile completion. Save your profile details before uploading. JPEG, PNG or WebP images are supported.</p></div></div><div className="mt-6 grid gap-4 sm:grid-cols-2">{(['LOGO', 'BANNER'] as const).map((kind) => { const current = media.filter(item => stringValue(item.kind) === kind).at(-1); return <div className="min-w-0 rounded-control border border-border-default p-4" key={kind}><p className="font-semibold">{statusLabel(kind)}</p><StoreMediaPreview media={current} kind={kind} /><p className="mt-1 text-sm text-text-secondary">{current ? 'Asset uploaded' : 'No asset uploaded'}</p><div className="mt-4 flex flex-wrap gap-2"><label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-border-default px-4 text-sm font-semibold hover:bg-brand-orange-50 focus-within:ring-2 focus-within:ring-focus-ring"><UploadCloud size={16} aria-hidden="true" />{busy ? 'Uploading…' : 'Upload image'}<input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => void upload(kind, event.target.files?.[0], event.currentTarget)} /></label>{current && <Button type="button" variant="secondary" disabled={busy} onClick={() => void remove(stringValue(current.id))}>Remove {kind.toLowerCase()}</Button>}</div></div> })}</div>{message && <div className="mt-4"><StatusMessage tone={retry || message.startsWith('Failed') ? 'error' : 'success'}>{message}</StatusMessage>{retry && <Button className="mt-3" type="button" variant="secondary" disabled={busy} onClick={() => void upload(retry.kind, retry.file)}>Retry {retry.kind.toLowerCase()} upload</Button>}</div>}</section>
+  return <section className={embedded ? '' : 'mp-card mp-card-padded'} aria-labelledby="media-title"><div className="flex items-start gap-3"><ImagePlus className="mt-1 shrink-0 text-text-action" size={22} aria-hidden="true" /><div><h2 id="media-title" className="text-lg font-semibold">Store media</h2><p className="mt-2 text-sm leading-6 text-text-secondary">A logo and banner are required for Public Store Profile completion. Save your profile details before uploading. JPEG, PNG or WebP images are supported.</p></div></div><div className="mt-6 grid gap-4 sm:grid-cols-2">{(['LOGO', 'BANNER'] as const).map((kind) => { const current = media.filter(item => stringValue(item.kind) === kind).at(-1); return <div className="min-w-0 rounded-control border border-border-default p-4" key={kind}><p className="font-semibold">{statusLabel(kind)}</p><StoreMediaPreview media={current} kind={kind} /><p className="mt-1 text-sm text-text-secondary">{current ? 'Asset uploaded' : 'No asset uploaded'}</p><div className="mt-4 flex flex-wrap gap-2"><label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-border-default px-4 text-sm font-semibold hover:bg-brand-orange-50 focus-within:ring-2 focus-within:ring-focus-ring"><UploadCloud size={16} aria-hidden="true" />{busy ? 'Uploading…' : 'Upload image'}<input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => void upload(kind, event.target.files?.[0], event.currentTarget)} /></label>{current && <Button type="button" variant="secondary" disabled={busy} onClick={() => void remove(stringValue(current.id))}>Remove {kind.toLowerCase()}</Button>}</div></div> })}</div>{message && <div className="mt-4"><StatusMessage tone={retry || message.startsWith('Failed') ? 'error' : 'success'}>{message}</StatusMessage>{retry && <Button className="mt-3" type="button" variant="secondary" disabled={busy} onClick={() => void upload(retry.kind, retry.file)}>Retry {retry.kind.toLowerCase()} upload</Button>}</div>}</section>
 }
 
 function SetupCompletion({ snapshot, onSaved, dirty }: { snapshot: VendorOnboardingSnapshot; onSaved: (snapshot: VendorOnboardingSnapshot) => void; dirty: boolean }) {
@@ -1058,7 +1173,7 @@ export function VendorTeamPage() {
   if (!snapshot) return null
   if (!snapshot.permissions.includes('staff.manage')) return <Navigate to="/dashboard" replace />
   return <VendorShell refreshError={error} navigationData={snapshot} activeHref="/team" accountLabel="Vendor team"><div className="mx-auto max-w-[1600px] space-y-6"><PageHeader eyebrow="Store Management" title="Team Accounts" description="Manage your store’s people, roles and account access." />
-    <section className="min-w-0"><VendorTeamInvitations organizationName={stringValue(record(snapshot.organization).storeName, 'Your store')} verifyChange={verification.verify} canInviteManager={snapshot.permissions.includes('managers.manage')} invite={inviteVendorTeamMember} deleteInvitation={snapshot.permissions.includes('managers.manage') ? deleteVendorTeamInvitation : undefined} list={listVendorTeamInvitations} explainError={readableOnboardingError}><VendorTeamMembers list={listVendorTeamMembers} explainError={readableOnboardingError} canManageManagers={snapshot.permissions.includes('managers.manage')} update={updateVendorTeamMember} deleteAccount={snapshot.permissions.includes('managers.manage') ? deleteVendorTeamMember : undefined} changeStatus={changeVendorTeamMemberStatus} changeDelegation={changeVendorTeamMemberDelegation} verifyChange={verification.verify} /></VendorTeamInvitations></section>{snapshot.permissions.includes('staff.delegate') && <StaffDisputeSetting snapshot={snapshot} refresh={refresh} verifyChange={verification.verify} />}<VendorDeliverySetup hideWhenReady method={snapshot.setup.deliverySetup?.fulfillmentMethod ?? ''} state={snapshot.setup.deliverySetup} vehicleAction={<Link to="/vehicles" className="inline-flex min-h-11 items-center text-action-primary underline">Manage Vehicles</Link>} />{verification.dialog}</div></VendorShell>
+    <section className="min-w-0"><VendorTeamInvitations organizationName={stringValue(record(snapshot.organization).storeName, 'Your store')} verifyChange={verification.verify} canInviteManager={snapshot.permissions.includes('managers.manage')} invite={inviteVendorTeamMember} deleteInvitation={snapshot.permissions.includes('managers.manage') ? deleteVendorTeamInvitation : undefined} list={listVendorTeamInvitations} explainError={readableOnboardingError}><VendorTeamMembers list={listVendorTeamMembers} explainError={readableOnboardingError} canManageManagers={snapshot.permissions.includes('managers.manage')} update={updateVendorTeamMember} deleteAccount={snapshot.permissions.includes('managers.manage') ? deleteVendorTeamMember : undefined} changeStatus={changeVendorTeamMemberStatus} changeDelegation={changeVendorTeamMemberDelegation} verifyChange={verification.verify} /></VendorTeamInvitations></section>{snapshot.permissions.includes('staff.delegate') && <StaffDisputeSetting snapshot={snapshot} refresh={refresh} verifyChange={verification.verify} />}<VendorDeliverySetup hideWhenReady method={snapshot.setup.deliverySetup?.fulfillmentMethod ?? ''} state={snapshot.setup.deliverySetup} vehicleAction={<Link to="/vehicles" className="inline-flex min-h-11 items-center text-text-action underline">Manage Vehicles</Link>} />{verification.dialog}</div></VendorShell>
 }
 function StaffDisputeSetting({ snapshot, refresh, verifyChange }: { snapshot: VendorOnboardingSnapshot; refresh: () => Promise<unknown>; verifyChange: RequestAccountVerification }) {
   const [busy, setBusy] = useState(false)
@@ -1175,9 +1290,9 @@ function StoreFulfillmentEditor({ snapshot, onSaved, registerBeforeLeave }: Prof
         ]} />
       </div>
       <VendorDeliverySetup method={method} state={deliverySetup}
-        staffAction={<Link to="/team" className="inline-flex min-h-11 items-center text-action-primary underline">Manage Fulfillment Staff</Link>}
-        vehicleAction={<Link to="/vehicles" className="inline-flex min-h-11 items-center text-action-primary underline">Manage Vehicles</Link>}
-        locationAction={<Link to="/onboarding/verification" className="inline-flex min-h-11 items-center text-action-primary underline">Update store location</Link>}
+        staffAction={<Link to="/team" className="inline-flex min-h-11 items-center text-text-action underline">Manage Fulfillment Staff</Link>}
+        vehicleAction={<Link to="/vehicles" className="inline-flex min-h-11 items-center text-text-action underline">Manage Vehicles</Link>}
+        locationAction={<Link to="/onboarding/verification" className="inline-flex min-h-11 items-center text-text-action underline">Update store location</Link>}
         activationAction={deliverySetup && ['VENDOR_DELIVERY', 'BOTH'].includes(method) && <Button type="button" variant="secondary" disabled={busy || (!deliverySetup.enabled && !deliverySetup.ready)} onClick={() => void save(!deliverySetup.enabled)}>{deliverySetup.enabled ? 'Pause new deliveries' : 'Activate Vendor Delivery'}</Button>} />
       {canConfigurePayments && <FinanceSection id="store-physical-payments" layout="split" title="Physical payments" description="Buyers pay you directly. You record what you receive with evidence; a record never confirms an online payment.">
         <PhysicalPaymentOptions {...paymentOptions} disabled />
@@ -1279,7 +1394,7 @@ function StoreMediaPreview({ media, kind, storefront = false, fill = false }: { 
   }
   const size = kind === 'LOGO' ? 'aspect-square w-full max-w-24' : 'aspect-[3/1] w-full'
   return <div className={`${storefront ? '' : 'my-3'} ${size} flex items-center justify-center overflow-hidden bg-surface-canvas`}>
-    {fileId && url && !failed ? <img src={url} alt={stringValue(media?.altText, `Store ${kind.toLowerCase()}`)} className={`h-full w-full ${kind === 'LOGO' ? 'object-contain' : 'object-cover'}`} onError={() => setFailed(true)} /> : <div className="grid justify-items-center gap-2 p-2 text-center text-xs text-text-secondary">{kind === 'LOGO' ? <Store size={24} aria-hidden="true" /> : <ImagePlus size={28} aria-hidden="true" />}{!fileId ? <span>{kind === 'LOGO' ? 'Store logo' : 'Store banner'}</span> : failed ? <button type="button" className="min-h-11 px-2 font-semibold text-action-primary underline" onClick={() => setAttempt(value => value + 1)}>Reload {kind.toLowerCase()}</button> : <span role="status">Loading image…</span>}</div>}
+    {fileId && url && !failed ? <img src={url} alt={stringValue(media?.altText, `Store ${kind.toLowerCase()}`)} className={`h-full w-full ${kind === 'LOGO' ? 'object-contain' : 'object-cover'}`} onError={() => setFailed(true)} /> : <div className="grid justify-items-center gap-2 p-2 text-center text-xs text-text-secondary">{kind === 'LOGO' ? <Store size={24} aria-hidden="true" /> : <ImagePlus size={28} aria-hidden="true" />}{!fileId ? <span>{kind === 'LOGO' ? 'Store logo' : 'Store banner'}</span> : failed ? <button type="button" className="min-h-11 px-2 font-semibold text-text-action underline" onClick={() => setAttempt(value => value + 1)}>Reload {kind.toLowerCase()}</button> : <span role="status">Loading image…</span>}</div>}
   </div>
 }
 

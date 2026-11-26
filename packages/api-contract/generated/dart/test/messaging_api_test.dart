@@ -21,13 +21,6 @@ void main() {
       // TODO
     });
 
-    // The Buyer cancels a REQUESTED or SCHEDULED inspection. A stale lock_version returns SITE_INSPECTION_VERSION_CONFLICT; a closed request returns SITE_INSPECTION_CLOSED.
-    //
-    //Future<SiteInspectionListResponse> cancelSiteInspection(String messagingPortal, String conversationId, String inspectionId, SiteInspectionVersion siteInspectionVersion) async
-    test('test cancelSiteInspection', () async {
-      // TODO
-    });
-
     // Buyer-only explicit button selection for the active welcome message. Rechecks membership, enabled settings, read-only closure and human takeover. Same client_message_id replays safely.
     //
     //Future<ChatIdResponse> chooseChatAutomatedResponse(String conversationId, ChatAutomatedChoice chatAutomatedChoice) async
@@ -46,13 +39,6 @@ void main() {
     //
     //Future<ChatDecisionResultResponse> decideChatQuotation(String messagingPortal, String conversationId, String action, String idempotencyKey, ChatDecision chatDecision) async
     test('test decideChatQuotation', () async {
-      // TODO
-    });
-
-    // Store sales roles (Owner, Store Manager, Store Staff, Customer Service) schedule or reschedule (future scheduled_for), decline (reason) or complete a SCHEDULED inspection with the measured volume in m³. Each change posts a system message and notifies the Buyer. Fulfillment Staff are not sales participants and receive 404. Completing never creates a quotation; the store sends one through the existing quotation flow.
-    //
-    //Future<SiteInspectionListResponse> decideSiteInspection(String messagingPortal, String conversationId, String inspectionId, String action, SiteInspectionDecision siteInspectionDecision) async
-    test('test decideSiteInspection', () async {
       // TODO
     });
 
@@ -179,13 +165,6 @@ void main() {
     //
     //Future<ChatEmptyResponse> readChatMessages(String messagingPortal, String conversationId, ChatRead chatRead) async
     test('test readChatMessages', () async {
-      // TODO
-    });
-
-    // Free Site Inspection / Estimate for ready-mixed concrete (owner decision 2026-10-16). Instead of stating a volume, the Buyer asks the store to inspect a saved location. The request is posted in the Buyer's Item-Based store conversation, whose delivery destination becomes the inspected site, so the store's later quotation for the measured volume uses it. Creates no order, hold, reservation or charge. One open request per conversation (SITE_INSPECTION_ALREADY_OPEN); a non-ready-mixed or unavailable listing returns SITE_INSPECTION_UNAVAILABLE. The preferred date is today to 60 days ahead in Asia/Manila. Notes are stored encrypted and shown only to the Buyer and the store's sales roles.
-    //
-    //Future<SiteInspectionCreatedResponse> requestSiteInspection(String messagingPortal, String idempotencyKey, SiteInspectionCreate siteInspectionCreate) async
-    test('test requestSiteInspection', () async {
       // TODO
     });
 

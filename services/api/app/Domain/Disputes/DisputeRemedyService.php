@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Disputes;
 
-use App\Domain\Finance\RemittanceAssessmentService;
-use App\Domain\Finance\WithholdingThresholdService;
+use App\Domain\Finance\FinanceReviewItems;
 use App\Domain\Identity\AuthenticationException;
 use App\Domain\Orders\OrderActor;
 use App\Domain\Orders\OrderStates;
@@ -20,8 +19,8 @@ use Illuminate\Support\Str;
  *   money award      exactly one DISPUTE_CONCLUSION refund instruction per decision version and original online
  *                    payment (unique index), REFUND_PENDING with its provider request queued after commit; any
  *                    cash portion is a separate VENDOR_REIMBURSEMENT_PENDING record; the affected lines' original
- *                    VAT and discount allocations are consumed once; posted withholding opens a tax review and a
- *                    filed return is never amended automatically; the commission is credited automatically from the executed award
+ *                    VAT and discount allocations are consumed once; the commission is credited automatically
+ *                    from the executed award
  *   replacement      a REPLACEMENT remedy the Vendor fulfils and the Buyer (or a reasoned Admin review) confirms
  *   full award       before handover the order is cancelled instead of completed
  *   sanctions        a warning and a confirmed metric event take effect; restriction, suspension and ban are
@@ -38,7 +37,6 @@ final class DisputeRemedyService
     public function __construct(
         private readonly DisputeRefundPlanner $planner,
         private readonly RefundService $refunds,
-        private readonly RemittanceAssessmentService $assessments,
         private readonly DisputeFeeCredits $feeCredits,
         private readonly DisputeOrderSync $orders,
         private readonly DisputeTimeline $timeline,
@@ -225,7 +223,7 @@ final class DisputeRemedyService
             }
             $this->refunds->event((object) ['id' => $refundId, 'attempt_number' => 1, 'state' => null], 'REFUND_PENDING', 'SYSTEM', null, $actor->correlationId);
             $this->remedy($case, $decision, 'ONLINE_REFUND', $amount, 'refund:'.$refundId, $actor, ['refund_id' => $refundId, 'payment_purpose' => (string) $payment->purpose]);
-            $this->taxReview($case, $payment, $refundId, $amount);
+
             $this->refunds->queue($refundId, $actor->correlationId);
         }
         if ($plan['cash_reimbursement_centavos'] > 0) {
@@ -277,15 +275,6 @@ final class DisputeRemedyService
                 DB::table('financial_snapshot_lines')->where('financial_snapshot_id', $snapshotId)->where('order_line_id', $line['order_line_id'])
                     ->update(['refund_allocated_centavos' => DB::raw('refund_allocated_centavos + '.$line['payable_centavos']), 'updated_at' => now()]);
             }
-        }
-    }
-
-    private function taxReview(object $case, object $payment, string $refundId, int $amount): void
-    {
-        foreach (DB::table('remittance_assessments')->where('payment_id', $payment->id)->where('calculation_state', 'POSTED')->pluck('id') as $assessmentId) {
-            $this->assessments->openAdjustmentForRefund((string) $assessmentId, $refundId, $amount,
-                'Case '.$case->reference.' awarded a Dispute-Conclusion Refund after this collection was assessed. Review the posted withholding; a refund never amends a filed return or recovers tax automatically.',
-                'DISPUTE_REFUND_AFTER_ASSESSMENT');
         }
     }
 
@@ -354,6 +343,6 @@ final class DisputeRemedyService
     /** Pesos for notices. */
     public static function pesos(int $centavos): string
     {
-        return WithholdingThresholdService::pesos($centavos);
+        return FinanceReviewItems::pesos($centavos);
     }
 }

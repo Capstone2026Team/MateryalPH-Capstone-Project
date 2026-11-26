@@ -93,5 +93,7 @@ test('reloaded confirmed state remains connected without calling provider', () =
   const input = props({ status: 'CONNECTED_TEST' })
   render(<XenditConnection {...input} />)
   expect(screen.getByText('Xendit — Connected')).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: 'Your store is connected to Xendit TEST' })).toBeInTheDocument()
+  expect(screen.getAllByRole('img', { name: 'Xendit logo' }).length).toBeGreaterThan(0)
   expect(input.connect).not.toHaveBeenCalled()
 })

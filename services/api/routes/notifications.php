@@ -30,11 +30,6 @@ foreach (['buyers' => ['BUYER', 'MOBILE'], 'vendor' => ['VENDOR', 'WEB'], 'admin
         Route::get('/orders/{orderId}/documents/{kind}/download', [ReportingController::class, 'downloadOrderDocument'])->whereUuid('orderId')->whereIn('kind', ['PURCHASE_ORDER']);
         if ($portal === 'ADMIN') {
             Route::get('/notifications/failures', [NotificationController::class, 'failures']);
-            Route::get('/reports/tax', [ReportingController::class, 'taxList']);
-            Route::post('/reports/tax', [ReportingController::class, 'prepareTax']);
-            Route::get('/reports/tax/{packageId}', [ReportingController::class, 'taxDetail'])->whereUuid('packageId');
-            Route::post('/reports/tax/{packageId}/review', [ReportingController::class, 'reviewTax'])->whereUuid('packageId');
-            Route::post('/reports/tax/{packageId}/simulation', [ReportingController::class, 'simulateTax'])->whereUuid('packageId');
         }
     });
 }

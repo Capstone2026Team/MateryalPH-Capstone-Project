@@ -96,7 +96,7 @@ function DisputesWorkspace({ canExport }: { canExport: boolean }) {
     {error ? <ErrorState message={error} onRetry={() => setAttempt(value => value + 1)} />
       : rows === null ? <div className="grid gap-3" aria-busy="true" aria-label="Loading cases">{[0, 1, 2].map(index => <div key={index} className="h-20 animate-pulse rounded-surface bg-surface-canvas motion-reduce:animate-none" />)}</div>
         : rows.length === 0 ? <EmptyState icon={<Scale size={24} aria-hidden="true" />} message={q || range.from || range.to ? 'No cases match these filters.' : 'No cases in this view.'} action={q ? <Button variant="secondary" onClick={() => { setQuery(''); update({ q: '', ...dateRangePatch(dateFilterPreset(30)) }) }}>Clear filters</Button> : undefined} />
-          : <div className="grid gap-3"><ResponsiveRecordList caption="Cases" rows={rows} columns={columns} rowKey={row => row.id} cardTitle={row => <CaseIdentity row={row} />} cardAction={row => <Link to={`/disputes/${row.id}`} className="inline-flex min-h-11 items-center font-semibold text-action-primary">Open case</Link>} />
+          : <div className="grid gap-3"><ResponsiveRecordList caption="Cases" rows={rows} columns={columns} rowKey={row => row.id} cardTitle={row => <CaseIdentity row={row} />} cardAction={row => <Link to={`/disputes/${row.id}`} className="inline-flex min-h-11 items-center font-semibold text-text-action">Open case</Link>} />
             {meta && meta.total !== undefined && meta.perPage !== undefined && meta.total > meta.perPage && <Pagination page={page} total={meta.total} hasMore={Boolean(meta.hasMore)} busy={rows === null} onChange={next => update({ page: String(next) })} />}
           </div>}
   </div>
@@ -104,7 +104,7 @@ function DisputesWorkspace({ canExport }: { canExport: boolean }) {
 
 function CaseIdentity({ row }: { row: DisputeSummary }) {
   return <span className="grid min-w-0 gap-0.5">
-    <Link to={`/disputes/${row.id}`} className="font-semibold text-action-primary underline-offset-4 hover:underline">{row.reference}</Link>
+    <Link to={`/disputes/${row.id}`} className="font-semibold text-text-action underline-offset-4 hover:underline">{row.reference}</Link>
     <span className="text-xs text-text-secondary">Order {row.orderReference}{row.buyerName ? ` · ${row.buyerName}` : ''}</span>
     <span className="text-xs text-text-secondary">{row.filedByParty === 'VENDOR' ? 'Filed by your store' : 'Filed by the Buyer'}{row.filedAt ? ` · ${formatManilaDateTime(row.filedAt)}` : ''}</span>
   </span>
@@ -288,7 +288,7 @@ function RespondForm({ detail, onChanged }: { detail: DisputeDetail; onChanged: 
     }) }}>
       <label className="grid gap-2 text-sm font-semibold">Your response<select className={control} value={position} onChange={event => setPosition(event.target.value)}>
         {Object.entries(POSITIONS).filter(([value]) => value !== 'OFFER_REFUND' || canRefund).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>
-      {refundAccept && !canRefund && <p className="text-sm text-amber-900">Accepting a refund is a voluntary financial refund that only the Owner can agree to. Offer a replacement or ask the Owner.</p>}
+      {refundAccept && !canRefund && <p className="text-sm text-status-warning-text">Accepting a refund is a voluntary financial refund that only the Owner can agree to. Offer a replacement or ask the Owner.</p>}
       {position === 'OFFER_REFUND' && <label className="grid gap-2 text-sm font-semibold">Refund amount (leave blank for a full refund)<input className={control} inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} placeholder="0.00" /></label>}
       <label className="grid gap-2 text-sm font-semibold">Explanation<textarea className={`${control} min-h-24 py-2`} maxLength={4000} value={body} onChange={event => setBody(event.target.value)} /></label>
       <FilePicker id="respond-files" label="Evidence" files={files} onChange={setFiles} />

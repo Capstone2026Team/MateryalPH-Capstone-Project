@@ -1,4 +1,4 @@
-import { dateFilterPreset, manilaToday, PlatformCollectionsThreshold } from '@materyalph/web-ui'
+import { calendarMonthRange, manilaToday } from '@materyalph/web-ui'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, expect, test, vi } from 'vitest'
@@ -6,65 +6,42 @@ import { ResponseError } from '@materyalph/api-client-ts'
 import { Sparkline } from '@materyalph/web-ui'
 import * as finance from '../lib/finance-api'
 import { AdminFinancePage } from './FinancePages'
+import { FinanceKpiPanel } from './FinanceOperationsPanels'
 import { marketplacePaymentsFixture } from '../test/marketplace-payments-fixture'
 
-vi.mock('../lib/finance-api', async original => ({ ...await original<typeof import('../lib/finance-api')>(), listTaxIssues: vi.fn(), resolveReviewItem: vi.fn(), approveFeeCredit: vi.fn(),
-  financeKpis: vi.fn(), listPayments: vi.fn(), listCommissionTransactions: vi.fn(), updateStatementInvoice: vi.fn(), getAccumulator: vi.fn(), resolveOverlap: vi.fn(), listAccumulators: vi.fn(), listStatements: vi.fn(), approveStatement: vi.fn(), draftStatements: vi.fn(), listChannelFees: vi.fn(), runReconciliation: vi.fn(), remittanceQueue: vi.fn(),
-  listCommissionPolicies: vi.fn(), publishCommissionPolicy: vi.fn(), previewCommissionPolicy: vi.fn(), getCommissionStatement: vi.fn(), approveRemittanceReconciliation: vi.fn() }))
+vi.mock('../lib/finance-api', async original => ({ ...await original<typeof import('../lib/finance-api')>(), resolveReviewItem: vi.fn(), approveFeeCredit: vi.fn(),
+  financeKpis: vi.fn(), getXenditWallet: vi.fn(), listPayments: vi.fn(), listCommissionTransactions: vi.fn(), updateStatementInvoice: vi.fn(), listStatements: vi.fn(), approveStatement: vi.fn(), draftStatements: vi.fn(), listChannelFees: vi.fn(), runReconciliation: vi.fn(), listCommissionPolicies: vi.fn(), publishCommissionPolicy: vi.fn(), previewCommissionPolicy: vi.fn(), getCommissionStatement: vi.fn(), }))
 vi.mock('./PhaseThreeAdminPages', async original => ({ ...await original<typeof import('./PhaseThreeAdminPages')>(), AdminShell: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }))
 
+const currentRange = () => calendarMonthRange(Number(manilaToday().slice(0, 4)), Number(manilaToday().slice(5, 7)))
 const page = <T,>(items: T[]) => ({ items, hasMore: false, total: items.length })
 const at = (path: string, element: React.ReactNode, pattern = path) => render(<MemoryRouter initialEntries={[path]}><Routes><Route path={pattern} element={element} /><Route path="/finance" element={<AdminFinancePage />} /></Routes></MemoryRouter>)
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.mocked(finance.listTaxIssues).mockResolvedValue(page([]))
-  vi.mocked(finance.remittanceQueue).mockResolvedValue(page([]))
-  vi.mocked(finance.approveRemittanceReconciliation).mockReset().mockResolvedValue(undefined)
-  vi.mocked(finance.listAccumulators).mockResolvedValue(page([]))
+  vi.mocked(finance.getXenditWallet).mockResolvedValue({ environment: 'TEST', currency: 'PHP', balanceStatus: 'AVAILABLE', balanceCentavos: 7073882, balanceCheckedAt: new Date('2026-11-25T00:00:00Z'), balanceErrorCode: null })
   vi.mocked(finance.listChannelFees).mockResolvedValue([])
   vi.mocked(finance.listCommissionTransactions).mockResolvedValue(page([]))
   vi.mocked(finance.listStatements).mockResolvedValue(page([]))
   vi.mocked(finance.getCommissionStatement).mockImplementation(async () => { const result = await finance.listStatements(1); return { ...result.items[0], can_export: true, can_resend: false, emails: [], lines: { items: [], meta: {} }, payments: { items: [], meta: {} } } })
   vi.mocked(finance.listCommissionPolicies).mockResolvedValue({ policies: { current: { id: 'policy-1', version: 1, commissionBasisPoints: 200, rateLabel: '2.00%', effectiveFrom: new Date('2026-10-01T00:00:00Z'), status: 'CURRENT' }, latestVersion: 1, canManage: true, canExport: true, versions: [] }, hasMore: false })
-  vi.mocked(finance.financeKpis).mockResolvedValue({ label: 'Recorded transactions', scenario: 'Earnings and cash use event dates; debt uses issue dates.', period: { from: null, to: null }, commerce: [], finance: [
+  vi.mocked(finance.financeKpis).mockResolvedValue({ label: 'Recorded transactions', period: { from: null, to: null }, commerce: [], finance: [
     { key: 'earned_commission', label: 'Platform commission charges before credits', valueCentavos: 20000, definition: 'Earned at completion.' },
     { key: 'refunded_commissions', label: 'Refunded commissions', valueCentavos: 4000, definition: 'Confirmed refunds.' },
     { key: 'net_platform_earnings', label: 'Net platform earnings', valueCentavos: 15000, definition: 'Revenue after credits and processing costs.' },
   ], counts: { draft_statements: 1 }, trendGranularity: 'MONTH', trend: [{ period: new Date(2026, 9, 1), earnedCentavos: 20000, creditsCentavos: 4000, collectedCentavos: 20000, refundedCentavos: 4000, netEarningsCentavos: 15000, gmvCentavos: 1000000, buyerPaymentsCentavos: 1023000, buyerRefundsCentavos: 0 }] })
 })
 
-test('the overview shows platform finance without the removed action strip or marketplace payments', async () => {
-  at('/finance', <AdminFinancePage />)
-  expect(await screen.findByRole('heading', { name: 'Finance overview', level: 1 })).toBeInTheDocument()
-  expect(screen.queryByRole('heading', { name: 'Financial overview' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('heading', { name: 'Finance overview', level: 2 })).not.toBeInTheDocument()
-  expect(screen.getByRole('tab', { name: 'Finance overview', selected: true })).toBeInTheDocument()
-  expect(screen.getAllByRole('tab')).toHaveLength(3)
-  expect(screen.queryByRole('tab', { name: /Tax|Reconciliation/ })).not.toBeInTheDocument()
-  await screen.findByRole('heading', { name: 'Financial calculations' })
-  expect(screen.getByRole('heading', { name: 'Commission adjustments' })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: 'Deductions and tax records' })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: 'Commission billing' })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: 'Online payment channels' })).toBeInTheDocument()
-  expect(screen.queryByText('Marketplace payment records')).not.toBeInTheDocument()
-  expect(screen.queryByRole('heading', { name: 'Marketplace payments' })).not.toBeInTheDocument()
-  expect(screen.queryByText('Finance actions')).not.toBeInTheDocument()
-  expect(screen.queryByText('Draft commission statements')).not.toBeInTheDocument()
-  expect(screen.queryByText('View breakdown')).not.toBeInTheDocument()
-  expect(await screen.findByRole('table', { name: 'Net platform earnings calculation' })).toBeInTheDocument()
-  expect(screen.getByRole('table', { name: 'Net commission collections calculation' })).toBeInTheDocument()
-  expect(screen.queryByText(/DEMO — SIMULATED FIGURES/i)).not.toBeInTheDocument()
-  expect(screen.queryByText('Platform earnings analytics')).not.toBeInTheDocument()
-  expect(screen.getByRole('table', { name: 'Monthly commission activity' })).toBeInTheDocument()
-  expect(within(screen.getByRole('table', { name: 'Monthly commission activity' })).getByText('Oct 2026')).toBeInTheDocument()
-  expect(screen.queryByText(/Nothing is waiting/)).not.toBeInTheDocument()
-  expect(screen.queryByRole('table', { name: 'Monthly marketplace volume' })).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Last 30 days' }))
-  fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-10-01' } })
-  fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-10-31' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
-  await waitFor(() => expect(finance.financeKpis).toHaveBeenLastCalledWith('2026-10-01', '2026-10-31'))
+test.each(['/finance', '/finance?view=overview'])('%s opens Commission management without Finance overview', async path => {
+  at(path, <AdminFinancePage />, '/finance')
+  expect(await screen.findByRole('heading', { name: 'Commission management', level: 1 })).toBeInTheDocument()
+  const navigation = within(screen.getByRole('tablist', { name: 'Finance view' }))
+  expect(navigation.getAllByRole('tab')).toHaveLength(2)
+  expect(navigation.getByRole('tab', { name: 'Commission management', selected: true })).toBeInTheDocument()
+  expect(navigation.getByRole('tab', { name: 'Xendit Wallet' })).toBeInTheDocument()
+  expect(screen.queryByRole('tab', { name: 'Finance overview' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Financial calculations' })).not.toBeInTheDocument()
+  expect(finance.getXenditWallet).not.toHaveBeenCalled()
 })
 
 test('refund-period sparklines keep negative amounts visible inside the chart', () => {
@@ -79,7 +56,7 @@ test('refund-period sparklines keep negative amounts visible inside the chart', 
 
 test('platform calculations retain their exact components and short ranges chart by day', async () => {
   vi.mocked(finance.financeKpis).mockResolvedValue(marketplacePaymentsFixture())
-  at('/finance', <AdminFinancePage />)
+  render(<MemoryRouter><FinanceKpiPanel range={currentRange()} /></MemoryRouter>)
   const earned = within(await screen.findByRole('table', { name: 'Platform commission charges calculation' }))
   expect(earned.getByRole('row', { name: /^Platform commission charges before credits/ })).toHaveTextContent('₱200.00')
   expect(earned.getByRole('row', { name: /^Approved commission credits/ })).toHaveTextContent('-₱30.00')
@@ -109,138 +86,26 @@ test('platform calculations retain their exact components and short ranges chart
   expect(screen.getByRole('img', { name: /Platform commission charges, payments, credits and refunds per day/ })).toBeInTheDocument()
 })
 
-test('legacy channel links open Xendit without loading the removed payment-channel table', async () => {
+test('legacy channel links open the wallet and its published payment channels', async () => {
   vi.mocked(finance.listChannelFees).mockResolvedValue([{ code: 'GCASH', displayName: 'GCash', version: 1, ratePpm: 23000, fixedCentavos: 0, rateIncludesVat: false, feeVatBasisPoints: 1200, refundSupported: true, enabled: true, sourceReference: 'Xendit published rates.' }] as Awaited<ReturnType<typeof finance.listChannelFees>>)
   at('/finance?view=channels', <AdminFinancePage />, '/finance')
   const link = await screen.findByRole('link', { name: /Open Xendit dashboard/ })
-  expect(link).toHaveAttribute('href', 'https://dashboard.xendit.co/')
+  expect(link).toHaveAttribute('href', 'https://dashboard.xendit.co/login')
   expect(link).toHaveAttribute('target', '_blank')
   expect(link.getAttribute('rel')).toContain('noopener')
   expect(link.getAttribute('rel')).toContain('noreferrer')
-  expect(screen.getByText(/never stores or shows its Xendit credentials/)).toBeInTheDocument()
-  expect(screen.queryByRole('heading', { name: 'Commission payment channels' })).not.toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Online payment channels' })).toBeInTheDocument()
+  expect(await screen.findByRole('list', { name: 'Commission payment channels' })).toHaveTextContent('GCash')
   expect(screen.queryByRole('table', { name: 'Channel fee versions' })).not.toBeInTheDocument()
-  expect(finance.listChannelFees).not.toHaveBeenCalled()
+  expect(finance.listChannelFees).toHaveBeenCalledOnce()
 })
 
-test('the Xendit view shows platform earnings and its deductions separately from commission collections', async () => {
-  vi.mocked(finance.financeKpis).mockResolvedValue(marketplacePaymentsFixture())
-  at('/finance?view=xendit', <AdminFinancePage />, '/finance')
-  const account = within(screen.getByRole('region', { name: 'Platform Xendit account' }))
-  expect(await account.findByRole('heading', { name: 'Platform earnings summary' })).toBeInTheDocument()
-  const earnings = within(await account.findByRole('table', { name: 'Net platform earnings calculation' }))
-  await waitFor(() => expect(earnings.getByRole('row', { name: /^Net platform earnings/ })).toHaveTextContent('₱144.79'))
-  expect(earnings.getByRole('row', { name: /^Platform commission charges/ })).toHaveTextContent('₱170.00')
-  expect(earnings.getByRole('row', { name: /^Output VAT on fees/ })).toHaveTextContent('-₱18.21')
-  expect(earnings.getByRole('row', { name: /^Commission revenue, excluding VAT/ })).toHaveTextContent('₱151.79')
-  expect(earnings.getByRole('row', { name: /^Platform processing costs/ })).toHaveTextContent('-₱7.00')
-  expect(account.getAllByText('₱144.79')).toHaveLength(2)
-  expect(screen.queryByRole('heading', { name: 'Commission collections' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('table', { name: 'Platform commission cash calculation' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: 'View commission transactions' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('heading', { name: 'Remittance and withdrawals' })).not.toBeInTheDocument()
-  expect(earnings.queryByText(/refund|withholding|Buyer/i)).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Last 30 days' }))
-  fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-10-01' } })
-  fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-10-31' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
-  await waitFor(() => expect(finance.financeKpis).toHaveBeenLastCalledWith('2026-10-01', '2026-10-31'))
-})
 
-test.each([0, -700])('platform earnings preserve a recorded zero or loss (%i centavos)', async net => {
-  const data = marketplacePaymentsFixture()
-  data.finance = data.finance.map(figure => ({ ...figure, valueCentavos: figure.key === 'processing_expense' ? -net : figure.key === 'net_platform_earnings' ? net : 0 }))
-  vi.mocked(finance.financeKpis).mockResolvedValue(data)
-  at('/finance?view=xendit', <AdminFinancePage />, '/finance')
-  const account = within(screen.getByRole('region', { name: 'Platform Xendit account' }))
-  await waitFor(() => expect(account.getAllByText(net === 0 ? '₱0.00' : '-₱7.00').length).toBeGreaterThanOrEqual(2))
-})
 
-test('platform gross-remittance threshold stays visible and independent of earnings dates', async () => {
-  const year = manilaToday().slice(0, 4)
-  const annual = marketplacePaymentsFixture()
-  annual.finance = annual.finance.map(figure => ({ ...figure, valueCentavos: ({ collected: 11000000, refunded_commissions: 1000000, net_collected: 10000000 } as Record<string, number>)[figure.key] ?? figure.valueCentavos }))
-  vi.mocked(finance.financeKpis).mockImplementation(async (from, to) => from === `${year}-01-01` && to === `${year}-12-31` ? annual : marketplacePaymentsFixture())
-  at('/finance?view=xendit', <AdminFinancePage />, '/finance')
-  const threshold = within(screen.getByRole('region', { name: 'Gross-remittance threshold' }))
-  expect(await threshold.findByText('₱100,000.00', { selector: 'dd' })).toBeInTheDocument()
-  expect(threshold.getByText(`Annual · ${year}`)).toBeInTheDocument()
-  expect(threshold.getByText('Full taxable year. Not affected by the date filter.')).toBeInTheDocument()
-  expect(threshold.getByText('Annual gross remittances')).toBeInTheDocument()
-  expect(threshold.getByText('Remaining to threshold').parentElement).toHaveTextContent('₱400,000.00')
-  expect(threshold.getByText(/₱500,000.00 per taxable year/)).toBeInTheDocument()
-  expect(threshold.getByText('20% of annual threshold · ₱500,000.00')).toBeInTheDocument()
-  const calculation = within(threshold.getByRole('table', { name: 'Platform annual threshold calculation' }))
-  expect(calculation.getByRole('row', { name: /^Successful commission payments/ })).toHaveTextContent('₱110,000.00')
-  expect(calculation.getByRole('row', { name: /^Confirmed commission refunds/ })).toHaveTextContent('-₱10,000.00')
-  expect(calculation.getByRole('row', { name: /^Gross remittances counted/ })).toHaveTextContent('₱100,000.00')
-  expect(threshold.queryByRole('combobox')).not.toBeInTheDocument()
-  expect(finance.listAccumulators).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: 'Last 30 days' }))
-  fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-10-01' } })
-  fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-10-31' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
-  await waitFor(() => expect(finance.financeKpis).toHaveBeenLastCalledWith('2026-10-01', '2026-10-31'))
-  expect(vi.mocked(finance.financeKpis).mock.calls.filter(([from, to]) => from === `${year}-01-01` && to === `${year}-12-31`)).toHaveLength(1)
-  expect(threshold.getByText('₱100,000.00', { selector: 'dd' })).toBeInTheDocument()
-  expect(threshold.getByText(`Annual · ${year}`)).toBeInTheDocument()
-  expect(threshold.getByText('Full taxable year. Not affected by the date filter.')).toBeInTheDocument()
-})
 
-test.each([
-  [0, '₱500,000.00', 'Threshold not crossed.'],
-  [50000000, '₱0.00', 'Threshold reached.'],
-  [50000001, '₱0.00', 'Threshold crossed.'],
-  [-10000, '₱500,100.00', 'Threshold not crossed.'],
-])('platform collection threshold preserves recorded amounts at %i centavos', (counted, remaining, status) => {
-  render(<PlatformCollectionsThreshold figures={[{ key: 'net_collected', label: 'Net collected commissions', valueCentavos: counted, definition: 'Confirmed collections less refunds.' }]} thresholdCentavos={50000000} taxableYear={2026} />)
-  expect(screen.getByText('Remaining to threshold').parentElement).toHaveTextContent(remaining)
-  expect(screen.getByText(status)).toBeInTheDocument()
-  expect(screen.queryByText(/Subject to withholding|Sworn Declaration/)).not.toBeInTheDocument()
-})
 
-test.each([50000000, 50000001])('platform tax display uses posted VAT and does not invent withholding at %i collected centavos', async (collected) => {
-  const data = marketplacePaymentsFixture()
-  data.finance = data.finance.map(figure => ({ ...figure, valueCentavos: ({ collected: collected + 1000, refunded_commissions: 1000, net_collected: collected } as Record<string, number>)[figure.key] ?? figure.valueCentavos }))
-  vi.mocked(finance.financeKpis).mockResolvedValue(data)
-  at('/finance?view=xendit', <AdminFinancePage />, '/finance')
-  const taxes = within(await screen.findByRole('table', { name: 'Platform tax amounts' }))
-  expect(taxes.getByRole('row', { name: /^Output VAT on fees/ })).toHaveTextContent('₱18.21')
-  expect(taxes.getByRole('row', { name: /^Creditable withholding tax/ })).toHaveTextContent('Not available')
-  expect(taxes.queryByText('₱5.08')).not.toBeInTheDocument()
-  expect(screen.getByText('Remaining to threshold').parentElement).toHaveTextContent('₱0.00')
-  expect(screen.getByText(collected > 50000000 ? 'Threshold crossed.' : 'Threshold reached.')).toBeInTheDocument()
-  expect(screen.queryByText('Tax is withheld')).not.toBeInTheDocument()
-  expect(within(screen.getByRole('table', { name: 'Net platform earnings calculation' })).getByRole('row', { name: /^Net platform earnings/ })).toHaveTextContent('₱144.79')
-})
 
-test('missing platform VAT is unavailable rather than a recorded zero', async () => {
-  const data = marketplacePaymentsFixture()
-  data.finance = data.finance.filter(figure => figure.key !== 'fee_vat')
-  vi.mocked(finance.financeKpis).mockResolvedValue(data)
-  at('/finance?view=xendit', <AdminFinancePage />, '/finance')
-  const taxes = within(await screen.findByRole('table', { name: 'Platform tax amounts' }))
-  expect(taxes.getByRole('row', { name: /^Output VAT on fees/ })).toHaveTextContent('—')
-  expect(taxes.getByRole('row', { name: /^Output VAT on fees/ })).not.toHaveTextContent('₱0.00')
-})
 
-test('platform annual collections have their own loading, failure and retry state', async () => {
-  const year = manilaToday().slice(0, 4)
-  vi.mocked(finance.financeKpis).mockImplementation(async from => {
-    if (from === `${year}-01-01`) throw new ResponseError(new Response(JSON.stringify({ errors: [{ code: 'UNAVAILABLE', message: 'Annual collections unavailable' }] }), { status: 503 }), 'unavailable')
-    return marketplacePaymentsFixture()
-  })
-  at('/finance?view=xendit', <AdminFinancePage />, '/finance')
-  const threshold = within(screen.getByRole('region', { name: 'Gross-remittance threshold' }))
-  expect(threshold.getByText(/₱500,000.00 per taxable year/)).toBeInTheDocument()
-  expect(threshold.queryByText('₱0.00')).not.toBeInTheDocument()
-  expect(await threshold.findByText(/Annual collections unavailable/)).toBeInTheDocument()
-  const account = within(screen.getByRole('region', { name: 'Platform Xendit account' }))
-  await waitFor(() => expect(account.getAllByText('₱144.79')).toHaveLength(2))
-  vi.mocked(finance.financeKpis).mockResolvedValue(marketplacePaymentsFixture())
-  fireEvent.click(threshold.getByRole('button', { name: 'Try again' }))
-  expect(await threshold.findByText('₱80.00', { selector: 'dd' })).toBeInTheDocument()
-})
 
 test('publishing a commission percentage sends basis points, the reviewed version and one request key', async () => {
   vi.mocked(finance.previewCommissionPolicy).mockResolvedValue({ vendorCount: 1, noticeHours: 0, noticeRequired: true, exampleCommissionCentavos: 32500, monthlyBasisCentavos: 1000000, estimatedMonthlyChangeCentavos: 12500, volumePeriod: 'Last three complete months', currentTerms: 'Current terms', newTerms: 'Updated terms', emailSubject: 'Commission rate update', emailHtml: '<p>TEST rate preview</p>' })
@@ -266,7 +131,6 @@ test('read-only commission access shows the rate without publishing controls', a
   const policies = await finance.listCommissionPolicies()
   vi.mocked(finance.listCommissionPolicies).mockResolvedValue({ ...policies, policies: { ...policies.policies, canManage: false } })
   vi.mocked(finance.listStatements).mockResolvedValue(page([]))
-  vi.mocked(finance.listTaxIssues).mockResolvedValue(page([]))
   at('/finance?view=statements', <AdminFinancePage />, '/finance')
   expect(await screen.findByText('2.00%')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Edit rate' })).not.toBeInTheDocument()
@@ -276,25 +140,22 @@ test('read-only commission access shows the rate without publishing controls', a
 test('overdue debt offers collectible states and clear all resets its server query', async () => {
   vi.mocked(finance.listStatements).mockResolvedValue(page([]))
   at('/finance?view=overdue', <AdminFinancePage />, '/finance')
-  await waitFor(() => expect(finance.listStatements).toHaveBeenLastCalledWith(1, undefined, true, dateFilterPreset(30), undefined, undefined))
+  await waitFor(() => expect(finance.listStatements).toHaveBeenLastCalledWith(1, undefined, true, currentRange(), undefined, undefined))
   expect(await screen.findByText('No overdue commission balances match these filters.')).toBeInTheDocument()
-  expect(screen.getByText('Automatic issuance')).toBeInTheDocument()
+  expect(screen.getByText('Monthly bill')).toBeInTheDocument()
   expect(screen.queryByLabelText('Settled')).not.toBeInTheDocument()
   fireEvent.click(screen.getByLabelText('Partially paid'))
-  await waitFor(() => expect(finance.listStatements).toHaveBeenLastCalledWith(1, undefined, true, dateFilterPreset(30), undefined, 'PARTIALLY_PAID'))
+  await waitFor(() => expect(finance.listStatements).toHaveBeenLastCalledWith(1, undefined, true, currentRange(), undefined, 'PARTIALLY_PAID'))
   fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
-  await waitFor(() => expect(finance.listStatements).toHaveBeenLastCalledWith(1, undefined, false, dateFilterPreset(30), undefined, undefined))
+  await waitFor(() => expect(finance.listStatements).toHaveBeenLastCalledWith(1, undefined, false, currentRange(), undefined, undefined))
   expect(screen.getByLabelText('Settled')).toBeInTheDocument()
-  expect(finance.listTaxIssues).not.toHaveBeenCalled()
   expect(screen.queryByRole('button', { name: 'Draft last month' })).not.toBeInTheDocument()
 })
 
-test.each(['tax-remittance', 'tax', 'adjustments', 'queue', 'remittances', 'withholding'])('removed tax view %s falls back to Finance overview', async view => {
+test.each(['tax-remittance', 'tax', 'adjustments', 'queue', 'remittances', 'withholding'])('removed tax view %s falls back to Commission management', async view => {
   at(`/finance?view=${view}`, <AdminFinancePage />, '/finance')
-  expect(await screen.findByRole('heading', { name: 'Finance overview', level: 1 })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Commission management', level: 1 })).toBeInTheDocument()
   expect(screen.queryByRole('tab', { name: /Tax|Withholding|Issues/ })).not.toBeInTheDocument()
-  expect(finance.listTaxIssues).not.toHaveBeenCalled()
-  expect(finance.remittanceQueue).not.toHaveBeenCalled()
 })
 
 test('commission transactions retain refund amounts and reset pagination when payment dates change', async () => {
@@ -309,17 +170,10 @@ test('commission transactions retain refund amounts and reset pagination when pa
   expect(finance.listPayments).not.toHaveBeenCalled()
   const payments = within(screen.getByRole('region', { name: 'Commission records' }))
   fireEvent.click(payments.getByRole('button', { name: 'Next' }))
-  await waitFor(() => expect(finance.listCommissionTransactions).toHaveBeenLastCalledWith(2, dateFilterPreset(30), undefined, undefined, undefined))
-  const calls = vi.mocked(finance.listCommissionTransactions).mock.calls.length
-  fireEvent.click(screen.getByRole('button', { name: 'Last 30 days' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Last 7 days' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-  expect(finance.listCommissionTransactions).toHaveBeenCalledTimes(calls)
-  fireEvent.click(screen.getByRole('button', { name: 'Last 30 days' }))
-  fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-10-01' } })
-  fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-10-09' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
-  await waitFor(() => expect(finance.listCommissionTransactions).toHaveBeenLastCalledWith(1, { label: 'Custom range', from: '2026-10-01', to: '2026-10-09' }, undefined, undefined, undefined))
+  await waitFor(() => expect(finance.listCommissionTransactions).toHaveBeenLastCalledWith(2, currentRange(), undefined, undefined, undefined))
+  fireEvent.change(screen.getByRole('combobox', { name: 'Collections year' }), { target: { value: '2026' } })
+  fireEvent.click(await screen.findByRole('button', { name: 'October 2026' }))
+  await waitFor(() => expect(finance.listCommissionTransactions).toHaveBeenLastCalledWith(1, calendarMonthRange(2026, 10), undefined, undefined, undefined))
   expect(screen.getByText('Page 1 · 70 records')).toBeInTheDocument()
 })
 
@@ -330,10 +184,9 @@ test('monthly bills are read-only with automatic issuance and no approval work',
   at('/finance?view=statements', <AdminFinancePage />, '/finance')
   expect(await screen.findByText('Preparing')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Approve and issue|Edit e-invoice|Draft last month/ })).not.toBeInTheDocument()
-  expect(finance.listTaxIssues).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'Test Supply' }))
   const dialog = within(screen.getByRole('dialog', { name: 'Commission statement' }))
-  expect(await dialog.findByRole('table', { name: 'Statement calculation' })).toHaveTextContent('₱170.00')
+  expect(await dialog.findByLabelText('Invoice totals')).toHaveTextContent('₱170.00')
   expect(dialog.queryByRole('button', { name: /Approve|Edit/ })).not.toBeInTheDocument()
   expect(finance.approveStatement).not.toHaveBeenCalled()
   expect(finance.draftStatements).not.toHaveBeenCalled()
@@ -341,31 +194,29 @@ test('monthly bills are read-only with automatic issuance and no approval work',
 
 test('issued statements have no invoice editing control', async () => {
   vi.mocked(finance.listStatements).mockResolvedValue(page([{ ...draftStatement, state: 'ISSUED', due_on: '2026-11-15' }]))
-  vi.mocked(finance.listTaxIssues).mockResolvedValue(page([]))
   at('/finance?view=statements', <AdminFinancePage />, '/finance')
   fireEvent.click(await screen.findByRole('button', { name: 'Test Supply' }))
-  expect(await screen.findByRole('table', { name: 'Statement calculation' })).toHaveTextContent('₱170.00')
+  expect(await screen.findByLabelText('Invoice totals')).toHaveTextContent('₱170.00')
   expect(within(screen.getByRole('dialog', { name: 'Commission statement' })).getByRole('button', { name: 'Export PDF' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Edit e-invoice' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Approve and issue' })).not.toBeInTheDocument()
 })
 
-test('commission transaction failures expose retry and Xendit dates stay available during a failure', async () => {
+test('commission transaction failures expose retry and the Xendit wallet can recover independently', async () => {
   vi.mocked(finance.listCommissionTransactions).mockRejectedValue(new ResponseError(new Response(JSON.stringify({ errors: [{ code: 'UNAVAILABLE', message: 'Commission records unavailable' }] }), { status: 503 }), 'unavailable'))
   const mounted = at('/finance?view=transactions', <AdminFinancePage />, '/finance')
   expect(await screen.findByText(/Commission records unavailable/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   mounted.unmount()
-  vi.mocked(finance.financeKpis).mockRejectedValue(new ResponseError(new Response(JSON.stringify({ errors: [{ code: 'UNAVAILABLE', message: 'Collections unavailable' }] }), { status: 503 }), 'unavailable'))
+  vi.mocked(finance.getXenditWallet).mockRejectedValueOnce(new ResponseError(new Response(JSON.stringify({ errors: [{ code: 'UNAVAILABLE', message: 'Balance unavailable' }] }), { status: 503 }), 'unavailable'))
   at('/finance?view=xendit', <AdminFinancePage />, '/finance')
-  const account = within(screen.getByRole('region', { name: 'Platform Xendit account' }))
-  expect(await account.findByText(/Collections unavailable/)).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Last 30 days' })).toBeInTheDocument()
+  const account = within(screen.getByRole('region', { name: 'Xendit Wallet' }))
+  expect(await account.findByText(/Balance unavailable/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Refresh balance' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /Open Xendit dashboard/ })).toHaveAttribute('rel', 'noopener noreferrer')
-  expect(screen.getByRole('table', { name: 'Net platform earnings calculation' })).not.toHaveTextContent('₱')
-  vi.mocked(finance.financeKpis).mockResolvedValue(marketplacePaymentsFixture())
+  expect(account.queryByText('₱0.00')).not.toBeInTheDocument()
   fireEvent.click(account.getByRole('button', { name: 'Try again' }))
-  await waitFor(() => expect(screen.getByRole('table', { name: 'Net platform earnings calculation' })).toHaveTextContent('₱144.79'))
+  expect(await account.findByText('₱70,738.82')).toBeInTheDocument()
 })
 
 test('commission payment outcome changes reset pagination and expose matching exports', async () => {
@@ -374,10 +225,41 @@ test('commission payment outcome changes reset pagination and expose matching ex
   fireEvent.click(screen.getByRole('tab', { name: 'Payments' }))
   const payments = within(screen.getByRole('region', { name: 'Commission records' }))
   fireEvent.click(await payments.findByRole('button', { name: 'Next' }))
-  await waitFor(() => expect(finance.listCommissionTransactions).toHaveBeenLastCalledWith(2, dateFilterPreset(30), undefined, undefined, undefined))
+  await waitFor(() => expect(finance.listCommissionTransactions).toHaveBeenLastCalledWith(2, currentRange(), undefined, undefined, undefined))
   fireEvent.click(payments.getByLabelText('Refunded'))
-  await waitFor(() => expect(finance.listCommissionTransactions).toHaveBeenLastCalledWith(1, dateFilterPreset(30), undefined, undefined, 'PAID_REFUNDED'))
+  await waitFor(() => expect(finance.listCommissionTransactions).toHaveBeenLastCalledWith(1, currentRange(), undefined, undefined, 'PAID_REFUNDED'))
   fireEvent.click(screen.getByText('Export'))
   expect(screen.getByRole('button', { name: 'Export PDF' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Export CSV' })).toBeInTheDocument()
+})
+
+test('Xendit Wallet shows and refreshes the provider balance separately from commission collections', async () => {
+  at('/finance?view=xendit', <AdminFinancePage />, '/finance')
+  const account = within(screen.getByRole('region', { name: 'Xendit Wallet' }))
+  expect(await account.findByText('₱70,738.82')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Xendit Wallet', level: 1 })).toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: 'Xendit Wallet', selected: true })).toBeInTheDocument()
+  expect(account.getByText('Xendit balance')).toBeInTheDocument()
+  expect(account.getByText('Platform account · TEST')).toBeInTheDocument()
+  expect(account.getByText('Connected — TEST')).toBeInTheDocument()
+  expect(screen.queryByText(/withholding|Gross-remittance threshold|Platform tax records/i)).not.toBeInTheDocument()
+  expect(finance.financeKpis).not.toHaveBeenCalled()
+  expect(screen.queryByRole('heading', { name: 'Payment breakdown' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Cash revenue over time' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Last 30 days' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /Open Xendit dashboard/ })).toHaveAttribute('rel', 'noopener noreferrer')
+  vi.mocked(finance.getXenditWallet).mockResolvedValue({ environment: 'TEST', currency: 'PHP', balanceStatus: 'AVAILABLE', balanceCentavos: 0, balanceCheckedAt: new Date('2026-11-25T00:01:00Z'), balanceErrorCode: null })
+  fireEvent.click(account.getByRole('button', { name: 'Refresh balance' }))
+  expect(await account.findByText('₱0.00')).toBeInTheDocument()
+  expect(finance.getXenditWallet).toHaveBeenCalledTimes(2)
+})
+
+test('provider balance access failure stays unknown while payment channels remain available', async () => {
+  vi.mocked(finance.getXenditWallet).mockResolvedValue({ environment: 'TEST', currency: 'PHP', balanceStatus: 'UNAVAILABLE', balanceCentavos: null, balanceCheckedAt: null, balanceErrorCode: 'XENDIT_BALANCE_ACCESS_REQUIRED' })
+  at('/finance?view=xendit', <AdminFinancePage />, '/finance')
+  const account = within(screen.getByRole('region', { name: 'Xendit Wallet' }))
+  expect(await account.findByText('Balance access needs attention')).toBeInTheDocument()
+  expect(account.getByText('Unavailable', { exact: true })).toBeInTheDocument()
+  expect(account.queryByText('₱0.00')).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Online payment channels' })).toBeInTheDocument()
 })

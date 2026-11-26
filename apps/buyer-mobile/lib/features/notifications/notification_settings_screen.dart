@@ -146,7 +146,9 @@ class _NotificationSettingsScreenState
             children: [
               Text(
                 'Choose where you receive optional updates. Required notices always reach you.',
-                style: textTheme.bodyMedium?.copyWith(color: BuyerTheme.muted),
+                style: textTheme.bodyMedium?.copyWith(
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
               const SizedBox(height: 16),
               if (_loading) const BuyerLoadingProgress(),
@@ -204,8 +206,8 @@ class _NotificationSettingsScreenState
                               : LucideIcons.circleCheck,
                           size: 18,
                           color: _saving
-                              ? BuyerTheme.muted
-                              : BuyerTheme.successStrong,
+                              ? BuyerTheme.of(context).muted
+                              : BuyerTheme.of(context).successStrong,
                         ),
                         const SizedBox(width: 8),
                         Text(
@@ -230,7 +232,7 @@ class _NotificationSettingsScreenState
       child: Text(
         label.toUpperCase(),
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: BuyerTheme.muted,
+          color: BuyerTheme.of(context).muted,
           fontWeight: FontWeight.w600,
           letterSpacing: .8,
         ),
@@ -243,10 +245,10 @@ class _NotificationSettingsScreenState
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: Colors.white,
+        color: BuyerTheme.of(context).surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: BuyerTheme.border),
+          side: BorderSide(color: BuyerTheme.of(context).border),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -268,7 +270,7 @@ class _NotificationSettingsScreenState
                     Text(
                       preference.explanation,
                       style: textTheme.bodySmall?.copyWith(
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                   ],
@@ -293,9 +295,9 @@ class _NotificationSettingsScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BuyerTheme.of(context).surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -303,12 +305,12 @@ class _NotificationSettingsScreenState
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 2),
                 child: Icon(
                   LucideIcons.lock,
                   size: 18,
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
               ),
               const SizedBox(width: 12),
@@ -332,9 +334,9 @@ class _NotificationSettingsScreenState
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: BuyerTheme.canvas,
+                    color: BuyerTheme.of(context).canvas,
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: BuyerTheme.border),
+                    border: Border.all(color: BuyerTheme.of(context).border),
                   ),
                   child: Text(
                     notificationCategoryLabel(preference.category),
@@ -359,7 +361,7 @@ class _NotificationSettingsScreenState
       label: '${notificationCategoryLabel(preference.category)}, $label',
       child: SwitchListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-        secondary: Icon(icon, size: 20, color: BuyerTheme.muted),
+        secondary: Icon(icon, size: 20, color: BuyerTheme.of(context).muted),
         title: Text(label),
         value: value,
         activeThumbColor: Colors.white,
@@ -381,7 +383,7 @@ class _DeviceNotificationsRow extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: BuyerTheme.brandSoft,
+      color: BuyerTheme.of(context).brandSoft,
       borderRadius: BorderRadius.circular(12),
     ),
     child: Column(

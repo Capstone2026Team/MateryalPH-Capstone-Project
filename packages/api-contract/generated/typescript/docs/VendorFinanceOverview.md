@@ -8,9 +8,6 @@ Name | Type
 ------------ | -------------
 `demoLabel` | string
 `xenditConnection` | { [key: string]: any; }
-`taxProfile` | { [key: string]: any; }
-`withholdingArrangement` | { [key: string]: any; }
-`threshold` | [WithholdingThresholdPanel](WithholdingThresholdPanel.md)
 `commissionTerms` | { [key: string]: any; }
 `onlineChannels` | { [key: string]: any; }
 `physicalPayments` | { [key: string]: any; }
@@ -27,9 +24,6 @@ import type { VendorFinanceOverview } from '@materyalph/api-client-ts'
 const example = {
   "demoLabel": null,
   "xenditConnection": null,
-  "taxProfile": null,
-  "withholdingArrangement": null,
-  "threshold": null,
   "commissionTerms": null,
   "onlineChannels": null,
   "physicalPayments": null,

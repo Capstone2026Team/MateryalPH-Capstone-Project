@@ -94,12 +94,8 @@ final class PhaseElevenPaymentsTest extends TestCase
         $detail = $this->buyerOrder($buyer, $orderId);
         self::assertSame(['PAID', 'PAID', 26441], [$detail['payment']['verified_payment']['status'], $detail['money']['processing_fee']['status'], $detail['money']['processing_fee']['amount_centavos']]);
 
-        // The DEMO adapter assesses the collection as its own SIMULATED remittance group.
-        $assessment = DB::table('remittance_assessments')->where('payment_id', $attempt['id'])->first();
-        // G = C − R − D_r − V_r − P = 1,026,441 − 26,441 = 1,000,000; W = 5,000; cash = C − P − W = 995,000.
-        self::assertSame([1026441, 0, 0, 26441, 1000000, 5000, 995000, 0], [(int) $assessment->collections_centavos, (int) $assessment->delivery_centavos, (int) $assessment->vat_centavos,
-            (int) $assessment->provider_charge_centavos, (int) $assessment->gross_basis_centavos, (int) $assessment->withheld_centavos, (int) $assessment->expected_vendor_cash_centavos, (int) $assessment->commission_deducted_centavos]);
-        self::assertSame(['SIMULATED_WITHHELD', 'SUBJECT_STANDARD', 'SIMULATED'], [$assessment->deduction_evidence_state, $assessment->threshold_status_after, $assessment->evidence_origin]);
+        self::assertSame(0, DB::table('remittance_assessments')->where('payment_id', $attempt['id'])->count());
+        self::assertSame(0, DB::table('vendor_withholding_accumulators')->count());
         foreach (DB::table('financial_posting_batches')->where('ledger', 'DEMO_FLOW')->get() as $batch) {
             self::assertSame((int) $batch->debit_total_centavos, (int) $batch->credit_total_centavos);
         }
@@ -132,7 +128,7 @@ final class PhaseElevenPaymentsTest extends TestCase
         $this->completePayment($attempt['id'], webhookId: 'wh-real')->assertOk();
         $this->deliverWebhook($this->gateway->complete($session), 'wh-real')->assertOk()->assertJsonPath('data.duplicate', true);
         self::assertSame(1, DB::table('payment_events')->where('payment_id', $attempt['id'])->where('state', 'PAID')->count());
-        self::assertSame(1, DB::table('remittance_assessments')->where('payment_id', $attempt['id'])->count());
+        self::assertSame(0, DB::table('remittance_assessments')->where('payment_id', $attempt['id'])->count());
         self::assertSame(1, DB::table('order_status_history')->where('order_id', $orderId)->where('state_family', 'PAYMENT')->where('to_state', 'PAID')->count());
     }
 

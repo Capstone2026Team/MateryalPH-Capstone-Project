@@ -8,7 +8,6 @@ const definitions = [
   { key: 'business_information_group', label: 'Business information', keys: ['business_type', 'business_information', 'legal_identity', 'tax_profile', 'authority_to_act'] },
   { key: 'legal_identity_id', label: 'Government ID — Registered legal identity', keys: ['identity_evidence', 'identity_back_evidence'] },
   { key: 'representative_id', label: 'Government ID — Authorized Representative', keys: ['representative_identity', 'representative_identity_back'] },
-  { key: 'tax_relief_evidence', label: 'Sworn Declaration', keys: ['tax_relief_evidence'] },
   { key: 'bir_cor', label: 'BIR Certificate of Registration (BIR Form 2303)', keys: ['bir_cor'] },
   { key: 'business_registration', label: 'Business registration', keys: ['business_registration'] },
   { key: 'lgu_permit', label: 'LGU permit evidence', keys: ['lgu_permit'] },
@@ -35,6 +34,7 @@ export function checklistDisplayLabel(item: ChecklistRequirement): string {
 }
 
 export function verificationChecklist<T extends ChecklistRequirement>(requirements: T[], options: { separateAuthority?: boolean } = {}): ChecklistItem<T>[] {
+  requirements = requirements.filter(item => item.key !== 'tax_relief_evidence')
   const adminGroups = [
     { ...definitions[0]!, keys: [...definitions[0]!.keys.filter(key => key !== 'authority_to_act'), 'registered_business_address', 'supplier_classification', 'privacy_acknowledgement'] },
     ...definitions.slice(1, 3),
@@ -72,7 +72,7 @@ export function ChecklistPanel({ title, items, children, renderDetails, renderAc
   return <section aria-label={title} className={`min-w-0 mp-card ${compact ? 'p-4' : 'p-5 sm:p-6'}`}>
     <h3 className="text-lg font-semibold">{title}</h3>
     {children}
-    {items.length ? <ul className={compact ? 'mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5' : 'mt-4 divide-y divide-border-default'}>{items.map(item => <li key={item.key} className={compact ? `min-w-0 rounded-control border p-3 ${selectedKey === item.key ? 'border-action-primary bg-brand-orange-50' : 'border-border-default'}` : 'min-w-0 py-4'}>
+    {items.length ? <ul className={compact ? 'mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5' : 'mt-4 divide-y divide-border-default'}>{items.map(item => <li key={item.key} className={compact ? `min-w-0 rounded-control border p-3 ${selectedKey === item.key ? 'border-text-action bg-brand-orange-50' : 'border-border-default'}` : 'min-w-0 py-4'}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className={`min-w-0 flex-1 ${compact ? 'text-sm' : 'basis-52'}`}><p className="font-semibold">{item.label}</p>{compact && <p className="mt-1 text-xs text-text-secondary">{checklistDisplayLabel(item)}</p>}
           {!compact && ['legal_identity_id', 'representative_id'].includes(item.key) && <p className="mt-1 text-sm text-text-secondary">{item.requirements.some(requirement => requirement.key.includes('back')) ? 'Front and back of the same ID' : 'Front / identity page'}</p>}

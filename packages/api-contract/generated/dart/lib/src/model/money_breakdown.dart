@@ -13,7 +13,7 @@ import 'package:built_value/serializer.dart';
 
 part 'money_breakdown.g.dart';
 
-/// FIN-02 Buyer amounts in integer centavos. Prices include any Vendor VAT; E = M − V. Online pays M + D + F; COD/In-Store without NRPC pays M + D directly; with NRPC pays N + F online and M + D − N directly. Vendor commission and merchant withholding are never Buyer charges.
+/// FIN-02 Buyer amounts in integer centavos. Prices include any Vendor VAT; E = M − V. Online pays M + D + F; COD/In-Store without NRPC pays M + D directly; with NRPC pays N + F online and M + D − N directly. Vendor commission are never Buyer charges.
 ///
 /// Properties:
 /// * [discount]

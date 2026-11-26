@@ -486,7 +486,7 @@
       "mobile": "+639170000111", "business_type": "SOLE_PROPRIETORSHIP", "supplier_type": "WHOLESALER_DISTRIBUTOR", "niches": ["Cement and Concrete", "Steel and Reinforcement", "Ready-Mixed Concrete"],
       "fulfillment": "BOTH", "vat": "VAT", "colors": ["#455A64", "#CFD8DC"], "bulk": true,
       "tagline": "PS-marked cement and rebar, ICC-stickered tie wire, and ready-mixed concrete by transit mixer.",
-      "description": "Cement, steel and ready-mixed concrete yard on the National Road in Sucat, serving South Metro Manila builders and contractors. Every bag of cement and every bundle of rebar carries its DTI-BPS PS Mark, and imported tie wire carries its ICC sticker. Our batching plant mixes concrete to your required PSI and our transit mixers pour on site; ask for a free site inspection if you are unsure of the volume.",
+      "description": "Cement, steel and ready-mixed concrete yard on the National Road in Sucat, serving South Metro Manila builders and contractors. Every bag of cement and every bundle of rebar carries its DTI-BPS PS Mark, and imported tie wire carries its ICC sticker. Our batching plant mixes concrete to your required PSI and our transit mixers pour on site; enter your order volume in cubic meters.",
       "address": {"street": "National Road, near the SLEX Sucat Interchange", "barangay": "Sucat", "city": "City of Muntinlupa", "psgc_city": "1380800000", "postal": "1770", "lat": 14.4612, "lng": 121.0478},
       "hours": {"open": "06:00", "close": "18:00", "closed_days": [7]},
       "delivery": {"max_km": 30, "vehicles": [
@@ -495,7 +495,7 @@
       ]},
       "products": [
         {"sku": "RMC-PLANT", "name": "Ready-mixed concrete, batched to your required PSI", "cat": "Ready-Mixed Concrete", "mat": "READY_MIXED_CONCRETE", "tags": ["Structural", "Foundation", "Bulk"], "custom_tags": ["ready mix", "transit mixer", "buhos", "concrete pour"], "brand": null,
-         "desc": "Concrete batched at our Sucat plant with Portland cement, washed sand, 3/4 inch crushed gravel and potable water, delivered and poured by transit mixer (6 m3 per trip). Choose the compressive strength your structural plans call for. Site Delivery only; a mobilization fee applies per truck dispatched. Not sure of the volume? Request a free site inspection and we will measure and quote.",
+         "desc": "Concrete batched at our Sucat plant with Portland cement, washed sand, 3/4 inch crushed gravel and potable water, delivered and poured by transit mixer (6 m3 per trip). Choose the compressive strength your structural plans call for and enter your order volume in cubic meters. Site Delivery only; a mobilization fee applies per truck dispatched.",
          "attr": {"maximum_aggregate_size_mm": "19"}, "v": [
           {"sku": "RMC-2500", "label": "2,500 psi (slabs on grade, pathways)", "unit": "CUM", "pack": "1", "php": 5250, "kg": 2400, "dim": [100, 100, 100], "stock": 400, "attr": {"compressive_strength_psi": "2500"}, "tiers": [[20, 5100]]},
           {"sku": "RMC-3000", "label": "3,000 psi (footings, columns, beams)", "unit": "CUM", "pack": "1", "php": 5550, "kg": 2400, "dim": [100, 100, 100], "stock": 400, "attr": {"compressive_strength_psi": "3000"}, "tiers": [[20, 5400]]},

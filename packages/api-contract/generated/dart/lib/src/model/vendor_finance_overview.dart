@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:materyalph_api_client/src/model/vendor_finance_notice.dart';
 import 'package:built_collection/built_collection.dart';
-import 'package:materyalph_api_client/src/model/withholding_threshold_panel.dart';
 import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -17,9 +16,6 @@ part 'vendor_finance_overview.g.dart';
 /// Properties:
 /// * [demoLabel]
 /// * [xenditConnection]
-/// * [taxProfile]
-/// * [withholdingArrangement]
-/// * [threshold]
 /// * [commissionTerms]
 /// * [onlineChannels]
 /// * [physicalPayments]
@@ -33,15 +29,6 @@ abstract class VendorFinanceOverview implements Built<VendorFinanceOverview, Ven
 
   @BuiltValueField(wireName: r'xendit_connection')
   BuiltMap<String, JsonObject?> get xenditConnection;
-
-  @BuiltValueField(wireName: r'tax_profile')
-  BuiltMap<String, JsonObject?> get taxProfile;
-
-  @BuiltValueField(wireName: r'withholding_arrangement')
-  BuiltMap<String, JsonObject?> get withholdingArrangement;
-
-  @BuiltValueField(wireName: r'threshold')
-  WithholdingThresholdPanel? get threshold;
 
   @BuiltValueField(wireName: r'commission_terms')
   BuiltMap<String, JsonObject?> get commissionTerms;
@@ -95,23 +82,6 @@ class _$VendorFinanceOverviewSerializer implements PrimitiveSerializer<VendorFin
       object.xenditConnection,
       specifiedType: const FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
-    yield r'tax_profile';
-    yield serializers.serialize(
-      object.taxProfile,
-      specifiedType: const FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
-    );
-    yield r'withholding_arrangement';
-    yield serializers.serialize(
-      object.withholdingArrangement,
-      specifiedType: const FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
-    );
-    if (object.threshold != null) {
-      yield r'threshold';
-      yield serializers.serialize(
-        object.threshold,
-        specifiedType: const FullType(WithholdingThresholdPanel),
-      );
-    }
     yield r'commission_terms';
     yield serializers.serialize(
       object.commissionTerms,
@@ -178,28 +148,6 @@ class _$VendorFinanceOverviewSerializer implements PrimitiveSerializer<VendorFin
             specifiedType: const FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.xenditConnection.replace(valueDes);
-          break;
-        case r'tax_profile':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
-          ) as BuiltMap<String, JsonObject?>;
-          result.taxProfile.replace(valueDes);
-          break;
-        case r'withholding_arrangement':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
-          ) as BuiltMap<String, JsonObject?>;
-          result.withholdingArrangement.replace(valueDes);
-          break;
-        case r'threshold':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(WithholdingThresholdPanel),
-          ) as WithholdingThresholdPanel?;
-          if (valueDes == null) continue;
-          result.threshold.replace(valueDes);
           break;
         case r'commission_terms':
           final valueDes = serializers.deserialize(

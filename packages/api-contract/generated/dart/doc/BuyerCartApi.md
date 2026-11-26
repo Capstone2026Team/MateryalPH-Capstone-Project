@@ -108,7 +108,7 @@ This endpoint does not need any parameter.
 
 
 
-One child group per Vendor, each revalidated for listing state, price version, availability label, destination and serviceability, delivery/pickup capability and payment-method eligibility, with stale or blocked results inline on the affected group. Delivery shows the Phase 5 advisory estimate (road route from store to the vehicle drop-off) and never a confirmed offer; unknown measurements stay manual review. Amounts follow FIN-02 included VAT and exclude Vendor commission and withholding. Creates no order, hold or reservation and never discards cart lines.
+One child group per Vendor, each revalidated for listing state, price version, availability label, destination and serviceability, delivery/pickup capability and payment-method eligibility, with stale or blocked results inline on the affected group. Delivery shows the Phase 5 advisory estimate (road route from store to the vehicle drop-off) and never a confirmed offer; unknown measurements stay manual review. Amounts follow FIN-02 included VAT and exclude Vendor commission. Creates no order, hold or reservation and never discards cart lines.
 
 ### Example
 ```dart

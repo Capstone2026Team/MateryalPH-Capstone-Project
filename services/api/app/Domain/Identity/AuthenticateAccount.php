@@ -12,7 +12,8 @@ final class AuthenticateAccount
 
     public function handle(string $email, string $password, string $requestedPortal): User
     {
-        $user = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($email))])->first();
+        $user = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($email))])
+            ->where('account_type', $requestedPortal)->first();
 
         if ($user === null || ! $this->passwords->matches($password, $user->password)) {
             throw new AuthenticationException('INVALID_CREDENTIALS', 'The email or password is incorrect.', 401);

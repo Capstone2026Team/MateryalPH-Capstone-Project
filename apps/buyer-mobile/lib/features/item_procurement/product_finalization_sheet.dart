@@ -203,11 +203,11 @@ class _ProductFinalizationSheetState extends State<ProductFinalizationSheet> {
                       child: Container(
                         width: 72,
                         height: 72,
-                        color: BuyerTheme.canvas,
+                        color: BuyerTheme.of(context).canvas,
                         child: detail.images.isEmpty
-                            ? const Icon(
+                            ? Icon(
                                 LucideIcons.package,
-                                color: BuyerTheme.muted,
+                                color: BuyerTheme.of(context).muted,
                               )
                             : Image.network(
                                 detail.images.first.url,
@@ -236,10 +236,10 @@ class _ProductFinalizationSheetState extends State<ProductFinalizationSheet> {
                           if (variant != null && price != null)
                             Text(
                               '${formatPeso(price)} / ${variant.unitName}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
-                                color: BuyerTheme.action,
+                                color: BuyerTheme.of(context).action,
                               ),
                             ),
                           if (variant != null)
@@ -263,9 +263,9 @@ class _ProductFinalizationSheetState extends State<ProductFinalizationSheet> {
                 Container(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                   decoration: BoxDecoration(
-                    color: BuyerTheme.canvas,
+                    color: BuyerTheme.of(context).canvas,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: BuyerTheme.border),
+                    border: Border.all(color: BuyerTheme.of(context).border),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -437,9 +437,9 @@ class _ProductFinalizationSheetState extends State<ProductFinalizationSheet> {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Text(
                       readyMixed.notice,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                   ),
@@ -477,14 +477,20 @@ class _ProductFinalizationSheetState extends State<ProductFinalizationSheet> {
                     ),
                   const SizedBox(height: 8),
                 ],
-                const Text(
+                Text(
                   'Stock and price are checked when you continue. Estimated totals include delivery when available; the payment processing fee is shown at payment. The Vendor confirms the final delivery fee before you pay.',
-                  style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
                 if (widget.buy)
-                  const Text(
+                  Text(
                     'Checkout reviews this variant. Other cart items remain saved for later.',
-                    style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: BuyerTheme.of(context).muted,
+                    ),
                   ),
                 if (_error != null)
                   Padding(

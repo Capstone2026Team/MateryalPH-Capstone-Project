@@ -14,7 +14,7 @@ final class VerifyEmailAddress
     /** @param list<string> $allowedAccountTypes */
     public function handle(string $email, string $code, array $allowedAccountTypes): User
     {
-        $otp = $this->otps->verify($email, 'EMAIL_VERIFICATION', $code);
+        $otp = $this->otps->verify($email, 'EMAIL_VERIFICATION', $code, $allowedAccountTypes);
 
         return DB::transaction(function () use ($otp, $allowedAccountTypes): User {
             $user = User::query()->whereKey($otp->user_id)->lockForUpdate()->firstOrFail();

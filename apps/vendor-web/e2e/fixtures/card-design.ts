@@ -15,6 +15,7 @@ export async function expectPortalCardDesign(page: Page) {
         compactSummary: Boolean(element.closest('.mp-analytics-summary[data-density="compact"]')),
         analyticsWidth: element.closest('.mp-analytics-main')?.getBoundingClientRect().width ?? 0,
         providerSummary: Boolean(element.closest('.mp-finance-provider-summary')),
+        providerStat: element.classList.contains('mp-analytics-stat'),
         padded: element.classList.contains('mp-card-padded'),
         compactToolbar: element.classList.contains('mp-toolbar-compact'),
         radius: style.borderRadius,
@@ -64,7 +65,7 @@ export async function expectPortalCardDesign(page: Page) {
       if (card.compactCard) expect(card.background, `${card.name} compact background`).toBe('rgb(255, 255, 255)')
       expect(card.labelSize, `${card.name} metric label`).toBe('12px')
       const compactValueSize = card.analyticsWidth >= 740 && card.analyticsWidth < 920 ? 18 : 22
-      expect(Number.parseFloat(card.valueSize!), `${card.name} metric value`).toBeCloseTo(card.compactCard ? 24 : card.providerSummary ? 28 : card.compactSummary ? compactValueSize : Math.max(24, Math.min(28, width * 0.02)), 1)
+      expect(Number.parseFloat(card.valueSize!), `${card.name} metric value`).toBeCloseTo(card.compactCard ? 24 : card.providerSummary ? card.providerStat ? 24 : 28 : card.compactSummary ? compactValueSize : Math.max(24, Math.min(28, width * 0.02)), 1)
     } else if (card.padded) {
       expect(card.padding, `${card.name} content padding`).toBe(card.compactToolbar ? '12px' : width < 640 ? '16px' : '20px')
     }

@@ -3,6 +3,9 @@ import { AlertTriangle, Check, CheckCircle2, CircleDashed, Clock, CreditCard, Ho
 import type { MoneyBreakdown as MoneyBreakdownData, OrderStateRow, OrderSummary, OrderTimelineEvent } from '@materyalph/api-client-ts'
 import { StatusBadge } from './portal-shell'
 import { formatManilaDateTime, type DateLike } from './stock-ledger'
+import { OrderFulfillmentBadge, OrderPaymentMethodBadge } from './order-method-badges'
+import { OrderItemGallery } from './order-item-gallery'
+import './order-card.css'
 
 const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2 })
 
@@ -55,7 +58,7 @@ export function OrderProgress({ state, fulfillmentMethod }: { state: string; ful
         const current = index === stage
         return <li key={index} aria-current={current ? 'step' : undefined} className="relative grid min-w-0 flex-1 justify-items-center gap-2 text-center">
           {index < 4 && <span aria-hidden="true" className="absolute left-1/2 top-4 h-0.5 w-full bg-border-default" />}
-          <span className={`relative z-10 grid h-8 w-8 place-items-center rounded-full border-2 ${complete ? 'border-action-primary bg-action-primary text-white' : current ? 'border-brand-orange-500 bg-brand-orange-500 text-text-strong' : 'border-border-default bg-surface-primary text-text-secondary'}`}>
+          <span className={`relative z-10 grid h-8 w-8 place-items-center rounded-full border-2 ${complete ? 'border-text-action bg-action-primary text-white' : current ? 'border-brand-orange-500 bg-brand-orange-500 text-text-strong' : 'border-border-default bg-surface-primary text-text-secondary'}`}>
             {complete ? <Check size={16} aria-hidden="true" /> : current ? <Hourglass size={15} aria-hidden="true" /> : index + 1}
           </span>
           <span className="px-1 text-xs font-semibold leading-4">{label}<span className="sr-only">{complete ? ' — complete' : current ? ' — current' : ' — not complete'}</span></span>
@@ -92,7 +95,7 @@ export function orderStateTone(state: string): Tone {
 }
 
 const toneClasses: Record<Tone, string> = {
-  success: 'text-green-800', warning: 'text-amber-900', error: 'text-red-800', info: 'text-blue-900', neutral: 'text-text-secondary',
+  success: 'text-status-success-text', warning: 'text-status-warning-text', error: 'text-status-error-text', info: 'text-status-info-text', neutral: 'text-text-secondary',
 }
 const familyIcons = { ORDER: PackageCheck, PAYMENT: CreditCard, FULFILLMENT: CircleDashed, REFUND: Undo2, DISPUTE: Scale }
 const toneIcons = { success: CheckCircle2, warning: Clock, error: XCircle, info: CircleDashed, neutral: CircleDashed }
@@ -153,7 +156,7 @@ export function DeadlineCountdown({ at, label, endedLabel = 'Window ended', onEx
   if (!target) return null
   const ended = remaining <= 0
   const urgent = !ended && remaining <= 15 * 60_000
-  return <div className={`flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-control border px-3 py-2 text-sm ${ended ? 'border-border-default bg-surface-canvas text-text-secondary' : urgent ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-border-default bg-surface-primary text-text-strong'}`}>
+  return <div className={`flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-control border px-3 py-2 text-sm ${ended ? 'border-border-default bg-surface-canvas text-text-secondary' : urgent ? 'border-status-warning-border bg-status-warning-surface text-status-warning-text' : 'border-border-default bg-surface-primary text-text-strong'}`}>
     {ended ? <AlertTriangle size={16} aria-hidden="true" /> : <Clock size={16} aria-hidden="true" />}
     <span className="font-semibold">{label}</span>
     <span role="timer" aria-live="off" className="font-semibold tabular-nums">{ended ? endedLabel : remainingText(remaining)}</span>
@@ -171,10 +174,12 @@ function MoneyRow({ label, value, note, strong = false, muted = false }: { label
 
 /**
  * FIN-02 Buyer amounts: materials, discount, included VAT (never added again), delivery, NRPC as part of the
- * materials value, e-wallet transaction fee and the total. Vendor commission and withholding never appear here.
+ * materials value, e-wallet transaction fee and the total. Vendor commission never appear here.
  */
-export function MoneyBreakdown({ money, title = 'Payment breakdown', compact = false }: { money: MoneyBreakdownData; title?: string; compact?: boolean }) {
+export function MoneyBreakdown({ money, title = 'Payment breakdown', compact = false, orderStates }: { money: MoneyBreakdownData; title?: string; compact?: boolean; orderStates?: OrderStateRow[] }) {
   const headingId = useId()
+  const showProcessingFee = !(orderStates?.some(row => row.family === 'ORDER' && row.state === 'COMPLETED')
+    && orderStates.some(row => row.family === 'PAYMENT' && row.state === 'PAID'))
   const discount = money.discount
   const hasMaterialsDiscount = money.vendorDiscountCentavos > 0
   const vatNote = money.includedVatCentavos > 0 ? `Includes ${formatPesoCentavos(money.includedVatCentavos)} VAT`
@@ -201,7 +206,7 @@ export function MoneyBreakdown({ money, title = 'Payment breakdown', compact = f
       <ReviewMoneyRow label={deliveryDiscount ? "Delivery before discount" : "Delivery fee"} value={delivery} />
       {deliveryDiscount && <ReviewMoneyRow label={deliveryDiscountLabel} value={`− ${formatPesoCentavos(deliveryDiscount.deductionCentavos)}`} />}
       {money.nrpc.amountCentavos > 0 && <ReviewMoneyRow label="NRPC (in materials)" value={formatPesoCentavos(money.nrpc.amountCentavos)} muted />}
-      <ReviewMoneyRow label="E-wallet transaction fee" value={fee} />
+      {showProcessingFee && <ReviewMoneyRow label="E-wallet transaction fee" value={fee} />}
       <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-t-2 border-text-strong pt-3 text-xs font-bold text-text-strong">
         <dt className="uppercase tracking-wide">{totalLabel}</dt>
         <dd className="text-right tabular-nums">{total}</dd>
@@ -209,7 +214,7 @@ export function MoneyBreakdown({ money, title = 'Payment breakdown', compact = f
       {physical && <ReviewMoneyRow label="Pay the Vendor directly" value={formatPesoCentavos(money.physicalBalanceCentavos)} />}
     </dl>
     {money.delivery.status === 'PENDING_VENDOR_CONFIRMATION' && <p className="mt-2 text-xs leading-5 text-text-secondary">Delivery fee is awaiting Vendor confirmation.</p>}
-    {money.processingFee.status === 'PENDING_PAYMENT_CHANNEL' && <p className="mt-2 text-xs leading-5 text-text-secondary">Order total excludes the e-wallet transaction fee, disclosed when a payment channel is selected.</p>}
+    {showProcessingFee && money.processingFee.status === 'PENDING_PAYMENT_CHANNEL' && <p className="mt-2 text-xs leading-5 text-text-secondary">Order total excludes the e-wallet transaction fee, disclosed when a payment channel is selected.</p>}
   </section>
   return <section aria-labelledby={headingId} className="min-w-0">
     <h3 id={headingId} className="text-base font-semibold text-text-strong">{title}</h3>
@@ -222,8 +227,8 @@ export function MoneyBreakdown({ money, title = 'Payment breakdown', compact = f
       <MoneyRow label={deliveryDiscount ? "Delivery before discount" : "Delivery fee"} value={money.delivery.status === 'NOT_APPLICABLE' ? 'Not applicable' : delivery} note={money.delivery.status === 'NOT_APPLICABLE' ? 'Self-Pickup' : money.delivery.status === 'PENDING_VENDOR_CONFIRMATION' ? 'Confirmed by the Vendor before you pay' : undefined} />
       {deliveryDiscount && <MoneyRow label={deliveryDiscountLabel} value={`− ${formatPesoCentavos(deliveryDiscount.deductionCentavos)}`} />}
       {money.nrpc.amountCentavos > 0 && <MoneyRow muted label="Non-Recoverable Preparation Cost" value={formatPesoCentavos(money.nrpc.amountCentavos)} note="Part of the materials subtotal, not an extra charge" />}
-      <MoneyRow label="E-wallet transaction fee" value={fee} note={money.processingFee.status === 'PENDING_PAYMENT_CHANNEL' ? 'Disclosed when a payment channel is chosen' : undefined} />
-      <MoneyRow strong label={totalLabel} value={total} note={money.processingFee.status === 'PENDING_PAYMENT_CHANNEL' || (money.processingFee.amountCentavos ?? 0) > 0 ? 'Excludes e-wallet transaction fee' : undefined} />
+      {showProcessingFee && <MoneyRow label="E-wallet transaction fee" value={fee} note={money.processingFee.status === 'PENDING_PAYMENT_CHANNEL' ? 'Disclosed when a payment channel is chosen' : undefined} />}
+      <MoneyRow strong label={totalLabel} value={total} note={showProcessingFee && (money.processingFee.status === 'PENDING_PAYMENT_CHANNEL' || (money.processingFee.amountCentavos ?? 0) > 0) ? 'Excludes e-wallet transaction fee' : undefined} />
       {physical && <MoneyRow label="Pay the Vendor directly" value={formatPesoCentavos(money.physicalBalanceCentavos)} />}
     </dl>
   </section>
@@ -239,19 +244,27 @@ function ReviewMoneyRow({ label, value, muted = false }: { label: string; value:
 /** Shared stacked order summary; navigation stays with the consuming client. */
 export function OrderSummaryCard({ order, identity, action }: { order: OrderSummary; identity: ReactNode; action: ReactNode }) {
   const orderState = order.states.find(row => row.family === 'ORDER')?.state ?? ''
+  const items = order.itemPreviews ?? [{ id: order.id, displayName: order.firstLine.displayName, image: null }]
   const facts = [
     { label: 'Items', value: `${order.lineCount} ${order.lineCount === 1 ? 'item' : 'items'}` },
-    { label: 'Fulfillment', value: order.fulfillmentMethod === 'DELIVERY' ? 'Site Delivery' : 'Self-Pickup' },
-    { label: 'Payment method', value: order.paymentMethod === 'ONLINE' ? 'Online payment' : order.paymentMethod === 'CASH_ON_DELIVERY' ? 'Cash on Delivery' : 'In-Store Payment' },
     { label: 'Confirmation', value: order.confirmationSource === 'AUTO_ACCEPT' ? 'Auto-accepted' : order.confirmationSource === 'MANUAL' ? 'Manual' : 'Awaiting review' },
   ]
-  return <article aria-label={order.reference} className="min-w-0 overflow-hidden mp-card">
-    <header className="flex min-w-0 flex-col justify-between gap-4 p-4 sm:flex-row sm:p-5">
-      <div className="flex min-w-0 items-start gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-control border border-border-default bg-surface-canvas text-action-primary"><PackageCheck size={22} aria-hidden="true" /></span>
-        {identity}
+  return <article aria-label={order.reference} data-fulfillment={order.fulfillmentMethod} className="min-w-0 overflow-hidden mp-card mp-order-card">
+    <header className="mp-order-card__header flex min-w-0 flex-col justify-between gap-4 p-4 md:flex-row sm:p-5">
+      <div className="flex min-w-0 items-start gap-4">
+        <OrderItemGallery key={order.id} items={items} />
+        <div className="grid min-w-0 gap-3">
+          {identity}
+          <div role="group" aria-label="Fulfillment and payment" className="flex min-w-0 flex-wrap gap-2">
+            <OrderFulfillmentBadge method={order.fulfillmentMethod} />
+            <OrderPaymentMethodBadge method={order.paymentMethod} />
+          </div>
+          <dl className="flex min-w-0 flex-wrap gap-x-6 gap-y-2">
+            {facts.map(fact => <div key={fact.label} className="min-w-0"><dt className="text-xs text-text-secondary">{fact.label}</dt><dd className="mt-0.5 break-words text-sm font-semibold">{fact.value}</dd></div>)}
+          </dl>
+        </div>
       </div>
-      <div className="grid shrink-0 justify-items-start gap-1 sm:justify-items-end">
+      <div className="grid shrink-0 content-start justify-items-start gap-2 md:max-w-64 md:justify-items-end md:text-right">
         <p className="text-lg font-semibold tabular-nums text-text-strong">{formatPesoCentavos(order.commercialTotalCentavos)}</p>
         {order.deliveryPending && <p className="text-xs text-text-secondary">+ delivery to confirm</p>}
         {order.nrpcIndicator && <p className="text-xs font-semibold text-text-secondary">Includes NRPC</p>}
@@ -259,10 +272,7 @@ export function OrderSummaryCard({ order, identity, action }: { order: OrderSumm
         <StatusBadge label={orderStateLabel(orderState)} tone={orderStateTone(orderState)} />
       </div>
     </header>
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-4 border-t border-border-default px-4 py-3 sm:px-5 lg:grid-cols-4">
-      {facts.map(fact => <div key={fact.label} className="min-w-0 border-l border-border-default pl-3 first:border-l-0 first:pl-0"><dt className="text-xs text-text-secondary">{fact.label}</dt><dd className="mt-1 break-words text-sm font-semibold">{fact.value}</dd></div>)}
-    </dl>
-    <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 pb-3 text-xs text-text-secondary sm:px-5">
+    <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-border-default px-4 py-3 text-xs text-text-secondary sm:px-5">
       {order.states.filter(row => row.family !== 'ORDER').map(row => <span key={row.family}>{familyLabels[row.family] ?? row.family}: {orderStateLabel(row.state)}</span>)}
     </div>
     <div className="flex flex-col gap-3 border-t border-border-default bg-surface-canvas px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">

@@ -7,12 +7,14 @@ namespace Tests\Feature\Api;
 use App\Domain\Finance\FeeAssessmentService;
 use App\Domain\Geography\PlacesProvider;
 use App\Domain\Geography\RouteProvider;
+use App\Domain\Identity\EmailOtpService;
 use App\Domain\Identity\TokenSessionService;
 use App\Domain\Operations\OutboxProcessor;
 use App\Domain\Payments\PhysicalPaymentService;
 use App\Domain\Vendors\AddressGeocoder;
 use App\Domain\Vendors\VendorFileScanner;
 use App\Models\AuthSession;
+use App\Models\User;
 use Database\Seeders\SystemFoundationSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,6 +55,8 @@ final class VendorAccountDeletionTest extends TestCase
     public function test_owner_deletion_anonymizes_closes_revokes_every_team_session_and_preserves_business_history(): void
     {
         [$store, $owner] = $this->activeStore('Closing store', false);
+        $buyer = User::factory()->create(['email' => $owner->email, 'account_type' => 'BUYER', 'account_status' => 'ACTIVE']);
+        $buyerOtp = app(EmailOtpService::class)->issue($buyer->email, 'PASSWORD_RESET', $buyer);
         $staff = $this->teamMember($store, 'STORE_MANAGER');
         $other = app(TokenSessionService::class)->start($owner, 'WEB', null, null, null);
         $staffSession = app(TokenSessionService::class)->start($staff, 'WEB', null, null, null);
@@ -60,7 +64,7 @@ final class VendorAccountDeletionTest extends TestCase
         Storage::disk('local')->put($photo, 'personal-avatar');
         $owner->forceFill(['profile_photo_disk' => 'local', 'profile_photo_key' => $photo])->save();
         DB::table('user_profiles')->insert(['id' => (string) Str::uuid7(), 'user_id' => $owner->id, 'full_name' => $owner->name, 'mobile_e164' => '+639170000001', 'created_at' => now(), 'updated_at' => now()]);
-        DB::table('external_identities')->insert(['id' => (string) Str::uuid7(), 'user_id' => $owner->id, 'provider' => 'GOOGLE', 'provider_subject' => 'synthetic-subject', 'linked_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('external_identities')->insert(['id' => (string) Str::uuid7(), 'user_id' => $owner->id, 'provider' => 'GOOGLE', 'account_type' => 'VENDOR', 'provider_subject' => 'synthetic-subject', 'linked_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
         DB::table('vendor_invitations')->insert(['id' => (string) Str::uuid7(), 'vendor_organization_id' => $store->id, 'invited_by_user_id' => $owner->id, 'normalized_email' => 'staff@example.test', 'role' => 'INVENTORY', 'token_hash' => hash('sha256', 'invitation'), 'expires_at' => now()->addDay(), 'created_at' => now(), 'updated_at' => now()]);
         $taxVersion = DB::table('vendor_tax_profile_versions')->where('submitted_by_user_id', $owner->id)->first();
         $email = $owner->email;
@@ -79,6 +83,9 @@ final class VendorAccountDeletionTest extends TestCase
         self::assertNotNull(AuthSession::query()->findOrFail($other->sessionId)->revoked_at);
         self::assertNotNull(AuthSession::query()->findOrFail($staffSession->sessionId)->revoked_at);
         self::assertSame('ACTIVE', $staff->refresh()->account_status);
+        self::assertSame('ACTIVE', $buyer->refresh()->account_status);
+        self::assertSame($email, $buyerOtp->refresh()->normalized_email);
+        self::assertNull($buyerOtp->invalidated_at);
         $this->assertDatabaseHas('vendor_memberships', ['user_id' => $staff->id, 'status' => 'DEACTIVATED']);
         self::assertNotNull(DB::table('vendor_invitations')->where('vendor_organization_id', $store->id)->value('revoked_at'));
         self::assertNotNull(DB::table('totp_factors')->where('user_id', $owner->id)->value('revoked_at'));
@@ -226,6 +233,10 @@ final class VendorAccountDeletionTest extends TestCase
         DB::table('finance_review_items')->insert(['id' => (string) Str::uuid7(), 'vendor_organization_id' => $store->id,
             'kind' => 'RECONCILIATION_EXCEPTION', 'source_type' => 'ORDER', 'source_id' => $orderId, 'reason_code' => 'TEST_REVIEW',
             'summary' => 'Reconciliation must be resolved.', 'dedupe_key' => 'deletion-test-review', 'created_at' => now(), 'updated_at' => now()]);
+        $this->getJson('/api/v1/vendors/account/deletion')->assertOk()->assertJsonPath('data.blockers.finance_reviews', 0);
+        DB::table('finance_review_items')->insert(['id' => (string) Str::uuid7(), 'vendor_organization_id' => $store->id,
+            'kind' => 'PAYMENT_MISMATCH', 'source_type' => 'ORDER', 'source_id' => $orderId, 'reason_code' => 'TEST_PAYMENT_REVIEW',
+            'summary' => 'Payment evidence needs review.', 'dedupe_key' => 'deletion-test-payment-review', 'created_at' => now(), 'updated_at' => now()]);
         $this->getJson('/api/v1/vendors/account/deletion')->assertOk()->assertJsonPath('data.blockers.finance_reviews', 1);
         $this->deleteVendor()->assertConflict();
     }

@@ -15,9 +15,7 @@ use App\Domain\Disputes\DisputeAdminService;
 use App\Domain\Disputes\DisputeFeeCredits;
 use App\Domain\Enforcement\EnforcementService;
 use App\Domain\Finance\CommissionEmails;
-use App\Domain\Finance\RemittanceReconciliationService;
 use App\Domain\Finance\StatementService;
-use App\Domain\Finance\WithholdingThresholdService;
 use App\Domain\Fulfillment\ReceiptService;
 use App\Domain\Identity\AuthenticationException;
 use App\Domain\Invoices\InvoiceService;
@@ -29,7 +27,6 @@ use App\Domain\Payments\PaymentReconciliationService;
 use App\Domain\Payments\XenditWebhookInbox;
 use App\Domain\Projects\ProjectArchives;
 use App\Domain\Reporting\OrderDocumentService;
-use App\Domain\Reporting\TaxReminderService;
 use App\Domain\Reviews\ReviewService;
 use App\Domain\Scores\ScoreSnapshotService;
 use App\Domain\Vendors\VendorVacationSchedule;
@@ -55,10 +52,6 @@ Artisan::command('materyalph:operations-recover', function (): void {
 })->purpose('Automatically recover allowlisted failed work with bounded cooldowns and an audit trail');
 Schedule::command('materyalph:operations-recover')->everyMinute()->withoutOverlapping();
 Schedule::command('materyalph:outbox-dispatch')->everyMinute()->withoutOverlapping();
-Artisan::command('materyalph:tax-reminders', function (): void {
-    $this->info('Tax reminder recipients evaluated: '.app(TaxReminderService::class)->sweep());
-});
-Schedule::command('materyalph:tax-reminders')->dailyAt('08:00')->timezone('Asia/Manila')->withoutOverlapping();
 Schedule::command('materyalph:vendor-expiry-scan')->dailyAt('01:00')->withoutOverlapping();
 Schedule::command('materyalph:discoverability-evaluate')->hourly()->withoutOverlapping();
 Schedule::command('materyalph:stock-confirmation-sweep')->everyFifteenMinutes()->withoutOverlapping();
@@ -78,11 +71,6 @@ Artisan::command('materyalph:payments-reconcile', function (): void {
     $this->info('Payment reconciliation: '.json_encode($counts));
 })->purpose('Reconcile open payment attempts, stalled webhooks and compensation refunds with the provider');
 Schedule::command('materyalph:payments-reconcile')->everyFiveMinutes()->withoutOverlapping();
-
-Artisan::command('materyalph:remittances-reconcile', function (): void {
-    $this->info('Recorded TEST remittance reconciliation: '.json_encode(app(RemittanceReconciliationService::class)->sweep()));
-})->purpose('Reconcile matching TEST remittance collections and ledger entries without moving money or recording BIR payment');
-Schedule::command('materyalph:remittances-reconcile')->everyMinute()->withoutOverlapping();
 
 Artisan::command('materyalph:fulfillment-sweep', function (): void {
     $this->info('Cancellation requests finalized after the 24-hour Vendor window: '.app(CancellationService::class)->sweep());
@@ -112,8 +100,7 @@ Schedule::command('materyalph:finance-draft-statements')->monthlyOn(1, '00:05')-
 
 Artisan::command('materyalph:finance-daily', function (): void {
     $this->info('Overdue notices: '.app(StatementService::class)->overdueScan(CarbonImmutable::now()));
-    $this->info('Withholding accumulators rolled over: '.app(WithholdingThresholdService::class)->rollover(CarbonImmutable::now()));
-})->purpose('Statement due/overdue notices and FIN-04A taxable-year rollover');
+})->purpose('Statement due/overdue notices');
 Schedule::command('materyalph:finance-daily')->dailyAt('00:10')->timezone('Asia/Manila')->withoutOverlapping();
 
 Artisan::command('analytics:derive-comparable-groups', function (): int {

@@ -244,9 +244,9 @@ class _ProjectSelectionCheckoutScreenState
             if (subtitle != null)
               Text(
                 subtitle,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
             ...children,
           ],
@@ -313,7 +313,9 @@ class _ProjectSelectionCheckoutScreenState
           ),
           Text(
             'Vendor-issued quotations are reviewed separately in your conversation. Requests below still need Vendor confirmation and your final approval.',
-            style: theme.textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: BuyerTheme.of(context).muted,
+            ),
           ),
           const SizedBox(height: 12),
           _section(
@@ -351,7 +353,7 @@ class _ProjectSelectionCheckoutScreenState
               if (primaryOrder != null)
                 Text(
                   'Request sent · awaiting Vendor confirmation',
-                  style: TextStyle(color: BuyerTheme.successStrong),
+                  style: TextStyle(color: BuyerTheme.of(context).successStrong),
                 ),
             ],
             subtitle:
@@ -429,7 +431,7 @@ class _ProjectSelectionCheckoutScreenState
               Text(
                 '${projectText(remainingLine.name)}: ${projectText(remainingLine.remainingQuantity)} ${projectText(remainingLine.unitCode)} still to source',
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: BuyerTheme.actionPressed,
+                  color: BuyerTheme.of(context).actionPressed,
                 ),
               ),
           const SizedBox(height: 8),
@@ -443,9 +445,9 @@ class _ProjectSelectionCheckoutScreenState
                 : 'Arrangement total (estimate): ${projectMoney(candidate.procurementTotalCentavos)}',
             style: theme.textTheme.titleSmall,
           ),
-          const Text(
+          Text(
             'Delivery estimates are shown per supplier. Unconfirmed delivery and processing fees are finalized before payment.',
-            style: TextStyle(color: BuyerTheme.muted),
+            style: TextStyle(color: BuyerTheme.of(context).muted),
           ),
           if (primaryOrder == null) ...[
             const SizedBox(height: 12),

@@ -8,6 +8,6 @@
   },
   "scripts": {
     "generate": "node scripts/generate.mjs",
-    "check": "node scripts/generate.mjs --check"
+    "check": "node scripts/generate.mjs --check && node --test scripts/contrast.test.mjs"
   }
 }

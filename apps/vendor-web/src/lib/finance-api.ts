@@ -1,4 +1,5 @@
 import {
+  AccountsApi,
   VendorFinanceApi,
   type VendorCommissionMonitoring,
   type FeeStatementDetail,
@@ -12,8 +13,10 @@ import {
   type VendorEarnings,
   type VendorEarningsTrendPoint,
   type VendorFinanceOverview,
+  type VendorMonthlyEarnings,
+  type VendorXenditWallet,
 } from '@materyalph/api-client-ts'
-import { createWebApiConfiguration, type AssessedPaymentPage, type PaymentChannelRow, type ThresholdPanelData } from '@materyalph/web-ui'
+import { createWebApiConfiguration, type PaymentChannelRow, } from '@materyalph/web-ui'
 import { newIdempotencyKey } from './onboarding-api'
 import { apiDateFilters, type DateFilters } from './date-filters'
 
@@ -22,19 +25,31 @@ export type { FeeStatementDetail, PaymentAttempt, PaymentChannelOption, Physical
 
 const basePath = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'
 const financeApi = () => new VendorFinanceApi(createWebApiConfiguration(basePath, { refreshSession: true }))
+export const xenditAccountAuthApi = () => new AccountsApi(createWebApiConfiguration(basePath))
 
-export type FinanceTab = 'PAYMENTS' | 'PHYSICAL' | 'REMITTANCES' | 'STATEMENTS' | 'REFUNDS' | 'TAX_DOCUMENTS'
+export type FinanceTab = 'PAYMENTS' | 'PHYSICAL' | 'STATEMENTS' | 'REFUNDS'
 export type FinanceRow = Record<string, unknown>
 
 export async function getFinanceOverview(): Promise<VendorFinanceOverview> {
   return (await financeApi().getVendorFinanceOverview()).data
 }
 
-export async function getThresholdPayments(page: number): Promise<AssessedPaymentPage> {
-  const response = await financeApi().listVendorThresholdPayments({ page })
-  const meta = response.meta as { has_more?: boolean; total?: number }
-  return { data: response.data, hasMore: Boolean(meta.has_more), total: Number(meta.total ?? response.data.payments.length) }
+export async function getXenditWallet(year?: number): Promise<VendorXenditWallet> {
+  return (await financeApi().getVendorXenditWallet(year === undefined ? {} : { year })).data
 }
+
+export async function getMonthlyEarnings(year?: number): Promise<VendorMonthlyEarnings> {
+  return (await financeApi().getVendorMonthlyEarnings(year === undefined ? {} : { year })).data
+}
+
+export async function verifyXenditAccount(accountId: string) {
+  return (await financeApi().verifyVendorXenditAccount({ verifyVendorXenditAccountRequest: { providerAccountId: accountId } })).data
+}
+
+export async function changeXenditAccount(accountId: string, lockVersion: number, idempotencyKey: string): Promise<void> {
+  await financeApi().changeVendorXenditAccount({ idempotencyKey, changeVendorXenditAccountRequest: { providerAccountId: accountId, lockVersion, confirmed: true } })
+}
+
 
 export async function getCommissionMonitoring(page = 1, historyPage = 1): Promise<{ monitoring: VendorCommissionMonitoring; hasMore: boolean }> {
   const response = await financeApi().getVendorCommissionMonitoring({ page, historyPage })
@@ -83,8 +98,8 @@ export async function refreshFeePayment(paymentId: string): Promise<PaymentAttem
   return (await financeApi().refreshVendorFeePayment({ paymentId })).data
 }
 
-export async function recordPhysicalPayment(orderId: string, amountCentavos: number, file: File, note: string, idempotencyKey = newIdempotencyKey()): Promise<PhysicalPaymentSummary> {
-  return (await financeApi().recordVendorPhysicalPayment({ orderId, idempotencyKey, amountCentavos, file, ...(note.trim() ? { note: note.trim() } : {}) })).data
+export async function recordPhysicalPayment(orderId: string, amountCentavos: number, file: File | null, note: string, idempotencyKey = newIdempotencyKey()): Promise<PhysicalPaymentSummary> {
+  return (await financeApi().recordVendorPhysicalPayment({ orderId, idempotencyKey, amountCentavos, ...(file ? { file } : {}), ...(note.trim() ? { note: note.trim() } : {}) })).data
 }
 
 /** Confirms the cash Fulfillment Staff reported at handover; the handover photo is the evidence unless a receipt is attached. */
@@ -101,14 +116,6 @@ export function section(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : {}
 }
 
-export function thresholdData(value: VendorFinanceOverview['threshold']): ThresholdPanelData | null {
-  if (!value) return null
-  return { taxableYear: value.taxableYear, thresholdCentavos: value.thresholdCentavos, cumulativeGrossCentavos: value.cumulativeGrossCentavos, remainingAllowanceCentavos: value.remainingAllowanceCentavos,
-    localGrossCentavos: value.localGrossCentavos, externalDeclaredCentavos: value.externalDeclaredCentavos, externalOverlapCentavos: value.externalOverlapCentavos,
-    externalOverlapState: value.externalOverlapState, percentOfThreshold: value.percentOfThreshold, advisory: value.advisory, status: value.status, reasonCode: value.reasonCode,
-    crossedAt: value.crossedAt, priorYearTotalCentavos: value.priorYearTotalCentavos, finalForYearNotice: value.finalForYearNotice,
-    calculationBreakdown: value.calculationBreakdown }
-}
 
 export function channelRows(channels: unknown): PaymentChannelRow[] {
   return (Array.isArray(channels) ? channels : []).map(item => {

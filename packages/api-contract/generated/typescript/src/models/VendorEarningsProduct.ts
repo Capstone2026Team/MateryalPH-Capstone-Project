@@ -47,6 +47,14 @@ export interface VendorEarningsProduct {
      *
      */
     vatCentavos: number;
+    /**
+     * This product's sum of per-order delivery allocations, in centavos. Reporting only; does not alter saved order fees.
+     */
+    deliveryCentavos: number;
+    /**
+     * Product sales value plus allocated delivery, before partial refunds.
+     */
+    totalCentavos: number;
 }
 
 /**
@@ -60,6 +68,8 @@ export function instanceOfVendorEarningsProduct(value: object): value is VendorE
     if (!('orders' in value) || value['orders'] === undefined) return false;
     if ((!('valueCentavos' in (value as Record<string, any>)) && !('value_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['valueCentavos'] === undefined && (value as Record<string, any>)['value_centavos'] === undefined)) return false;
     if ((!('vatCentavos' in (value as Record<string, any>)) && !('vat_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['vatCentavos'] === undefined && (value as Record<string, any>)['vat_centavos'] === undefined)) return false;
+    if ((!('deliveryCentavos' in (value as Record<string, any>)) && !('delivery_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['deliveryCentavos'] === undefined && (value as Record<string, any>)['delivery_centavos'] === undefined)) return false;
+    if ((!('totalCentavos' in (value as Record<string, any>)) && !('total_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['totalCentavos'] === undefined && (value as Record<string, any>)['total_centavos'] === undefined)) return false;
     return true;
 }
 
@@ -80,6 +90,8 @@ export function VendorEarningsProductFromJSONTyped(json: any, ignoreDiscriminato
         'orders': json['orders'],
         'valueCentavos': json['value_centavos'],
         'vatCentavos': json['vat_centavos'],
+        'deliveryCentavos': json['delivery_centavos'],
+        'totalCentavos': json['total_centavos'],
     };
 }
 
@@ -101,6 +113,8 @@ export function VendorEarningsProductToJSONTyped(value?: VendorEarningsProduct |
         'orders': value['orders'],
         'value_centavos': value['valueCentavos'],
         'vat_centavos': value['vatCentavos'],
+        'delivery_centavos': value['deliveryCentavos'],
+        'total_centavos': value['totalCentavos'],
     };
 }
 

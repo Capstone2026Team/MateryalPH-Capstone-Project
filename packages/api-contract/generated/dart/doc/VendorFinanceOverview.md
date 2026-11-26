@@ -10,9 +10,6 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **demoLabel** | **String** |  |
 **xenditConnection** | [**BuiltMap&lt;String, JsonObject&gt;**](JsonObject.md) |  |
-**taxProfile** | [**BuiltMap&lt;String, JsonObject&gt;**](JsonObject.md) |  |
-**withholdingArrangement** | [**BuiltMap&lt;String, JsonObject&gt;**](JsonObject.md) |  |
-**threshold** | [**WithholdingThresholdPanel**](WithholdingThresholdPanel.md) |  | [optional]
 **commissionTerms** | [**BuiltMap&lt;String, JsonObject&gt;**](JsonObject.md) |  |
 **onlineChannels** | [**BuiltMap&lt;String, JsonObject&gt;**](JsonObject.md) |  |
 **physicalPayments** | [**BuiltMap&lt;String, JsonObject&gt;**](JsonObject.md) |  |

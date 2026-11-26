@@ -94,21 +94,21 @@ class CartScreen extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 2),
                   child: Icon(
                     LucideIcons.info,
                     size: 16,
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                   ),
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     cart.notice,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
                 ),
@@ -147,9 +147,12 @@ class CartScreen extends StatelessWidget {
                     style: TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
-                const Text(
+                Text(
                   'Tick an item to include it in checkout.',
-                  style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
                 const Divider(height: 16),
                 for (final line in cart.savedForLater)
@@ -206,7 +209,7 @@ class CartScreen extends StatelessWidget {
             children: [
               Checkbox(
                 value: allSelected,
-                activeColor: BuyerTheme.action,
+                activeColor: BuyerTheme.of(context).action,
                 onChanged: busy
                     ? null
                     : (value) => controller.selectAll(value ?? false),
@@ -225,7 +228,7 @@ class CartScreen extends StatelessWidget {
           ? null
           : () => _deleteSelected(context, cart),
       style: TextButton.styleFrom(
-        foregroundColor: BuyerTheme.action,
+        foregroundColor: BuyerTheme.of(context).action,
         minimumSize: const Size(0, 44),
         padding: const EdgeInsets.symmetric(horizontal: 12),
         textStyle: const TextStyle(
@@ -246,7 +249,7 @@ class CartScreen extends StatelessWidget {
               ? 'Total · ${cart.groups.length} stores (advisory)'
               : 'Total (advisory)',
           textAlign: TextAlign.right,
-          style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         ),
         Text(
           formatPeso(cart.materialsSubtotalCentavos),
@@ -272,9 +275,9 @@ class CartScreen extends StatelessWidget {
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(8, 6, 16, 8),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: BuyerTheme.border)),
+        decoration: BoxDecoration(
+          color: BuyerTheme.of(context).surface,
+          border: Border(top: BorderSide(color: BuyerTheme.of(context).border)),
         ),
         child: stacked
             ? Column(
@@ -325,9 +328,9 @@ class _Panel extends StatelessWidget {
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.fromLTRB(12, 12, 8, 4),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: BuyerTheme.of(context).surface,
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -352,7 +355,11 @@ class _GroupSection extends StatelessWidget {
     children: [
       Row(
         children: [
-          const Icon(LucideIcons.store, size: 18, color: BuyerTheme.action),
+          Icon(
+            LucideIcons.store,
+            size: 18,
+            color: BuyerTheme.of(context).action,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Semantics(
@@ -435,7 +442,7 @@ class _LineTile extends StatelessWidget {
                 width: 36,
                 child: Checkbox(
                   value: !savedForLater,
-                  activeColor: BuyerTheme.action,
+                  activeColor: BuyerTheme.of(context).action,
                   semanticLabel: 'Select ${line.displayName}',
                   onChanged: busy || (savedForLater && !line.available)
                       ? null
@@ -457,10 +464,10 @@ class _LineTile extends StatelessWidget {
               IconButton(
                 tooltip: 'Remove ${line.displayName}',
                 onPressed: busy ? null : () => controller.remove(line),
-                icon: const Icon(
+                icon: Icon(
                   LucideIcons.trash2,
                   size: 18,
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
               ),
             ],

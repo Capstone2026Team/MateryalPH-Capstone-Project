@@ -76,7 +76,7 @@ export function KpiCard({ label, value, hint, icon, delta, sparkline, breakdown,
     {hint && <dd className="mp-kpi-hint mt-1 text-xs leading-5 text-text-secondary">{hint}</dd>}
     {delta && <MetricTrend changePercent={delta.changePercent} comparison={`vs ${delta.periodLabel}`} unavailable={`No ${delta.periodLabel} to compare`} />}
     {sparkline && <dd className="mt-2" aria-hidden="true"><Sparkline values={sparkline} /></dd>}
-    {breakdown && <dd className="mp-kpi-breakdown mt-auto pt-4">{collapsibleBreakdown ? <details><summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-action-primary focus-visible:outline-2 focus-visible:outline-focus-ring">View breakdown<span className="sr-only"> for {label}</span></summary><KpiBreakdown {...breakdown} /></details> : <KpiBreakdown {...breakdown} />}</dd>}
+    {breakdown && <dd className="mp-kpi-breakdown mt-auto pt-4">{collapsibleBreakdown ? <details><summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-text-action focus-visible:outline-2 focus-visible:outline-focus-ring">View breakdown<span className="sr-only"> for {label}</span></summary><KpiBreakdown {...breakdown} /></details> : <KpiBreakdown {...breakdown} />}</dd>}
     {actions && <dd className="mt-auto pt-4">{actions}</dd>}
   </div>
 }
@@ -121,15 +121,17 @@ export function BarList({ label, items, colorVar = '--mp-viz-series-1', empty }:
 export type ShareSegment = { key: string; label: string; value: number; colorVar: VizColor; icon?: ReactNode }
 
 /** Part-to-whole as one stacked bar with a 2 px gap between parts, plus a legend that prints each count and share. */
-export function ShareBar({ label, segments, formatValue = value => formatCount(value), formatTotal = formatValue, empty, variant = 'bar', totalLabel = 'Total', legendColumns = 2 }: { label: string; segments: ShareSegment[]; formatValue?: (value: number) => string; formatTotal?: (value: number) => string; empty: string; variant?: 'bar' | 'donut'; totalLabel?: string; legendColumns?: 1 | 2 }) {
+export function ShareBar({ label, segments, formatValue = value => formatCount(value), formatTotal = formatValue, empty, variant = 'bar', totalLabel = 'Total', legendColumns = 2, donutLayout = 'inline' }: { label: string; segments: ShareSegment[]; formatValue?: (value: number) => string; formatTotal?: (value: number) => string; empty: string; variant?: 'bar' | 'donut'; totalLabel?: string; legendColumns?: 1 | 2; donutLayout?: 'inline' | 'summary' }) {
   const total = segments.reduce((sum, segment) => sum + segment.value, 0)
   if (total <= 0) return <ChartEmptyFrame title={label} reason={empty} variant={variant === 'donut' ? 'donut' : 'horizontal'} />
   const share = (value: number) => `${((value / total) * 100).toFixed(1)}%`
+  const summary = variant === 'donut' && donutLayout === 'summary'
   let offset = 0
-  return <figure className={`mp-viz m-0 grid items-center gap-4 ${variant === 'donut' ? '@container' : ''}`} data-chart-variant={variant}>
+  return <figure className={`mp-viz m-0 min-w-0 grid items-center gap-4 ${variant === 'donut' ? '@container' : ''}`} data-chart-variant={variant} data-donut-layout={variant === 'donut' ? donutLayout : undefined}>
     <figcaption className="sr-only">{label}: {segments.map(segment => `${segment.label} ${formatValue(segment.value)} (${share(segment.value)})`).join('; ')}.</figcaption>
-    <div className={variant === 'donut' ? 'grid items-center gap-4 @min-[19rem]:grid-cols-[7.5rem_minmax(0,1fr)]' : 'grid gap-3'}>
-    {variant === 'donut' ? <svg viewBox="0 0 180 180" className="mx-auto h-32 w-32 max-w-full" role="img" aria-label={`${label}, ${totalLabel.toLowerCase()} ${formatValue(total)}`}>
+    <div className={variant === 'donut' && !summary ? 'grid items-center gap-4 @min-[19rem]:grid-cols-[7.5rem_minmax(0,1fr)]' : 'grid min-w-0 gap-3'}>
+    {variant === 'donut' ? <div className={summary ? 'flex min-w-0 items-center gap-3 border-b border-border-default pb-3' : 'contents'}>
+      <svg viewBox="0 0 180 180" className={summary ? 'h-24 w-24 shrink-0' : 'mx-auto h-32 w-32 max-w-full'} role="img" aria-label={`${label}, ${totalLabel.toLowerCase()} ${formatValue(total)}`}>
       <circle cx={90} cy={90} r={67} fill="none" stroke="var(--mp-viz-placeholder)" strokeWidth={16} />
       {segments.filter(segment => segment.value > 0).map(segment => {
         const start = offset
@@ -137,13 +139,20 @@ export function ShareBar({ label, segments, formatValue = value => formatCount(v
         offset += length
         return <circle key={segment.key} cx={90} cy={90} r={67} pathLength={100} fill="none" stroke={`var(${segment.colorVar})`} strokeWidth={16} strokeDasharray={`${Math.max(0, length - Math.min(1, length * 0.1))} ${100 - Math.max(0, length - Math.min(1, length * 0.1))}`} strokeDashoffset={-start} transform="rotate(-90 90 90)" />
       })}
-      <text x={90} y={88} textAnchor="middle" fontSize={Math.min(20, 160 / Math.max(1, formatTotal(total).length))} fontWeight={600} fill="var(--mp-color-text-strong)">{formatTotal(total)}</text>
-      <text x={90} y={108} textAnchor="middle" fontSize={11} fill="var(--mp-color-text-secondary)">{totalLabel}</text>
-    </svg> : <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-pill" aria-hidden="true">{segments.filter(segment => segment.value > 0).map(segment => <span key={segment.key} style={{ flexGrow: segment.value, background: `var(${segment.colorVar})` }} />)}</div>}
-    <ul className={`grid gap-3 ${variant === 'bar' && legendColumns === 2 ? 'sm:grid-cols-2' : ''}`}>{segments.map(segment => <li key={segment.key} className="grid min-w-0 gap-1 text-xs leading-5">
+      {!summary && <><text x={90} y={88} textAnchor="middle" fontSize={Math.min(20, 160 / Math.max(1, formatTotal(total).length))} fontWeight={600} fill="var(--mp-color-text-strong)">{formatTotal(total)}</text>
+      <text x={90} y={108} textAnchor="middle" fontSize={11} fill="var(--mp-color-text-secondary)">{totalLabel}</text></>}
+    </svg>
+      {summary && <div className="grid min-w-0 gap-1"><span className="text-xs text-text-secondary">{totalLabel}</span><strong className="wrap-anywhere text-lg font-semibold leading-6 tabular-nums text-text-strong">{formatTotal(total)}</strong></div>}
+    </div> : <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-pill" aria-hidden="true">{segments.filter(segment => segment.value > 0).map(segment => <span key={segment.key} style={{ flexGrow: segment.value, background: `var(${segment.colorVar})` }} />)}</div>}
+    <ul className={`grid ${summary ? 'divide-y divide-border-default' : 'gap-3'} ${variant === 'bar' && legendColumns === 2 ? 'sm:grid-cols-2' : ''}`}>{segments.map(segment => <li key={segment.key} className={summary ? 'grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-2.5 text-xs leading-5 first:pt-0 last:pb-0' : 'grid min-w-0 gap-1 text-xs leading-5'}>
+      {summary ? <>
+        <span className="flex min-w-0 items-start gap-2"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-pill" style={{ background: `var(${segment.colorVar})` }} />{segment.icon}<span className="min-w-0 wrap-anywhere font-medium text-text-strong">{segment.label}</span></span>
+        <span className="grid text-right tabular-nums"><strong className="font-semibold text-text-strong">{formatValue(segment.value)}</strong><span className="text-text-secondary">{share(segment.value)}</span></span>
+      </> : <>
       <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1"><span className="flex min-w-0 items-center gap-2">{segment.icon}<span className="min-w-0 break-words text-text-strong">{segment.label}</span></span>
       <span className="min-w-0 break-words tabular-nums text-text-secondary"><strong className="font-semibold text-text-strong">{formatValue(segment.value)}</strong> · {share(segment.value)}</span></div>
       {variant === 'donut' && <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-pill bg-surface-canvas"><div className="h-full rounded-pill" style={{ width: `${segment.value / total * 100}%`, background: `var(${segment.colorVar})` }} /></div>}
+      </>}
     </li>)}</ul>
     </div>
   </figure>
@@ -167,8 +176,8 @@ export type ScatterPoint = { key: string; label: string; x: number; y: number; g
  * diamond), so groups stay distinct without colour. The arrow keys step through points; the focused point is
  * described as text, and the caller offers the full table.
  */
-export function SegmentScatter({ title, xLabel, yLabel, points, groups, formatX = value => formatCount(value), formatY = value => formatCount(value), emptyReason = 'Not enough data to show segments yet.', compact = false }: {
-  title: string; xLabel: string; yLabel: string; points: ScatterPoint[]; groups: string[]; formatX?: (value: number) => string; formatY?: (value: number) => string; emptyReason?: string; compact?: boolean
+export function SegmentScatter({ title, xLabel, yLabel, points, groups, formatX = value => formatCount(value), formatY = value => formatCount(value), emptyReason = 'Not enough data to show segments yet.', compact = false, emptyPresentation = 'chart' }: {
+  title: string; xLabel: string; yLabel: string; points: ScatterPoint[]; groups: string[]; formatX?: (value: number) => string; formatY?: (value: number) => string; emptyReason?: string; compact?: boolean; emptyPresentation?: 'chart' | 'message'
 }) {
   const summaryId = useId()
   const tooltipId = useId()
@@ -234,7 +243,7 @@ export function SegmentScatter({ title, xLabel, yLabel, points, groups, formatX 
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
   }, [focused, dismiss])
   useEffect(() => cancelHide, [cancelHide])
-  if (points.length === 0) return <ChartEmptyFrame title={title} reason={emptyReason} variant="scatter" {...(compact ? { plotHeight: 96 } : {})} />
+  if (points.length === 0) return <ChartEmptyFrame title={title} reason={emptyReason} variant="scatter" presentation={emptyPresentation} {...(compact ? { plotHeight: 96 } : {})} />
   return <figure className="mp-viz m-0 min-w-0">
     <figcaption id={summaryId} className="sr-only">{title}: {points.length} points in {groups.length} groups, {xLabel} across and {yLabel} up. Use the arrow keys to read each point.</figcaption>
     <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-2 text-[13px] text-text-secondary">{groups.map((group, index) => <li key={group} className="flex min-w-0 max-w-full items-center gap-2">
@@ -264,8 +273,8 @@ export function SegmentScatter({ title, xLabel, yLabel, points, groups, formatX 
 export type RuleRow = { antecedent: string[]; consequent: string[]; confidence: number; lift: number; supportCount: number }
 
 /** Association rules as readable sentences: "A + B → C", with the confidence as a bar and lift and support as text. */
-export function AssociationRuleList({ rules, countLabel, empty, compact = false }: { rules: RuleRow[]; countLabel: string; empty: string; compact?: boolean }) {
-  if (rules.length === 0) return <ChartEmptyFrame title="Items ordered together" reason={empty} variant="horizontal" {...(compact ? { plotHeight: 80 } : {})} />
+export function AssociationRuleList({ rules, countLabel, empty, compact = false, emptyPresentation = 'chart' }: { rules: RuleRow[]; countLabel: string; empty: string; compact?: boolean; emptyPresentation?: 'chart' | 'message' }) {
+  if (rules.length === 0) return <ChartEmptyFrame title="Items ordered together" reason={empty} variant="horizontal" presentation={emptyPresentation} {...(compact ? { plotHeight: 80 } : {})} />
   return <ol className={`mp-viz grid ${compact ? 'divide-y divide-border-default' : 'gap-4'}`} aria-label="Items ordered together">{rules.map(rule => <li key={`${rule.antecedent.join('+')}>${rule.consequent.join('+')}`} className={`grid gap-1.5 ${compact ? 'py-3 first:pt-0 last:pb-0' : ''}`}>
     <p className={`flex flex-wrap items-center gap-1.5 font-semibold text-text-strong ${compact ? 'text-xs leading-5' : 'text-sm'}`}>{rule.antecedent.join(' + ')}<ArrowRight size={14} aria-label="often ordered with" />{rule.consequent.join(' + ')}</p>
     <div className="flex items-center gap-3"><div className="h-2 flex-1 rounded-pill bg-surface-canvas" aria-hidden="true"><div className="h-2 rounded-pill" style={{ width: `${Math.round(rule.confidence * 100)}%`, background: 'var(--mp-viz-series-1)' }} /></div>
@@ -314,27 +323,27 @@ export function MethodNote({ children, label = 'How this is calculated' }: { chi
 
 export type ChartTableColumn = { key: string; header: string; values: (string | null)[] }
 
-/** The table view of a chart, closed by default; every chart value is reachable without the graphic. */
-export function ChartDataTable({ caption, rowHeader, rows, columns }: { caption: string; rowHeader: string; rows: string[]; columns: ChartTableColumn[] }) {
-  return <details className="min-w-0 border-t border-border-default">
-    <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-text-secondary">View as table</summary>
-    <div className="max-h-80 overflow-auto border-t border-border-default">
-      <table className="w-full min-w-[420px] border-collapse text-sm"><caption className="sr-only">{caption}</caption>
+/** Every chart value is available as a disclosure or a screen-reader-only table. */
+export function ChartDataTable({ caption, rowHeader, rows, columns, screenReaderOnly = false }: { caption: string; rowHeader: string; rows: string[]; columns: ChartTableColumn[]; screenReaderOnly?: boolean }) {
+  const table = <table className="w-full min-w-[420px] border-collapse text-sm"><caption className="sr-only">{caption}</caption>
         <thead className="sticky top-0 bg-surface-canvas text-xs uppercase tracking-[0.08em] text-text-secondary"><tr><th scope="col" className="px-3 py-2 text-left">{rowHeader}</th>{columns.map(column => <th key={column.key} scope="col" className="px-3 py-2 text-right">{column.header}</th>)}</tr></thead>
         <tbody className="divide-y divide-border-default">{rows.map((row, index) => <tr key={`${row}-${index}`}><th scope="row" className="px-3 py-2 text-left font-medium">{row}</th>{columns.map(column => <td key={column.key} className="px-3 py-2 text-right tabular-nums">{column.values[index] ?? '—'}</td>)}</tr>)}</tbody>
       </table>
-    </div>
+  if (screenReaderOnly) return <div className="sr-only">{table}</div>
+  return <details className="min-w-0 border-t border-border-default">
+    <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-text-secondary">View as table</summary>
+    <div className="max-h-80 overflow-auto border-t border-border-default">{table}</div>
   </details>
 }
 
 /** Visible, wrapping choices with native radio keyboard navigation. */
-export function SegmentedControl<T extends string | number>({ label, value, options, onChange, disabled = false }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void; disabled?: boolean }) {
+export function SegmentedControl<T extends string | number>({ label, value, options, onChange, disabled = false, layout = 'inline' }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void; disabled?: boolean; layout?: 'inline' | 'fill' }) {
   const name = useId()
   // Position each hidden input within its label so native focus cannot scroll outside the portal.
-  return <fieldset className="inline-flex min-w-0 flex-wrap items-center gap-2" disabled={disabled}>
+  return <fieldset className={layout === 'fill' ? 'grid min-w-0' : 'inline-flex min-w-0 flex-wrap items-center gap-2'} disabled={disabled}>
     <legend className="sr-only">{label}</legend>
-    <span aria-hidden="true" className="text-xs font-semibold text-text-secondary">{label}</span>
-    <span className="inline-flex max-w-full flex-wrap gap-0.5 rounded-control border border-border-default bg-surface-primary p-0.5">{options.map(option => <label key={option.value} className={`relative inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[6px] px-3 text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus-ring ${value === option.value ? 'bg-action-primary text-white' : 'text-text-strong hover:bg-surface-canvas'}`}>
+    {layout === 'inline' && <span aria-hidden="true" className="text-xs font-semibold text-text-secondary">{label}</span>}
+    <span className={`${layout === 'fill' ? 'flex' : 'inline-flex'} max-w-full flex-wrap gap-0.5 rounded-control border border-border-default bg-surface-primary p-0.5`}>{options.map(option => <label key={option.value} className={`relative inline-flex min-h-11 min-w-11 ${layout === 'fill' ? 'flex-1' : ''} cursor-pointer items-center justify-center rounded-[6px] px-3 text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus-ring ${value === option.value ? 'bg-action-primary text-white' : 'text-text-strong hover:bg-surface-canvas'}`}>
       <input className="sr-only" type="radio" name={name} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} />{option.label}</label>)}</span>
   </fieldset>
 }

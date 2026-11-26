@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { tutorialEarnings, tutorialFinance } from './fixtures/tutorial-finance'
 
 const payments = [
   { id: 'cash', kind: 'PHYSICAL', order_id: 'sample-cash', reference: 'ORD-2026-7TR0MJMWHV', purpose: 'CASH_ON_DELIVERY', status: 'PHYSICAL_COLLECTED', gross_centavos: 2905250, buyer_processing_fee_centavos: 0, refunded_centavos: 0, net_collected_centavos: 2905250, remaining_centavos: 0, channel: 'CASH_ON_DELIVERY', evidence_origin: 'VENDOR_RECORD' },
@@ -20,9 +21,11 @@ test('transaction lists keep signed deductions, whole identifiers and readable m
     let data: unknown = {}
     if (path.endsWith('/profile')) data = { id: 'sample-owner', full_name: 'Sample Owner', account_type: 'VENDOR', account_status: 'ACTIVE', role: 'OWNER' }
     else if (path.endsWith('/onboarding')) data = { step_completion: [], requirements: [], drafts: [], sections: {}, lock_version: 1, organization: { store_name: 'Sample Supply', lock_version: 1 }, welcome_required: false,
-      permissions: ['portal.wallet', 'finance.view'], verification: { status: 'APPROVED' }, setup: { status: 'COMPLETED' },
+      permissions: ['portal.wallet', 'portal.earnings', 'finance.view'], verification: { status: 'APPROVED' }, setup: { status: 'COMPLETED' },
       activation: { status: 'ACTIVE', marketplace_discoverability_status: 'DISCOVERABLE', readiness: { ready: true, blockers: [] } } }
     else if (path.endsWith('/auth/csrf')) data = { csrf_token: 'sample-csrf-token' }
+    else if (path.endsWith('/vendor/finance')) data = tutorialFinance
+    else if (path.endsWith('/vendor/finance/earnings')) data = tutorialEarnings
     else if (path.endsWith('/vendor/finance/transactions')) data = url.searchParams.get('tab') === 'TAX_DOCUMENTS' ? [] : payments.map(payment => {
       const assessment = remittances.find(item => item.payment_id === payment.id)
       return assessment ? { ...payment, assessment_id: assessment.id, assessment_collected_centavos: assessment.collected_centavos, assessment_refunds_centavos: assessment.refunds_centavos,
@@ -36,12 +39,31 @@ test('transaction lists keep signed deductions, whole identifiers and readable m
     await route.fulfill({ json: { data, meta: { total: Array.isArray(data) ? data.length : 0, has_more: false }, errors: [] } })
   })
   await page.goto('/finance/transactions?tab=REMITTANCES&from=2026-10-01&to=2026-10-31')
-  await expect(page).toHaveURL(/tab=PAYMENTS&from=2026-10-01&to=2026-10-31/)
+  await expect(page).toHaveURL(/\/finance\?tab=PAYMENTS&from=2026-10-01&to=2026-10-31#finance-transactions$/)
+  await expect(page.getByRole('heading', { name: 'Finance overview', exact: true })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Finance overview', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: 'Transactions', exact: true })).toHaveCount(0)
   await expect(page.getByRole('tab', { name: 'Remittances and withholding tax', exact: true })).toHaveCount(0)
   const directory = resolve('../../.tmp/finance-transactions-review')
   mkdirSync(directory, { recursive: true })
   const width = page.viewportSize()!.width
   const desktop = width >= 1024
+  const paymentsCard = page.getByRole('region', { name: 'Payments', exact: true }).filter({ has: page.getByRole('heading', { name: 'Payments', exact: true }) })
+  const productSales = page.getByRole('region', { name: 'Product sales value', exact: true })
+  await expect(productSales).toBeVisible()
+  const reportBox = (await productSales.boundingBox())!
+  const paymentsBox = (await paymentsCard.boundingBox())!
+  expect(paymentsBox.y).toBeGreaterThanOrEqual(reportBox.y + reportBox.height)
+  const header = paymentsCard.locator('header')
+  await expect(header.getByRole('button', { name: /Oct/ })).toBeVisible()
+  await expect(header.getByRole('combobox', { name: 'Status' })).toBeVisible()
+  await expect(header.getByRole('button', { name: 'Export PDF' })).toBeVisible()
+  await expect(header.getByRole('button', { name: 'Export CSV' })).toBeVisible()
+  await expect(paymentsCard.getByText('DEMO — No real funds or BIR filing', { exact: true })).toHaveCount(0)
+  if (width >= 1280) {
+    const heading = await header.getByRole('heading', { name: 'Payments', exact: true }).boundingBox()
+    expect(heading!.width).toBeGreaterThanOrEqual(192)
+  }
   const paymentsRegion = page.getByRole('region', { name: 'Payments records', exact: true })
   await expect(paymentsRegion).toBeVisible()
   await expect(paymentsRegion.getByRole('link', { name: 'ORD-2026-WU6IF2CW', exact: true })).toHaveAttribute('href', '/orders/sample-refund')
@@ -68,55 +90,12 @@ test('transaction lists keep signed deductions, whole identifiers and readable m
     await scroller.evaluate(element => element.blur())
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: resolve(directory, `${width}-overview.png`), fullPage: true })
   const viewport = page.viewportSize()!
   await page.setViewportSize({ width, height: Math.max(viewport.height, await paymentsRegion.evaluate(element => element.scrollHeight) + 600) })
-  await paymentsRegion.screenshot({ path: resolve(directory, `${width}-payments.png`) })
+  await paymentsCard.screenshot({ path: resolve(directory, `${width}-payments.png`) })
   await page.setViewportSize(viewport)
 
-  await expect(onlineRow.getByText('-₱1.27', { exact: true })).toBeVisible()
-  await expect(onlineRow.getByText('₱284.23', { exact: true })).toBeVisible()
-  await expect(onlineRow.getByText('Order after refunds', { exact: true })).toBeVisible()
-  await expect(onlineRow.getByText('₱285.50', { exact: true })).toHaveCount(3)
-  await expect(onlineRow.getByText('₱293.05', { exact: true })).toHaveCount(0)
-  await expect(onlineRow.getByText('Net remittance', { exact: true })).toBeVisible()
-  await expect(onlineRow.getByText('Tax basis', { exact: true })).toHaveCount(0)
-  await expect(onlineRow.getByText('₱254.91', { exact: true })).toHaveCount(0)
-  await expect(onlineRow.getByRole('button')).toHaveCount(1)
-  await expect(paymentsRegion.getByRole('button', { name: /How this is calculated/ })).toHaveCount(0)
-  await expect(paymentsRegion.getByText('Voided — fully refunded', { exact: true })).toBeVisible()
-  await expect(paymentsRegion.getByText('₱2,352.35', { exact: true })).toHaveCount(0)
-  await expect(physicalRow.getByText('Not applicable · Direct Vendor payment', { exact: true })).toBeVisible()
-  for (const region of [paymentsRegion]) {
-    const wrappingText = await region.locator('.mp-finance-amount, .mp-finance-remittance-basis .mp-calculation-trigger > span').evaluateAll(elements => elements.filter(element => {
-      const range = document.createRange()
-      range.selectNodeContents(element)
-      return range.getClientRects().length !== 1
-    }).map(element => element.textContent))
-    expect(wrappingText).toEqual([])
-  }
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  const taxHelp = onlineRow.getByRole('button', { name: 'View breakdown: Tax basis · ORD-2026-BCZHVR6Q', exact: true })
-  await taxHelp.focus()
-  await page.keyboard.press('Enter')
-  const taxDetails = page.getByRole('dialog', { name: 'Tax basis · ORD-2026-BCZHVR6Q', exact: true })
-  await expect(taxDetails).toContainText('recorded portion of this payment used to calculate withholding tax')
-  await expect(taxDetails).toContainText('0.5%')
-  await expect(taxDetails).not.toContainText('Buyer-paid processing fee')
-  await expect(taxDetails).not.toContainText('Buyer fee')
-  const basis = taxDetails.getByRole('table', { name: 'Tax basis calculation' })
-  await expect(basis).toContainText('Included material VAT-₱30.59')
-  await expect(basis).toContainText('Tax basis₱254.91')
-  await expect(taxDetails).toContainText('Withholding tax₱1.27')
-  expect(await taxDetails.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
-  await taxDetails.screenshot({ path: resolve(directory, `${width}-tax-breakdown.png`) })
-  const bounds = (await taxDetails.boundingBox())!
-  expect(bounds.x).toBeGreaterThanOrEqual(12)
-  expect(bounds.x + bounds.width).toBeLessThanOrEqual(width - 12)
-  const withholding = taxDetails.getByText('Withholding tax', { exact: true })
-  await withholding.scrollIntoViewIfNeeded()
-  await expect(withholding).toBeVisible()
-  await expect(taxDetails.getByRole('button', { name: 'Close calculation explanation' })).toBeVisible()
-  await taxDetails.screenshot({ path: resolve(directory, `${width}-tax-withholding.png`) })
-  await page.keyboard.press('Escape')
-  await expect(taxHelp).toBeFocused()
+  await expect(paymentsRegion.getByRole('columnheader', { name: /remittance|tax/i })).toHaveCount(0)
+  await expect(paymentsRegion.getByRole('button', { name: /Tax basis/ })).toHaveCount(0)
 })

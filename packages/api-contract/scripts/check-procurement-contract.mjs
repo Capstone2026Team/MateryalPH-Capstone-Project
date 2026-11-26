@@ -122,7 +122,11 @@ for (const schema of ['DeliveryEstimateOption', 'FleetVehicleInput', 'FleetVehic
   assert.deepEqual(schemas[schema].properties.mobilization_basis.enum, ['PER_TRUCK', 'PER_TRIP', null], `${schema} carries the Vendor's mobilization basis`)
 }
 assert.deepEqual(schemas.MixerVolumePlan.required, ['total_m3', 'full_load_m3', 'full_trips', 'last_trip_m3'])
-assert.deepEqual(schemas.SiteInspection.properties.status.enum, ['REQUESTED', 'SCHEDULED', 'COMPLETED', 'DECLINED', 'CANCELLED'])
+assert.ok(!Object.keys(spec.paths).some(path => path.includes('/site-inspections')), 'Retired site-inspection operations must not be published')
+assert.ok(!routes.some(route => route.uri.includes('/site-inspections')), 'Retired site-inspection routes must not remain callable')
+assert.ok(!Object.keys(schemas).some(name => name.includes('SiteInspection') || name.includes('OpenInspection')), 'Retired site-inspection schemas must not remain in generated clients')
+assert.equal(schemas.ReadyMixedConcreteDetail.properties.site_inspection, undefined, 'Product Details must not offer site inspections')
+assert.equal(schemas.ConversationDetail.properties.site_inspections, undefined, 'Conversations must not expose inspection cards or actions')
 for (const envelope of ['ExploreSummaryEnvelope', 'ListingSearchEnvelope', 'ListingDetailsEnvelope', 'RankingPreferencesEnvelope', 'CartEnvelope', 'CheckoutPreviewEnvelope']) {
   assert.deepEqual(schemas[envelope].required, ['data', 'meta', 'errors'], `${envelope} uses the canonical envelope`)
 }

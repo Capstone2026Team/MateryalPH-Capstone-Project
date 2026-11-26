@@ -23,7 +23,7 @@ class BottomActionBar extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        border: const Border(top: BorderSide(color: BuyerTheme.border)),
+        border: Border(top: BorderSide(color: BuyerTheme.of(context).border)),
       ),
       child: SafeArea(
         top: false,
@@ -39,7 +39,7 @@ class BottomActionBar extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

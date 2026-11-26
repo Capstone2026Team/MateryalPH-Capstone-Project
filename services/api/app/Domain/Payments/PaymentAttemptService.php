@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Payments;
 
 use App\Domain\Catalog\CatalogAccess;
+use App\Domain\Finance\CommissionBillingCalendar;
 use App\Domain\Geography\BuyerProfiles;
 use App\Domain\Identity\AuditRecorder;
 use App\Domain\Identity\AuthenticationException;
@@ -125,10 +126,11 @@ final class PaymentAttemptService
     {
         $key = $this->keys->requireIdempotencyKey($request);
         $scopedKey = hash('sha256', 'payment|statement|'.$request->user()->getKey().'|'.$key);
+        $statement = $this->statement($organizationId, $statementId);
+        CommissionBillingCalendar::assertClosed((string) $statement->period_end);
         if (($existing = $this->replay($request, $scopedKey, $statementId)) !== null) {
             return ['attempt' => $this->presenter->attempt($existing, true), 'replayed' => true];
         }
-        $statement = $this->statement($organizationId, $statementId);
         foreach (DB::table('payments')->where('fee_statement_id', $statementId)->whereIn('state', PaymentSettlement::OPEN_STATES)->pluck('id') as $openId) {
             app(PaymentReconciliationService::class)->reconcile((string) $openId, 'RECONCILIATION');
         }
@@ -149,6 +151,7 @@ final class PaymentAttemptService
         $owner = DB::table('users as u')->leftJoin('user_profiles as p', 'p.user_id', '=', 'u.id')->where('u.id', $request->user()->getKey())->first(['u.email', 'p.full_name']);
         $paymentId = $this->open($request, $scopedKey, $statementId, function () use ($statement, $amount, $quote, $expires, $scopedKey, $request, $organizationId): array {
             $locked = DB::table('fee_statements')->where('id', $statement->id)->lockForUpdate()->first();
+            CommissionBillingCalendar::assertClosed((string) $locked->period_end);
             if ((int) $locked->outstanding_centavos < $amount || ! in_array($locked->state, ['ISSUED', 'PARTIALLY_PAID'], true)) {
                 throw new AuthenticationException('STATEMENT_CHANGED', 'The statement changed. Refresh before paying.', 409);
             }

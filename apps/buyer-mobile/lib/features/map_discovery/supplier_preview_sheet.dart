@@ -30,7 +30,7 @@ class SupplierPreviewSheet extends StatelessWidget {
     snap: !MediaQuery.disableAnimationsOf(context),
     snapSizes: snapSizes,
     builder: (context, controller) => Material(
-      color: Colors.white,
+      color: BuyerTheme.of(context).surface,
       elevation: 8,
       shadowColor: MapFloatingSurface.shadowColor,
       shape: RoundedRectangleBorder(
@@ -47,7 +47,7 @@ class SupplierPreviewSheet extends StatelessWidget {
                   height: 4,
                   margin: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
-                    color: BuyerTheme.border,
+                    color: BuyerTheme.of(context).border,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),

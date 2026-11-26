@@ -6,9 +6,9 @@ import './compact-page-patterns.css'
 export type StockLabelValue = 'IN_STOCK' | 'LIMITED_STOCK' | 'OUT_OF_STOCK'
 
 const stockLabels: Record<StockLabelValue, { text: string; icon: typeof CheckCircle2; className: string }> = {
-  IN_STOCK: { text: 'In Stock', icon: CheckCircle2, className: 'border-green-300 bg-green-50 text-green-900' },
-  LIMITED_STOCK: { text: 'Limited Stock', icon: AlertTriangle, className: 'border-amber-300 bg-amber-50 text-amber-900' },
-  OUT_OF_STOCK: { text: 'Out of Stock', icon: XCircle, className: 'border-red-300 bg-red-50 text-red-900' },
+  IN_STOCK: { text: 'In Stock', icon: CheckCircle2, className: 'border-status-success-border bg-status-success-surface text-status-success-text' },
+  LIMITED_STOCK: { text: 'Limited Stock', icon: AlertTriangle, className: 'border-status-warning-border bg-status-warning-surface text-status-warning-text' },
+  OUT_OF_STOCK: { text: 'Out of Stock', icon: XCircle, className: 'border-status-error-border bg-status-error-surface text-status-error-text' },
 }
 
 export function stockLabelText(label: string): string {
@@ -87,7 +87,7 @@ export function DenseLedgerTable<T>({ caption, columns, rows, rowKey, rowClassNa
 export function ConflictBanner({ title = 'This row changed while you were editing', children, onUseCurrent, useCurrentLabel = 'Use current values' }: {
   title?: string; children: ReactNode; onUseCurrent: () => void; useCurrentLabel?: string
 }) {
-  return <div role="alert" className="grid gap-3 rounded-surface border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+  return <div role="alert" className="grid gap-3 rounded-surface border border-status-warning-border bg-status-warning-surface p-3 text-sm text-status-warning-text">
     <p className="flex items-start gap-2 font-semibold"><AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{title}</p>
     <div className="min-w-0">{children}</div>
     <Button variant="secondary" className="justify-self-start" onClick={onUseCurrent}>{useCurrentLabel}</Button>
@@ -149,7 +149,7 @@ export function StaleStockBand({ count, items, now, renderAction }: { count: num
   const clock = useMinuteClock(now)
   if (count === 0) return null
   const hidden = items.some(item => item.hidden)
-  return <section aria-labelledby="stale-stock-heading" className={`rounded-surface border-l-4 border border-border-default p-4 ${hidden ? 'border-l-status-error bg-red-50' : 'border-l-status-warning bg-amber-50'}`}>
+  return <section aria-labelledby="stale-stock-heading" className={`rounded-surface border-l-4 border border-border-default p-4 ${hidden ? 'border-l-status-error bg-status-error-surface' : 'border-l-status-warning bg-status-warning-surface'}`}>
     <h2 id="stale-stock-heading" className="flex items-center gap-2 font-semibold text-text-strong"><Clock size={18} aria-hidden="true" />{count} listing{count === 1 ? '' : 's'} need a stock confirmation</h2>
     <p className="mt-1 text-sm text-text-strong">Confirm counts at least every 15 days. Reminders arrive on Day 7 and Day 12; on Day 15 the listing is temporarily hidden from Buyers until its stock is confirmed. Your store is not suspended.</p>
     <ul className="mt-3 grid gap-2">{items.map(item => <li key={item.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-border-default/60 pt-2 text-sm">

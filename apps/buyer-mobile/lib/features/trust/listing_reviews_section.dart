@@ -183,7 +183,7 @@ class _ListingReviewsSectionState extends State<ListingReviewsSection> {
           const SizedBox(height: 4),
           Text(
             _failure!.message,
-            style: const TextStyle(color: BuyerTheme.muted),
+            style: TextStyle(color: BuyerTheme.of(context).muted),
           ),
           TextButton(onPressed: _load, child: const Text('Retry')),
         ],
@@ -212,15 +212,15 @@ class _ListingReviewsSectionState extends State<ListingReviewsSection> {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,
-              border: Border.all(color: BuyerTheme.border),
+              border: Border.all(color: BuyerTheme.of(context).border),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Column(
+            child: Column(
               children: [
                 Icon(
                   LucideIcons.messageSquare,
                   size: 28,
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
                 SizedBox(height: 8),
                 Text(
@@ -231,7 +231,10 @@ class _ListingReviewsSectionState extends State<ListingReviewsSection> {
                 Text(
                   'Reviews appear after completed, verified purchases.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
               ],
             ),
@@ -268,7 +271,7 @@ class _ListingReviewsSectionState extends State<ListingReviewsSection> {
         if (_pageFailure != null)
           Text(
             _pageFailure!.message,
-            style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
           ),
         if (reviews.hasMore)
           SizedBox(

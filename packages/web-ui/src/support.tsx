@@ -107,7 +107,7 @@ export function SupportRequestForm({ client, identity, onCreated }: { client: Su
       <div className="grid gap-5 sm:grid-cols-2"><Select label="Reference type (optional)" name="reference_type"><option value="">No reference</option>{['ORDER','PROJECT','WORK_PACKAGE','TRANSACTION'].map(value => <option key={value} value={value}>{supportLabel(value)}</option>)}</Select><Field label="Reference number or ID (optional)" name="reference" maxLength={120} hint="For an existing order, project, work package or transaction." /></div>
       <AttachmentField />
       <div className="hidden" aria-hidden="true"><input name="website" tabIndex={-1} autoComplete="off" aria-label="Leave this field empty" /></div>
-      <div className="border-t border-border-default pt-4"><p className="text-sm leading-6 text-text-secondary">{SUPPORT_PRIVACY} <a href="/legal/privacy-notice" className="font-semibold text-action-primary underline">Privacy Notice</a></p><label className="mt-3 flex min-h-11 items-start gap-3 text-sm"><input type="checkbox" name="privacy_acknowledged" required className="mt-1 size-5 accent-action-primary" /><span>I acknowledge how my support information will be used.</span></label></div>
+      <div className="border-t border-border-default pt-4"><p className="text-sm leading-6 text-text-secondary">{SUPPORT_PRIVACY} <a href="/legal/privacy-notice" className="font-semibold text-text-action underline">Privacy Notice</a></p><label className="mt-3 flex min-h-11 items-start gap-3 text-sm"><input type="checkbox" name="privacy_acknowledged" required className="mt-1 size-5 accent-action-primary" /><span>I acknowledge how my support information will be used.</span></label></div>
     </fieldset>
     <Button type="submit" className="w-fit" disabled={busy}>{busy ? 'Submitting inquiry…' : 'Submit inquiry'}</Button>
   </form></FormErrors.Provider>
@@ -235,7 +235,7 @@ export function SupportConversation({ client, ticketId, admin = false, navigatio
     {ticket && <>
       <header className={`grid min-w-0 gap-5 ${admin ? 'mp-card mp-card-padded' : 'border-b border-border-default pb-5'}`}>
         <div className="flex min-w-0 flex-wrap items-start justify-between gap-4">
-          <div className="grid min-w-0 flex-1 gap-2"><p className="break-all font-mono text-xs font-semibold text-action-primary">{ticket.ticketNumber}</p><Heading className="break-words text-h1 tracking-tight text-text-strong">{ticket.subject}</Heading></div>
+          <div className="grid min-w-0 flex-1 gap-2"><p className="break-all font-mono text-xs font-semibold text-text-action">{ticket.ticketNumber}</p><Heading className="break-words text-h1 tracking-tight text-text-strong">{ticket.subject}</Heading></div>
           <SupportStatusBadge status={ticket.status} />
         </div>
         <dl className="flex min-w-0 flex-wrap gap-x-8 gap-y-4 border-t border-border-default pt-4 text-sm">

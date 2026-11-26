@@ -6,11 +6,10 @@ namespace Tests\Feature\Api;
 
 use App\Domain\Finance\FeeAssessmentService;
 use App\Domain\Finance\PlatformMoneyFlow;
-use App\Domain\Finance\RemittanceAssessmentService;
 use App\Domain\Finance\VendorFinanceService;
 use App\Domain\Geography\PlacesProvider;
 use App\Domain\Geography\RouteProvider;
-use App\Domain\Reporting\DocumentSnapshot;
+use App\Domain\Payments\XenditBalanceGateway;
 use App\Domain\Vendors\AddressGeocoder;
 use App\Domain\Vendors\VendorFileScanner;
 use App\Models\User;
@@ -18,7 +17,6 @@ use App\Models\VendorOrganization;
 use Carbon\CarbonImmutable;
 use Database\Seeders\SystemFoundationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +25,6 @@ use Illuminate\Support\Str;
 use Tests\Support\CreatesDiscoveryFixtures;
 use Tests\Support\CreatesOrderFixtures;
 use Tests\Support\CreatesPaymentFixtures;
-use Tests\Support\CreatesWithholdingFixtures;
 use Tests\Support\FakeAddressGeocoder;
 use Tests\Support\FakePlacesProvider;
 use Tests\Support\FakeRouteProvider;
@@ -43,7 +40,6 @@ final class VendorEarningsTrendTest extends TestCase
     use CreatesDiscoveryFixtures;
     use CreatesOrderFixtures;
     use CreatesPaymentFixtures;
-    use CreatesWithholdingFixtures;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -147,9 +143,67 @@ final class VendorEarningsTrendTest extends TestCase
         self::assertSame($sales['materials_after_discount_centavos'], array_sum(array_column($products['items'], 'value_centavos')), 'The products add up to the materials in commercial sales.');
         self::assertSame($products['items'], collect($products['items'])->sortByDesc('value_centavos')->values()->all(), 'Largest sales value first.');
         self::assertArrayNotHasKey('buyer_profile_id', $products['items'][0]);
+        foreach ($products['items'] as $product) {
+            self::assertSame(0, $product['delivery_centavos'], 'Self-pickup has no delivery allocation.');
+            self::assertSame($product['value_centavos'], $product['total_centavos']);
+        }
 
         $empty = $this->earnings('?from=2026-10-25&to=2026-10-30');
         self::assertSame([[], 0, 0], [$empty['products']['items'], $empty['products']['total'], $empty['breakdown']['sales']['orders']]);
+    }
+
+    public function test_product_delivery_shares_use_each_order_group_variants_and_preserve_exact_centavos(): void
+    {
+        [$store, $owner] = $this->activeStore('Delivery split hardware', false, true);
+        $this->signInStoreMember($owner);
+        $first = $this->orderListing('SPLIT-A', [['price' => 10000, 'qty' => '50'], ['price' => 20000, 'qty' => '50']]);
+        $second = $this->orderListing('SPLIT-B', [['price' => 70000, 'qty' => '50']]);
+        $vehicle = $this->addVehicle($store->id);
+        $this->placeStore($store->id, 1000);
+        $this->connectOnlinePayments($store->id);
+        $checkout = function (int $fee, bool $includeSecond = true, bool $discounted = false) use ($store, $owner, $first, $second, $vehicle): string {
+            $buyer = $this->buyer();
+            $site = $this->savedLocation($buyer, 'Project site', 0, 0, 'PROJECT_SITE', true);
+            $gate = $this->savedLocation($buyer, 'North gate', 1500, 0);
+            $this->addToCart($first, '1', 'DELIVERY', 0);
+            $this->addToCart($first, '1', 'DELIVERY', 1);
+            if ($includeSecond) {
+                $this->addToCart($second, '1', 'DELIVERY');
+            }
+            $lock = (int) $this->getJson('/api/v1/buyers/cart')->json('data.lock_version');
+            $this->putJson('/api/v1/buyers/cart/destination', ['lock_version' => $lock, 'intended_location_id' => $site, 'heavy_vehicle_restriction' => 'YES',
+                'alternate_drop_off_location_id' => $gate, 'access_instructions' => 'Forklift at the north gate.'])->assertOk();
+            $orderId = (string) $this->submitCheckout([$store->id])->assertCreated()->json('data.orders.0.id');
+            $extra = ['delivery' => ['vehicles' => [['vehicle_id' => $vehicle, 'number_of_vehicles' => 1, 'total_vehicle_trips' => 1]], 'final_fee_centavos' => $fee,
+                'fulfillment_date' => CarbonImmutable::now('Asia/Manila')->addDays(2)->toDateString(), 'arrangement' => 'One truck trip.', 'access_confirmed' => true, 'heavy_vehicle_access_confirmed' => true]];
+            if ($discounted) {
+                $extra['discount'] = ['scope' => 'MATERIALS', 'percent' => '100'];
+            }
+            $this->confirmOrder($owner, $orderId, [], $extra)->assertOk();
+            $this->signInBuyer($buyer);
+            $this->postJson('/api/v1/buyers/orders/'.$orderId.'/revision/approve', ['snapshot_version' => 2], ['Idempotency-Key' => (string) Str::uuid7()])->assertOk();
+
+            return $orderId;
+        };
+        $checkout(101);
+        $checkout(7, false);
+        $this->signInStoreMember($owner);
+        $snapshots = DB::table('financial_snapshots')->orderBy('id')->get()->toJson();
+        $data = $this->earnings();
+        $products = collect($data['products']['items'])->keyBy('listing_id');
+        self::assertSame([60000, 37, 60037, 2], [$products[$first]['value_centavos'], $products[$first]['delivery_centavos'], $products[$first]['total_centavos'], $products[$first]['orders']]);
+        self::assertSame([70000, 71, 70071, 1], [$products[$second]['value_centavos'], $products[$second]['delivery_centavos'], $products[$second]['total_centavos'], $products[$second]['orders']]);
+        self::assertSame(108, array_sum(array_column($data['products']['items'], 'delivery_centavos')));
+        self::assertSame($data['commercial_sales_centavos'], array_sum(array_column($data['products']['items'], 'total_centavos')));
+        self::assertSame($snapshots, DB::table('financial_snapshots')->orderBy('id')->get()->toJson(), 'Reading product allocations never changes frozen snapshots.');
+
+        $checkout(1, true, true);
+        $this->signInStoreMember($owner);
+        $discounted = $this->earnings();
+        $products = collect($discounted['products']['items'])->keyBy('listing_id');
+        self::assertSame(37 + (strcmp($first, $second) < 0 ? 1 : 0), $products[$first]['delivery_centavos'], 'Fully discounted products share delivery equally, with stable centavo ties.');
+        self::assertSame(109, array_sum(array_column($discounted['products']['items'], 'delivery_centavos')));
+        self::assertSame($discounted['breakdown']['sales']['delivery_centavos'], array_sum(array_column($discounted['products']['items'], 'delivery_centavos')));
     }
 
     public function test_finance_dashboard_and_admin_sales_share_confirmation_dates_and_partial_refunds(): void
@@ -203,18 +257,16 @@ final class VendorEarningsTrendTest extends TestCase
         [$store] = $this->paidAndCompletedOrder();
         $this->signInStoreMember($this->teamMember($store, 'STORE_MANAGER'));
         $this->getJson('/api/v1/vendor/finance/earnings?from=2026-10-14')->assertForbidden()->assertJsonPath('errors.0.code', 'FINANCE_OWNER_ONLY')->assertJsonMissingPath('data.trend');
-        $this->getJson('/api/v1/vendor/finance/threshold-payments')->assertForbidden()->assertJsonPath('errors.0.code', 'FINANCE_OWNER_ONLY');
+        $this->getJson('/api/v1/vendor/finance/threshold-payments')->assertNotFound();
     }
 
-    public function test_only_confirmed_refunds_reduce_collections_and_cash_without_rewriting_posted_tax(): void
+    public function test_only_confirmed_refunds_reduce_collections_and_cash_without_new_tax_records(): void
     {
         [$store, $owner, $buyer, $orderId] = $this->awaitingPayment('Refund Reporting Hardware');
         $payment = $this->startPayment($buyer, $orderId);
         $this->completePayment($payment['id'])->assertOk();
         $this->signInStoreMember($owner);
         $before = $this->earnings();
-        $assessment = DB::table('remittance_assessments')->where('payment_id', $payment['id'])->first();
-        $accumulator = DB::table('vendor_withholding_accumulators')->where('organization_id', $store->id)->first();
 
         $lock = (int) $this->buyerOrder($buyer, $orderId)['lock_version'];
         $this->postJson('/api/v1/buyers/orders/'.$orderId.'/cancel', ['lock_version' => $lock, 'reason_code' => 'BUDGET_CHANGE'], ['Idempotency-Key' => (string) Str::uuid7()])->assertOk();
@@ -222,7 +274,7 @@ final class VendorEarningsTrendTest extends TestCase
         $this->signInStoreMember($owner);
         $this->assertRefundReporting($payment, 'REFUND_PENDING', 0);
         $pending = $this->earnings();
-        self::assertSame($before['estimated_remittance_cash_centavos'], $pending['estimated_remittance_cash_centavos'], 'Cancellation alone does not pretend the provider refunded the collection.');
+        self::assertSame($before['online_collections_centavos'], $pending['online_collections_centavos'], 'Cancellation alone does not pretend the provider refunded the collection.');
 
         $this->deliverWebhook($this->gateway->settleRefund((string) $refund->provider_reference, 'FAILED'))->assertOk();
         $this->assertRefundReporting($payment, 'REFUND_FAILED', 0);
@@ -234,16 +286,12 @@ final class VendorEarningsTrendTest extends TestCase
         $this->assertRefundReporting($payment, 'REFUNDED', (int) $payment['total_centavos'], (int) $payment['principal_centavos']);
 
         $after = $this->earnings();
-        // Refunded money is not paid: a fully refunded collection adds no remittance cash, provider charge or CWT, and no sale.
-        self::assertGreaterThan(0, $before['estimated_remittance_cash_centavos']);
-        self::assertSame([0, 0, 0, 0], [$after['estimated_remittance_cash_centavos'], $after['provider_charges_centavos'], $after['simulated_cwt_centavos'], $after['commercial_sales_centavos']]);
-        self::assertSame([0, 0, []], [$after['breakdown']['sales']['orders'], $after['products']['total'], $after['products']['items']], 'A fully refunded order is not sold, so it lists no product.');
-        self::assertSame($after['breakdown']['online']['principal_paid_centavos'], $after['breakdown']['online']['refunded_principal_centavos'], 'The refunded principal cancels the verified payment.');
-        $voided = DB::table('remittance_assessments')->where('id', $assessment->id)->first();
-        self::assertSame(['VOIDED', (int) $assessment->gross_basis_centavos, (int) $assessment->withheld_centavos, (int) $assessment->expected_vendor_cash_centavos],
-            [$voided->calculation_state, (int) $voided->gross_basis_centavos, (int) $voided->withheld_centavos, (int) $voided->expected_vendor_cash_centavos], 'Posted amounts are never rewritten; only the state changes.');
-        self::assertSame((int) $accumulator->g_accumulated_centavos - (int) $assessment->gross_basis_centavos, (int) DB::table('vendor_withholding_accumulators')->where('id', $accumulator->id)->value('g_accumulated_centavos'),
-            'A fully refunded collection leaves the uncrossed FIN-04A counter.');
+        self::assertGreaterThan(0, $before['online_collections_centavos']);
+        self::assertSame([0, 0], [$after['online_collections_centavos'], $after['commercial_sales_centavos']]);
+        self::assertSame([0, 0, []], [$after['breakdown']['sales']['orders'], $after['products']['total'], $after['products']['items']]);
+        self::assertSame($after['breakdown']['online']['principal_paid_centavos'], $after['breakdown']['online']['refunded_principal_centavos']);
+        self::assertSame(0, DB::table('remittance_assessments')->count());
+        self::assertSame(0, DB::table('vendor_withholding_accumulators')->count());
         self::assertSame('PAID', $this->paymentState($payment['id']));
         $csv = $this->get('/api/v1/vendor/finance/transactions/export?tab=PAYMENTS')->assertOk()->streamedContent();
         self::assertStringContainsString('refund_state,refunded_centavos,net_collected_centavos', $csv);
@@ -253,37 +301,11 @@ final class VendorEarningsTrendTest extends TestCase
         DB::table('payments')->where('id', $payment['id'])->update(['paid_at' => '2026-10-12 16:30:00+00']);
         $day = $this->earnings('?from=2026-10-13&to=2026-10-13');
         self::assertSame((int) $payment['total_centavos'], $day['online_refunds_centavos']);
-        self::assertSame(0, $day['remittance_refunds_centavos'], 'The remittance breakdown uses the assessment date, not the payment date.');
         $this->assertPointsSumToTotals($day);
         $week = $this->earnings('?from=2026-10-14&to=2026-10-20');
-        self::assertSame((int) $payment['total_centavos'], $week['remittance_refunds_centavos'], 'A fully refunded assessment remains visible as a refund in its original assessment period.');
         self::assertSame((int) $payment['total_centavos'], $week['trend']['previous']['totals']['online_refunds_centavos']);
         self::assertSame(0, $week['trend']['previous']['totals']['online_collections_centavos']);
         $this->assertPointsSumToTotals($this->earnings('?from=2026-04-15&to=2026-10-20'));
-    }
-
-    public function test_retained_payment_sources_omit_a_full_refund_even_after_the_tax_year_crossed(): void
-    {
-        [$store, $owner, $buyer, $orderId] = $this->awaitingPayment('Crossed Year Refund Sources');
-        $this->grantRelief((string) $store->id);
-        $payment = $this->startPayment($buyer, $orderId);
-        $this->completePayment($payment['id'])->assertOk();
-        $assessment = DB::table('remittance_assessments')->where('payment_id', $payment['id'])->first();
-        $this->assessGroup((string) $store->id, $orderId, 'CROSSED-SOURCE:'.Str::uuid7(), 50000000);
-        $before = DB::table('vendor_withholding_accumulators')->where('id', $assessment->accumulator_id)->first();
-        self::assertNotNull($before->crossed_at);
-        $lock = (int) $this->buyerOrder($buyer, $orderId)['lock_version'];
-        $this->postJson('/api/v1/buyers/orders/'.$orderId.'/cancel', ['lock_version' => $lock, 'reason_code' => 'BUDGET_CHANGE'], ['Idempotency-Key' => (string) Str::uuid7()])->assertOk();
-        $refund = DB::table('refunds')->where('source_payment_id', $payment['id'])->first();
-        $this->deliverWebhook($this->gateway->settleRefund((string) $refund->provider_reference))->assertOk();
-        $this->signInStoreMember($owner);
-        $sources = $this->getJson('/api/v1/vendor/finance/threshold-payments')->assertOk()
-            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.totals.payment_principal_centavos', 50000000)->json('data');
-        self::assertNotContains((string) $assessment->id, array_column($sources['payments'], 'id'));
-        $after = DB::table('vendor_withholding_accumulators')->where('id', $assessment->accumulator_id)->first();
-        self::assertSame([(int) $before->g_accumulated_centavos, 'SUBJECT_THRESHOLD_BREACHED'], [(int) $after->g_accumulated_centavos, $after->withholding_status]);
-        $posted = DB::table('remittance_assessments')->where('id', $assessment->id)->first();
-        self::assertSame(['POSTED', (int) $assessment->gross_basis_centavos, (int) $assessment->withheld_centavos], [$posted->calculation_state, (int) $posted->gross_basis_centavos, (int) $posted->withheld_centavos]);
     }
 
     public function test_a_confirmed_partial_refund_counts_only_the_retained_principal(): void
@@ -317,193 +339,6 @@ final class VendorEarningsTrendTest extends TestCase
         self::assertSame(0, $partial['breakdown']['sales']['orders'], 'This order ended cancelled, so it is not a sale; the retained NRPC shows as online collections.');
     }
 
-    public function test_threshold_explains_delivery_and_vat_without_replacing_the_taxpayer_year_basis_with_cash(): void
-    {
-        [$store, $owner, , $orderId] = $this->awaitingPayment('Threshold Breakdown');
-        $snapshotId = (string) DB::table('financial_snapshots')->where('order_id', $orderId)->orderByDesc('created_at')->orderByDesc('id')->value('id');
-        $assess = function (CarbonImmutable $instant, int $collected = 43957, int $charge = 1132) use ($store, $orderId, $snapshotId): void {
-            app(RemittanceAssessmentService::class)->assess([
-                'environment' => 'TEST', 'organization_id' => (string) $store->id, 'order_id' => $orderId,
-                'financial_snapshot_id' => $snapshotId, 'payment_id' => null, 'group_key' => 'THRESHOLD:'.Str::uuid7(),
-                'instant' => $instant, 'evidence_origin' => 'XENDIT_TEST', 'collected' => $collected, 'refunds' => 0,
-                'delivery' => 14275, 'vat' => 3059, 'provider_charge' => $charge, 'principal' => 42825, 'basis' => [],
-            ], (string) Str::uuid7());
-        };
-        $assess(CarbonImmutable::now());
-        $assess(CarbonImmutable::now());
-        $assess(CarbonImmutable::now(), 43958, 1133);
-        $assess(CarbonImmutable::now()->subYear());
-        $this->paidAndCompletedOrder(); // A different taxpayer's collections must not enter this breakdown.
-        $this->signInStoreMember($owner);
-        $threshold = $this->getJson('/api/v1/vendor/finance')->assertOk()->json('data.threshold');
-        self::assertSame([76473, 49923527], [$threshold['cumulative_gross_centavos'], $threshold['remaining_allowance_centavos']]);
-        self::assertSame([
-            'assessed_payments' => 3, 'payment_principal_centavos' => 128475, 'buyer_processing_fees_centavos' => 3397,
-            'collections_centavos' => 131872, 'refunds_centavos' => 0, 'delivery_centavos' => 42825, 'material_vat_centavos' => 9177,
-            'provider_charges_centavos' => 3397, 'gross_basis_centavos' => 76473, 'withheld_centavos' => 381, 'assessed_cash_centavos' => 128094,
-        ], array_diff_key($threshold['calculation_breakdown'], ['withholding_breakdown' => true]));
-        $withholding = $threshold['calculation_breakdown']['withholding_breakdown'];
-        self::assertCount(3, $withholding['payments']);
-        self::assertSame([25491, 25491, 25491], array_column($withholding['payments'], 'gross_basis_centavos'));
-        self::assertSame([50, 50, 50], array_column($withholding['payments'], 'rate_basis_points'));
-        self::assertSame([127, 127, 127], array_column($withholding['payments'], 'withheld_centavos'));
-        self::assertSame([0, 0, 0], [$withholding['remaining_payments'], $withholding['remaining_basis_centavos'], $withholding['remaining_withheld_centavos']]);
-        self::assertSame($threshold['calculation_breakdown']['collections_centavos'], $threshold['calculation_breakdown']['payment_principal_centavos'] + $threshold['calculation_breakdown']['buyer_processing_fees_centavos']);
-        $sources = $this->getJson('/api/v1/vendor/finance/threshold-payments')->assertOk()->assertJsonPath('meta.total', 3)->assertJsonPath('meta.has_more', false)->json('data');
-        self::assertCount(3, $sources['payments']);
-        self::assertSame([25491, 25491, 25491], array_column($sources['payments'], 'gross_basis_centavos'));
-        self::assertSame([50, 50, 50], array_column($sources['payments'], 'rate_basis_points'));
-        self::assertSame([127, 127, 127], array_column($sources['payments'], 'withheld_centavos'));
-        self::assertSame([42825, 42825, 42825], array_column($sources['payments'], 'assessed_payment_centavos'));
-        self::assertSame([14275, 14275, 14275], array_column($sources['payments'], 'delivery_centavos'));
-        self::assertSame([3059, 3059, 3059], array_column($sources['payments'], 'material_vat_centavos'));
-        self::assertSame(381, $sources['totals']['withheld_centavos']);
-        self::assertSame(131872, array_sum(array_column($sources['payments'], 'collections_centavos')));
-        self::assertSame(131872, $sources['totals']['collections_centavos']);
-        self::assertNull($sources['other_store_totals']);
-        foreach ($sources['payments'] as $source) {
-            self::assertSame($source['collections_centavos'], $source['payment_principal_centavos'] + $source['buyer_processing_fees_centavos']);
-            self::assertSame(DB::table('orders')->where('id', $orderId)->value('reference'), $source['order_reference']);
-        }
-        $this->getJson('/api/v1/vendor/finance/threshold-payments?page=0')->assertUnprocessable();
-        self::assertSame(128094, $threshold['local_gross_centavos'] + 42825 + 9177 - 381, 'Delivery and material VAT remain in cash; withholding is deducted only from cash.');
-
-        $counter = DB::table('vendor_withholding_accumulators')->where('organization_id', $store->id)->where('taxable_year', 2026);
-        $counter->update(['g_external_declared_centavos' => 20000, 'g_external_overlap_centavos' => 5000, 'external_overlap_state' => 'RESOLVED']);
-        $this->getJson('/api/v1/vendor/finance')->assertOk()->assertJsonPath('data.threshold.cumulative_gross_centavos', 91473)
-            ->assertJsonPath('data.threshold.calculation_breakdown.gross_basis_centavos', 76473);
-        $counter->update(['g_accumulated_centavos' => 80000]);
-        $this->getJson('/api/v1/vendor/finance')->assertOk()->assertJsonPath('data.threshold.calculation_breakdown', null);
-        $this->getJson('/api/v1/vendor/finance/threshold-payments')->assertConflict()->assertJsonPath('errors.0.code', 'THRESHOLD_BREAKDOWN_UNAVAILABLE');
-    }
-
-    public function test_withholding_total_adds_original_per_payment_rounding_instead_of_rounding_the_annual_basis(): void
-    {
-        [$store, $owner, , $orderId] = $this->awaitingPayment('Withholding Rounding');
-        for ($i = 0; $i < 4; $i++) {
-            app(RemittanceAssessmentService::class)->assess([
-                'environment' => 'TEST', 'organization_id' => (string) $store->id, 'order_id' => $orderId,
-                'financial_snapshot_id' => DB::table('financial_snapshots')->where('order_id', $orderId)->orderByDesc('version')->value('id'),
-                'payment_id' => null, 'group_key' => 'ROUNDING:'.Str::uuid7(), 'instant' => CarbonImmutable::now(),
-                'evidence_origin' => 'XENDIT_TEST', 'collected' => 43957, 'refunds' => 0, 'delivery' => 14275,
-                'vat' => 3059, 'provider_charge' => 1132, 'principal' => 42825, 'basis' => [],
-            ], (string) Str::uuid7());
-        }
-        $this->signInStoreMember($owner);
-        $calculation = $this->getJson('/api/v1/vendor/finance')->assertOk()->json('data.threshold.calculation_breakdown');
-        self::assertSame(101964, $calculation['gross_basis_centavos']);
-        self::assertSame(508, $calculation['withheld_centavos']);
-        self::assertSame([127, 127, 127, 127], array_column($calculation['withholding_breakdown']['payments'], 'withheld_centavos'));
-        self::assertSame(0, $calculation['withholding_breakdown']['remaining_payments']);
-        $sources = $this->getJson('/api/v1/vendor/finance/threshold-payments')->assertOk()->json('data');
-        self::assertSame([25491, 25491, 25491, 25491], array_column($sources['payments'], 'gross_basis_centavos'));
-        self::assertSame([50, 50, 50, 50], array_column($sources['payments'], 'rate_basis_points'));
-        self::assertSame([127, 127, 127, 127], array_column($sources['payments'], 'withheld_centavos'));
-        self::assertSame(508, $sources['totals']['withheld_centavos'], 'Add the original rounded amounts, never recompute tax from the annual basis.');
-    }
-
-    public function test_threshold_payment_sources_paginate_own_orders_and_keep_other_stores_aggregate_only(): void
-    {
-        [$store, $owner, , $orderId] = $this->awaitingPayment('Threshold Source Pages');
-        [$otherStore, , , $otherOrderId] = $this->awaitingPayment('Private Other Store');
-        $profile = DB::table('vendor_tax_profiles')->where('vendor_organization_id', $store->id)->value('current_version_id');
-        $otherProfile = DB::table('vendor_tax_profiles')->where('vendor_organization_id', $otherStore->id)->value('current_version_id');
-        DB::table('vendor_tax_profile_versions')->where('id', $otherProfile)->update([
-            'taxpayer_key_hash' => DB::table('vendor_tax_profile_versions')->where('id', $profile)->value('taxpayer_key_hash'),
-        ]);
-        foreach (array_merge(array_fill(0, 21, [(string) $store->id, $orderId]), [[(string) $otherStore->id, $otherOrderId]]) as [$organization, $order]) {
-            app(RemittanceAssessmentService::class)->assess([
-                'environment' => 'TEST', 'organization_id' => $organization, 'order_id' => $order,
-                'financial_snapshot_id' => DB::table('financial_snapshots')->where('order_id', $order)->orderByDesc('version')->value('id'),
-                'payment_id' => null, 'group_key' => 'SOURCE:'.Str::uuid7(), 'instant' => CarbonImmutable::now(),
-                'evidence_origin' => 'XENDIT_TEST', 'collected' => 29305, 'refunds' => 0, 'delivery' => 0,
-                'vat' => 0, 'provider_charge' => 755, 'principal' => 28550, 'basis' => [],
-            ], (string) Str::uuid7());
-        }
-        $this->signInStoreMember($owner);
-        $first = $this->getJson('/api/v1/vendor/finance/threshold-payments')->assertOk()
-            ->assertJsonPath('meta.total', 21)->assertJsonPath('meta.has_more', true)->json('data');
-        $second = $this->getJson('/api/v1/vendor/finance/threshold-payments?page=2')->assertOk()->assertJsonPath('meta.has_more', false)->json('data');
-        self::assertCount(20, $first['payments']);
-        self::assertCount(1, $second['payments']);
-        self::assertCount(21, array_unique(array_column(array_merge($first['payments'], $second['payments']), 'id')));
-        self::assertSame(22, $first['totals']['assessed_payments']);
-        self::assertSame(['assessed_payments' => 1, 'payment_principal_centavos' => 28550, 'buyer_processing_fees_centavos' => 755, 'collections_centavos' => 29305, 'withheld_centavos' => 143], $first['other_store_totals']);
-        self::assertSame(22 * 143, $first['totals']['withheld_centavos'], 'The recorded withholding total spans all pages and aggregate-only other stores.');
-        self::assertSame(22 * 29305, array_sum(array_column($first['payments'], 'collections_centavos')) + $second['payments'][0]['collections_centavos'] + $first['other_store_totals']['collections_centavos']);
-        self::assertStringNotContainsString((string) DB::table('orders')->where('id', $otherOrderId)->value('reference'), json_encode($first, JSON_THROW_ON_ERROR));
-        self::assertSame($first['totals'], $second['totals']);
-        $calculation = $this->getJson('/api/v1/vendor/finance')->assertOk()->json('data.threshold.calculation_breakdown');
-        $withholding = $calculation['withholding_breakdown'];
-        self::assertCount(5, $withholding['payments']);
-        self::assertSame(17, $withholding['remaining_payments']);
-        self::assertSame(17 * 28550, $withholding['remaining_basis_centavos']);
-        self::assertSame(17 * 143, $withholding['remaining_withheld_centavos']);
-        self::assertSame($calculation['withheld_centavos'], array_sum(array_column($withholding['payments'], 'withheld_centavos')) + $withholding['remaining_withheld_centavos']);
-        self::assertStringNotContainsString((string) DB::table('orders')->where('id', $otherOrderId)->value('reference'), json_encode($withholding, JSON_THROW_ON_ERROR));
-    }
-
-    public function test_payments_include_their_recorded_assessment_once_and_keep_unlinked_history_scoped_and_filtered(): void
-    {
-        [$store, $owner, $paymentId] = $this->paidAndCompletedOrder();
-        $assessment = DB::table('remittance_assessments')->where('payment_id', $paymentId)->first();
-        $historical = $this->assessGroup($store->id, (string) $assessment->order_id, 'HISTORICAL:UNLINKED', 100000);
-        [$foreignStore, , , $foreignOrder] = $this->awaitingPayment('Other Taxpayer Hardware');
-        $foreign = $this->assessGroup($foreignStore->id, $foreignOrder, 'FOREIGN:UNLINKED', 200000);
-        $this->signInStoreMember($owner);
-
-        $response = $this->getJson('/api/v1/vendor/finance/transactions?tab=PAYMENTS')->assertOk()->assertJsonPath('meta.total', 2);
-        $rows = collect($response->json('data'))->keyBy('id');
-        self::assertSame('ONLINE', $rows[$paymentId]['kind']);
-        $payment = DB::table('payments')->where('id', $paymentId)->first();
-        self::assertGreaterThan(0, (int) $payment->processing_fee_centavos);
-        self::assertSame((int) $payment->principal_centavos, $rows[$paymentId]['gross_centavos']);
-        self::assertSame((int) $payment->principal_centavos, $rows[$paymentId]['collected_centavos']);
-        self::assertSame((int) $payment->principal_centavos, $rows[$paymentId]['net_collected_centavos']);
-        self::assertSame((int) $payment->processing_fee_centavos, $rows[$paymentId]['buyer_processing_fee_centavos'], 'The Buyer fee is separate provider-flow information, not order money.');
-        self::assertSame((int) $payment->total_centavos, (int) $assessment->collections_centavos, 'Provider collections and immutable reconciliation retain the original fee-inclusive amount.');
-        self::assertSame((string) $assessment->id, $rows[$paymentId]['assessment_id']);
-        self::assertSame((int) $assessment->delivery_centavos, $rows[$paymentId]['assessment_delivery_centavos']);
-        self::assertSame((int) $assessment->vat_centavos, $rows[$paymentId]['assessment_vat_centavos']);
-        self::assertSame((int) $assessment->effective_rate_basis_points, $rows[$paymentId]['assessment_rate_basis_points']);
-        self::assertSame($rows[$paymentId]['gross_basis_centavos'], $rows[$paymentId]['assessment_collected_centavos'] - $rows[$paymentId]['assessment_refunds_centavos']
-            - $rows[$paymentId]['assessment_delivery_centavos'] - $rows[$paymentId]['assessment_vat_centavos'] - $rows[$paymentId]['provider_charge_centavos']);
-        self::assertSame((int) $assessment->withheld_centavos, $rows[$paymentId]['withheld_centavos']);
-        self::assertSame((int) $assessment->expected_vendor_cash_centavos, $rows[$paymentId]['expected_cash_centavos']);
-        $annual = collect($this->getJson('/api/v1/vendor/finance/threshold-payments')->assertOk()->json('data.payments'))->keyBy('id');
-        self::assertSame($annual[(string) $assessment->id]['payment_principal_centavos'], $rows[$paymentId]['order_after_refunds_centavos'], 'Both lists use the retained order amount before withholding and without Buyer fees.');
-        self::assertSame($rows[$paymentId]['order_after_refunds_centavos'] - (int) $assessment->withheld_centavos, $rows[$paymentId]['net_remittance_centavos']);
-        self::assertSame('REMITTANCE', $rows[(string) $historical->id]['kind']);
-        self::assertSame(array_keys($rows[$paymentId]), array_keys($rows[(string) $historical->id]), 'Mixed payment and assessment rows retain the same export column order.');
-        self::assertNull($rows[(string) $historical->id]['net_collected_centavos'], 'A historical assessment cannot invent a current payment collection.');
-        self::assertNull($rows[(string) $historical->id]['order_after_refunds_centavos']);
-        self::assertNull($rows[(string) $historical->id]['net_remittance_centavos']);
-        self::assertFalse($rows->has((string) $foreign->id));
-
-        $legacy = collect($this->getJson('/api/v1/vendor/finance/transactions?tab=REMITTANCES')->assertOk()->json('data'))->keyBy('id');
-        foreach (['gross_basis_centavos', 'withheld_centavos', 'provider_charge_centavos', 'expected_cash_centavos', 'calculation_state', 'threshold_status_after', 'deduction_evidence_state', 'reconciliation_state'] as $field) {
-            self::assertSame($legacy[(string) $assessment->id][$field], $rows[$paymentId][$field], $field.' is the recorded assessment, not a client recalculation.');
-        }
-        $this->getJson('/api/v1/vendor/finance/transactions?tab=PAYMENTS&status=PAID')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $paymentId);
-        $this->getJson('/api/v1/vendor/finance/transactions?tab=PAYMENTS&from=2026-10-21')->assertOk()->assertJsonCount(0, 'data');
-        $csv = $this->get('/api/v1/vendor/finance/transactions/export?tab=PAYMENTS')->assertOk()->streamedContent();
-        self::assertStringContainsString('withheld_centavos', $csv);
-        self::assertStringContainsString('expected_cash_centavos', $csv);
-        self::assertStringContainsString('order_after_refunds_centavos', $csv);
-        self::assertStringContainsString('net_remittance_centavos', $csv);
-        self::assertStringContainsString((string) $assessment->id, $csv);
-        self::assertStringContainsString((string) $historical->id, $csv);
-        self::assertStringNotContainsString((string) $foreign->id, $csv);
-        $request = Request::create('/api/v1/vendor/reports/exports');
-        $request->setUserResolver(static fn () => $owner);
-        $snapshot = app(DocumentSnapshot::class)->capture($request, 'TRANSACTION_HISTORY', null, ['tab' => 'PAYMENTS']);
-        self::assertContains('Creditable withholding tax PHP', $snapshot['rows'][1]);
-        self::assertCount(count($rows) + 2, $snapshot['rows'], 'PDF snapshots use the same unified rows and column order.');
-        foreach (array_slice($snapshot['rows'], 2) as $exportRow) {
-            self::assertCount(count($snapshot['rows'][1]), $exportRow);
-        }
-    }
-
     public function test_the_payments_status_filter_matches_exactly_the_status_each_row_shows(): void
     {
         [, $owner, $paymentId] = $this->paidAndCompletedOrder();
@@ -535,53 +370,44 @@ final class VendorEarningsTrendTest extends TestCase
         }
     }
 
-    /** @param array<string, mixed> $payment */
-    private function assertRefundReporting(array $payment, string $state, int $refunded, int $principalRefunded = 0): void
+    public function test_monthly_earnings_combines_online_and_physical_receipts_by_manila_month_without_a_provider(): void
     {
-        $rows = $this->getJson('/api/v1/vendor/finance/transactions?tab=PAYMENTS')->assertOk()->json('data');
-        self::assertCount(1, $rows, 'Refund instructions never duplicate the original payment row.');
-        self::assertSame([$payment['id'], 'PAID', $state, (int) $payment['principal_centavos'], $principalRefunded, (int) $payment['principal_centavos'] - $principalRefunded],
-            [$rows[0]['id'], $rows[0]['status'], $rows[0]['refund_state'], $rows[0]['gross_centavos'], $rows[0]['refunded_centavos'], $rows[0]['net_collected_centavos']]);
-        $this->assertOnlyPaymentStatusMatches($payment['id'], 'PAID_'.$state);
-        $earnings = $this->earnings();
-        self::assertSame($refunded, $earnings['online_refunds_centavos']);
-        self::assertSame((int) $payment['total_centavos'], $earnings['remittance_collections_centavos'], 'Show the original collection before full or partial refunds.');
-        self::assertSame($refunded, $earnings['remittance_refunds_centavos'], 'Show confirmed full and partial refunds once, including VOIDED assessments.');
-        self::assertSame($refunded === 0 ? (int) $payment['principal_centavos'] : (int) $payment['total_centavos'] - $refunded, $earnings['online_collections_centavos']);
-        self::assertSame($refunded === 0 ? (int) $payment['processing_fee_centavos'] : 0, $earnings['buyer_processing_fees_centavos']);
-        $this->assertPointsSumToTotals($earnings);
-        $assessment = DB::table('remittance_assessments')->where('payment_id', $payment['id'])->first();
-        self::assertSame((string) $assessment->id, $rows[0]['assessment_id']);
-        self::assertSame((int) $assessment->withheld_centavos, $rows[0]['withheld_centavos'], 'Refund presentation does not rewrite the original withholding.');
-        self::assertSame((string) $assessment->calculation_state, $rows[0]['calculation_state']);
-        $threshold = $this->getJson('/api/v1/vendor/finance')->assertOk()->json('data.threshold');
-        $gross = $assessment->calculation_state === 'VOIDED' ? 0 : (int) $assessment->gross_basis_centavos;
-        self::assertSame($gross, $threshold['local_gross_centavos']);
-        self::assertSame($gross, $threshold['calculation_breakdown']['gross_basis_centavos'], 'Pending, failed and partial refunds preserve the assessed basis; a voided full refund contributes zero.');
-        $withholding = $threshold['calculation_breakdown']['withholding_breakdown'];
-        self::assertCount($assessment->calculation_state === 'VOIDED' ? 0 : 1, $withholding['payments']);
-        if ($assessment->calculation_state !== 'VOIDED') {
-            self::assertSame((int) $assessment->gross_basis_centavos, $withholding['payments'][0]['gross_basis_centavos']);
-            self::assertSame((int) $assessment->effective_rate_basis_points, $withholding['payments'][0]['rate_basis_points']);
-            self::assertSame((int) $assessment->withheld_centavos, $withholding['payments'][0]['withheld_centavos'], 'Later refunds preserve the original posted tax calculation.');
-        }
-        $sources = $this->getJson('/api/v1/vendor/finance/threshold-payments')->assertOk()->json('data');
-        $included = $assessment->calculation_state !== 'VOIDED';
-        self::assertSame($included ? (int) $assessment->withheld_centavos : 0, $sources['totals']['withheld_centavos']);
-        if ($included) {
-            self::assertSame((int) $assessment->gross_basis_centavos, $sources['payments'][0]['gross_basis_centavos']);
-            self::assertSame((int) $assessment->collections_centavos - (int) $assessment->refunds_centavos - (int) $assessment->provider_charge_centavos, $sources['payments'][0]['assessed_payment_centavos'], 'Later refunds do not change the original assessment components.');
-            self::assertSame((int) $assessment->delivery_centavos, $sources['payments'][0]['delivery_centavos']);
-            self::assertSame((int) $assessment->vat_centavos, $sources['payments'][0]['material_vat_centavos']);
-            self::assertSame((int) $assessment->effective_rate_basis_points, $sources['payments'][0]['rate_basis_points']);
-            self::assertSame((int) $assessment->withheld_centavos, $sources['payments'][0]['withheld_centavos'], 'Retained principal refunds do not recalculate the original tax.');
-        }
-        self::assertCount($included ? 1 : 0, $sources['payments'], 'A fully refunded, voided assessment is excluded from the expanded annual payment list.');
-        self::assertSame($included ? (int) $payment['total_centavos'] - $refunded : 0, $sources['totals']['collections_centavos']);
-        self::assertSame($earnings['online_collections_centavos'], $sources['totals']['payment_principal_centavos'], 'The expanded list shows retained order principal after completed partial refunds.');
-        self::assertSame($earnings['buyer_processing_fees_centavos'], $sources['totals']['buyer_processing_fees_centavos'], 'Buyer fee refunds are separate from order principal.');
-        self::assertSame($sources['totals']['payment_principal_centavos'], $rows[0]['order_after_refunds_centavos'], 'Payments and the annual list agree after completed principal refunds; pending/failed refunds do not reduce either amount.');
-        self::assertSame($assessment->calculation_state === 'VOIDED' ? null : ($rows[0]['order_after_refunds_centavos'] === 0 ? 0 : $rows[0]['order_after_refunds_centavos'] - (int) $assessment->withheld_centavos), $rows[0]['net_remittance_centavos']);
+        [$store, $owner, $paymentId] = $this->paidAndCompletedOrder();
+        $principal = (int) DB::table('payments')->where('id', $paymentId)->value('principal_centavos');
+        DB::table('payments')->where('id', $paymentId)->update(['paid_at' => '2026-09-30 16:00:00+00']);
+        $this->signInStoreMember($owner);
+        $this->putJson('/api/v1/vendor/finance/physical-payments', ['lock_version' => 0, 'cod_enabled' => false, 'in_store_enabled' => true])->assertOk();
+        $listing = $this->orderListing('MONTHLY-CASH', [['price' => 10000, 'qty' => '50']]);
+        $buyer = $this->buyer();
+        $this->addToCart($listing, '4');
+        $lock = (int) $this->getJson('/api/v1/buyers/cart')->json('data.lock_version');
+        $orderId = (string) $this->postJson('/api/v1/buyers/checkouts', ['cart_lock_version' => $lock, 'vendor_ids' => [$store->id], 'payment_methods' => [$store->id => 'IN_STORE']], ['Idempotency-Key' => (string) Str::uuid7()])
+            ->assertCreated()->json('data.orders.0.id');
+        $this->confirmOrder($owner, $orderId)->assertOk();
+        $this->signInStoreMember($owner);
+        CarbonImmutable::setTestNow('2026-10-31T15:59:00Z');
+        Carbon::setTestNow(CarbonImmutable::now());
+        $this->signInStoreMember($owner);
+        $this->post('/api/v1/vendor/orders/'.$orderId.'/physical-payments', ['amount_centavos' => 10000, 'file' => UploadedFile::fake()->image('partial-receipt.png')], ['Idempotency-Key' => (string) Str::uuid7(), 'Accept' => 'application/json'])->assertCreated();
+        CarbonImmutable::setTestNow('2026-10-31T16:00:00Z');
+        Carbon::setTestNow(CarbonImmutable::now());
+        $this->post('/api/v1/vendor/orders/'.$orderId.'/physical-payments', ['amount_centavos' => 30000, 'file' => UploadedFile::fake()->image('receipt.png')], ['Idempotency-Key' => (string) Str::uuid7(), 'Accept' => 'application/json'])->assertCreated();
+        // Another Vendor's collections and unconnected provider access must not affect this report.
+        $this->paidAndCompletedOrder();
+        DB::table('vendor_payment_accounts')->where('vendor_organization_id', $store->id)->update(['connection_status' => 'NOT_CONNECTED']);
+        $this->mock(XenditBalanceGateway::class)->shouldNotReceive('balance');
+        $this->signInStoreMember($owner);
+        $this->getJson('/api/v1/vendor/finance/monthly-earnings?year=2026&from=2026-01-01&to=2026-01-01')->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')->assertJsonCount(12, 'data.months')
+            ->assertJsonPath('data.months.0.earnings_centavos', 0)->assertJsonPath('data.months.9.online_collections_centavos', $principal)
+            ->assertJsonPath('data.months.9.physical_collections_centavos', 10000)->assertJsonPath('data.months.9.payment_count', 2)
+            ->assertJsonPath('data.months.9.earnings_centavos', $principal + 10000)
+            ->assertJsonPath('data.months.10.online_collections_centavos', 0)->assertJsonPath('data.months.10.physical_collections_centavos', 30000)
+            ->assertJsonPath('data.months.10.earnings_centavos', 30000)->assertJsonPath('data.months.10.payment_count', 1)
+            ->assertJsonPath('data.annual_earnings_centavos', $principal + 40000);
+        $this->getJson('/api/v1/vendor/finance/monthly-earnings?year=2025')->assertOk()->assertJsonCount(12, 'data.months')->assertJsonPath('data.annual_earnings_centavos', 0);
+        $this->getJson('/api/v1/vendor/finance/monthly-earnings?year=1999')->assertUnprocessable();
+        $this->getJson('/api/v1/vendor/finance/monthly-earnings?year=2026-01')->assertUnprocessable();
     }
 
     /** @return array{0: VendorOrganization, 1: User, 2: string} */
@@ -596,12 +422,33 @@ final class VendorEarningsTrendTest extends TestCase
         return [$store, $owner, (string) $attempt['id']];
     }
 
+    /** @param array<string, mixed> $payment */
+    private function assertRefundReporting(array $payment, string $state, int $refunded, int $principalRefunded = 0): void
+    {
+        $rows = $this->getJson('/api/v1/vendor/finance/transactions?tab=PAYMENTS')->assertOk()->json('data');
+        self::assertCount(1, $rows);
+        self::assertSame([$payment['id'], 'PAID', $state, (int) $payment['principal_centavos'], $principalRefunded, (int) $payment['principal_centavos'] - $principalRefunded],
+            [$rows[0]['id'], $rows[0]['status'], $rows[0]['refund_state'], $rows[0]['gross_centavos'], $rows[0]['refunded_centavos'], $rows[0]['net_collected_centavos']]);
+        $this->assertOnlyPaymentStatusMatches($payment['id'], 'PAID_'.$state);
+        $earnings = $this->earnings();
+        self::assertSame($refunded, $earnings['online_refunds_centavos']);
+        self::assertSame((int) $payment['principal_centavos'] - $principalRefunded, $earnings['online_collections_centavos']);
+        self::assertSame($earnings['online_collections_centavos'], $rows[0]['net_collected_centavos']);
+        $monthly = $this->getJson('/api/v1/vendor/finance/monthly-earnings?year=2026')->assertOk()->json('data');
+        self::assertSame($earnings['online_collections_centavos'], $monthly['months'][9]['online_collections_centavos']);
+        self::assertSame($monthly['annual_earnings_centavos'], array_sum(array_column($monthly['months'], 'earnings_centavos')));
+        self::assertArrayNotHasKey('withheld_centavos', $rows[0]);
+        self::assertArrayNotHasKey('assessment_id', $rows[0]);
+        self::assertSame(0, DB::table('remittance_assessments')->count());
+    }
+
     /** @return array<string, mixed> */
     private function earnings(string $query = ''): array
     {
         $data = $this->getJson('/api/v1/vendor/finance/earnings'.$query)->assertOk()->json('data');
-        self::assertSame($data['estimated_remittance_cash_centavos'], $data['remittance_collections_centavos'] - $data['remittance_refunds_centavos'] - $data['provider_charges_centavos'] - $data['simulated_cwt_centavos'],
-            'The displayed components use one assessment-date scope and reconcile to the authoritative remittance estimate, including date boundaries and refunds.');
+        self::assertSame($data['online_collections_centavos'], $data['breakdown']['online']['principal_paid_centavos'] - $data['breakdown']['online']['refunded_principal_centavos']);
+        self::assertArrayNotHasKey('simulated_cwt_centavos', $data);
+        self::assertArrayNotHasKey('estimated_remittance_cash_centavos', $data);
 
         return $data;
     }

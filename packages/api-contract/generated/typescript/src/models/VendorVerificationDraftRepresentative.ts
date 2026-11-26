@@ -118,7 +118,6 @@ export const VendorVerificationDraftRepresentativeIdTypeEnum = {
     DriversLicense: 'DRIVERS_LICENSE',
     Passport: 'PASSPORT',
     Umid: 'UMID',
-    Other: 'OTHER',
 } as const;
 export type VendorVerificationDraftRepresentativeIdTypeEnum = typeof VendorVerificationDraftRepresentativeIdTypeEnum[keyof typeof VendorVerificationDraftRepresentativeIdTypeEnum];
 

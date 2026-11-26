@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEve
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { Bot, CheckCircle2, Store, MapPin, MessageSquare, PackageSearch, ShieldAlert, Truck } from 'lucide-react'
 import {
-  ActiveFilters, ALL_DATES, Button, CountBadge, DateFilter, dateFilterPreset, DeliveryArrangementFields, FormDialog, OrderHistory, OrderProgress, SidePanel, ConfirmDialog, DeadlineCountdown, Field, FilterTabs, MoneyBreakdown, NrpcPreparationEditor, Pagination, Toolbar, VendorDiscountEditor, EmptyState, OrderSummaryCard, OrderStateRows, ProfileDetails, ResponsiveRecordList, Select, StatusMessage,
+  ActiveFilters, ALL_DATES, Button, CountBadge, DateFilter, dateFilterPreset, DeliveryArrangementFields, FormDialog, OrderHistory, OrderProgress, SidePanel, ConfirmDialog, DeadlineCountdown, Field, FilterTabs, MoneyBreakdown, NrpcPreparationEditor, Pagination, Toolbar, VendorDiscountEditor, EmptyState, OrderSummaryCard, OrderStateRows, OrderFulfillmentBadge, OrderPaymentMethodBadge, ProfileDetails, ResponsiveRecordList, Select, StatusMessage,
   DeliveryVehicleCard, readOrderEvidenceFile, deliveryPlanVehicleOptions, formatManilaDateTime, formatPesoCentavos, nrpcPreparationAssessment, orderStateLabel, type NrpcPreparedMaterial, type RecordColumn,
 } from '@materyalph/web-ui'
 import {
@@ -151,9 +151,12 @@ function OrdersWorkspace({ canMessage, canViewReviews, canRateBuyer }: { canMess
 
 function OrderIdentity({ row, onOpen }: { row: OrderSummary; onOpen?: (event: MouseEvent<HTMLAnchorElement>, id: string) => void }) {
   return <div className="grid min-w-0 gap-1">
-    <Link to={`/orders/${row.id}`} onClick={event => onOpen?.(event, row.id)} className="w-fit break-all text-xs font-semibold text-action-primary underline-offset-4 hover:underline">{row.reference}</Link>
-    <h2 className="break-words text-base font-semibold text-text-strong">{row.firstLine.displayName}{row.lineCount > 1 ? ` + ${row.lineCount - 1} more` : ''}</h2>
-    <p className="break-words text-sm text-text-secondary">{row.buyer?.displayName ?? 'Buyer'} · {row.procurementType === 'PROJECT_BASED' ? 'Project-Based' : 'Item-Based'}</p>
+    <Link to={`/orders/${row.id}`} onClick={event => onOpen?.(event, row.id)} className="w-fit break-all text-xs font-semibold text-text-action underline-offset-4 hover:underline">{row.reference}</Link>
+    <h2 className="break-words text-base font-semibold text-text-strong">{(row.itemPreviews ?? [row.firstLine]).map((item, index) => <span key={index}>{index > 0 && <span aria-hidden="true"> · </span>}{item.displayName}</span>)}</h2>
+    <div className="flex min-w-0 items-center gap-2 text-sm text-text-secondary">
+      <ChatAvatar name={row.buyer?.displayName ?? 'Buyer'} path={row.buyer?.profilePhotoPath} load={readOrderBuyerPhoto} />
+      <p className="min-w-0 break-words">{row.buyer?.displayName ?? 'Buyer'}</p>
+    </div>
   </div>
 }
 
@@ -210,8 +213,8 @@ function OrderDetailWorkspace({ orderId, panel = false, canMessage = false, canV
   const information: [string, ReactNode][] = [
     ['Buyer', <div key="buyer" className="flex min-w-0 items-center gap-3"><ChatAvatar name={order.buyer?.displayName ?? 'Buyer'} path={order.buyer?.profilePhotoPath} load={readOrderBuyerPhoto} /><span className="min-w-0 break-words">{order.buyer?.displayName ?? '—'}</span></div>],
     ['Requested', formatManilaDateTime(order.submittedAt)],
-    ['Fulfillment', order.fulfillmentMethod === 'DELIVERY' ? 'Site Delivery' : 'Self-Pickup'],
-    ['Payment method', order.paymentMethod === 'ONLINE' ? 'Online payment' : order.paymentMethod === 'CASH_ON_DELIVERY' ? 'Cash on Delivery' : 'In-Store Payment'],
+    ['Fulfillment', <OrderFulfillmentBadge key="fulfillment" method={order.fulfillmentMethod} />],
+    ['Payment method', <OrderPaymentMethodBadge key="payment" method={order.paymentMethod} />],
     ['Source', order.confirmationSource === 'AUTO_ACCEPT' ? 'Auto-accepted' : order.confirmationSource === 'MANUAL' ? 'Manual confirmation' : 'Manual review'],
   ]
   if (order.expectedFulfillmentDate) information.push([
@@ -248,7 +251,7 @@ function OrderDetailWorkspace({ orderId, panel = false, canMessage = false, canV
           <h2 id="status-heading" className="text-base font-semibold">Status</h2>
           <OrderStateRows states={order.states} />
         </section>
-        <div className="mp-card mp-card-padded"><MoneyBreakdown money={order.money} title="Buyer payment breakdown" /><p className="mt-4 border-t border-border-default pt-3 text-xs leading-5 text-text-secondary">Monthly commission and merchant withholding are settled separately and excluded from the Buyer total.</p></div>
+        <div className="mp-card mp-card-padded"><MoneyBreakdown money={order.money} orderStates={order.states} title="Buyer payment breakdown" /><p className="mt-4 border-t border-border-default pt-3 text-xs leading-5 text-text-secondary">Monthly commission is billed separately and excluded from the Buyer total.</p></div>
         <OrderPaymentPanel order={order} onChanged={load} />
         <CasePanel order={order} />
         <CancellationPanel order={order} onChanged={changed} />
@@ -290,11 +293,18 @@ function OrderPanelContent({ order, notice, onChanged, onReload, canMessage, can
   const deadline = order.deadlines.vendorResponseDueAt && state === 'AWAITING_VENDOR_CONFIRMATION' ? { at: order.deadlines.vendorResponseDueAt, label: 'Respond within' }
     : order.deadlines.buyerResponseDueAt && ['AWAITING_BUYER_APPROVAL', 'AWAITING_NRPC_ACCEPTANCE'].includes(state) ? { at: order.deadlines.buyerResponseDueAt, label: 'Buyer response' }
       : order.deadlines.paymentExpiresAt && state === 'AWAITING_PAYMENT' ? { at: order.deadlines.paymentExpiresAt, label: 'Payment window' } : null
+  const deliveryAndPayment: [string, ReactNode][] = [
+    ['Fulfillment', <OrderFulfillmentBadge key="fulfillment" method={order.fulfillmentMethod} />],
+    ['Expected fulfillment', order.expectedFulfillmentDate ? new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium' }).format(new Date(order.expectedFulfillmentDate)) : null],
+    ['Confirmed vehicle', order.delivery.confirmed?.vehicles.map(vehicle => `${vehicle.name} · ${vehicle.numberOfVehicles} vehicle(s), ${vehicle.totalVehicleTrips} trip(s)`).join('; ')],
+    ['Payment method', <OrderPaymentMethodBadge key="payment" method={order.paymentMethod} />],
+    ['Payment status', orderStateLabel(stateOf(order.states, 'PAYMENT'))],
+  ]
   return <div className="grid min-w-0">
     <div className="grid min-w-0 gap-4 p-5">
       <div className="flex flex-wrap items-start gap-3 border-b border-border-default pb-5">
         <ChatAvatar name={order.buyer?.displayName ?? 'Buyer'} path={order.buyer?.profilePhotoPath} load={readOrderBuyerPhoto} />
-        <div className="min-w-[8rem] flex-1"><h3 className="break-words text-sm font-semibold">{order.buyer?.displayName ?? 'Buyer'}</h3><p className="text-xs text-text-secondary">{order.procurementType === 'PROJECT_BASED' ? 'Project-Based' : 'Item-Based'} · {order.reference}</p><p className="mt-1 text-xs text-text-secondary">Requested {formatManilaDateTime(order.submittedAt)}</p></div>
+        <div className="min-w-[8rem] flex-1"><h3 className="break-words text-sm font-semibold">{order.buyer?.displayName ?? 'Buyer'}</h3><p className="text-xs text-text-secondary">{order.reference}</p><p className="mt-1 text-xs text-text-secondary">Requested {formatManilaDateTime(order.submittedAt)}</p></div>
         {canMessage && <OrderMessageButton order={order} />}
       </div>
       {notice && <StatusMessage tone={notice.tone}>{notice.text}</StatusMessage>}
@@ -305,21 +315,15 @@ function OrderPanelContent({ order, notice, onChanged, onReload, canMessage, can
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-text-secondary">Order items ({order.lines.length})</h3>
         <div role="region" aria-label="Order items table" tabIndex={0} className="overflow-x-auto">
         <table className="min-w-[340px] text-xs" style={{ tableLayout: 'auto' }}><caption className="sr-only">Ordered materials and prices</caption><thead className="border-y border-border-default bg-surface-canvas text-text-secondary"><tr><th scope="col" className="w-[40%] p-2 text-left">Material</th><th scope="col" className="whitespace-nowrap p-2 text-right">Qty</th><th scope="col" className="whitespace-nowrap p-2 text-right">Unit price</th><th scope="col" className="whitespace-nowrap p-2 text-right">Total</th></tr></thead>
-          <tbody>{order.lines.map(line => <tr key={line.id} className="border-b border-border-default"><th scope="row" className="p-2 text-left font-medium">{line.displayName}<span className="block text-text-secondary">{line.variantLabel}</span>{line.change && <span className="block text-action-primary">{orderStateLabel(line.change)}</span>}</th><td className="whitespace-nowrap p-2 text-right">{quantityText(line.confirmedQuantity ?? line.requestedQuantity)} {line.unitCode}</td><td className="whitespace-nowrap p-2 text-right tabular-nums">{formatPesoCentavos(line.unitPriceCentavos)}</td><td className="whitespace-nowrap p-2 text-right font-semibold tabular-nums">{formatPesoCentavos(line.lineTotalCentavos)}</td></tr>)}</tbody>
+          <tbody>{order.lines.map(line => <tr key={line.id} className="border-b border-border-default"><th scope="row" className="p-2 text-left font-medium">{line.displayName}<span className="block text-text-secondary">{line.variantLabel}</span>{line.change && <span className="block text-text-action">{orderStateLabel(line.change)}</span>}</th><td className="whitespace-nowrap p-2 text-right">{quantityText(line.confirmedQuantity ?? line.requestedQuantity)} {line.unitCode}</td><td className="whitespace-nowrap p-2 text-right tabular-nums">{formatPesoCentavos(line.unitPriceCentavos)}</td><td className="whitespace-nowrap p-2 text-right font-semibold tabular-nums">{formatPesoCentavos(line.lineTotalCentavos)}</td></tr>)}</tbody>
         </table>
         </div>
       </section>
-      <MoneyBreakdown money={order.money} title="Order total" compact />
+      <MoneyBreakdown money={order.money} orderStates={order.states} title="Order total" compact />
       <section className="grid gap-3 border-t border-border-default pt-5" aria-label="Delivery and payment">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Delivery & payment</h3>
         <dl className="divide-y divide-border-default text-xs">
-          {[
-            ['Fulfillment', order.fulfillmentMethod === 'DELIVERY' ? 'Site Delivery' : 'Self-Pickup'],
-            ['Expected fulfillment', order.expectedFulfillmentDate ? new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium' }).format(new Date(order.expectedFulfillmentDate)) : null],
-            ['Confirmed vehicle', order.delivery.confirmed?.vehicles.map(vehicle => `${vehicle.name} · ${vehicle.numberOfVehicles} vehicle(s), ${vehicle.totalVehicleTrips} trip(s)`).join('; ')],
-            ['Payment method', order.paymentMethod === 'ONLINE' ? 'Online payment' : order.paymentMethod === 'CASH_ON_DELIVERY' ? 'Cash on Delivery' : 'In-Store Payment'],
-            ['Payment status', orderStateLabel(stateOf(order.states, 'PAYMENT'))],
-          ].filter(([, value]) => Boolean(value)).map(([label, value]) => <div key={label} className="flex justify-between gap-4 py-2"><dt className="shrink-0 text-text-secondary">{label}</dt><dd className="min-w-0 break-words text-right font-medium">{value}</dd></div>)}
+          {deliveryAndPayment.filter(([, value]) => Boolean(value)).map(([label, value]) => <div key={label} className="flex justify-between gap-4 py-2"><dt className="shrink-0 text-text-secondary">{label}</dt><dd className="min-w-0 break-words text-right font-medium">{value}</dd></div>)}
         </dl>
       </section>
       <section className="grid min-w-0 gap-3 border-t border-border-default pt-5" aria-label="Order location"><h3 className="text-xs font-semibold uppercase tracking-wide text-text-secondary">{order.fulfillmentMethod === 'DELIVERY' ? 'Delivery location' : 'Pickup location'}</h3><OrderLocationPanel order={order} /></section>
@@ -332,7 +336,7 @@ function OrderPanelContent({ order, notice, onChanged, onReload, canMessage, can
         {order.primaryAction === 'CONFIRM' && order.permissions?.canDecline && <Button variant="secondary" onClick={() => setDecline(true)}>Decline request</Button>}
         {canReview && <Button className="flex-1" onClick={() => setReview(true)}>Review & confirm order</Button>}
       </div>
-      <Link to={`/orders/${order.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-action-primary">Open full order</Link>
+      <Link to={`/orders/${order.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-text-action">Open full order</Link>
     </div>
     {review && canReview && <FormDialog open title="Review and confirm" description={order.reference} footer={null} onClose={() => setReview(false)}>
       <ConfirmationWorkspace order={order} onDone={changed} onReload={onReload} />
@@ -363,7 +367,7 @@ function CasePanel({ order }: { order: OrderDetail }) {
   if (!order.dispute && !order.permissions?.canFileDispute) return null
   return <section aria-labelledby="case-heading" className="grid gap-3 mp-card mp-card-padded">
     <h2 id="case-heading" className="flex items-center gap-2 text-base font-semibold"><ShieldAlert size={16} aria-hidden="true" />Dispute</h2>
-    {order.dispute ? <div className="grid gap-2"><DisputeStatusBadge status={order.dispute.status} /><Link to={`/disputes/${order.dispute.caseId}`} className="font-semibold text-action-primary underline-offset-4 hover:underline">Open case {order.dispute.reference}</Link></div>
+    {order.dispute ? <div className="grid gap-2"><DisputeStatusBadge status={order.dispute.status} /><Link to={`/disputes/${order.dispute.caseId}`} className="font-semibold text-text-action underline-offset-4 hover:underline">Open case {order.dispute.reference}</Link></div>
       : <><p className="text-sm text-text-secondary">Report a Buyer issue such as an unpaid cash balance, a pickup no-show or abusive communication. Filing never creates a refund.</p><Button variant="secondary" className="w-fit" aria-haspopup="dialog" onClick={() => setFiling(true)}>File a case</Button>
         {filing && <FileDisputeDialog orderId={order.id} onClose={() => setFiling(false)} />}</>}
   </section>
@@ -384,7 +388,7 @@ function LinesPanel({ order }: { order: OrderDetail }) {
   const columns: RecordColumn<OrderLine>[] = [
     { key: 'item', header: 'Item', cell: line => <LineIdentity line={line} /> },
     { key: 'requested', header: 'Requested', cell: line => `${quantityText(line.requestedQuantity)} ${line.unitName}` },
-    { key: 'confirmed', header: 'Confirmed', cell: line => line.confirmedQuantity === null ? '—' : <span className={line.change ? 'font-semibold text-amber-900' : ''}>{quantityText(line.confirmedQuantity)} {line.unitName}{line.change === 'LINE_REMOVED' ? ' (removed)' : ''}</span> },
+    { key: 'confirmed', header: 'Confirmed', cell: line => line.confirmedQuantity === null ? '—' : <span className={line.change ? 'font-semibold text-status-warning-text' : ''}>{quantityText(line.confirmedQuantity)} {line.unitName}{line.change === 'LINE_REMOVED' ? ' (removed)' : ''}</span> },
     { key: 'price', header: 'Unit price', cell: line => <span className="tabular-nums">{formatPesoCentavos(line.unitPriceCentavos)}{line.volumeTierApplied && <span className="block text-xs text-text-secondary">Volume tier</span>}</span> },
     { key: 'total', header: 'Line total', cell: line => <span className="font-semibold tabular-nums">{formatPesoCentavos(line.lineTotalCentavos)}</span> },
   ]
@@ -565,7 +569,7 @@ function ConfirmationWorkspace({ order, onDone, onReload }: { order: OrderDetail
     }} />}
 
     <div className="flex flex-col gap-3 border-t border-border-default pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-      <p className="flex items-start gap-2 text-sm text-text-secondary"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-status-success" aria-hidden="true" />{nextStep}</p>
+      <p className="flex items-start gap-2 text-sm text-text-secondary"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-success-strong" aria-hidden="true" />{nextStep}</p>
       <div className="flex flex-col-reverse gap-3 sm:flex-row">
         {permissions.canDecline && <Button variant="secondary" disabled={busy} onClick={() => setDeclineOpen(true)}>Decline request</Button>}
         <Button type="submit" disabled={busy || (delivery && !permissions.canConfirmDelivery)}>{busy ? 'Confirming…' : changed || delivery ? 'Send to Buyer for approval' : nrpcOn ? 'Confirm and send NRPC' : 'Confirm order'}</Button>
@@ -601,7 +605,7 @@ function DeliveryPlanner({ plan, busy, onLoad, choices, setChoices, fee, errors,
       const options = deliveryPlanVehicleOptions(group)
       return <fieldset key={group.key} className="grid min-w-0 gap-3 border-t border-border-default pt-4">
         <legend className="text-sm font-semibold">{group.label}</legend>
-        <div className="grid gap-2">{options.map(option => <label key={option.vehicleId} className={`flex min-h-11 min-w-0 cursor-pointer flex-wrap items-center gap-3 rounded-control border px-3 py-2 text-sm ${choice?.vehicleId === option.vehicleId ? 'border-action-primary bg-brand-orange-50' : 'border-border-default'}`}>
+        <div className="grid gap-2">{options.map(option => <label key={option.vehicleId} className={`flex min-h-11 min-w-0 cursor-pointer flex-wrap items-center gap-3 rounded-control border px-3 py-2 text-sm ${choice?.vehicleId === option.vehicleId ? 'border-text-action bg-brand-orange-50' : 'border-border-default'}`}>
           <input type="radio" name={`vehicle-${group.key}`} className="h-4 w-4 accent-action-primary" disabled={busy} checked={choice?.vehicleId === option.vehicleId} onChange={() => {
             const next = deliveryChoice(group.key, option)
             setChoices(choice ? choices.map(item => item.key === group.key ? next : item) : [...choices, next])
@@ -677,7 +681,7 @@ function NrpcSummary({ order }: { order: OrderDetail }) {
     <h2 id="nrpc-summary-heading" className="text-base font-semibold">NRPC</h2>
     <p><strong className="tabular-nums">{formatPesoCentavos(nrpc.amountCentavos)}</strong> · {nrpc.status === 'ACCEPTED' ? `Accepted ${formatManilaDateTime(nrpc.acceptedAt)}` : nrpc.status === 'REJECTED' ? 'Rejected by the Buyer' : 'Waiting for the Buyer'}</p>
     <p className="text-text-secondary">{nrpc.reason}</p>
-    {nrpc.flag && <p className="flex items-start gap-2 font-semibold text-amber-900"><ShieldAlert size={16} className="mt-0.5 shrink-0" aria-hidden="true" />The Buyer flagged this NRPC for review. Their acceptance is recorded separately.</p>}
+    {nrpc.flag && <p className="flex items-start gap-2 font-semibold text-status-warning-text"><ShieldAlert size={16} className="mt-0.5 shrink-0" aria-hidden="true" />The Buyer flagged this NRPC for review. Their acceptance is recorded separately.</p>}
   </section>
 }
 

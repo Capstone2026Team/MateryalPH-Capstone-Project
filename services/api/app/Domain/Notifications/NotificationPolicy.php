@@ -37,6 +37,9 @@ final class NotificationPolicy
         if ((int) $notice->user_id !== (int) $user->getKey()) {
             return false;
         }
+        if (in_array($notice->resource_type, ['WITHHOLDING_ACCUMULATOR', 'TAX_REPORT_PACKAGE', 'REMITTANCE_ASSESSMENT', 'TAX_ADJUSTMENT', 'TAX_EVIDENCE'], true)) {
+            return false;
+        }
         // An enforcement notice must reach its own subject even after the account was suspended or banned.
         if ($notice->category === 'SUSPENSION' && $notice->resource_type === 'ACCOUNT') {
             return true;
@@ -88,7 +91,7 @@ final class NotificationPolicy
 
             return $case !== null && app(DisputeAccess::class)->userCanAccessCase($user, $case);
         }
-        if (str_starts_with((string) $notice->category, 'FINANCE') || in_array($type, ['FEE_STATEMENT', 'WITHHOLDING_ACCUMULATOR', 'TAX_REPORT_PACKAGE'], true)) {
+        if (str_starts_with((string) $notice->category, 'FINANCE') || in_array($type, ['FEE_STATEMENT'], true)) {
             if ($user->account_type === 'ADMIN') {
                 return in_array('finance.view', $scope['permissions'], true);
             }
@@ -156,7 +159,6 @@ final class NotificationPolicy
             'DISPUTE_CASE' => '/disputes/'.$notice->resource_id,
             'PROJECT' => '/projects/'.$notice->resource_id,
             'FEE_STATEMENT' => $user->account_type === 'ADMIN' ? '/finance' : '/finance/statements/'.$notice->resource_id,
-            'TAX_REPORT_PACKAGE' => '/reports/tax/'.$notice->resource_id,
             'PLATFORM_SETTING' => '/settings',
             'ENFORCEMENT_ACTION' => '/enforcement/'.$notice->resource_id,
             'VENDOR_ORGANIZATION' => match ($notice->category) {

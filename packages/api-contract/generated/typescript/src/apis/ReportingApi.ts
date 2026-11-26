@@ -29,35 +29,10 @@ import {
     ListOrderDocuments200ResponseToJSON,
 } from '../models/ListOrderDocuments200Response';
 import {
-    type ListTaxPackages200Response,
-    ListTaxPackages200ResponseFromJSON,
-    ListTaxPackages200ResponseToJSON,
-} from '../models/ListTaxPackages200Response';
-import {
-    type PrepareTaxPackage201Response,
-    PrepareTaxPackage201ResponseFromJSON,
-    PrepareTaxPackage201ResponseToJSON,
-} from '../models/PrepareTaxPackage201Response';
-import {
-    type RecordTaxSimulation200Response,
-    RecordTaxSimulation200ResponseFromJSON,
-    RecordTaxSimulation200ResponseToJSON,
-} from '../models/RecordTaxSimulation200Response';
-import {
     type RequestDocumentExport202Response,
     RequestDocumentExport202ResponseFromJSON,
     RequestDocumentExport202ResponseToJSON,
 } from '../models/RequestDocumentExport202Response';
-import {
-    type TaxPackageInput,
-    TaxPackageInputFromJSON,
-    TaxPackageInputToJSON,
-} from '../models/TaxPackageInput';
-import {
-    type TaxPackageReview,
-    TaxPackageReviewFromJSON,
-    TaxPackageReviewToJSON,
-} from '../models/TaxPackageReview';
 
 export interface DownloadDocumentExportRequest {
     /**
@@ -83,13 +58,6 @@ export interface DownloadOrderDocumentRequest {
      *
      */
     kind: DownloadOrderDocumentKindEnum;
-}
-
-export interface GetTaxPackageRequest {
-    /**
-     *
-     */
-    packageId: string;
 }
 
 export interface ListDocumentExportsRequest {
@@ -134,39 +102,6 @@ export interface ListOrderDocumentsRequest {
     orderId: string;
 }
 
-export interface ListTaxPackagesRequest {
-    /**
-     *
-     */
-    page?: number;
-    /**
-     * Inclusive Asia/Manila calendar date; omitted boundary unrestricted. Report package created_at; statutory reporting periods remain immutable.
-     */
-    from?: Date;
-    /**
-     * Inclusive Asia/Manila calendar date; omitted boundary unrestricted. Report package created_at; statutory reporting periods remain immutable.
-     */
-    to?: Date;
-}
-
-export interface PrepareTaxPackageRequest {
-    /**
-     *
-     */
-    idempotencyKey: string;
-    /**
-     *
-     */
-    taxPackageInput: TaxPackageInput;
-}
-
-export interface RecordTaxSimulationRequest {
-    /**
-     *
-     */
-    packageId: string;
-}
-
 export interface RequestDocumentExportRequest {
     /**
      * Authenticated surface. The server rejects mismatched account types.
@@ -180,17 +115,6 @@ export interface RequestDocumentExportRequest {
      *
      */
     documentExportInput: DocumentExportInput;
-}
-
-export interface ReviewTaxPackageRequest {
-    /**
-     *
-     */
-    packageId: string;
-    /**
-     *
-     */
-    taxPackageReview: TaxPackageReview;
 }
 
 /**
@@ -329,61 +253,6 @@ export class ReportingApi extends runtime.BaseAPI {
      */
     async downloadOrderDocument(requestParameters: DownloadOrderDocumentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Blob> {
         const response = await this.downloadOrderDocumentRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for getTaxPackage without sending the request
-     */
-    async getTaxPackageRequestOpts(requestParameters: GetTaxPackageRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['packageId'] == null) {
-            throw new runtime.RequiredError(
-                'packageId',
-                'Required parameter "packageId" was null or undefined when calling getTaxPackage().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("passportBearer", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/admin/reports/tax/{packageId}`;
-        urlPath = urlPath.replace('{packageId}', encodeURIComponent(String(requestParameters['packageId'])));
-
-        return {
-            path: urlPath,
-            method: 'GET',
-            headers: headerParameters,
-            query: queryParameters,
-        };
-    }
-
-    /**
-     *
-     * get Tax Package
-     */
-    async getTaxPackageRaw(requestParameters: GetTaxPackageRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PrepareTaxPackage201Response>> {
-        const requestOptions = await this.getTaxPackageRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => PrepareTaxPackage201ResponseFromJSON(jsonValue));
-    }
-
-    /**
-     *
-     * get Tax Package
-     */
-    async getTaxPackage(requestParameters: GetTaxPackageRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PrepareTaxPackage201Response> {
-        const response = await this.getTaxPackageRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -530,188 +399,6 @@ export class ReportingApi extends runtime.BaseAPI {
     }
 
     /**
-     * Creates request options for listTaxPackages without sending the request
-     */
-    async listTaxPackagesRequestOpts(requestParameters: ListTaxPackagesRequest): Promise<runtime.RequestOpts> {
-        const queryParameters: any = {};
-
-        if (requestParameters['page'] != null) {
-            queryParameters['page'] = requestParameters['page'];
-        }
-
-        if (requestParameters['from'] != null) {
-            queryParameters['from'] = runtime.serializeDate(requestParameters['from'] as any);
-        }
-
-        if (requestParameters['to'] != null) {
-            queryParameters['to'] = runtime.serializeDate(requestParameters['to'] as any);
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("passportBearer", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/admin/reports/tax`;
-
-        return {
-            path: urlPath,
-            method: 'GET',
-            headers: headerParameters,
-            query: queryParameters,
-        };
-    }
-
-    /**
-     *
-     * list Tax Packages
-     */
-    async listTaxPackagesRaw(requestParameters: ListTaxPackagesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ListTaxPackages200Response>> {
-        const requestOptions = await this.listTaxPackagesRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => ListTaxPackages200ResponseFromJSON(jsonValue));
-    }
-
-    /**
-     *
-     * list Tax Packages
-     */
-    async listTaxPackages(requestParameters: ListTaxPackagesRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ListTaxPackages200Response> {
-        const response = await this.listTaxPackagesRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for prepareTaxPackage without sending the request
-     */
-    async prepareTaxPackageRequestOpts(requestParameters: PrepareTaxPackageRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['idempotencyKey'] == null) {
-            throw new runtime.RequiredError(
-                'idempotencyKey',
-                'Required parameter "idempotencyKey" was null or undefined when calling prepareTaxPackage().'
-            );
-        }
-
-        if (requestParameters['taxPackageInput'] == null) {
-            throw new runtime.RequiredError(
-                'taxPackageInput',
-                'Required parameter "taxPackageInput" was null or undefined when calling prepareTaxPackage().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (requestParameters['idempotencyKey'] != null) {
-            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("passportBearer", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/admin/reports/tax`;
-
-        return {
-            path: urlPath,
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-            body: TaxPackageInputToJSON(requestParameters['taxPackageInput']),
-        };
-    }
-
-    /**
-     *
-     * prepare Tax Package
-     */
-    async prepareTaxPackageRaw(requestParameters: PrepareTaxPackageRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PrepareTaxPackage201Response>> {
-        const requestOptions = await this.prepareTaxPackageRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => PrepareTaxPackage201ResponseFromJSON(jsonValue));
-    }
-
-    /**
-     *
-     * prepare Tax Package
-     */
-    async prepareTaxPackage(requestParameters: PrepareTaxPackageRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PrepareTaxPackage201Response> {
-        const response = await this.prepareTaxPackageRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for recordTaxSimulation without sending the request
-     */
-    async recordTaxSimulationRequestOpts(requestParameters: RecordTaxSimulationRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['packageId'] == null) {
-            throw new runtime.RequiredError(
-                'packageId',
-                'Required parameter "packageId" was null or undefined when calling recordTaxSimulation().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("passportBearer", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/admin/reports/tax/{packageId}/simulation`;
-        urlPath = urlPath.replace('{packageId}', encodeURIComponent(String(requestParameters['packageId'])));
-
-        return {
-            path: urlPath,
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-        };
-    }
-
-    /**
-     * Only SIMULATED_SUBMISSION_RECORDED after export; never FILED or BIR_PAID, no government receipt.
-     * record Tax Simulation
-     */
-    async recordTaxSimulationRaw(requestParameters: RecordTaxSimulationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<RecordTaxSimulation200Response>> {
-        const requestOptions = await this.recordTaxSimulationRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => RecordTaxSimulation200ResponseFromJSON(jsonValue));
-    }
-
-    /**
-     * Only SIMULATED_SUBMISSION_RECORDED after export; never FILED or BIR_PAID, no government receipt.
-     * record Tax Simulation
-     */
-    async recordTaxSimulation(requestParameters: RecordTaxSimulationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RecordTaxSimulation200Response> {
-        const response = await this.recordTaxSimulationRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
      * Creates request options for requestDocumentExport without sending the request
      */
     async requestDocumentExportRequestOpts(requestParameters: RequestDocumentExportRequest): Promise<runtime.RequestOpts> {
@@ -787,71 +474,6 @@ export class ReportingApi extends runtime.BaseAPI {
         return await response.value();
     }
 
-    /**
-     * Creates request options for reviewTaxPackage without sending the request
-     */
-    async reviewTaxPackageRequestOpts(requestParameters: ReviewTaxPackageRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['packageId'] == null) {
-            throw new runtime.RequiredError(
-                'packageId',
-                'Required parameter "packageId" was null or undefined when calling reviewTaxPackage().'
-            );
-        }
-
-        if (requestParameters['taxPackageReview'] == null) {
-            throw new runtime.RequiredError(
-                'taxPackageReview',
-                'Required parameter "taxPackageReview" was null or undefined when calling reviewTaxPackage().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("passportBearer", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/admin/reports/tax/{packageId}/review`;
-        urlPath = urlPath.replace('{packageId}', encodeURIComponent(String(requestParameters['packageId'])));
-
-        return {
-            path: urlPath,
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-            body: TaxPackageReviewToJSON(requestParameters['taxPackageReview']),
-        };
-    }
-
-    /**
-     * Independent finance reviewer, source reconciliation and cited actual deadline required. Nominal deadline retained. No live tax filing.
-     * review Tax Package
-     */
-    async reviewTaxPackageRaw(requestParameters: ReviewTaxPackageRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PrepareTaxPackage201Response>> {
-        const requestOptions = await this.reviewTaxPackageRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => PrepareTaxPackage201ResponseFromJSON(jsonValue));
-    }
-
-    /**
-     * Independent finance reviewer, source reconciliation and cited actual deadline required. Nominal deadline retained. No live tax filing.
-     * review Tax Package
-     */
-    async reviewTaxPackage(requestParameters: ReviewTaxPackageRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PrepareTaxPackage201Response> {
-        const response = await this.reviewTaxPackageRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
 }
 
 /**
@@ -898,7 +520,6 @@ export const ListDocumentExportsTypeEnum = {
     OperationalOrder: 'OPERATIONAL_ORDER',
     FeeStatement: 'FEE_STATEMENT',
     MaterialsAnalytics: 'MATERIALS_ANALYTICS',
-    TaxPackage: 'TAX_PACKAGE',
     AuditLog: 'AUDIT_LOG',
     GeoAnalytics: 'GEO_ANALYTICS',
     TransactionHistory: 'TRANSACTION_HISTORY',

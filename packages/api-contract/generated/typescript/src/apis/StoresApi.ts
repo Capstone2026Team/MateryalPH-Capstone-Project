@@ -28,6 +28,11 @@ import {
     PublicStoreProfileEnvelopeFromJSON,
     PublicStoreProfileEnvelopeToJSON,
 } from '../models/PublicStoreProfileEnvelope';
+import {
+    type SuccessEnvelope,
+    SuccessEnvelopeFromJSON,
+    SuccessEnvelopeToJSON,
+} from '../models/SuccessEnvelope';
 
 export interface GetPublicStoreProfileRequest {
     /**
@@ -41,6 +46,13 @@ export interface ListPublicStoresRequest {
      *
      */
     page?: number;
+}
+
+export interface RecordStoreViewRequest {
+    /**
+     *
+     */
+    storeId: string;
 }
 
 /**
@@ -131,6 +143,59 @@ export class StoresApi extends runtime.BaseAPI {
      */
     async listPublicStores(requestParameters: ListPublicStoresRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PublicStoreListEnvelope> {
         const response = await this.listPublicStoresRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for recordStoreView without sending the request
+     */
+    async recordStoreViewRequestOpts(requestParameters: RecordStoreViewRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['storeId'] == null) {
+            throw new runtime.RequiredError(
+                'storeId',
+                'Required parameter "storeId" was null or undefined when calling recordStoreView().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("passportBearer", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/buyers/stores/{storeId}/view`;
+        urlPath = urlPath.replace('{storeId}', encodeURIComponent(String(requestParameters['storeId'])));
+
+        return {
+            path: urlPath,
+            method: 'PUT',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Records a signed-in Buyer\'s successful Store Profile visit once per Buyer, store and Asia/Manila calendar day. Repeated calls are naturally idempotent through the unique daily key. The Buyer identity and date come from the authenticated session and server clock; neither can be supplied. Only currently public, discoverable Tier 2 stores qualify. No location, IP, device or session data is stored. Vendors receive aggregate counts only.
+     */
+    async recordStoreViewRaw(requestParameters: RecordStoreViewRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SuccessEnvelope>> {
+        const requestOptions = await this.recordStoreViewRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => SuccessEnvelopeFromJSON(jsonValue));
+    }
+
+    /**
+     * Records a signed-in Buyer\'s successful Store Profile visit once per Buyer, store and Asia/Manila calendar day. Repeated calls are naturally idempotent through the unique daily key. The Buyer identity and date come from the authenticated session and server clock; neither can be supplied. Only currently public, discoverable Tier 2 stores qualify. No location, IP, device or session data is stored. Vendors receive aggregate counts only.
+     */
+    async recordStoreView(requestParameters: RecordStoreViewRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SuccessEnvelope> {
+        const response = await this.recordStoreViewRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

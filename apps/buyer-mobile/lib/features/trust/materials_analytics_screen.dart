@@ -207,7 +207,7 @@ class _MaterialsAnalyticsScreenState extends State<MaterialsAnalyticsScreen> {
     final categories = page?.categories ?? const [];
     final products = categories.fold(0, (sum, c) => sum + c.productCount);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       appBar: buyerAppBar(context, 'Materials Analytics'),
       body: SafeArea(
         child: RefreshIndicator(
@@ -317,9 +317,13 @@ class _CoverageNote extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Padding(
+      Padding(
         padding: EdgeInsets.only(top: 2),
-        child: Icon(LucideIcons.info, size: 14, color: BuyerTheme.muted),
+        child: Icon(
+          LucideIcons.info,
+          size: 14,
+          color: BuyerTheme.of(context).muted,
+        ),
       ),
       const SizedBox(width: 8),
       Expanded(
@@ -327,9 +331,9 @@ class _CoverageNote extends StatelessWidget {
           'Price comparison covers listings matched to a standard material, so stores selling the same item share one row. '
           '${_plural(notYetComparable, 'listing')} nearby — such as tools, hardware and custom-labelled items — '
           '${notYetComparable == 1 ? "isn't" : "aren't"} price-compared yet.',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
-            color: BuyerTheme.muted,
+            color: BuyerTheme.of(context).muted,
             height: 1.4,
           ),
         ),
@@ -449,7 +453,7 @@ class _MaterialsAnalyticsProductsScreenState
   Widget build(BuildContext context) {
     final envelope = _page?.envelope;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       appBar: buyerAppBar(context, widget.title),
       body: SafeArea(
         child: RefreshIndicator(
@@ -482,9 +486,12 @@ class _MaterialsAnalyticsProductsScreenState
                   onOpen: _openProduct,
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Ranges span every variant of a product (sizes, brands, packs). Open a product for like-for-like averages per variant.',
-                  style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
                 if (_page?.nextCursor != null)
                   Padding(
@@ -577,10 +584,10 @@ class _ProductRow extends StatelessWidget {
                   children: [
                     Text(
                       product.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: BuyerTheme.ink,
+                        color: BuyerTheme.of(context).ink,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -588,9 +595,9 @@ class _ProductRow extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       meta,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                     if (stacked) ...[
@@ -609,10 +616,10 @@ class _ProductRow extends StatelessWidget {
                 _RangeCell(range: price, unit: product.unitName),
               ],
               const SizedBox(width: 4),
-              const Icon(
+              Icon(
                 LucideIcons.chevronRight,
                 size: 18,
-                color: BuyerTheme.muted,
+                color: BuyerTheme.of(context).muted,
               ),
             ],
           ),
@@ -711,7 +718,7 @@ class _MaterialsAnalyticsProductScreenState
   Widget build(BuildContext context) {
     final detail = _detail;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       appBar: buyerAppBar(context, 'Product analytics'),
       body: SafeArea(
         child: _failure != null
@@ -739,10 +746,10 @@ class _MaterialsAnalyticsProductScreenState
           header: true,
           child: Text(
             product.name,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
-              color: BuyerTheme.ink,
+              color: BuyerTheme.of(context).ink,
             ),
           ),
         ),
@@ -755,7 +762,10 @@ class _MaterialsAnalyticsProductScreenState
             _RegulationBadge(regulated: product.regulated),
             Text(
               '${product.categoryName} · per ${product.unitName}',
-              style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 12,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
           ],
         ),
@@ -763,7 +773,7 @@ class _MaterialsAnalyticsProductScreenState
           const SizedBox(height: 8),
           Text(
             detail.description!,
-            style: const TextStyle(fontSize: 13, color: BuyerTheme.ink),
+            style: TextStyle(fontSize: 13, color: BuyerTheme.of(context).ink),
           ),
         ],
         const SizedBox(height: 8),
@@ -794,7 +804,7 @@ class _MaterialsAnalyticsProductScreenState
           const SizedBox(height: 8),
           Text(
             'Average and trend use the most-offered variant, ${_variantLabel(featured.displayName, product.name)}, so different sizes or brands are never mixed.',
-            style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
           ),
           const SizedBox(height: 20),
           const _Heading('Price trend'),
@@ -816,9 +826,9 @@ class _MaterialsAnalyticsProductScreenState
           trailing: _plural(detail.variants.length, 'variant'),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Each variant is one exact specification: brand, grade, size and pack.',
-          style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         ),
         const SizedBox(height: 10),
         if (detail.variants.isEmpty)
@@ -882,13 +892,15 @@ class _VariantRow extends StatelessWidget {
           style: TextStyle(
             fontSize: price.isEmpty ? 12 : 14,
             fontWeight: price.isEmpty ? FontWeight.w500 : FontWeight.w800,
-            color: price.isEmpty ? BuyerTheme.muted : BuyerTheme.ink,
+            color: price.isEmpty
+                ? BuyerTheme.of(context).muted
+                : BuyerTheme.of(context).ink,
           ),
         ),
         if (!price.isEmpty)
           Text(
             'per ${variant.unitName}',
-            style: const TextStyle(fontSize: 11, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 11, color: BuyerTheme.of(context).muted),
           ),
       ],
     );
@@ -919,18 +931,18 @@ class _VariantRow extends StatelessWidget {
                     children: [
                       Text(
                         label,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: BuyerTheme.ink,
+                          color: BuyerTheme.of(context).ink,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         _plural(variant.vendorCount, 'vendor'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: BuyerTheme.muted,
+                          color: BuyerTheme.of(context).muted,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -947,12 +959,12 @@ class _VariantRow extends StatelessWidget {
                 const SizedBox(width: 12),
                 ExcludeSemantics(child: priceCell),
               ],
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(left: 4, top: 2),
                 child: Icon(
                   LucideIcons.chevronRight,
                   size: 18,
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
               ),
             ],
@@ -972,10 +984,10 @@ class _TableCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: BuyerTheme.of(context).surface,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
-      side: const BorderSide(color: BuyerTheme.border),
+      side: BorderSide(color: BuyerTheme.of(context).border),
     ),
     clipBehavior: Clip.antiAlias,
     child: Column(
@@ -1004,15 +1016,15 @@ class _TableHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const style = TextStyle(
+    final style = TextStyle(
       fontSize: 12,
       fontWeight: FontWeight.w700,
-      color: BuyerTheme.muted,
+      color: BuyerTheme.of(context).muted,
       letterSpacing: 0.2,
     );
     return ExcludeSemantics(
       child: Container(
-        color: BuyerTheme.canvas,
+        color: BuyerTheme.of(context).canvas,
         padding: const EdgeInsets.fromLTRB(14, 10, 30, 10),
         child: _largeText(context)
             // Rows stack their price under large text, so one heading line describes both.
@@ -1027,9 +1039,9 @@ class _TableHeader extends StatelessWidget {
                       Text(right, style: style),
                       Text(
                         rightCaption,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: BuyerTheme.muted,
+                          color: BuyerTheme.of(context).muted,
                         ),
                       ),
                     ],
@@ -1061,7 +1073,7 @@ class _RangeCell extends StatelessWidget {
       return Text(
         alignEnd ? 'No current\noffers' : 'No current offers',
         textAlign: alignEnd ? TextAlign.end : TextAlign.start,
-        style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+        style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
       );
     }
     return Column(
@@ -1071,17 +1083,17 @@ class _RangeCell extends StatelessWidget {
       children: [
         Text(
           _peso(range.median),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w800,
-            color: BuyerTheme.ink,
+            color: BuyerTheme.of(context).ink,
           ),
         ),
         Text(
           range.min == range.max
               ? 'per $unit'
               : '${_peso(range.min)}–${_peso(range.max)}',
-          style: const TextStyle(fontSize: 11, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 11, color: BuyerTheme.of(context).muted),
         ),
       ],
     );
@@ -1095,11 +1107,15 @@ class _RegulationBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = regulated ? BuyerTheme.actionPressed : BuyerTheme.muted;
+    final color = regulated
+        ? BuyerTheme.of(context).actionPressed
+        : BuyerTheme.of(context).muted;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: regulated ? BuyerTheme.brandSoft : BuyerTheme.canvas,
+        color: regulated
+            ? BuyerTheme.of(context).brandSoft
+            : BuyerTheme.of(context).canvas,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -1169,7 +1185,7 @@ class _StatStrip extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: BuyerTheme.canvas,
+                    color: BuyerTheme.of(context).canvas,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Column(
@@ -1177,26 +1193,26 @@ class _StatStrip extends StatelessWidget {
                     children: [
                       Text(
                         stat.label,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: BuyerTheme.muted,
+                          color: BuyerTheme.of(context).muted,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         stat.value,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w800,
-                          color: BuyerTheme.ink,
+                          color: BuyerTheme.of(context).ink,
                         ),
                       ),
                       Text(
                         stat.caption,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: BuyerTheme.muted,
+                          color: BuyerTheme.of(context).muted,
                         ),
                       ),
                     ],
@@ -1219,15 +1235,19 @@ class _ScopeLine extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Padding(
+      Padding(
         padding: EdgeInsets.only(top: 1),
-        child: Icon(LucideIcons.mapPin, size: 16, color: BuyerTheme.action),
+        child: Icon(
+          LucideIcons.mapPin,
+          size: 16,
+          color: BuyerTheme.of(context).action,
+        ),
       ),
       const SizedBox(width: 8),
       Expanded(
         child: Text(
           text,
-          style: const TextStyle(fontSize: 13, color: BuyerTheme.ink),
+          style: TextStyle(fontSize: 13, color: BuyerTheme.of(context).ink),
         ),
       ),
     ],
@@ -1269,9 +1289,9 @@ class _ScopeCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: BuyerTheme.of(context).surface,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1281,14 +1301,14 @@ class _ScopeCard extends StatelessWidget {
             Container(
               width: 40,
               height: 40,
-              decoration: const BoxDecoration(
-                color: BuyerTheme.brandSoft,
+              decoration: BoxDecoration(
+                color: BuyerTheme.of(context).brandSoft,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 LucideIcons.mapPin,
                 size: 20,
-                color: BuyerTheme.actionPressed,
+                color: BuyerTheme.of(context).actionPressed,
               ),
             ),
             const SizedBox(width: 10),
@@ -1299,18 +1319,21 @@ class _ScopeCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Within $kMaterialsAnalyticsRadiusKm km of',
-                      style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: BuyerTheme.of(context).muted,
+                      ),
                     ),
                     Text(
                       place,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: BuyerTheme.ink,
+                        color: BuyerTheme.of(context).ink,
                       ),
                     ),
                   ],
@@ -1329,16 +1352,19 @@ class _ScopeCard extends StatelessWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              const Icon(
+              Icon(
                 LucideIcons.calendar,
                 size: 16,
-                color: BuyerTheme.muted,
+                color: BuyerTheme.of(context).muted,
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   customRange!,
-                  style: const TextStyle(fontSize: 13, color: BuyerTheme.ink),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: BuyerTheme.of(context).ink,
+                  ),
                 ),
               ),
               TextButton(
@@ -1373,13 +1399,13 @@ class _DatasetBand extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 1),
-            child: Icon(icon, size: 14, color: BuyerTheme.muted),
+            child: Icon(icon, size: 14, color: BuyerTheme.of(context).muted),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(fontSize: 12, color: BuyerTheme.ink),
+              style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).ink),
             ),
           ),
         ],
@@ -1391,7 +1417,7 @@ class _DatasetBand extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: BuyerTheme.canvas,
+          color: BuyerTheme.of(context).canvas,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
@@ -1400,22 +1426,22 @@ class _DatasetBand extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 1),
                   child: Icon(
                     LucideIcons.info,
                     size: 16,
-                    color: BuyerTheme.action,
+                    color: BuyerTheme.of(context).action,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     envelope.datasetLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
-                      color: BuyerTheme.ink,
+                      color: BuyerTheme.of(context).ink,
                     ),
                   ),
                 ),
@@ -1436,9 +1462,9 @@ class _DatasetBand extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               envelope.explanation,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
-                color: BuyerTheme.muted,
+                color: BuyerTheme.of(context).muted,
                 height: 1.4,
               ),
             ),
@@ -1464,10 +1490,10 @@ class _Heading extends StatelessWidget {
           header: true,
           child: Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w800,
-              color: BuyerTheme.ink,
+              color: BuyerTheme.of(context).ink,
             ),
           ),
         ),
@@ -1475,7 +1501,7 @@ class _Heading extends StatelessWidget {
       if (trailing != null)
         Text(
           trailing!,
-          style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         ),
     ],
   );
@@ -1554,7 +1580,7 @@ class _MaterialPriceDetailsScreenState
   Widget build(BuildContext context) {
     final detail = _detail;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       appBar: buyerAppBar(context, 'Variant offers'),
       body: SafeArea(
         child: _failure != null
@@ -1614,9 +1640,9 @@ class _MaterialPriceDetailsScreenState
                   ),
                   Text(
                     '${group.categoryName} · ${group.materialName}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
                 ],
@@ -1671,9 +1697,9 @@ class _MaterialPriceDetailsScreenState
         const SizedBox(height: 20),
         _Heading('Vendor offers', trailing: _plural(_offers.length, 'offer')),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Prices include any applicable VAT and exclude delivery and processing fees. An analytics price does not reserve stock or become a quotation.',
-          style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         ),
         const SizedBox(height: 8),
         if (_offers.isEmpty)
@@ -1782,16 +1808,16 @@ class _OfferRow extends StatelessWidget {
                     ),
                     Text(
                       '${offer.displayName}${offer.variantLabel == null ? '' : ' · ${offer.variantLabel}'}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                     Text(
                       '${offer.taxLabel} · $stock · $distance',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                   ],
@@ -1807,17 +1833,17 @@ class _OfferRow extends StatelessWidget {
                   ),
                   Text(
                     'per $unitName',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
-                  const Text(
+                  Text(
                     'View product',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: BuyerTheme.action,
+                      color: BuyerTheme.of(context).action,
                     ),
                   ),
                 ],

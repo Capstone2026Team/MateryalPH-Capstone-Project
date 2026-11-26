@@ -25,7 +25,7 @@ class RankingPriorityControl extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -43,7 +43,9 @@ class RankingPriorityControl extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
               description,
-              style: text.bodySmall?.copyWith(color: BuyerTheme.muted),
+              style: text.bodySmall?.copyWith(
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
           ),
           Row(
@@ -96,7 +98,9 @@ class RankingPriorityControl extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Low priority',
-                    style: text.bodySmall?.copyWith(color: BuyerTheme.muted),
+                    style: text.bodySmall?.copyWith(
+                      color: BuyerTheme.of(context).muted,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -104,7 +108,9 @@ class RankingPriorityControl extends StatelessWidget {
                   child: Text(
                     'High priority',
                     textAlign: TextAlign.end,
-                    style: text.bodySmall?.copyWith(color: BuyerTheme.muted),
+                    style: text.bodySmall?.copyWith(
+                      color: BuyerTheme.of(context).muted,
+                    ),
                   ),
                 ),
               ],

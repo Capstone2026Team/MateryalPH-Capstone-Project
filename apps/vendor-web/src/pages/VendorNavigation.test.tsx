@@ -11,12 +11,15 @@ import { vendorLoginDestination } from '../lib/vendor-destination'
 
 vi.mock('../lib/dashboard-api', async original => ({ ...await original<typeof import('../lib/dashboard-api')>(), getVendorDashboardInsights: vi.fn(async () => (await import('../test/dashboard-insights-fixture')).vendorInsightsFixture()) }))
 vi.mock('../lib/finance-api', async original => ({ ...await original<typeof import('../lib/finance-api')>(), getFinanceOverview: vi.fn(), updatePhysicalPayments: vi.fn() }))
-vi.mock('../lib/onboarding-api', async original => ({ ...await original<typeof import('../lib/onboarding-api')>(), getVendorOnboarding: vi.fn(), previewVendorRequirements: vi.fn(), dismissVendorWelcome: vi.fn(), saveVendorVerificationDraft: vi.fn(), saveVendorSetupDraft: vi.fn(), submitVendorVerification: vi.fn(), completeVendorSetup: vi.fn(), getVendorPrivateFileUrl: vi.fn(), uploadVendorMedia: vi.fn(), removeVendorMedia: vi.fn(), uploadVendorDocument: vi.fn(), removePendingVendorDocument: vi.fn(), requestStoreEmailVerification: vi.fn(), confirmStoreEmailVerification: vi.fn() }))
+vi.mock('../lib/onboarding-api', async original => ({ ...await original<typeof import('../lib/onboarding-api')>(), getVendorOnboarding: vi.fn(), previewVendorRequirements: vi.fn(), dismissVendorWelcome: vi.fn(), saveVendorVerificationDraft: vi.fn(), saveVendorSetupDraft: vi.fn(), submitVendorVerification: vi.fn(), completeVendorSetup: vi.fn(), getVendorPrivateFileUrl: vi.fn(), uploadVendorMedia: vi.fn(), removeVendorMedia: vi.fn(), uploadVendorDocument: vi.fn(), extractVendorIdentity: vi.fn(), extractVendorBusinessEvidence: vi.fn(), removePendingVendorDocument: vi.fn(), requestStoreEmailVerification: vi.fn(), confirmStoreEmailVerification: vi.fn() }))
 let snapshot: api.VendorOnboardingSnapshot
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(api.previewVendorRequirements).mockResolvedValue({})
   snapshot = { stepCompletion: [], lockVersion: 1, requirements: [], drafts: [], organization: { store_name: 'Test Supply', lock_version: 1 }, welcomeRequired: false, permissions: ['vendor.onboarding.manage', 'vendor.onboarding.submit'], verification: { privacy_notice: { version: 2, content: 'Sample Privacy Notice for this test.' }, status: 'NOT_STARTED' }, setup: { status: 'NOT_STARTED' }, activation: { status: 'NOT_READY', marketplaceDiscoverabilityStatus: 'NOT_DISCOVERABLE', readiness: { ready: false, blockers: [], status: 'NOT_READY', ruleVersion: 'phase3a.v1' } }, sections: {} }
+  vi.mocked(api.extractVendorBusinessEvidence).mockImplementation(async fileId => ({
+    fileId, requirementKey: 'business_registration', status: 'FAILED', confidence: null, suggestions: {},
+  }))
   vi.mocked(api.getVendorOnboarding).mockImplementation(async () => snapshot)
   vi.mocked(api.dismissVendorWelcome).mockImplementation(async () => { snapshot = { ...snapshot, welcomeRequired: false }; return snapshot })
   vi.mocked(api.saveVendorVerificationDraft).mockImplementation(async () => snapshot)
@@ -25,7 +28,7 @@ beforeEach(() => {
   vi.mocked(api.submitVendorVerification).mockImplementation(async () => snapshot)
   vi.mocked(api.completeVendorSetup).mockImplementation(async () => snapshot)
   vi.mocked(api.getVendorPrivateFileUrl).mockImplementation(async fileId => ({ url: `https://example.test/private/${fileId}`, expiresAt: new Date() }))
-  vi.mocked(finance.getFinanceOverview).mockResolvedValue({ demoLabel: 'DEMO', xenditConnection: {}, taxProfile: {}, withholdingArrangement: {}, commissionTerms: {}, onlineChannels: {}, physicalPayments: { cod_enabled: false, in_store_enabled: false, lock_version: 4 }, refundCapability: {}, statements: {}, notices: [] })
+  vi.mocked(finance.getFinanceOverview).mockResolvedValue({ demoLabel: 'DEMO', xenditConnection: {}, commissionTerms: {}, onlineChannels: {}, physicalPayments: { cod_enabled: false, in_store_enabled: false, lock_version: 4 }, refundCapability: {}, statements: {}, notices: [] })
   vi.mocked(finance.updatePhysicalPayments).mockImplementation(async (lockVersion, codEnabled, inStoreEnabled) => ({ lockVersion: lockVersion + 1, codEnabled, inStoreEnabled }))
 })
 function open(path: string) {
@@ -34,10 +37,11 @@ function open(path: string) {
 }
 
 test.each([
-  { permissions: ['vendor.onboarding.manage', 'scores.view_store', 'catalog.manage', 'materials_analytics.view_competitors'], scores: true, products: true },
-  { permissions: ['catalog.manage', 'portal.products'], scores: false, products: true },
-  { permissions: ['portal.orders', 'portal.performance', 'materials_analytics.view_competitors'], scores: false, products: false },
-])('Vendor analytics navigation follows score and product grants: $scores / $products', async ({ permissions, scores, products }) => {
+  { permissions: ['vendor.onboarding.manage', 'scores.view_store', 'catalog.manage', 'materials_analytics.view_competitors', 'portal.reviews'], scores: true, products: true, reviews: true },
+  { permissions: ['catalog.manage', 'portal.products'], scores: false, products: true, reviews: false },
+  { permissions: ['portal.orders', 'portal.performance', 'materials_analytics.view_competitors'], scores: false, products: false, reviews: false },
+  { permissions: ['portal.reviews'], scores: false, products: false, reviews: true },
+])('Vendor analytics navigation follows score, product and review grants: $scores / $products / $reviews', async ({ permissions, scores, products, reviews }) => {
   snapshot.permissions = permissions
   snapshot.activation.status = 'ACTIVE'
   open('/dashboard')
@@ -46,6 +50,16 @@ test.each([
   const productLink = navigation.queryByRole('link', { name: 'Product Analytics' })
   expect(Boolean(productLink)).toBe(products)
   if (productLink) expect(productLink).toHaveAttribute('href', '/analytics/products')
+  const reviewLink = navigation.queryByRole('link', { name: 'Ratings & Reviews' })
+  expect(Boolean(reviewLink)).toBe(reviews)
+  if (reviewLink) {
+    expect(reviewLink).toHaveAttribute('href', '/reviews')
+    const section = reviewLink.closest('section')!
+    expect(within(section).getByText('Analytics', { exact: true })).toBeInTheDocument()
+    expect(within(section).getAllByRole('link').map(item => item.textContent)).toEqual([
+      ...(scores ? ['Store Performance'] : []), ...(products ? ['Product Analytics'] : []), 'Ratings & Reviews',
+    ])
+  }
   expect(navigation.queryByText('Materials Analytics')).not.toBeInTheDocument()
 })
 
@@ -139,7 +153,7 @@ test('activated dashboard changes sections without showing onboarding forms', as
   snapshot.activation.status = 'ACTIVE'
   open('/dashboard')
   fireEvent.click(await screen.findByRole('tab', { name: 'Traffic & Volume' }))
-  expect(await screen.findByRole('region', { name: 'Demand funnel' })).toBeVisible()
+  expect(await screen.findByRole('region', { name: 'Order mix' })).toBeVisible()
   expect(screen.queryByText('Quality summary')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Save verification draft' })).not.toBeInTheDocument()
 })
@@ -676,8 +690,8 @@ test('failed setup autosave retains input and retries without reentry', async ()
 test('saved invalid TIN explains incomplete Business Information without exposing the number', async () => {
   snapshot.sections.STORE_VERIFICATION = { key: 'STORE_VERIFICATION', label: 'Store Verification', status: 'IN_PROGRESS', complete: 0, total: 1, progress: { complete: 0, total: 1 }, steps: [{ id: 'tax', key: 'tax_profile', label: 'Tax profile', level: 'REQUIRED', status: 'NOT_STARTED', progressStatus: 'IN_PROGRESS', lockVersion: 1, reason: 'Enter your 9-digit TIN followed by a 3- to 5-digit branch code (for example, 123-456-789-000).' }] }
   open('/onboarding/verification')
-  expect(await screen.findByLabelText('Taxpayer Identification Number (TIN)')).toHaveAttribute('aria-invalid', 'true')
-  expect(screen.getByLabelText('Taxpayer Identification Number (TIN)')).toHaveValue('')
+  expect(await screen.findByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' })).toHaveAttribute('aria-invalid', 'true')
+  expect(screen.getByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' })).toHaveValue('')
   expect(screen.getByText('Enter your 9-digit TIN followed by a 3- to 5-digit branch code (for example, 123-456-789-000).')).toBeVisible()
 })
 
@@ -685,22 +699,18 @@ test('tax uses one combined TIN with VAT radio choices and no office controls', 
   open('/onboarding/verification')
   await screen.findByRole('radio', { name: 'One Person Corporation (OPC)' })
   expect(screen.queryByRole('button', { name: /Tax Profile/ })).not.toBeInTheDocument()
-  expect(screen.getByLabelText('Taxpayer Identification Number (TIN)')).toBeVisible()
-  expect(screen.getByLabelText('Taxpayer Identification Number (TIN)')).toHaveAttribute('pattern', '([0-9]{12,14}|[0-9]{3}-[0-9]{3}-[0-9]{3}-[0-9]{3,5})')
+  expect(screen.getByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' })).toBeVisible()
+  expect(screen.getByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' })).toHaveAttribute('pattern', '([0-9]{12,14}|[0-9]{3}-[0-9]{3}-[0-9]{3}-[0-9]{3,5})')
+  expect(screen.getByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' })).toHaveAttribute('type', 'text')
+  expect(screen.getByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' })).not.toHaveAttribute('placeholder')
+  expect(screen.queryByRole('button', { name: /show taxpayer/i })).not.toBeInTheDocument()
   expect(screen.queryByText('Office & Branch Details')).not.toBeInTheDocument()
   expect(screen.getByRole('radio', { name: 'VAT Registered' })).toBeVisible()
   expect(screen.getByRole('radio', { name: 'Non-VAT Registered' })).toBeVisible()
   expect(screen.queryByLabelText('Declaration taxable year')).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('radio', { name: 'Yes' }))
-  expect(screen.getByLabelText('Declaration taxable year')).toBeVisible()
-  const declarationPanel = within(screen.getByRole('group', { name: 'Sworn Declaration' }))
-  expect(declarationPanel.getByText('PDF, up to 10 MB')).toBeVisible()
-  fireEvent.click(screen.getByRole('button', { name: 'Dismiss Sworn Declaration guidance' }))
-  expect(declarationPanel.queryByText(/Standard withholding is/)).not.toBeInTheDocument()
-  expect(screen.getByLabelText('Declaration taxable year')).toBeVisible()
-  fireEvent.click(screen.getByRole('radio', { name: 'No — use applicable standard withholding' }))
-  expect(screen.queryByLabelText('Declaration taxable year')).not.toBeInTheDocument()
-  expect(declarationPanel.queryByText('PDF, up to 10 MB')).not.toBeInTheDocument()
+  expect(screen.queryByLabelText('Fiscal year start month')).not.toBeInTheDocument()
+  expect(screen.queryByRole('group', { name: 'Sworn Declaration' })).not.toBeInTheDocument()
+  expect(screen.queryByText(/standard withholding/i)).not.toBeInTheDocument()
 })
 
 
@@ -709,12 +719,19 @@ test.each(['Sole Proprietorship', 'Partnership', 'Corporation', 'One Person Corp
   fireEvent.click(await screen.findByRole('radio', { name }))
   expect(screen.queryByRole('textbox', { name: 'Surname' }) !== null).toBe(['Sole Proprietorship', 'One Person Corporation (OPC)'].includes(name))
   expect(screen.queryByRole('textbox', { name: 'Company registered name' }) !== null).toBe(name !== 'Sole Proprietorship')
+  const evidence = within(screen.getByRole('group', { name: 'Business and Compliance Evidence' }))
+  const registration = name === 'Sole Proprietorship' ? 'DTI Registration' : name === 'Cooperative' ? 'CDA Registration' : 'SEC Registration'
+  const permit = evidence.getByLabelText("Select Business Permit (Mayor's Permit)")
+  const registrationInput = evidence.getByLabelText(`Select ${registration}`)
+  expect(permit).toHaveAttribute('id', 'lgu_permit')
+  expect(registrationInput).toHaveAttribute('id', 'business_registration')
+  expect(permit.compareDocumentPosition(registrationInput) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   await waitFor(() => expect(api.previewVendorRequirements).toHaveBeenCalled())
 })
 
 test.each(['12345678', '1234567890', '12345AB89', '123-45678'])('preserves incomplete TIN %s as a draft and validates on submission', async tin => {
   open('/onboarding/verification')
-  fireEvent.change(await screen.findByLabelText('Taxpayer Identification Number (TIN)'), { target: { value: tin } })
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' }), { target: { value: tin } })
   fireEvent.click(screen.getByRole('button', { name: '4 Privacy, Review and Submit' }))
   fireEvent.click(await screen.findByRole('checkbox', { name: /I acknowledge/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Submit for Admin Review' }))
@@ -731,7 +748,7 @@ test.each(['123', '1234', '12345'])('autosave retains combined TIN and separate 
     return snapshot
   })
   open('/onboarding/verification')
-  fireEvent.change(await screen.findByLabelText('Taxpayer Identification Number (TIN)'), { target: { value: `123-456-789-${code}` } })
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' }), { target: { value: `123-456-789-${code}` } })
   fireEvent.change(screen.getByRole('textbox', { name: 'Registered Business Name' }), { target: { value: 'Legal Trading Name' } })
   fireEvent.click(screen.getByRole('button', { name: '2 Registered Business Address' }))
   await screen.findByRole('textbox', { name: 'Street address' })
@@ -759,7 +776,7 @@ test.each(['EMPLOYEE', 'ACCOUNTANT', 'OTHER', 'OFFICER'])('authority is separate
   snapshot.organization = { ...snapshot.organization, business_type: 'CORPORATION' }
   snapshot.verification = { ...snapshot.verification, documents: [{ id: 'accepted-registration', requirement_key: 'business_registration', status: 'APPROVED', original_name: 'registration.pdf' }] }
   open('/onboarding/verification')
-  fireEvent.change(await screen.findByLabelText('Relationship to the business'), { target: { value: role } })
+  fireEvent.change(await screen.findByRole('combobox', { name: 'Relationship to the business' }), { target: { value: role } })
   expect(screen.queryByRole('checkbox', { name: 'Use accepted registration evidence for this officer' }) !== null).toBe(role === 'OFFICER')
   if (role === 'OFFICER') {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Use accepted registration evidence for this officer' }))
@@ -771,10 +788,12 @@ test.each(['EMPLOYEE', 'ACCOUNTANT', 'OTHER', 'OFFICER'])('authority is separate
 test('government ID details appear only after selecting a type with applicable sides', async () => {
   open('/onboarding/verification')
   fireEvent.click(await screen.findByRole('radio', { name: 'Sole Proprietorship' }))
-  expect(screen.queryByLabelText('Government ID number')).not.toBeInTheDocument()
+  expect(screen.queryByRole('textbox', { name: 'Government ID number' })).not.toBeInTheDocument()
   expect(screen.queryByLabelText('Select Government ID — front')).not.toBeInTheDocument()
   fireEvent.change(screen.getByRole('combobox', { name: 'Government ID type' }), { target: { value: 'NATIONAL_ID' } })
-  expect(screen.getByLabelText('Government ID number')).toHaveAttribute('placeholder', 'Enter your national id number')
+  expect(screen.getByRole('textbox', { name: 'Government ID number' })).not.toHaveAttribute('placeholder')
+  expect(screen.getByRole('textbox', { name: 'Government ID number' })).toHaveAttribute('type', 'text')
+  expect(screen.queryByRole('button', { name: 'Show government id number' })).not.toBeInTheDocument()
   expect(screen.getByLabelText('Select Government ID — front')).toBeInTheDocument()
   expect(screen.getByLabelText('Select Government ID — back')).toBeInTheDocument()
   fireEvent.change(screen.getByRole('combobox', { name: 'Government ID type' }), { target: { value: 'PASSPORT' } })
@@ -806,24 +825,26 @@ test.each(['Corporation', 'Cooperative', 'Partnership'])('%s collects government
   fireEvent.click(await screen.findByRole('radio', { name: businessType }))
   expect(screen.queryByRole('group', { name: 'Government-Issued Identification' })).not.toBeInTheDocument()
   const representative = within(screen.getByRole('group', { name: 'Authorized Representative / Authorized Signatory' }))
-  expect(representative.queryByLabelText('Representative government ID number')).not.toBeInTheDocument()
+  expect(representative.queryByRole('textbox', { name: 'Representative government ID number' })).not.toBeInTheDocument()
   expect(screen.queryByLabelText('Select Representative government ID — front')).not.toBeInTheDocument()
   fireEvent.change(representative.getByRole('combobox', { name: 'Representative government ID type' }), { target: { value: 'NATIONAL_ID' } })
-  expect(representative.getByLabelText('Representative government ID number')).toHaveAttribute('placeholder', 'Enter your national id number')
+  expect(representative.getByRole('textbox', { name: 'Representative government ID number' })).not.toHaveAttribute('placeholder')
+  expect(representative.getByRole('textbox', { name: 'Representative government ID number' })).toHaveAttribute('type', 'text')
+  expect(representative.queryByRole('button', { name: 'Show representative government id number' })).not.toBeInTheDocument()
   expect(representative.getByLabelText('Select Representative government ID — front')).toBeInTheDocument()
   expect(representative.getByLabelText('Select Representative government ID — back')).toBeInTheDocument()
   expect(screen.getAllByLabelText('Select Representative government ID — front')).toHaveLength(1)
-  expect(representative.getAllByText('JPG, JPEG, PNG or PDF, up to 10 MB')).toHaveLength(2)
+  expect(representative.getAllByText('Private JPG, PNG or PDF, up to 10 MB each. Use a clear image with all edges visible.')).toHaveLength(1)
   fireEvent.change(representative.getByRole('combobox', { name: 'Representative government ID type' }), { target: { value: 'PASSPORT' } })
   expect(representative.getByLabelText('Select Representative government ID — front')).toBeInTheDocument()
   expect(representative.queryByLabelText('Select Representative government ID — back')).not.toBeInTheDocument()
   fireEvent.change(representative.getByRole('combobox', { name: 'Representative government ID type' }), { target: { value: '' } })
-  expect(representative.queryByLabelText('Representative government ID number')).not.toBeInTheDocument()
+  expect(representative.queryByRole('textbox', { name: 'Representative government ID number' })).not.toBeInTheDocument()
   expect(representative.queryByLabelText('Select Representative government ID — front')).not.toBeInTheDocument()
 })
 
 
-test('authority date, scopes and review upload appear after selecting the document type', async () => {
+test('authority date and upload appear without the Vendor scope selector', async () => {
   open('/onboarding/verification')
   fireEvent.click(await screen.findByRole('radio', { name: 'Corporation' }))
   const authority = within(screen.getByRole('group', { name: 'Authority to Act for the Organization' }))
@@ -832,12 +853,12 @@ test('authority date, scopes and review upload appear after selecting the docume
   expect(screen.queryByLabelText('Select Authority to Act for the Organization')).not.toBeInTheDocument()
   fireEvent.change(authority.getByRole('combobox', { name: 'Authority document type' }), { target: { value: 'BOARD_RESOLUTION' } })
   expect(authority.getByLabelText('Authority document date')).toBeVisible()
-  expect(authority.getByRole('group', { name: 'Requested authority scopes' })).toBeVisible()
-  expect(authority.getByText('JPG, JPEG, PNG or PDF, up to 10 MB')).toBeVisible()
+  expect(authority.queryByRole('group', { name: 'Requested authority scopes' })).not.toBeInTheDocument()
+  expect(authority.getByText('Private JPG, PNG or PDF, up to 10 MB each. Use a clear image with all edges visible.')).toBeVisible()
   fireEvent.change(authority.getByRole('combobox', { name: 'Authority document type' }), { target: { value: '' } })
   expect(authority.queryByLabelText('Authority document date')).not.toBeInTheDocument()
   expect(authority.queryByRole('group', { name: 'Requested authority scopes' })).not.toBeInTheDocument()
-  expect(authority.queryByText('JPG, JPEG, PNG or PDF, up to 10 MB')).not.toBeInTheDocument()
+  expect(authority.queryByText('Private JPG, PNG or PDF, up to 10 MB each. Use a clear image with all edges visible.')).not.toBeInTheDocument()
 })
 
 
@@ -954,7 +975,7 @@ test('Admin correction reason stays with its document and approved evidence cann
   open('/onboarding/verification')
   const reason = await screen.findByText('Admin reason: Include every page.')
   expect(reason.parentElement).toContainElement(screen.getByLabelText('Select Business Registration'))
-  expect(screen.queryByLabelText('Select LGU Permit')).not.toBeInTheDocument()
+  expect(screen.queryByLabelText("Select Business Permit (Mayor's Permit)")).not.toBeInTheDocument()
   fireEvent.change(screen.getByLabelText('Select Business Registration'), { target: { files: [new File(['pdf'], 'replacement.pdf', { type: 'application/pdf' })] } })
   expect(screen.getByText(/Replacement for version 1/)).toBeVisible()
   expect(screen.getByText(/returned.pdf/)).toBeVisible()
@@ -963,7 +984,8 @@ test('Admin correction reason stays with its document and approved evidence cann
 
 test('Submit for Admin Review sends current form data directly with the package after autosave', async () => {
   snapshot.organization = { business_type: 'SOLE_PROPRIETORSHIP', date_established: '2020-01-01', store_name: 'Current Store', store_email: 'store@example.test', store_email_verified: true, store_phone: '+639171234567', lock_version: 7 }
-  snapshot.verification = { ...snapshot.verification, classification: { supplier_type: 'RETAIL_HARDWARE_STORE', niches: ['Construction Materials'] }, legal_identity: { surname: 'Owner', first_name: 'Test', id_type: 'PASSPORT' }, address: { source: 'MANUAL', street: '123 Test Street', postal_code: '1100', province: 'Metro Manila', city_municipality: 'Quezon City', barangay: 'Alicia' } }
+  snapshot.verification = { ...snapshot.verification, classification: { supplier_type: 'RETAIL_HARDWARE_STORE', niches: ['Construction Materials'] }, legal_identity: { surname: 'Owner', first_name: 'Test', id_type: 'PASSPORT', id_number_last4: '0001' }, address: { source: 'MANUAL', street: '123 Test Street', postal_code: '1100', province: 'Metro Manila', city_municipality: 'Quezon City', barangay: 'Alicia' } }
+  snapshot.verification = { ...snapshot.verification, tax_profile: { version: 2, fiscal_year_start_month: 7, tin_last4: '6789', vat_category: 'NON_VAT' } }
   vi.mocked(api.submitVendorVerification).mockImplementation(async () => ({ ...snapshot, verification: { ...snapshot.verification, status: 'PENDING_VERIFICATION' } }))
   open('/onboarding/verification')
   fireEvent.change(await screen.findByRole('textbox', { name: 'Public Store Name' }), { target: { value: 'Latest Store Name' } })
@@ -977,6 +999,7 @@ test('Submit for Admin Review sends current form data directly with the package 
   expect(screen.queryByRole('button', { name: 'Save verification draft' })).not.toBeInTheDocument()
   expect(await screen.findByText(/Your Store Verification is awaiting Admin review/)).toBeVisible()
   expect(api.submitVendorVerification).toHaveBeenCalledOnce()
+  expect(vi.mocked(api.submitVendorVerification).mock.calls[0]![0].draft?.taxProfile).not.toHaveProperty('fiscalYearStartMonth')
 })
 
 
@@ -993,7 +1016,7 @@ test('multiple invalid fields have their own errors and retain the selected docu
   snapshot.organization = { ...snapshot.organization, business_type: 'SOLE_PROPRIETORSHIP' }
   vi.mocked(api.uploadVendorDocument).mockResolvedValue({ id: 'pending' } as never)
   open('/onboarding/verification')
-  const input = await screen.findByLabelText('Select Business Registration')
+  const input = await screen.findByLabelText('Select DTI Registration')
   fireEvent.change(input, { target: { files: [new File(['image'], 'keep.png', { type: 'image/png' })] } })
   fireEvent.click(screen.getByRole('button', { name: '4 Privacy, Review and Submit' }))
   fireEvent.click(await screen.findByRole('checkbox', { name: /I acknowledge/ }))

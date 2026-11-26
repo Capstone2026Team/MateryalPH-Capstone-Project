@@ -24,7 +24,7 @@ export function OrderPaymentPanel({ order, onChanged }: { order: OrderDetail; on
     {verified && <div className="grid gap-1 text-sm"><PaymentAttemptBadge status={verified.status} /><p className="text-text-secondary">{formatPesoCentavos(verified.totalCentavos)} via {verified.channelName ?? 'online'} · {formatManilaDateTime(verified.paidAt)}</p></div>}
     {!verified && latest && <div className="grid gap-1 text-sm"><PaymentAttemptBadge status={latest.status} /><p className="text-text-secondary">{latest.message}</p></div>}
     {!verified && !latest && order.paymentMethod === 'ONLINE' && <p className="text-sm text-text-secondary">No payment attempt yet. The Buyer pays after accepting the final amount.</p>}
-    {physical?.applicable && <PhysicalPanel order={order} onChanged={onChanged} />}
+    {physical?.applicable && <PhysicalPanel key={order.id} order={order} onChanged={onChanged} />}
   </section>
 }
 
@@ -33,7 +33,8 @@ function PhysicalPanel({ order, onChanged }: { order: OrderDetail; onChanged: ()
   const remaining = physical.remainingCentavos ?? null
   const canRecord = Boolean(order.permissions?.canRecordPhysicalPayment) && remaining !== null && remaining > 0
   const canApprove = Boolean(order.permissions?.canApproveOnlineBalance) && remaining !== null && remaining > 0
-  const [amount, setAmount] = useState('')
+  const [amount, setAmount] = useState<string | null>(null)
+  const amountValue = amount ?? (remaining === null ? '' : (remaining / 100).toFixed(2))
   const [note, setNote] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
@@ -43,14 +44,13 @@ function PhysicalPanel({ order, onChanged }: { order: OrderDetail; onChanged: ()
   async function record(event: FormEvent) {
     event.preventDefault()
     setMessage(null)
-    const centavos = pesoInputToCentavos(amount)
+    const centavos = pesoInputToCentavos(amountValue)
     if (centavos === null || centavos < 1 || (remaining !== null && centavos > remaining)) { setMessage({ tone: 'error', text: `Enter an amount from ₱0.01 to ${formatPesoCentavos(remaining)}.` }); return }
-    if (!file) { setMessage({ tone: 'error', text: 'Attach a photo or PDF of the receipt as evidence.' }); return }
     setBusy(true)
     try {
       await recordPhysicalPayment(order.id, centavos, file, note, key)
       setMessage({ tone: 'success', text: 'Payment recorded. The Buyer is asked to acknowledge it.' })
-      setAmount(''); setNote(''); setFile(null); setKey(newIdempotencyKey())
+      setAmount(null); setNote(''); setFile(null); setKey(newIdempotencyKey())
       onChanged()
     } catch (cause) { setMessage({ tone: 'error', text: await readableFinanceError(cause) }) }
     finally { setBusy(false) }
@@ -71,8 +71,8 @@ function PhysicalPanel({ order, onChanged }: { order: OrderDetail; onChanged: ()
     {message && <StatusMessage tone={message.tone}>{message.text}</StatusMessage>}
     {physical.handoverCash && <HandoverCash order={order} onChanged={onChanged} onMessage={setMessage} />}
     {canRecord && <form className="grid gap-3" onSubmit={event => void record(event)} aria-label="Record payment received">
-      <label className="grid gap-1.5 text-sm font-semibold">Amount received (₱)<input className="min-h-12 rounded-control border border-border-default px-3 text-base font-normal" inputMode="decimal" value={amount} disabled={busy} onChange={event => setAmount(event.target.value)} /></label>
-      <EvidenceFilePicker label="Receipt evidence" file={file} onChange={setFile} disabled={busy} />
+      <label className="grid gap-1.5 text-sm font-semibold">Amount received (₱)<input className="min-h-12 rounded-control border border-border-default px-3 text-base font-normal" inputMode="decimal" value={amountValue} disabled={busy} onChange={event => setAmount(event.target.value)} /></label>
+      <EvidenceFilePicker label="Receipt evidence (optional)" file={file} onChange={setFile} disabled={busy} />
       <label className="grid gap-1.5 text-sm font-semibold">Note (optional)<input className="min-h-12 rounded-control border border-border-default px-3 text-base font-normal" maxLength={500} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></label>
       <Button type="submit" variant="secondary" disabled={busy}>{busy ? 'Recording…' : 'Record payment received'}</Button>
     </form>}
@@ -104,7 +104,7 @@ function HandoverCash({ order, onChanged, onMessage }: { order: OrderDetail; onC
     finally { setBusy(false) }
   }
 
-  return <div className="grid gap-3 rounded-control border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+  return <div className="grid gap-3 rounded-control border border-status-warning-border bg-status-warning-surface p-3 text-sm text-status-warning-text">
     <p className="flex items-start gap-2"><Clock size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
       <span><strong className="tabular-nums">{formatPesoCentavos(handover.reportedCentavos)}</strong> cash was reported at {place} on {formatManilaDateTime(handover.reportedAt)}. {canConfirm ? 'Confirm it once the cash is with the store.' : 'The Owner, Store Manager or Store Staff confirms it.'}</span></p>
     {canConfirm && <>

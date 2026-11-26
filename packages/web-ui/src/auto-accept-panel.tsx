@@ -32,7 +32,7 @@ export function AutoAcceptPanel({ policy, unit, canConfigure, canUpdateAllotment
     setValues(initial())
   }, [policySignature]) // eslint-disable-line react-hooks/exhaustive-deps
   const state = policy.status === 'ACTIVE'
-    ? { icon: PlayCircle, text: 'Active — eligible Item-Based orders are accepted automatically', className: 'text-status-success' }
+    ? { icon: PlayCircle, text: 'Active — eligible Item-Based orders are accepted automatically', className: 'text-success-strong' }
     : policy.status === 'PAUSED'
       ? { icon: PauseCircle, text: policy.pauseReason === 'ALLOTMENT_EXHAUSTED' ? 'Paused — the allotment reached zero' : 'Paused by the store', className: 'text-status-warning' }
       : { icon: CircleOff, text: 'Off — every order waits for manual confirmation (default)', className: 'text-text-secondary' }
@@ -49,8 +49,8 @@ export function AutoAcceptPanel({ policy, unit, canConfigure, canUpdateAllotment
       <div className="flex items-center gap-3">
         <label htmlFor={switchId} className="text-sm font-semibold">Enable auto-accept</label>
         <button id={switchId} type="button" role="switch" aria-checked={values.enabled} disabled={busy || readOnly} onClick={() => set({ enabled: !values.enabled })}
-          className={`relative inline-flex h-7 w-12 min-w-12 items-center rounded-pill border transition-colors motion-reduce:transition-none disabled:opacity-60 ${values.enabled ? 'border-action-primary bg-action-primary' : 'border-border-default bg-surface-canvas'} before:absolute before:-inset-2 before:content-['']`}>
-          <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform motion-reduce:transition-none ${values.enabled ? 'translate-x-6' : 'translate-x-1'}`} aria-hidden="true" />
+          className={`relative inline-flex h-7 w-12 min-w-12 items-center rounded-pill border transition-colors motion-reduce:transition-none disabled:opacity-60 ${values.enabled ? 'border-text-action bg-action-primary' : 'border-border-default bg-surface-canvas'} before:absolute before:-inset-2 before:content-['']`}>
+          <span className={`inline-block h-5 w-5 rounded-full bg-surface-primary shadow transition-transform motion-reduce:transition-none ${values.enabled ? 'translate-x-6' : 'translate-x-1'}`} aria-hidden="true" />
         </button>
       </div>
     </div>

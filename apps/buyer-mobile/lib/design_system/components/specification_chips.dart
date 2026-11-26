@@ -60,24 +60,26 @@ class SpecificationChips extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: highlight.contains(d.label)
-                        ? BuyerTheme.success.withValues(alpha: 0.12)
-                        : BuyerTheme.canvas,
+                        ? BuyerTheme.of(
+                            context,
+                          ).successStrong.withValues(alpha: 0.12)
+                        : BuyerTheme.of(context).canvas,
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: BuyerTheme.border),
+                    border: Border.all(color: BuyerTheme.of(context).border),
                   ),
                   child: Text.rich(
                     TextSpan(
                       children: [
                         TextSpan(
                           text: '${d.label} ',
-                          style: const TextStyle(color: BuyerTheme.muted),
+                          style: TextStyle(color: BuyerTheme.of(context).muted),
                         ),
                         TextSpan(
                           text: d.unit == null
                               ? d.value
                               : '${d.value} ${d.unit}',
-                          style: const TextStyle(
-                            color: BuyerTheme.ink,
+                          style: TextStyle(
+                            color: BuyerTheme.of(context).ink,
                             fontWeight: FontWeight.w700,
                           ),
                         ),

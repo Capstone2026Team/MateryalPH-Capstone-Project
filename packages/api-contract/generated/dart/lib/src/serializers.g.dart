@@ -12,6 +12,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add($BuyerAnalyticsProductRow.serializer)
       ..add($BuyerAnalyticsRow.serializer)
       ..add($EnforcementSummary.serializer)
+      ..add($GenericDataEnvelope.serializer)
       ..add($ProjectCandidateRequest.serializer)
       ..add($SubjectReview.serializer)
       ..add($SuccessEnvelope.serializer)
@@ -143,6 +144,11 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AdminVendorVerificationDetailEnvelope.serializer)
       ..add(AdminVendorVerificationQueueEnvelope.serializer)
       ..add(AdminVendorVerificationQueueItem.serializer)
+      ..add(AdminXenditWallet.serializer)
+      ..add(AdminXenditWalletBalanceErrorCodeEnum.serializer)
+      ..add(AdminXenditWalletBalanceStatusEnum.serializer)
+      ..add(AdminXenditWalletCurrencyEnum.serializer)
+      ..add(AdminXenditWalletEnvironmentEnum.serializer)
       ..add(Agreement.serializer)
       ..add(AgreementListEnvelope.serializer)
       ..add(AnalyticsCategoryRef.serializer)
@@ -165,8 +171,6 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AnalyticsUnit.serializer)
       ..add(AnalyticsWindow.serializer)
       ..add(ApiError.serializer)
-      ..add(AssessedOnlinePayment.serializer)
-      ..add(AssessedOnlinePaymentTotals.serializer)
       ..add(AuditActionListEnvelope.serializer)
       ..add(AuditEventDetail.serializer)
       ..add(AuditEventDetailEnvelope.serializer)
@@ -409,6 +413,10 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(CatalogVariantsSave.serializer)
       ..add(CatalogVolumeTier.serializer)
       ..add(CatalogVolumeTierInput.serializer)
+      ..add(ChangeVendorXenditAccount200Response.serializer)
+      ..add(ChangeVendorXenditAccount200ResponseData.serializer)
+      ..add(ChangeVendorXenditAccountRequest.serializer)
+      ..add(ChangeVendorXenditAccountRequestConfirmedEnum.serializer)
       ..add(ChannelFeeVersion.serializer)
       ..add(ChannelFeeVersionListEnvelope.serializer)
       ..add(ChatAttachment.serializer)
@@ -489,7 +497,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(CheckoutSubmitRequest.serializer)
       ..add(CheckoutSubmitRequestPaymentMethodsEnum.serializer)
       ..add(CheckoutVendorRef.serializer)
+      ..add(CommissionBillingMonth.serializer)
       ..add(CommissionEmailSummary.serializer)
+      ..add(CommissionOrderTotals.serializer)
       ..add(CommissionPaymentHistory.serializer)
       ..add(CommissionPaymentHistoryPerPageEnum.serializer)
       ..add(CommissionPaymentPeriod.serializer)
@@ -501,6 +511,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(CommissionPolicyPreviewEnvelope.serializer)
       ..add(CommissionPolicyPublishRequest.serializer)
       ..add(CommissionPolicyStatusEnum.serializer)
+      ..add(CommissionStatementTaxBreakdown.serializer)
       ..add(CommissionTrendPoint.serializer)
       ..add(ComparableGroupCreate.serializer)
       ..add(ComparableGroupEnvelope.serializer)
@@ -888,7 +899,6 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(FulfillmentTripRequest.serializer)
       ..add(FulfillmentVehicleIssue.serializer)
       ..add(FulfillmentVehicleIssueCategoryEnum.serializer)
-      ..add(GenericDataEnvelope.serializer)
       ..add(GeoActiveUsers.serializer)
       ..add(GeoActivityPoint.serializer)
       ..add(GeoBoundaryCollection.serializer)
@@ -925,10 +935,15 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(GeoScope.serializer)
       ..add(GeoScopePsgcVersion.serializer)
       ..add(GeoTrendPoint.serializer)
+      ..add(GetAdminCommissionStatement200Response.serializer)
+      ..add(GetAdminCommissionStatement200ResponseAllOfData.serializer)
+      ..add(GetAdminXenditWallet200Response.serializer)
       ..add(GetNavigationUpdates200Response.serializer)
       ..add(GetNotificationPreferences200Response.serializer)
       ..add(GetNotificationUnreadCount200Response.serializer)
+      ..add(GetVendorMonthlyEarnings200Response.serializer)
       ..add(GetVendorNavigationUpdates200Response.serializer)
+      ..add(GetVendorXenditWallet200Response.serializer)
       ..add(GoogleContentAuthor.serializer)
       ..add(GoogleMobileExchangeRequest.serializer)
       ..add(GoogleOidcStartRequest.serializer)
@@ -939,6 +954,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(GooglePlaceReview.serializer)
       ..add(GoogleRating.serializer)
       ..add(GoogleRatingSource_Enum.serializer)
+      ..add(GovernmentIdType.serializer)
       ..add(HealthEnvelope.serializer)
       ..add(HealthEnvelopeAllOfData.serializer)
       ..add(HealthEnvelopeAllOfDataServiceEnum.serializer)
@@ -1007,7 +1023,6 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(ListNotificationFailures200Response.serializer)
       ..add(ListNotifications200Response.serializer)
       ..add(ListOrderDocuments200Response.serializer)
-      ..add(ListTaxPackages200Response.serializer)
       ..add(ListingAttributeLabel.serializer)
       ..add(ListingCategoryRef.serializer)
       ..add(ListingCompliance.serializer)
@@ -1216,7 +1231,6 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(OrderTimelineEventSource_Enum.serializer)
       ..add(OrderVendorRef.serializer)
       ..add(OrderVolumeTier.serializer)
-      ..add(OverlapResolveRequest.serializer)
       ..add(OwnReview.serializer)
       ..add(OwnReviewTypeEnum.serializer)
       ..add(OwnReviewVisibilityEnum.serializer)
@@ -1273,7 +1287,6 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(PlatformSettingUpdateRequest.serializer)
       ..add(PlatformSettingVersion.serializer)
       ..add(PlatformSettingVersionSource_Enum.serializer)
-      ..add(PrepareTaxPackage201Response.serializer)
       ..add(PriceHistoryEntry.serializer)
       ..add(PriceHistoryEntryPriceKindEnum.serializer)
       ..add(PriceHistoryEnvelope.serializer)
@@ -1434,11 +1447,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(RankingWeightSet.serializer)
       ..add(ReadyMixedConcreteDetail.serializer)
       ..add(ReadyMixedConcreteDetailDeliveryVehicleEnum.serializer)
-      ..add(ReadyMixedConcreteOpenInspection.serializer)
-      ..add(ReadyMixedConcreteOpenInspectionStatusEnum.serializer)
-      ..add(ReadyMixedConcreteSiteInspection.serializer)
       ..add(ReasonedVersionRequest.serializer)
-      ..add(RecordTaxSimulation200Response.serializer)
       ..add(RefundTimelineItem.serializer)
       ..add(RefundTimelineItemDisplayStateEnum.serializer)
       ..add(RefundTimelineItemStateEnum.serializer)
@@ -1453,16 +1462,6 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(RegulatedMaterialRuleRequiredMarkingEnum.serializer)
       ..add(ReimbursementTimelineItem.serializer)
       ..add(ReimbursementTimelineItemStateEnum.serializer)
-      ..add(RemittanceQueueEnvelope.serializer)
-      ..add(RemittanceQueueRow.serializer)
-      ..add(RemittanceQueueRowReconciliationMethodEnum.serializer)
-      ..add(RemittanceReconciliationApproval.serializer)
-      ..add(RemittanceReconciliationDecision.serializer)
-      ..add(RemittanceReconciliationDecisionActorRoleEnum.serializer)
-      ..add(RemittanceReconciliationDecisionEnvelope.serializer)
-      ..add(RemittanceReconciliationDecisionEnvironmentEnum.serializer)
-      ..add(RemittanceReconciliationDecisionMethodEnum.serializer)
-      ..add(RemittanceReconciliationDecisionOriginEnum.serializer)
       ..add(RequestDocumentExport202Response.serializer)
       ..add(ResendBotChallengeRequest.serializer)
       ..add(ResolveNotification200Response.serializer)
@@ -1500,20 +1499,6 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(ScoreLabelKindEnum.serializer)
       ..add(ScoreMetric.serializer)
       ..add(ScoreMetricKeyEnum.serializer)
-      ..add(SiteInspection.serializer)
-      ..add(SiteInspectionActions.serializer)
-      ..add(SiteInspectionCreate.serializer)
-      ..add(SiteInspectionCreateHeavyVehicleRestrictionEnum.serializer)
-      ..add(SiteInspectionCreatedResponse.serializer)
-      ..add(SiteInspectionCreatedResponseData.serializer)
-      ..add(SiteInspectionDecision.serializer)
-      ..add(SiteInspectionListResponse.serializer)
-      ..add(SiteInspectionListResponseData.serializer)
-      ..add(SiteInspectionListing.serializer)
-      ..add(SiteInspectionSite.serializer)
-      ..add(SiteInspectionStatusEnum.serializer)
-      ..add(SiteInspectionVariant.serializer)
-      ..add(SiteInspectionVersion.serializer)
       ..add(StaleListing.serializer)
       ..add(StatementApproveRequest.serializer)
       ..add(StatementInvoiceUpdateRequest.serializer)
@@ -1573,24 +1558,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(SupportTicketResponse.serializer)
       ..add(SupportUpdate.serializer)
       ..add(SupportUserType.serializer)
-      ..add(TaxAdjustment.serializer)
-      ..add(TaxAdjustmentAllowedActionsEnum.serializer)
-      ..add(TaxAdjustmentEnvelope.serializer)
-      ..add(TaxAdjustmentListEnvelope.serializer)
-      ..add(TaxAdjustmentOpenedByEnum.serializer)
-      ..add(TaxAdjustmentPrepareRequest.serializer)
-      ..add(TaxAdjustmentPrepareRequestCertificateImpactEnum.serializer)
-      ..add(TaxAdjustmentReviewRequest.serializer)
-      ..add(TaxAdjustmentReviewRequestDecisionEnum.serializer)
-      ..add(TaxAdjustmentStateEnum.serializer)
       ..add(TaxCategory.serializer)
-      ..add(TaxEvidenceQueueEnvelope.serializer)
-      ..add(TaxEvidenceRow.serializer)
-      ..add(TaxPackage.serializer)
-      ..add(TaxPackageInput.serializer)
-      ..add(TaxPackageInputFormEnum.serializer)
-      ..add(TaxPackageInputWithholdingEntityEnum.serializer)
-      ..add(TaxPackageReview.serializer)
       ..add(ThresholdStatusEvent.serializer)
       ..add(ThresholdStatusEventActorTypeEnum.serializer)
       ..add(ThresholdStatusEventFromStatusEnum.serializer)
@@ -1620,6 +1588,12 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(VendorAnalyticsPoint.serializer)
       ..add(VendorAnalyticsPointStatusEnum.serializer)
       ..add(VendorBotProtectionEvidence.serializer)
+      ..add(VendorBusinessEvidenceExtraction.serializer)
+      ..add(VendorBusinessEvidenceExtractionEnvelope.serializer)
+      ..add(VendorBusinessEvidenceExtractionRequirementKeyEnum.serializer)
+      ..add(VendorBusinessEvidenceExtractionStatusEnum.serializer)
+      ..add(VendorBusinessEvidenceSuggestions.serializer)
+      ..add(VendorBusinessEvidenceSuggestionsVatCategoryEnum.serializer)
       ..add(VendorBuyerRatingRequest.serializer)
       ..add(VendorCancelRequest.serializer)
       ..add(VendorCancelRequestReasonCodeEnum.serializer)
@@ -1698,6 +1672,13 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(VendorFinanceReviews.serializer)
       ..add(VendorFinanceReviewsEnvelope.serializer)
       ..add(VendorFinanceReviewsOpenReviewsInner.serializer)
+      ..add(VendorIdentityExtraction.serializer)
+      ..add(VendorIdentityExtractionEnvelope.serializer)
+      ..add(VendorIdentityExtractionInput.serializer)
+      ..add(VendorIdentityExtractionProviderEnum.serializer)
+      ..add(VendorIdentityExtractionSource_Enum.serializer)
+      ..add(VendorIdentityExtractionStatusEnum.serializer)
+      ..add(VendorIdentitySuggestions.serializer)
       ..add(VendorInvitation.serializer)
       ..add(VendorInvitationAcceptance.serializer)
       ..add(VendorInvitationEnvelope.serializer)
@@ -1720,6 +1701,10 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(VendorMaterialsAnalyticsListEnvelope.serializer)
       ..add(VendorMaterialsAnalyticsListSourceKindEnum.serializer)
       ..add(VendorMediaEnvelope.serializer)
+      ..add(VendorMonthlyEarnings.serializer)
+      ..add(VendorMonthlyEarningsCurrencyEnum.serializer)
+      ..add(VendorMonthlyEarningsEnvironmentEnum.serializer)
+      ..add(VendorMonthlyEarningsMonthsInner.serializer)
       ..add(VendorNavigationUpdates.serializer)
       ..add(VendorOnboardingEnvelope.serializer)
       ..add(VendorOnboardingSection.serializer)
@@ -1739,6 +1724,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(VendorOrderInvoicesInvoicingMethodsEnum.serializer)
       ..add(VendorOrderInvoicesSourceSystemsEnum.serializer)
       ..add(VendorOrderInvoicesStatusEnum.serializer)
+      ..add(VendorOrderItemPreview.serializer)
       ..add(VendorOrderPermissions.serializer)
       ..add(VendorOrderPrimaryAction.serializer)
       ..add(VendorOrderReviews.serializer)
@@ -1822,14 +1808,13 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(VendorTeamQuotationPerformance.serializer)
       ..add(VendorTeamReplyTime.serializer)
       ..add(VendorTeamSalesPerformance.serializer)
-      ..add(VendorThresholdPayments.serializer)
-      ..add(VendorThresholdPaymentsEnvelope.serializer)
       ..add(VendorTinReveal.serializer)
       ..add(VendorTinRevealEnvelope.serializer)
       ..add(VendorVerificationDraft.serializer)
       ..add(VendorVerificationDraftBusinessTypeEnum.serializer)
       ..add(VendorVerificationDraftClassification.serializer)
       ..add(VendorVerificationDraftLegalIdentity.serializer)
+      ..add(VendorVerificationDraftLegalIdentityIdTypeEnum.serializer)
       ..add(VendorVerificationDraftRepresentative.serializer)
       ..add(VendorVerificationDraftRepresentativeAuthorityDocumentTypeEnum
           .serializer)
@@ -1840,7 +1825,6 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(VendorVerificationDraftTaxProfile.serializer)
       ..add(VendorVerificationDraftTaxProfileEntityClassEnum.serializer)
       ..add(VendorVerificationDraftTaxProfileVatCategoryEnum.serializer)
-      ..add(VendorVerificationDraftTaxProfileWithholdingScenarioEnum.serializer)
       ..add(VendorVerificationSubmit.serializer)
       ..add(VendorVerificationSubmitPrivacyAcknowledgedEnum.serializer)
       ..add(VendorWebhookEnvelope.serializer)
@@ -1849,9 +1833,23 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(VendorWorkstreamsDiscoverability.serializer)
       ..add(VendorWorkstreamsProviderReadiness.serializer)
       ..add(VendorWorkstreamsVerification.serializer)
+      ..add(VendorXenditAccountDetails.serializer)
+      ..add(VendorXenditAccountDetailsCountryEnum.serializer)
+      ..add(VendorXenditAccountDetailsProviderStatusEnum.serializer)
+      ..add(VendorXenditAccountDetailsStatusEnum.serializer)
+      ..add(VendorXenditAccountDetailsTypeEnum.serializer)
+      ..add(VendorXenditWallet.serializer)
+      ..add(VendorXenditWalletBalanceErrorCodeEnum.serializer)
+      ..add(VendorXenditWalletBalanceStatusEnum.serializer)
+      ..add(VendorXenditWalletCurrencyEnum.serializer)
+      ..add(VendorXenditWalletEnvironmentEnum.serializer)
+      ..add(VendorXenditWalletMonthsInner.serializer)
       ..add(VerifiedVendorSummary.serializer)
       ..add(VerifyBotChallengeRequest.serializer)
       ..add(VerifyEmailRequest.serializer)
+      ..add(VerifyVendorXenditAccount200Response.serializer)
+      ..add(VerifyVendorXenditAccount200ResponseData.serializer)
+      ..add(VerifyVendorXenditAccountRequest.serializer)
       ..add(VerifyWebPasswordRecoveryRequest.serializer)
       ..add(VolumeTier.serializer)
       ..add(WebPasswordRecoveryEnvelope.serializer)
@@ -1861,31 +1859,6 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(WebResendBotChallengeRequestPortalEnum.serializer)
       ..add(WebVerifyBotChallengeRequest.serializer)
       ..add(WebVerifyBotChallengeRequestPortalEnum.serializer)
-      ..add(WithholdingAccumulatorDetail.serializer)
-      ..add(WithholdingAccumulatorDetailEnvelope.serializer)
-      ..add(WithholdingAccumulatorDetailStatusEnum.serializer)
-      ..add(WithholdingAccumulatorListEnvelope.serializer)
-      ..add(WithholdingAccumulatorView.serializer)
-      ..add(WithholdingAccumulatorViewStatusEnum.serializer)
-      ..add(WithholdingCalculation.serializer)
-      ..add(WithholdingCalculationBreakdown.serializer)
-      ..add(WithholdingPaymentCalculation.serializer)
-      ..add(WithholdingRecordedPayment.serializer)
-      ..add(WithholdingRegister.serializer)
-      ..add(WithholdingRegisterAssignmentStatusEnum.serializer)
-      ..add(WithholdingRegisterEnvelope.serializer)
-      ..add(WithholdingRegisterEnvironmentEnum.serializer)
-      ..add(WithholdingThresholdCalculation.serializer)
-      ..add(WithholdingThresholdPanel.serializer)
-      ..add(WithholdingThresholdPanelExternalOverlapStateEnum.serializer)
-      ..add(WithholdingThresholdPanelStatusEnum.serializer)
-      ..add(WithholdingVendorDetail.serializer)
-      ..add(WithholdingVendorDetailDeclarationStateEnum.serializer)
-      ..add(WithholdingVendorDetailEnvelope.serializer)
-      ..add(WithholdingVendorDetailEnvelopeMeta.serializer)
-      ..add(WithholdingVendorRow.serializer)
-      ..add(WithholdingVendorRowFilingIssuesEnum.serializer)
-      ..add(WithholdingYearLimit.serializer)
       ..add(WorkPackageAlternative.serializer)
       ..add(WorkPackageAlternativeAvailabilityEnum.serializer)
       ..add(WorkPackageAlternativeFulfillmentMethodsEnum.serializer)
@@ -2162,16 +2135,6 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(ApiError)]),
           () => ListBuilder<ApiError>())
       ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(ApiError)]),
-          () => ListBuilder<ApiError>())
-      ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(ApiError)]),
-          () => ListBuilder<ApiError>())
-      ..addBuilderFactory(
-          const FullType(
-              BuiltList, const [const FullType(AssessedOnlinePayment)]),
-          () => ListBuilder<AssessedOnlinePayment>())
-      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(AuditEvent)]),
           () => ListBuilder<AuditEvent>())
       ..addBuilderFactory(
@@ -2236,34 +2199,6 @@ Serializers _$serializers = (Serializers().toBuilder()
           ]),
           () => ListBuilder<BuiltMap<String, JsonObject?>>())
       ..addBuilderFactory(
-          const FullType(BuiltList, const [
-            const FullType(BuiltMap, const [
-              const FullType(String),
-              const FullType.nullable(JsonObject)
-            ])
-          ]),
-          () => ListBuilder<BuiltMap<String, JsonObject?>>())
-      ..addBuilderFactory(
-          const FullType(BuiltList,
-              const [const FullType(VendorFinanceReviewsOpenReviewsInner)]),
-          () => ListBuilder<VendorFinanceReviewsOpenReviewsInner>())
-      ..addBuilderFactory(
-          const FullType(BuiltList, const [
-            const FullType(BuiltMap, const [
-              const FullType(String),
-              const FullType.nullable(JsonObject)
-            ])
-          ]),
-          () => ListBuilder<BuiltMap<String, JsonObject?>>())
-      ..addBuilderFactory(
-          const FullType(BuiltList, const [
-            const FullType(BuiltMap, const [
-              const FullType(String),
-              const FullType.nullable(JsonObject)
-            ])
-          ]),
-          () => ListBuilder<BuiltMap<String, JsonObject?>>())
-      ..addBuilderFactory(
           const FullType(BuiltMap, const [
             const FullType(String),
             const FullType.nullable(JsonObject)
@@ -2295,6 +2230,18 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(String)]),
           () => ListBuilder<String>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [
+            const FullType(BuiltMap, const [
+              const FullType(String),
+              const FullType.nullable(JsonObject)
+            ])
+          ]),
+          () => ListBuilder<BuiltMap<String, JsonObject?>>())
+      ..addBuilderFactory(
+          const FullType(BuiltList,
+              const [const FullType(VendorFinanceReviewsOpenReviewsInner)]),
+          () => ListBuilder<VendorFinanceReviewsOpenReviewsInner>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [
             const FullType(BuiltMap, const [
@@ -2656,9 +2603,6 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(ConversationView)]),
           () => ListBuilder<ConversationView>())
-      ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(SiteInspection)]),
-          () => ListBuilder<SiteInspection>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(DashboardCount)]),
           () => ListBuilder<DashboardCount>())
@@ -3345,6 +3289,10 @@ Serializers _$serializers = (Serializers().toBuilder()
           () => ListBuilder<OrderStateRow>())
       ..addBuilderFactory(
           const FullType(
+              BuiltList, const [const FullType(VendorOrderItemPreview)]),
+          () => ListBuilder<VendorOrderItemPreview>())
+      ..addBuilderFactory(
+          const FullType(
               BuiltList, const [const FullType(OrderSummaryCardActionsEnum)]),
           () => ListBuilder<OrderSummaryCardActionsEnum>())
       ..addBuilderFactory(
@@ -3640,18 +3588,6 @@ Serializers _$serializers = (Serializers().toBuilder()
               BuiltList, const [const FullType(ReimbursementTimelineItem)]),
           () => ListBuilder<ReimbursementTimelineItem>())
       ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(RemittanceQueueRow)]),
-          () => ListBuilder<RemittanceQueueRow>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
-      ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(ApiError)]),
-          () => ListBuilder<ApiError>())
-      ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(ReviewDisplayOption)]),
           () => ListBuilder<ReviewDisplayOption>())
@@ -3718,9 +3654,6 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(BadgeState)]),
           () => ListBuilder<BadgeState>())
-      ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(SiteInspection)]),
-          () => ListBuilder<SiteInspection>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(StaleListing)]),
           () => ListBuilder<StaleListing>())
@@ -4040,51 +3973,6 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(ApiError)]),
           () => ListBuilder<ApiError>())
       ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(TaxAdjustment)]),
-          () => ListBuilder<TaxAdjustment>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
-      ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(ApiError)]),
-          () => ListBuilder<ApiError>())
-      ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(TaxEvidenceRow)]),
-          () => ListBuilder<TaxEvidenceRow>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
-      ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(ApiError)]),
-          () => ListBuilder<ApiError>())
-      ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(TaxPackage)]),
-          () => ListBuilder<TaxPackage>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
-      ..addBuilderFactory(
-          const FullType(BuiltList, const [
-            const FullType(BuiltMap, const [
-              const FullType(String),
-              const FullType.nullable(JsonObject)
-            ])
-          ]),
-          () => ListBuilder<BuiltMap<String, JsonObject?>>())
-      ..addBuilderFactory(
-          const FullType(
-              BuiltList, const [const FullType(ThresholdStatusEvent)]),
-          () => ListBuilder<ThresholdStatusEvent>())
-      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(TutorialProgress)]),
           () => ListBuilder<TutorialProgress>())
       ..addBuilderFactory(
@@ -4157,6 +4045,10 @@ Serializers _$serializers = (Serializers().toBuilder()
               BuiltList, const [const FullType(VendorEarningsTrendPoint)]),
           () => ListBuilder<VendorEarningsTrendPoint>())
       ..addBuilderFactory(
+          const FullType(BuiltList,
+              const [const FullType(VendorMonthlyEarningsMonthsInner)]),
+          () => ListBuilder<VendorMonthlyEarningsMonthsInner>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [
             const FullType(VendorProductAnalyticsDetailUnusualDaysDaysInner)
           ]),
@@ -4206,29 +4098,8 @@ Serializers _$serializers = (Serializers().toBuilder()
           () => ListBuilder<VendorTeamPerformanceTrendPointsInner>())
       ..addBuilderFactory(
           const FullType(
-              BuiltList, const [const FullType(WithholdingAccumulatorView)]),
-          () => ListBuilder<WithholdingAccumulatorView>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
-      ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(ApiError)]),
-          () => ListBuilder<ApiError>())
-      ..addBuilderFactory(
-          const FullType(
-              BuiltList, const [const FullType(WithholdingPaymentCalculation)]),
-          () => ListBuilder<WithholdingPaymentCalculation>())
-      ..addBuilderFactory(
-          const FullType(
-              BuiltList, const [const FullType(WithholdingRecordedPayment)]),
-          () => ListBuilder<WithholdingRecordedPayment>())
-      ..addBuilderFactory(
-          const FullType(
-              BuiltList, const [const FullType(WithholdingVendorRow)]),
-          () => ListBuilder<WithholdingVendorRow>())
+              BuiltList, const [const FullType(VendorXenditWalletMonthsInner)]),
+          () => ListBuilder<VendorXenditWalletMonthsInner>())
       ..addBuilderFactory(
           const FullType(BuiltList,
               const [const FullType(WorkPackageBudgetEstimateLineInput)]),
@@ -4364,16 +4235,6 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(
               BuiltList, const [const FullType(ProductAnalyticsSuggestion)]),
           () => ListBuilder<ProductAnalyticsSuggestion>())
-      ..addBuilderFactory(
-          const FullType(
-              BuiltMap, const [const FullType(String), const FullType(String)]),
-          () => MapBuilder<String, String>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
       ..addBuilderFactory(
           const FullType(
               BuiltMap, const [const FullType(String), const FullType(int)]),
@@ -4537,29 +4398,8 @@ Serializers _$serializers = (Serializers().toBuilder()
           ]),
           () => MapBuilder<String, JsonObject?>())
       ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
-      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(AdminAnalyticsRow)]),
           () => ListBuilder<AdminAnalyticsRow>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
-      ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(ApiError)]),
-          () => ListBuilder<ApiError>())
       ..addBuilderFactory(
           const FullType(BuiltMap, const [
             const FullType(String),
@@ -6416,6 +6256,20 @@ Serializers _$serializers = (Serializers().toBuilder()
           ]),
           () => MapBuilder<String, JsonObject?>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [
+            const FullType(BuiltMap, const [
+              const FullType(String),
+              const FullType.nullable(JsonObject)
+            ])
+          ]),
+          () => ListBuilder<BuiltMap<String, JsonObject?>>())
+      ..addBuilderFactory(
+          const FullType(BuiltMap, const [
+            const FullType(String),
+            const FullType.nullable(JsonObject)
+          ]),
+          () => MapBuilder<String, JsonObject?>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(String)]),
           () => ListBuilder<String>())
       ..addBuilderFactory(
@@ -6967,34 +6821,6 @@ Serializers _$serializers = (Serializers().toBuilder()
           ]),
           () => ListBuilder<BuiltMap<String, JsonObject?>>())
       ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
-      ..addBuilderFactory(
-          const FullType(BuiltList, const [
-            const FullType(BuiltMap, const [
-              const FullType(String),
-              const FullType.nullable(JsonObject)
-            ])
-          ]),
-          () => ListBuilder<BuiltMap<String, JsonObject?>>())
-      ..addBuilderFactory(
-          const FullType(BuiltList, const [
-            const FullType(BuiltMap, const [
-              const FullType(String),
-              const FullType.nullable(JsonObject)
-            ])
-          ]),
-          () => ListBuilder<BuiltMap<String, JsonObject?>>())
-      ..addBuilderFactory(
           const FullType(BuiltList, const [
             const FullType(BuiltMap, const [
               const FullType(String),
@@ -7155,22 +6981,6 @@ Serializers _$serializers = (Serializers().toBuilder()
           ]),
           () => MapBuilder<String, JsonObject?>())
       ..addBuilderFactory(
-          const FullType(BuiltList,
-              const [const FullType(TaxAdjustmentAllowedActionsEnum)]),
-          () => ListBuilder<TaxAdjustmentAllowedActionsEnum>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
-      ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType.nullable(JsonObject)]),
           () => ListBuilder<JsonObject?>())
@@ -7318,18 +7128,6 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(
               BuiltList, const [const FullType.nullable(JsonObject)]),
           () => ListBuilder<JsonObject?>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
       ..addBuilderFactory(
           const FullType(BuiltMap, const [
             const FullType(String),
@@ -7412,11 +7210,7 @@ Serializers _$serializers = (Serializers().toBuilder()
                 VendorVerificationDraftRepresentativeAuthorityScopesEnum)
           ]),
           () => SetBuilder<
-              VendorVerificationDraftRepresentativeAuthorityScopesEnum>())
-      ..addBuilderFactory(
-          const FullType(BuiltSet,
-              const [const FullType(WithholdingVendorRowFilingIssuesEnum)]),
-          () => SetBuilder<WithholdingVendorRowFilingIssuesEnum>()))
+              VendorVerificationDraftRepresentativeAuthorityScopesEnum>()))
     .build();
 
 // ignore_for_file: deprecated_member_use_from_same_package,type=lint

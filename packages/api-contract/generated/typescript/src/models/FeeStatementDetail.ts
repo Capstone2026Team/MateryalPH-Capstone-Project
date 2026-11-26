@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime';
+import type { CommissionStatementTaxBreakdown } from './CommissionStatementTaxBreakdown';
+import {
+    CommissionStatementTaxBreakdownFromJSON,
+    CommissionStatementTaxBreakdownFromJSONTyped,
+    CommissionStatementTaxBreakdownToJSON,
+    CommissionStatementTaxBreakdownToJSONTyped,
+} from './CommissionStatementTaxBreakdown';
 import type { PaymentAttempt } from './PaymentAttempt';
 import {
     PaymentAttemptFromJSON,
@@ -34,6 +41,14 @@ import {
  * @interface FeeStatementDetail
  */
 export interface FeeStatementDetail {
+    /**
+     *
+     */
+    taxBreakdown: CommissionStatementTaxBreakdown | null;
+    /**
+     * True only for an issued or partially paid bill with a positive outstanding amount after its period_end day ends in Asia/Manila.
+     */
+    payable: boolean;
     /**
      *
      */
@@ -112,6 +127,8 @@ export interface FeeStatementDetail {
  * Check if a given object implements the FeeStatementDetail interface.
  */
 export function instanceOfFeeStatementDetail(value: object): value is FeeStatementDetail {
+    if ((!('taxBreakdown' in (value as Record<string, any>)) && !('tax_breakdown' in (value as Record<string, any>))) || ((value as Record<string, any>)['taxBreakdown'] === undefined && (value as Record<string, any>)['tax_breakdown'] === undefined)) return false;
+    if (!('payable' in value) || value['payable'] === undefined) return false;
     if (!('id' in value) || value['id'] === undefined) return false;
     if (!('reference' in value) || value['reference'] === undefined) return false;
     if (!('state' in value) || value['state'] === undefined) return false;
@@ -143,6 +160,8 @@ export function FeeStatementDetailFromJSONTyped(json: any, ignoreDiscriminator: 
     }
     return {
 
+        'taxBreakdown': CommissionStatementTaxBreakdownFromJSON(json['tax_breakdown']),
+        'payable': json['payable'],
         'id': json['id'],
         'reference': json['reference'],
         'state': json['state'],
@@ -175,6 +194,8 @@ export function FeeStatementDetailToJSONTyped(value?: FeeStatementDetail | null,
 
     return {
 
+        'tax_breakdown': CommissionStatementTaxBreakdownToJSON(value['taxBreakdown']),
+        'payable': value['payable'],
         'id': value['id'],
         'reference': value['reference'],
         'state': value['state'],

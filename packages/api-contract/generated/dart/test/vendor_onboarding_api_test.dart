@@ -55,6 +55,20 @@ void main() {
       // TODO
     });
 
+    // Reads owned, content-validated, malware-scanned pending BIR, registration, or permit evidence locally from an image or the first page of a PDF. Requires onboarding manage and private-document permissions. Returns transient editable suggestions without changing verification status. Responses are private and no-store.
+    //
+    //Future<VendorBusinessEvidenceExtractionEnvelope> extractVendorBusinessEvidence(String fileId) async
+    test('test extractVendorBusinessEvidence', () async {
+      // TODO
+    });
+
+    // Reads an owned, content-validated, malware-scanned pending ID image or the first page of a PDF locally. Requires onboarding manage and private-document permissions. Returns labelled editable suggestions only, never raw text or an approval. Suggestions are encrypted in a separate immutable record; audit logs contain no ID values. Successful extraction is reused for the same file and ID type. Failed attempts can be retried. Responses are private and no-store.
+    //
+    //Future<VendorIdentityExtractionEnvelope> extractVendorIdentity(String fileId, VendorIdentityExtractionInput vendorIdentityExtractionInput) async
+    test('test extractVendorIdentity', () async {
+      // TODO
+    });
+
     //Future<VendorOnboardingEnvelope> getAuthoritativeVendorOnboarding() async
     test('test getAuthoritativeVendorOnboarding', () async {
       // TODO

@@ -487,7 +487,9 @@ class _MaterialEditSheetState extends State<MaterialEditSheet> {
             : 'Units this material is sold in.',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: BuyerTheme.of(context).muted,
+        ),
       ),
     ],
   );
@@ -676,11 +678,11 @@ class ListedValues extends StatelessWidget {
         runSpacing: 6,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          const Icon(LucideIcons.tag, size: 14, color: BuyerTheme.muted),
+          Icon(LucideIcons.tag, size: 14, color: BuyerTheme.of(context).muted),
           Text(
             'Listed',
             style: theme.textTheme.labelMedium?.copyWith(
-              color: BuyerTheme.muted,
+              color: BuyerTheme.of(context).muted,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -692,16 +694,16 @@ class ListedValues extends StatelessWidget {
               visualDensity: VisualDensity.compact,
               labelStyle: theme.textTheme.labelLarge?.copyWith(
                 color: v == selected
-                    ? BuyerTheme.actionPressed
+                    ? BuyerTheme.of(context).actionPressed
                     : theme.colorScheme.onSurface,
                 fontWeight: v == selected ? FontWeight.w700 : FontWeight.w500,
               ),
               backgroundColor: theme.colorScheme.surface,
-              selectedColor: BuyerTheme.brandSoft,
+              selectedColor: BuyerTheme.of(context).brandSoft,
               side: BorderSide(
                 color: v == selected
-                    ? BuyerTheme.actionPressed
-                    : BuyerTheme.border,
+                    ? BuyerTheme.of(context).actionPressed
+                    : BuyerTheme.of(context).border,
               ),
               shape: const StadiumBorder(),
               tooltip: '$label $v',
@@ -789,7 +791,7 @@ class TechnicalDetailsSection extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: CompactDensity.gapLarge),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: ExpansionTile(
         initiallyExpanded: expanded,
@@ -812,12 +814,12 @@ class TechnicalDetailsSection extends StatelessWidget {
               message: helper,
               triggerMode: TooltipTriggerMode.tap,
               showDuration: const Duration(seconds: 4),
-              child: const SizedBox.square(
+              child: SizedBox.square(
                 dimension: CompactDensity.target,
                 child: Icon(
                   LucideIcons.info,
                   size: 18,
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
               ),
             ),
@@ -831,7 +833,7 @@ class TechnicalDetailsSection extends StatelessWidget {
               child: Text(
                 emptyNote!,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
               ),
             ),
@@ -894,13 +896,13 @@ class _SetBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
     decoration: BoxDecoration(
-      color: BuyerTheme.brandSoft,
+      color: BuyerTheme.of(context).brandSoft,
       borderRadius: BorderRadius.circular(999),
     ),
     child: Text(
       '$count set',
       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-        color: BuyerTheme.actionPressed,
+        color: BuyerTheme.of(context).actionPressed,
         fontWeight: FontWeight.w700,
       ),
     ),
@@ -921,7 +923,7 @@ class _SheetHeader extends StatelessWidget {
           width: 40,
           height: 4,
           decoration: BoxDecoration(
-            color: BuyerTheme.border,
+            color: BuyerTheme.of(context).border,
             borderRadius: BorderRadius.circular(2),
           ),
         ),
@@ -961,8 +963,8 @@ class _SheetFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      border: Border(top: BorderSide(color: BuyerTheme.border)),
+    decoration: BoxDecoration(
+      border: Border(top: BorderSide(color: BuyerTheme.of(context).border)),
     ),
     child: SafeArea(
       top: false,

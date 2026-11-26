@@ -1,7 +1,10 @@
 import './geo-analytics.css'
 
 /** A neutral chart frame, without invented observations, totals or axis values. */
-export function ChartEmptyFrame({ title, reason, variant = 'line', plotHeight }: { title: string; reason: string; variant?: 'line' | 'area' | 'bar' | 'donut' | 'scatter' | 'horizontal' | 'heatmap'; plotHeight?: number }) {
+export function ChartEmptyFrame({ title, reason, variant = 'line', plotHeight, presentation = 'chart' }: { title: string; reason: string; variant?: 'line' | 'area' | 'bar' | 'donut' | 'scatter' | 'horizontal' | 'heatmap'; plotHeight?: number; presentation?: 'chart' | 'message' }) {
+  if (presentation === 'message') return <figure aria-label={title} data-chart-empty={variant} data-presentation="message" className="mp-viz m-0 min-w-0 py-3">
+    <figcaption className="text-sm leading-6 text-text-secondary">{reason}</figcaption>
+  </figure>
   const timeSeries = variant === 'line' || variant === 'area' || variant === 'bar'
   return <figure className="mp-viz mp-viz-muted m-0 min-w-0" data-chart-empty={variant}>
     {timeSeries && <div aria-hidden="true" className="mb-3 h-11" />}

@@ -23,11 +23,6 @@ part 'vendor_earnings.g.dart';
 /// * [onlineRefundsCentavos] - Confirmed online refunds, including their refunded Buyer fees, attributed to the original payment date. Pending and failed refunds do not reduce collections.
 /// * [buyerProcessingFeesCentavos]
 /// * [physicalCollectionsCentavos]
-/// * [providerChargesCentavos]
-/// * [simulatedCwtCentavos]
-/// * [estimatedRemittanceCashCentavos]
-/// * [remittanceCollectionsCentavos] - Original collected amounts, including Buyer processing fees, of POSTED assessments and confirmed fully refunded VOIDED assessments in the selected assessment-date range. Fully refunded amounts appear in both collections and refunds and cancel out; their provider charge, CWT and net cash remain zero.
-/// * [remittanceRefundsCentavos] - Refund allocations already applied to remittances plus subsequent confirmed full and partial refunds, counted once and allocated up to the original collection. Includes fully refunded VOIDED assessments, so refund visibility is preserved without counting refunded money as earnings. Pending and failed refunds do not reduce cash. Uses the same assessment-date range as estimated_remittance_cash_centavos.
 /// * [earnedCommissionCentavos] - Signed commission earnings less approved credits, by earned_at and approved_at respectively; shared with Admin Finance. Can be negative in a credit-only period.
 /// * [estimatedCommissionCentavos]
 /// * [unpaidStatementsCentavos]
@@ -65,23 +60,6 @@ abstract class VendorEarnings implements Built<VendorEarnings, VendorEarningsBui
 
   @BuiltValueField(wireName: r'physical_collections_centavos')
   int get physicalCollectionsCentavos;
-
-  @BuiltValueField(wireName: r'provider_charges_centavos')
-  int get providerChargesCentavos;
-
-  @BuiltValueField(wireName: r'simulated_cwt_centavos')
-  int get simulatedCwtCentavos;
-
-  @BuiltValueField(wireName: r'estimated_remittance_cash_centavos')
-  int get estimatedRemittanceCashCentavos;
-
-  /// Original collected amounts, including Buyer processing fees, of POSTED assessments and confirmed fully refunded VOIDED assessments in the selected assessment-date range. Fully refunded amounts appear in both collections and refunds and cancel out; their provider charge, CWT and net cash remain zero.
-  @BuiltValueField(wireName: r'remittance_collections_centavos')
-  int get remittanceCollectionsCentavos;
-
-  /// Refund allocations already applied to remittances plus subsequent confirmed full and partial refunds, counted once and allocated up to the original collection. Includes fully refunded VOIDED assessments, so refund visibility is preserved without counting refunded money as earnings. Pending and failed refunds do not reduce cash. Uses the same assessment-date range as estimated_remittance_cash_centavos.
-  @BuiltValueField(wireName: r'remittance_refunds_centavos')
-  int get remittanceRefundsCentavos;
 
   /// Signed commission earnings less approved credits, by earned_at and approved_at respectively; shared with Admin Finance. Can be negative in a credit-only period.
   @BuiltValueField(wireName: r'earned_commission_centavos')
@@ -168,31 +146,6 @@ class _$VendorEarningsSerializer implements PrimitiveSerializer<VendorEarnings> 
     yield r'physical_collections_centavos';
     yield serializers.serialize(
       object.physicalCollectionsCentavos,
-      specifiedType: const FullType(int),
-    );
-    yield r'provider_charges_centavos';
-    yield serializers.serialize(
-      object.providerChargesCentavos,
-      specifiedType: const FullType(int),
-    );
-    yield r'simulated_cwt_centavos';
-    yield serializers.serialize(
-      object.simulatedCwtCentavos,
-      specifiedType: const FullType(int),
-    );
-    yield r'estimated_remittance_cash_centavos';
-    yield serializers.serialize(
-      object.estimatedRemittanceCashCentavos,
-      specifiedType: const FullType(int),
-    );
-    yield r'remittance_collections_centavos';
-    yield serializers.serialize(
-      object.remittanceCollectionsCentavos,
-      specifiedType: const FullType(int),
-    );
-    yield r'remittance_refunds_centavos';
-    yield serializers.serialize(
-      object.remittanceRefundsCentavos,
       specifiedType: const FullType(int),
     );
     yield r'earned_commission_centavos';
@@ -310,41 +263,6 @@ class _$VendorEarningsSerializer implements PrimitiveSerializer<VendorEarnings> 
             specifiedType: const FullType(int),
           ) as int;
           result.physicalCollectionsCentavos = valueDes;
-          break;
-        case r'provider_charges_centavos':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
-          result.providerChargesCentavos = valueDes;
-          break;
-        case r'simulated_cwt_centavos':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
-          result.simulatedCwtCentavos = valueDes;
-          break;
-        case r'estimated_remittance_cash_centavos':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
-          result.estimatedRemittanceCashCentavos = valueDes;
-          break;
-        case r'remittance_collections_centavos':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
-          result.remittanceCollectionsCentavos = valueDes;
-          break;
-        case r'remittance_refunds_centavos':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
-          result.remittanceRefundsCentavos = valueDes;
           break;
         case r'earned_commission_centavos':
           final valueDes = serializers.deserialize(

@@ -114,12 +114,14 @@ void main() {
       // TODO
     });
 
+    // Creates a separate Vendor account. A Buyer email may also register as a Vendor; each account has its own password, profile, verification and sessions. Existing Vendor accounts and reserved Admin emails return ACCOUNT_ALREADY_EXISTS. Email comparison is case-insensitive.
+    //
     //Future<RegistrationEnvelope> registerAccount(RegisterRequest registerRequest) async
     test('test registerAccount', () async {
       // TODO
     });
 
-    // Creates a new Buyer account requiring email verification and current agreement acceptance. An email held by a DELETED Buyer may be reused; that account's login email is pseudonymized, external sign-in links removed and old email codes invalidated in the same transaction. The deleted account and its history remain separate. Other existing accounts retain ACCOUNT_ALREADY_EXISTS protection.
+    // Creates a new Buyer account requiring email verification and current agreement acceptance. An email held by a DELETED Buyer may be reused; that account's login email is pseudonymized, external sign-in links removed and old email codes invalidated in the same transaction. The deleted account and its history remain separate. A Vendor email may also register as a Buyer, including an active Vendor email. Buyer and Vendor accounts have separate passwords, profiles, verification codes and sessions. Existing non-deleted Buyer accounts and reserved Admin emails retain ACCOUNT_ALREADY_EXISTS protection. Email comparison is case-insensitive.
     //
     //Future<RegistrationEnvelope> registerBuyerMobile(BuyerMobileRegisterRequest buyerMobileRegisterRequest) async
     test('test registerBuyerMobile', () async {

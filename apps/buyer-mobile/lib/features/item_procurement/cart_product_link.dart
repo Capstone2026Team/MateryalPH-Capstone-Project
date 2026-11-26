@@ -30,11 +30,11 @@ class CartProductLink extends StatelessWidget {
                 width: 56,
                 height: 56,
                 child: line.imageUrl == null
-                    ? const ColoredBox(
-                        color: BuyerTheme.canvas,
+                    ? ColoredBox(
+                        color: BuyerTheme.of(context).canvas,
                         child: Icon(
                           LucideIcons.package,
-                          color: BuyerTheme.muted,
+                          color: BuyerTheme.of(context).muted,
                         ),
                       )
                     : Image.network(
@@ -61,9 +61,9 @@ class CartProductLink extends StatelessWidget {
                   if (line.variantLabel != null)
                     Text(
                       line.variantLabel!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                   Text(
@@ -73,9 +73,9 @@ class CartProductLink extends StatelessWidget {
                   if (line.appliedUnitPriceCentavos != null)
                     Text(
                       '${formatPeso(line.appliedUnitPriceCentavos!)} / ${line.unitName}${line.volumeTierApplied ? ' · volume price' : ''}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: BuyerTheme.action,
+                        color: BuyerTheme.of(context).action,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -93,12 +93,12 @@ class CartProductLink extends StatelessWidget {
               ),
             ),
             if (onTap != null)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 2),
                 child: Icon(
                   LucideIcons.chevronRight,
                   size: 16,
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
               ),
           ],

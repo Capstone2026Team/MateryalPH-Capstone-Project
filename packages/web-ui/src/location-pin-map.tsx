@@ -1,6 +1,6 @@
 import { AsyncLoading } from './async-state'
 import { useEffect, useId, useRef, useState } from 'react'
-import { loadGoogleMaps as loadSharedGoogleMaps } from './google-maps'
+import { loadGoogleMaps as loadSharedGoogleMaps, watchGoogleMapTheme } from './google-maps'
 
 export type LocationCoordinates = {
   latitude: number
@@ -19,6 +19,7 @@ type GoogleListener = {
 }
 
 type GoogleMap = {
+  setOptions?: (options: Record<string, unknown>) => void
   setCenter: (position: { lat: number; lng: number }) => void
   setZoom: (zoom: number) => void
 }
@@ -87,9 +88,11 @@ export function LocationPinMap({ latitude, longitude, onCoordinatesChange, brows
     const selected = validCoordinates(latitude, longitude)
     const center = selected === null ? DEFAULT_CENTER : { lat: selected.latitude, lng: selected.longitude }
 
+    let stopTheme: (() => void) | undefined
     void loadGoogleMaps(browserKey).then((google) => {
       if (!mounted || !containerRef.current) return
       map = new google.maps.Map(containerRef.current, { center, zoom: 15, gestureHandling: 'cooperative' })
+      stopTheme = watchGoogleMapTheme(map)
       marker = new google.maps.Marker({ map, position: center, draggable: Boolean(callbackRef.current) })
       mapRef.current = map
       markerRef.current = marker
@@ -117,6 +120,7 @@ export function LocationPinMap({ latitude, longitude, onCoordinatesChange, brows
 
     return () => {
       mounted = false
+      stopTheme?.()
       mapRef.current = null
       markerRef.current = null
       if (googleWindow.gm_authFailure === authFailure) googleWindow.gm_authFailure = previousAuthFailure
@@ -138,7 +142,7 @@ export function LocationPinMap({ latitude, longitude, onCoordinatesChange, brows
   return <div className="grid gap-3" aria-describedby={helpId}>
     <div ref={containerRef} style={state === 'unavailable' ? { height: 0 } : undefined} className={`w-full overflow-hidden rounded-control border border-border-default ${className}`} aria-label={label} />
     {state === 'loading' ? <AsyncLoading compact label="Loading Google Maps…" /> : state !== 'ready' && <div role="status" className="text-sm text-text-secondary">{error ?? unavailableMessage}</div>}
-    {state === 'unavailable' && <button type="button" className="min-h-11 text-action-primary underline" onClick={() => setAttempt(value => value + 1)}>Retry map</button>}
+    {state === 'unavailable' && <button type="button" className="min-h-11 text-text-action underline" onClick={() => setAttempt(value => value + 1)}>Retry map</button>}
     <p id={helpId} className="text-xs text-text-secondary">{instructions}</p>
   </div>
 }

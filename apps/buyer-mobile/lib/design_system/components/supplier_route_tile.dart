@@ -33,12 +33,12 @@ class SupplierRouteTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    if (dense) return _dense(theme);
+    if (dense) return _dense(context, theme);
     return Semantics(
       selected: selected,
       liveRegion: selected,
       child: Material(
-        color: selected ? BuyerTheme.canvas : Colors.transparent,
+        color: selected ? BuyerTheme.of(context).canvas : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: onSelect,
@@ -53,7 +53,9 @@ class SupplierRouteTile extends StatelessWidget {
                   child: Icon(
                     selected ? LucideIcons.route : LucideIcons.mapPin,
                     size: 20,
-                    color: selected ? BuyerTheme.action : BuyerTheme.muted,
+                    color: selected
+                        ? BuyerTheme.of(context).action
+                        : BuyerTheme.of(context).muted,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -90,7 +92,7 @@ class SupplierRouteTile extends StatelessWidget {
                           Text(
                             'Computed $computedAtLabel',
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: BuyerTheme.muted,
+                              color: BuyerTheme.of(context).muted,
                             ),
                           ),
                       ],
@@ -98,7 +100,7 @@ class SupplierRouteTile extends StatelessWidget {
                         Text(
                           'Selected on map',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: BuyerTheme.actionPressed,
+                            color: BuyerTheme.of(context).actionPressed,
                           ),
                         ),
                     ],
@@ -112,13 +114,15 @@ class SupplierRouteTile extends StatelessWidget {
     );
   }
 
-  Widget _dense(ThemeData theme) {
-    final muted = theme.textTheme.bodySmall?.copyWith(color: BuyerTheme.muted);
+  Widget _dense(BuildContext context, ThemeData theme) {
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: BuyerTheme.of(context).muted,
+    );
     final failed = !loading && error != null;
     return Semantics(
       selected: selected,
       child: Material(
-        color: selected ? BuyerTheme.canvas : Colors.transparent,
+        color: selected ? BuyerTheme.of(context).canvas : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           onTap: onSelect,
@@ -132,7 +136,9 @@ class SupplierRouteTile extends StatelessWidget {
                   Icon(
                     selected ? LucideIcons.route : LucideIcons.mapPin,
                     size: 18,
-                    color: selected ? BuyerTheme.action : BuyerTheme.muted,
+                    color: selected
+                        ? BuyerTheme.of(context).action
+                        : BuyerTheme.of(context).muted,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -165,7 +171,7 @@ class SupplierRouteTile extends StatelessWidget {
                                 : '${formatDistance(distanceMeters!)}, estimated ${formatDuration(durationSeconds!)} drive, computed $computedAtLabel',
                             style: theme.textTheme.bodySmall?.copyWith(
                               fontWeight: FontWeight.w600,
-                              color: BuyerTheme.ink,
+                              color: BuyerTheme.of(context).ink,
                             ),
                           ),
                       ],

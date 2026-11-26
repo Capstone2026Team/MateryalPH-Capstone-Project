@@ -44,7 +44,7 @@ export function FulfillmentAssignmentCard({ order, reference, action }: { order:
     </div>}
     {order.destination?.accessInstructions && <p className="break-words text-sm leading-6 text-text-secondary"><span className="font-semibold text-text-strong">Access instructions: </span>{String(order.destination.accessInstructions)}</p>}
     <footer className="mt-auto grid min-w-0 gap-3 border-t border-border-default pt-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-      <div className="min-w-0 text-xs leading-5 text-text-secondary">{fulfillment?.assignment?.assignedAt && <p>Assigned {formatManilaDateTime(fulfillment.assignment.assignedAt)}</p>}{!delivered && !fulfillment?.assignment?.acknowledgedAt && <p className="font-semibold text-action-primary">Awaiting your acknowledgement</p>}{unread > 0 && <p className="flex items-center gap-1.5"><MessageSquare size={14} aria-hidden="true" />{unread} unread {unread === 1 ? 'message' : 'messages'}</p>}</div>
+      <div className="min-w-0 text-xs leading-5 text-text-secondary">{fulfillment?.assignment?.assignedAt && <p>Assigned {formatManilaDateTime(fulfillment.assignment.assignedAt)}</p>}{!delivered && !fulfillment?.assignment?.acknowledgedAt && <p className="font-semibold text-text-action">Awaiting your acknowledgement</p>}{unread > 0 && <p className="flex items-center gap-1.5"><MessageSquare size={14} aria-hidden="true" />{unread} unread {unread === 1 ? 'message' : 'messages'}</p>}</div>
       <div className="grid min-w-0 [&>*]:justify-center">{action}</div>
     </footer>
   </article>

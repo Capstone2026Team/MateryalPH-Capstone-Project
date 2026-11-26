@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  * Read models for invoice records and requests on the Buyer order page, the Vendor E-Invoices workspace and the
  * Admin Invoice Request Log. Every uploaded copy is labelled as a DEMO sample in TEST and as not verified for
  * BIR/structured e-invoicing compliance; MateryalPH's own Purchase Order and payment confirmation are labelled "not a
- * tax invoice". No response carries commission, withholding, statements, Earnings or other protected finance.
+ * tax invoice". No response carries commission, statements, Earnings or other protected finance.
  */
 final class InvoiceQueries
 {

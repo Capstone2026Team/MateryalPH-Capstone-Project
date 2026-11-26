@@ -241,8 +241,8 @@ final class CommissionService
             // FIN-07 PLATFORM_FEE target: refund through the original fee captures only; never another party's funds.
             $covered = app(RefundService::class)->createFeeCreditRefunds($adjustment, $assessment, $correlationId, $allocation['refund_centavos']);
             if ($covered < $allocation['refund_centavos']) {
-                app(WithholdingThresholdService::class)->reviewItem('TEST', (string) $assessment->vendor_organization_id, 'PAID_FEE_CREDIT_PAYABLE', $adjustmentId, 'CREDIT_ON_PAID_STATEMENT',
-                    'A fee credit exceeds the unpaid debt and no supported original fee capture covers ₱'.WithholdingThresholdService::pesos($allocation['refund_centavos'] - $covered).'. Record the audited payable.',
+                app(FinanceReviewItems::class)->reviewItem('TEST', (string) $assessment->vendor_organization_id, 'PAID_FEE_CREDIT_PAYABLE', $adjustmentId, 'CREDIT_ON_PAID_STATEMENT',
+                    'A fee credit exceeds the unpaid debt and no supported original fee capture covers ₱'.FinanceReviewItems::pesos($allocation['refund_centavos'] - $covered).'. Record the audited payable.',
                     ['credit_centavos' => $allocation['refund_centavos'], 'refund_covered_centavos' => $covered], [], 'FEE_ADJUSTMENT');
             }
         }

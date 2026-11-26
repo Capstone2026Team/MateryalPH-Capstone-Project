@@ -7,7 +7,7 @@ import type { OrderDetail } from '../lib/orders-api'
 import { FulfillmentWorkspace } from './OrderFulfillmentPanels'
 import { OrderPaymentPanel } from './OrderPaymentPanel'
 
-vi.mock('../lib/finance-api', async original => ({ ...await original<typeof import('../lib/finance-api')>(), confirmHandoverCash: vi.fn() }))
+vi.mock('../lib/finance-api', async original => ({ ...await original<typeof import('../lib/finance-api')>(), confirmHandoverCash: vi.fn(), recordPhysicalPayment: vi.fn() }))
 vi.mock('../lib/orders-api', async original => ({ ...await original<typeof import('../lib/orders-api')>(), recordMilestone: vi.fn() }))
 
 type Physical = NonNullable<NonNullable<OrderDetail['payment']>['physical']>
@@ -24,6 +24,49 @@ function order(physical: Partial<Physical>, permissions: Partial<NonNullable<Ord
 }
 
 beforeEach(() => vi.clearAllMocks())
+
+test.each(['CASH_ON_DELIVERY', 'IN_STORE'] as const)('%s payment defaults to the outstanding amount and submits without a receipt', async method => {
+  vi.mocked(finance.recordPhysicalPayment).mockResolvedValue({} as Awaited<ReturnType<typeof finance.recordPhysicalPayment>>)
+  const onChanged = vi.fn()
+  render(<OrderPaymentPanel order={order({ method, remainingCentavos: 600025 }, {})} onChanged={onChanged} />)
+  expect(screen.getByRole('textbox', { name: 'Amount received (₱)' })).toHaveValue('6000.25')
+  expect(screen.getByLabelText('Receipt evidence (optional)')).not.toBeRequired()
+  fireEvent.click(screen.getByRole('button', { name: 'Record payment received' }))
+  await waitFor(() => expect(finance.recordPhysicalPayment).toHaveBeenCalledWith('order-1', 600025, null, '', expect.any(String)))
+  expect(await screen.findByText('Payment recorded. The Buyer is asked to acknowledge it.')).toBeInTheDocument()
+  expect(onChanged).toHaveBeenCalledOnce()
+})
+
+test('the payment amount follows the balance until edited and defaults to the new balance after a partial collection', async () => {
+  vi.mocked(finance.recordPhysicalPayment).mockResolvedValue({} as Awaited<ReturnType<typeof finance.recordPhysicalPayment>>)
+  const onChanged = vi.fn()
+  const view = render(<OrderPaymentPanel order={order({}, {})} onChanged={onChanged} />)
+  const amount = screen.getByRole('textbox', { name: 'Amount received (₱)' })
+  expect(amount).toHaveValue('1000.00')
+  view.rerender(<OrderPaymentPanel order={order({ remainingCentavos: 80000 }, {})} onChanged={onChanged} />)
+  expect(amount).toHaveValue('800.00')
+  fireEvent.change(amount, { target: { value: '250.50' } })
+  view.rerender(<OrderPaymentPanel order={order({ remainingCentavos: 75000 }, {})} onChanged={onChanged} />)
+  expect(amount).toHaveValue('250.50')
+  fireEvent.click(screen.getByRole('button', { name: 'Record payment received' }))
+  await waitFor(() => expect(finance.recordPhysicalPayment).toHaveBeenCalledWith('order-1', 25050, null, '', expect.any(String)))
+  await screen.findByText('Payment recorded. The Buyer is asked to acknowledge it.')
+  view.rerender(<OrderPaymentPanel order={order({ remainingCentavos: 49950 }, {})} onChanged={onChanged} />)
+  expect(amount).toHaveValue('499.50')
+})
+
+test('a payment still rejects zero and amounts above the balance, and requires the payment permission', async () => {
+  const view = render(<OrderPaymentPanel order={order({}, {})} onChanged={vi.fn()} />)
+  const amount = screen.getByRole('textbox', { name: 'Amount received (₱)' })
+  for (const value of ['0', '1000.01']) {
+    fireEvent.change(amount, { target: { value } })
+    fireEvent.click(screen.getByRole('button', { name: 'Record payment received' }))
+    expect(await screen.findByText('Enter an amount from ₱0.01 to ₱1,000.00.')).toBeInTheDocument()
+  }
+  expect(finance.recordPhysicalPayment).not.toHaveBeenCalled()
+  view.rerender(<OrderPaymentPanel order={order({}, { canRecordPhysicalPayment: false })} onChanged={vi.fn()} />)
+  expect(screen.queryByRole('button', { name: 'Record payment received' })).not.toBeInTheDocument()
+})
 
 test('an In-Store handover asks for the cash received, prefilled with the balance, and needs a photo for cash', async () => {
   vi.mocked(orders.recordMilestone).mockResolvedValue(order({}, {}))

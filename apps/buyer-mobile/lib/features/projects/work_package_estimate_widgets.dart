@@ -9,7 +9,7 @@ import 'work_package_material_widgets.dart';
 BoxDecoration _card(BuildContext context) => BoxDecoration(
   color: Theme.of(context).colorScheme.surface,
   borderRadius: BorderRadius.circular(16),
-  border: Border.all(color: BuyerTheme.border),
+  border: Border.all(color: BuyerTheme.of(context).border),
 );
 
 /// Advisory material prices and applicable supplier delivery estimates. It never
@@ -70,7 +70,7 @@ class WorkPackageEstimateSection extends StatelessWidget {
                   'Add materials and choose a Project site to see an estimate.',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                   ),
                 )
               else if (error != null)
@@ -115,7 +115,7 @@ class WorkPackageEstimateSection extends StatelessWidget {
                             ? 'Estimated total cost'
                             : 'Materials subtotal · estimate incomplete',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: BuyerTheme.muted,
+                          color: BuyerTheme.of(context).muted,
                         ),
                       ),
                     ],
@@ -131,7 +131,7 @@ class WorkPackageEstimateSection extends StatelessWidget {
                   '$priced of ${lines.length} materials priced · average of nearby Vendors within ${projectInt(estimate!.radiusKm)} km',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                   ),
                 ),
                 if (budgetCentavos != null &&
@@ -157,10 +157,10 @@ class WorkPackageEstimateSection extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(
+            Icon(
               LucideIcons.triangleAlert,
               size: 18,
-              color: BuyerTheme.muted,
+              color: BuyerTheme.of(context).muted,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -181,7 +181,7 @@ class WorkPackageEstimateSection extends StatelessWidget {
                   ],
                 ),
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
               ),
             ),
@@ -225,7 +225,7 @@ class WorkPackageEstimateSection extends StatelessWidget {
                     child: Text(
                       projectText(issue),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: BuyerTheme.actionPressed,
+                        color: BuyerTheme.of(context).actionPressed,
                       ),
                     ),
                   ),
@@ -276,7 +276,7 @@ class _BudgetFit extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           color: over
               ? theme.colorScheme.error.withValues(alpha: 0.1)
-              : BuyerTheme.success.withValues(alpha: 0.12),
+              : BuyerTheme.of(context).successStrong.withValues(alpha: 0.12),
         ),
         child: Text(
           over
@@ -284,7 +284,9 @@ class _BudgetFit extends StatelessWidget {
               : 'Within your budget · ${projectMoney(budget - total)} left',
           style: theme.textTheme.labelMedium?.copyWith(
             fontWeight: FontWeight.w700,
-            color: over ? theme.colorScheme.error : BuyerTheme.successStrong,
+            color: over
+                ? theme.colorScheme.error
+                : BuyerTheme.of(context).successStrong,
           ),
         ),
       ),
@@ -327,7 +329,7 @@ class EstimateLineRow extends StatelessWidget {
                 Text(
                   detail,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                   ),
                 ),
               ],

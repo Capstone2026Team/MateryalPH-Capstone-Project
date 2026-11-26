@@ -48,8 +48,8 @@ for (const [path, methods] of Object.entries(spec.paths)) {
     }
   }
 }
-assert.ok(count >= 30, `Expected at least 30 Phase 16 operations, found ${count}`)
-const phaseSixteen = /^api\/v1\/(admin\/(platform-settings|enforcement|audit-log|integrations|budget-overrides|geo-analytics|finance\/(kpis|remittances|evidence|tax-adjustments))|vendor\/finance\/reviews)/
+assert.ok(count >= 28, `Expected at least 28 Phase 16 operations, found ${count}`)
+const phaseSixteen = /^api\/v1\/(admin\/(platform-settings|enforcement|audit-log|integrations|budget-overrides|geo-analytics|finance\/(kpis))|vendor\/finance\/reviews)/
 for (const route of routes.filter(route => phaseSixteen.test(route.uri))) {
   for (const method of route.method.split('|').filter(method => method !== 'HEAD')) {
     assert.ok(expected.has(`${method} ${route.uri.replace(/\{[^}]+\}/g, '{}')}`), `Undocumented Phase 16 route ${method} ${route.uri}`)

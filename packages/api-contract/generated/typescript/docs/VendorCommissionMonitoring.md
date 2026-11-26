@@ -10,6 +10,8 @@ Name | Type
 `currentPolicy` | [CommissionPolicy](CommissionPolicy.md)
 `nextPolicy` | [CommissionPolicy](CommissionPolicy.md)
 `summary` | [VendorCommissionSummary](VendorCommissionSummary.md)
+`currentMonth` | [CommissionBillingMonth](CommissionBillingMonth.md)
+`assessmentTotals` | [CommissionOrderTotals](CommissionOrderTotals.md)
 `annualPayments` | [CommissionPaymentPeriod](CommissionPaymentPeriod.md)
 `monthlyPayments` | [CommissionPaymentPeriod](CommissionPaymentPeriod.md)
 `paymentHistory` | [CommissionPaymentHistory](CommissionPaymentHistory.md)
@@ -26,6 +28,8 @@ const example = {
   "currentPolicy": null,
   "nextPolicy": null,
   "summary": null,
+  "currentMonth": null,
+  "assessmentTotals": null,
   "annualPayments": null,
   "monthlyPayments": null,
   "paymentHistory": null,

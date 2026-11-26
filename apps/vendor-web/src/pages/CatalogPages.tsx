@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AlertCircle, LayoutGrid, Package, Rows3, Trash2 } from 'lucide-react'
 import { ResponseError, type ListingStatus } from '@materyalph/api-client-ts'
-import { BackNavigation, Button, ConfirmDialog, Field, MaterialThumbnail, OnboardingFlow, Pagination, ProductListingCard, ResponsiveRecordList, Select, StatusMessage, StockLabelBadge, stockLabelText, StatCard, ActiveFilters, Toolbar, InfoNote, EmptyState, type RecordColumn } from '@materyalph/web-ui'
+import { BackNavigation, Button, ConfirmDialog, Field, MaterialThumbnail, OnboardingFlow, Pagination, ProductListingCard, ProductListingRating, ResponsiveRecordList, Select, StatusMessage, StockLabelBadge, stockLabelText, StatCard, ActiveFilters, Toolbar, InfoNote, EmptyState, type RecordColumn } from '@materyalph/web-ui'
 import {
   catalogFieldErrors, createListing, deactivateListing, deleteListing, formatCentavos, getCatalogTaxonomy,
   getListing, getMaterial, listListings, publishListing, readableCatalogError, removeListingMedia,
@@ -52,12 +52,13 @@ function StockLine({ row, unit }: { row: CatalogListingSummary; unit: string }) 
     : <span className="font-semibold text-status-error">Out of stock</span>
 }
 
-function ProductCard({ row, taxonomy, onDelete, analytics, canViewAnalytics }: { row: CatalogListingSummary; taxonomy: CatalogTaxonomy | null; onDelete: (row: CatalogListingSummary) => void; analytics?: { summary: ProductSummary | undefined } | undefined; canViewAnalytics: boolean }) {
+function ProductCard({ row, taxonomy, onDelete, analytics, canViewAnalytics, rating }: { row: CatalogListingSummary; taxonomy: CatalogTaxonomy | null; onDelete: (row: CatalogListingSummary) => void; analytics?: { summary: ProductSummary | undefined } | undefined; canViewAnalytics: boolean; rating?: ReactNode }) {
   const location = useLocation()
   const unit = unitName(taxonomy, row.unitCode)
   return <ProductListingCard imageUrl={row.primaryImageUrl}
-    title={<Link title={row.displayName} className="mp-card-link hover:text-action-primary hover:underline" to={canViewAnalytics ? `/analytics/products/${row.id}` : `/products/${row.id}`} state={{ returnTo: location.pathname + location.search }}>{row.displayName}</Link>}
+    title={<Link title={row.displayName} className="mp-card-link hover:text-text-action hover:underline" to={canViewAnalytics ? `/analytics/products/${row.id}` : `/products/${row.id}`} state={{ returnTo: location.pathname + location.search }}>{row.displayName}</Link>}
     category={classification(row)} sku={row.vendorSku}
+    rating={rating}
     price={<>{priceText(row)}{unit && row.minPriceCentavos != null && <span> / {unit}</span>}</>}
     variants={`${row.variantCount} ${row.variantCount === 1 ? 'variant' : 'variants'}`}
     status={<ListingBadge status={row.status} />}
@@ -93,8 +94,14 @@ export function VendorCatalogPage() {
   const [deleting, setDeleting] = useState(false)
   const ready = access.canView && access.active
   // Product analytics follow catalog.manage; other roles keep the plain list.
-  const { summaries, failed: summariesFailed } = useProductSummaries(rows.filter(row => !row.deletable).map(row => row.id), ready && access.canManage && !loading)
+  const { summaries, failed: summariesFailed, retry: retrySummaries } = useProductSummaries(rows.filter(row => !row.deletable).map(row => row.id), ready && access.canManage && !loading)
   const analyticsFor = (row: CatalogListingSummary) => (access.canManage && !summariesFailed ? { summary: summaries?.get(row.id) } : undefined)
+  const canViewRatings = access.canManage && access.snapshot?.permissions.includes('reviews.view')
+  const ratingFor = (row: CatalogListingSummary) => canViewRatings ? <ProductListingRating
+    rating={row.deletable ? { average: null, count: 0 } : summaries?.get(row.id)?.productRating}
+    loading={!row.deletable && summaries === null && !summariesFailed}
+    onRetry={summariesFailed ? retrySummaries : undefined}
+  /> : undefined
 
   async function confirmDelete() {
     if (!pendingDelete) return
@@ -144,7 +151,7 @@ export function VendorCatalogPage() {
   ]
   const productIdentity = (row: CatalogListingSummary) => <div className="mp-product-record-identity">
     <MaterialThumbnail url={row.primaryImageUrl} size="sm" />
-    <div><Link className="font-semibold hover:text-action-primary hover:underline" to={`/products/${row.id}`}>{row.displayName}</Link><p>{classification(row)}</p>{row.materialName && row.materialName !== classification(row) && row.materialName !== row.displayName && <p>{row.materialName}</p>}<p>SKU <span className="text-text-strong">{row.vendorSku}</span></p>{row.otherLabel && row.materialName == null && classification(row) !== `Other: ${row.otherLabel}` && <p>Other: {row.otherLabel}</p>}</div>
+    <div><Link className="font-semibold hover:text-text-action hover:underline" to={`/products/${row.id}`}>{row.displayName}</Link>{ratingFor(row)}<p>{classification(row)}</p>{row.materialName && row.materialName !== classification(row) && row.materialName !== row.displayName && <p>{row.materialName}</p>}<p>SKU <span className="text-text-strong">{row.vendorSku}</span></p>{row.otherLabel && row.materialName == null && classification(row) !== `Other: ${row.otherLabel}` && <p>Other: {row.otherLabel}</p>}</div>
   </div>
   const columns: RecordColumn<CatalogListingSummary>[] = [
     { key: 'name', header: 'Product', className: 'w-[28%] min-w-56 max-w-80', cell: productIdentity },
@@ -176,7 +183,7 @@ export function VendorCatalogPage() {
               {view === 'table'
                 ? <ResponsiveRecordList compact caption="Store products" tableClassName="[&_th]:whitespace-nowrap" rows={rows} columns={columns} rowKey={row => row.id} cardTitle={productIdentity} />
                 : <ul className="mp-product-listing-grid" aria-label="Store products">
-                  {rows.map(row => <ProductCard key={row.id} row={row} taxonomy={taxonomy} onDelete={setPendingDelete} analytics={analyticsFor(row)} canViewAnalytics={access.canManage} />)}
+                  {rows.map(row => <ProductCard key={row.id} row={row} taxonomy={taxonomy} onDelete={setPendingDelete} analytics={analyticsFor(row)} canViewAnalytics={access.canManage} rating={ratingFor(row)} />)}
 
                 </ul>}
               {lastPage > 1 && <Pagination page={page} lastPage={lastPage} total={meta.total ?? 0} busy={loading} onChange={next => setParams({ page: String(next) })} />}
@@ -320,7 +327,7 @@ function EditorContent(props: {
     <BackNavigation><Link to="/products">My Products</Link></BackNavigation>
     <PageHeader eyebrow={`Listing · ${listing.vendorSku}`} title={listing.displayName} description="Edit product details, variants, prices, photos and evidence." actions={<><ListingBadge status={listing.status} />{listing.permissions.canDelete && <Button variant="quiet" disabled={busy} onClick={props.onDelete}><Trash2 size={16} aria-hidden="true" /> Delete draft</Button>}</>} />
     <InfoNote>{listing.regulated ? `Regulated material: ${listing.regulatedRule?.productName ?? 'DTI-BPS mandatory certification'}. Publication requires verified PS/ICC evidence.` : 'Complete each step before publishing. The server checks publication readiness.'}</InfoNote>
-    {props.conflict && <div className="flex flex-wrap items-center gap-3 rounded-surface border border-status-warning/40 bg-amber-50 p-4 text-sm" role="alert"><AlertCircle size={18} aria-hidden="true" /><span className="flex-1">This listing changed in another session. Reload to continue; unsaved edits on this page would be replaced.</span><Button variant="secondary" onClick={props.onReload}>Reload latest version</Button></div>}
+    {props.conflict && <div className="flex flex-wrap items-center gap-3 rounded-surface border border-status-warning/40 bg-status-warning-surface p-4 text-sm" role="alert"><AlertCircle size={18} aria-hidden="true" /><span className="flex-1">This listing changed in another session. Reload to continue; unsaved edits on this page would be replaced.</span><Button variant="secondary" onClick={props.onReload}>Reload latest version</Button></div>}
     {props.message && <StatusMessage tone={props.message.tone}>{props.message.text}</StatusMessage>}
     {readOnly && <StatusMessage>Your role can view this listing but not change product, price, inventory or compliance data.</StatusMessage>}
     <OnboardingFlow layout="rail" steps={listingSteps} current={step} onStep={props.goToStep} section={listing.completion} busy={busy} actions={actions}

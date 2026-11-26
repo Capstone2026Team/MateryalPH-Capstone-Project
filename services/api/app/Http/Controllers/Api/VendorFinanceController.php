@@ -8,6 +8,8 @@ use App\Domain\Finance\FinanceAccess;
 use App\Domain\Finance\VendorCommissionService;
 use App\Domain\Finance\VendorFinanceReviewService;
 use App\Domain\Finance\VendorFinanceService;
+use App\Domain\Finance\VendorXenditAccountManager;
+use App\Domain\Finance\VendorXenditWallet;
 use App\Domain\Identity\AuthenticationException;
 use App\Domain\Payments\PaymentAttemptService;
 use App\Domain\Payments\PaymentPresenter;
@@ -16,6 +18,8 @@ use App\Domain\Payments\PhysicalPaymentService;
 use App\Domain\Settings\PlatformSettings;
 use App\Http\ApiResponse;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ChangeVendorXenditAccountRequest;
+use App\Http\Requests\VerifyVendorXenditAccountRequest;
 use App\Support\PortalDateRange;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -42,14 +46,6 @@ final class VendorFinanceController extends Controller
     {
         $input = $request->validate(['page' => ['sometimes', 'integer', 'between:1,1000'], 'history_page' => ['sometimes', 'integer', 'between:1,1000']]);
         $result = $commissions->monitor($request, (int) ($input['page'] ?? 1), (int) ($input['history_page'] ?? 1));
-
-        return ApiResponse::success($result['data'], $result['meta'])->header('Cache-Control', 'private, no-store');
-    }
-
-    public function thresholdPayments(Request $request): JsonResponse
-    {
-        $input = $request->validate(['page' => ['sometimes', 'integer', 'between:1,1000']]);
-        $result = $this->finance->thresholdPayments($request, (int) ($input['page'] ?? 1));
 
         return ApiResponse::success($result['data'], $result['meta'])->header('Cache-Control', 'private, no-store');
     }
@@ -98,9 +94,37 @@ final class VendorFinanceController extends Controller
         return ApiResponse::success($this->finance->earnings($request, $filters));
     }
 
+    public function monthlyEarnings(Request $request): JsonResponse
+    {
+        $input = $request->validate(['year' => ['sometimes', 'integer', 'min:2000', 'max:2100']]);
+
+        return ApiResponse::success($this->finance->monthlyEarnings($request, isset($input['year']) ? (int) $input['year'] : null))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function wallet(Request $request, VendorXenditWallet $wallet): JsonResponse
+    {
+        $input = $request->validate(['year' => ['sometimes', 'integer', 'min:2000', 'max:2100']]);
+
+        return ApiResponse::success($wallet->show($request, isset($input['year']) ? (int) $input['year'] : null))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function statement(Request $request, string $statementId): JsonResponse
     {
         return ApiResponse::success($this->finance->statement($request, $statementId));
+    }
+
+    public function verifyXenditAccount(VerifyVendorXenditAccountRequest $request, VendorXenditAccountManager $accounts): JsonResponse
+    {
+        return ApiResponse::success($accounts->verify($request, (string) $request->validated('provider_account_id')))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function changeXenditAccount(ChangeVendorXenditAccountRequest $request, VendorXenditAccountManager $accounts): JsonResponse
+    {
+        return ApiResponse::success($accounts->change($request, ['provider_account_id' => (string) $request->validated('provider_account_id'),
+            'lock_version' => (int) $request->validated('lock_version'), 'confirmed' => true]))->header('Cache-Control', 'private, no-store');
     }
 
     public function payStatement(Request $request, string $statementId, PaymentAttemptService $payments): JsonResponse
@@ -131,14 +155,11 @@ final class VendorFinanceController extends Controller
     public function recordPhysical(Request $request, string $orderId, PhysicalPaymentService $physical): JsonResponse
     {
         $input = $request->validate(['amount_centavos' => ['required', 'integer', 'min:1'], 'received_at' => ['sometimes', 'date'], 'note' => ['sometimes', 'nullable', 'string', 'max:500'],
-            'file' => ['required', 'file', 'max:'.PlatformSettings::current()->uploadKb('case_evidence')]]);
+            'file' => ['sometimes', 'file', 'max:'.PlatformSettings::current()->uploadKb('case_evidence')]]);
         $file = $request->file('file');
-        if (! $file instanceof UploadedFile) {
-            throw new AuthenticationException('FILE_VALIDATION_FAILED', 'Attach the receipt evidence.', 422);
-        }
 
         /** @var array{amount_centavos: int, received_at?: string, note?: ?string} $input */
-        return ApiResponse::success($physical->record($request, $orderId, $input, $file), status: 201);
+        return ApiResponse::success($physical->record($request, $orderId, $input, $file instanceof UploadedFile ? $file : null), status: 201);
     }
 
     public function confirmHandoverCash(Request $request, string $orderId, PhysicalPaymentService $physical): JsonResponse

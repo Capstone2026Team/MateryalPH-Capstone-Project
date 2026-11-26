@@ -10,7 +10,6 @@ import '../../design_system/components/google_maps_directions_button.dart';
 import '../../design_system/components/vendor_performance.dart';
 import '../../design_system/components/procurement_components.dart';
 import '../../design_system/components/request_notice.dart';
-import '../../design_system/generated/color_tokens.dart';
 import '../../design_system/theme.dart';
 import '../../widgets/auth_content.dart';
 import 'discovery_controller.dart';
@@ -107,8 +106,8 @@ class SupplierListPanel extends StatelessWidget {
                       : page == null
                       ? 'Choose a location to see suppliers.'
                       : '$summary\nUpdated ${_time(page.currentAsOf)}',
-                  style: const TextStyle(
-                    color: BuyerTheme.muted,
+                  style: TextStyle(
+                    color: BuyerTheme.of(context).muted,
                     fontSize: 13,
                     height: 1.35,
                   ),
@@ -257,7 +256,10 @@ class SupplierListPanel extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               child: Text(
                 'Directory Suppliers: ${page.directoryAttribution}',
-                style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
             ),
           ),
@@ -378,7 +380,7 @@ class _SupplierRowState extends State<SupplierRow> {
           child: Container(
             constraints: const BoxConstraints(minHeight: 84),
             decoration: BoxDecoration(
-              color: selected ? BuyerTheme.brandSoft : null,
+              color: selected ? BuyerTheme.of(context).brandSoft : null,
               border: Border(
                 left: BorderSide(
                   color: selected ? BuyerTheme.action : Colors.transparent,
@@ -434,10 +436,10 @@ class _SupplierRowState extends State<SupplierRow> {
                           excludeSemantics: true,
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 LucideIcons.star,
                                 size: 14,
-                                color: BuyerTheme.action,
+                                color: BuyerTheme.of(context).action,
                               ),
                               const SizedBox(width: 4),
                               Expanded(
@@ -456,10 +458,10 @@ class _SupplierRowState extends State<SupplierRow> {
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             LucideIcons.navigation,
                             size: 13,
-                            color: BuyerTheme.muted,
+                            color: BuyerTheme.of(context).muted,
                           ),
                           const SizedBox(width: 4),
                           Flexible(
@@ -471,8 +473,8 @@ class _SupplierRowState extends State<SupplierRow> {
                               ].join(' · '),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: BuyerTheme.muted,
+                              style: TextStyle(
+                                color: BuyerTheme.of(context).muted,
                                 fontSize: 13,
                               ),
                             ),
@@ -490,16 +492,16 @@ class _SupplierRowState extends State<SupplierRow> {
                     onPressed: favorite,
                     icon: Icon(
                       item.isFavorite ? Icons.bookmark : Icons.bookmark_border,
-                      color: BuyerTheme.action,
+                      color: BuyerTheme.of(context).action,
                     ),
                   )
                 else
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(left: 8, top: 2),
                     child: Icon(
                       LucideIcons.chevronRight,
                       size: 18,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
               ],
@@ -537,14 +539,16 @@ class _SupplierAvatar extends StatelessWidget {
     final uri = item.isVerified ? item.logoUrl : photo?.uri;
     final fallback = Icon(
       item.isVerified ? LucideIcons.store : LucideIcons.building2,
-      color: item.isVerified ? BuyerTheme.action : BuyerTheme.muted,
+      color: item.isVerified
+          ? BuyerTheme.of(context).action
+          : BuyerTheme.of(context).muted,
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: Container(
         width: 56,
         height: 56,
-        color: BuyerTheme.canvas,
+        color: BuyerTheme.of(context).canvas,
         alignment: Alignment.center,
         child: uri == null
             ? fallback
@@ -595,7 +599,7 @@ class _ExpansionPrompt extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Column(
@@ -653,7 +657,7 @@ class _SkeletonRow extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: BuyerTheme.border,
+              color: BuyerTheme.of(context).border,
               borderRadius: BorderRadius.circular(8),
             ),
           ),
@@ -662,9 +666,17 @@ class _SkeletonRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(height: 14, width: 180, color: BuyerTheme.border),
+                Container(
+                  height: 14,
+                  width: 180,
+                  color: BuyerTheme.of(context).border,
+                ),
                 const SizedBox(height: 8),
-                Container(height: 12, width: 120, color: BuyerTheme.border),
+                Container(
+                  height: 12,
+                  width: 120,
+                  color: BuyerTheme.of(context).border,
+                ),
               ],
             ),
           ),
@@ -767,7 +779,7 @@ class _SupplierPreviewState extends State<SupplierPreview> {
             onPressed: () => controller.toggleFavorite(item),
             icon: Icon(
               item.isFavorite ? Icons.bookmark : Icons.bookmark_border,
-              color: BuyerTheme.action,
+              color: BuyerTheme.of(context).action,
             ),
           ),
           IconButton(
@@ -797,8 +809,8 @@ class _SupplierPreviewState extends State<SupplierPreview> {
     onPressed: onPressed,
     style: IconButton.styleFrom(
       minimumSize: const Size(48, 48),
-      foregroundColor: BuyerTheme.action,
-      side: const BorderSide(color: BuyerTheme.border),
+      foregroundColor: BuyerTheme.of(context).action,
+      side: BorderSide(color: BuyerTheme.of(context).border),
     ),
     icon: Icon(icon),
   );
@@ -826,7 +838,7 @@ class _SupplierPreviewState extends State<SupplierPreview> {
       ],
       const SizedBox(height: 16),
       if (item.openState != null) ...[
-        _OpenStatusLine.vendor(item.openState!),
+        _OpenStatusLine.vendor(context, item.openState!),
         const SizedBox(height: 10),
       ],
       _RouteLine(controller: controller, item: item),
@@ -937,7 +949,10 @@ class _SupplierPreviewState extends State<SupplierPreview> {
           if (type != null)
             Text(
               type,
-              style: const TextStyle(fontSize: 13, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 13,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
           if (ratingValue != null)
             GoogleRatingBadge(value: ratingValue, count: ratingCount),
@@ -1052,10 +1067,10 @@ class _SupplierPreviewState extends State<SupplierPreview> {
       return today == null
           ? null
           : _InfoLine(
-              leading: const Icon(
+              leading: Icon(
                 LucideIcons.clock,
                 size: 18,
-                color: BuyerTheme.muted,
+                color: BuyerTheme.of(context).muted,
               ),
               child: Text(today),
             );
@@ -1063,8 +1078,8 @@ class _SupplierPreviewState extends State<SupplierPreview> {
     return _OpenStatusLine(
       status: open ? 'Open' : 'Closed',
       color: open
-          ? BuyerTheme.success
-          : const Color(MateryalColorTokens.statusError),
+          ? BuyerTheme.of(context).success
+          : BuyerTheme.of(context).token('status-error'),
       detail: open
           ? details.nextCloseTime == null
                 ? null
@@ -1134,9 +1149,9 @@ class _SupplierPreviewState extends State<SupplierPreview> {
 
   List<Widget> _about(DirectoryDetailsView details) => [
     if (details.attributes.isEmpty)
-      const Text(
+      Text(
         'Google Maps has not provided additional business attributes.',
-        style: TextStyle(color: BuyerTheme.muted),
+        style: TextStyle(color: BuyerTheme.of(context).muted),
       )
     else
       _DetailsCard(
@@ -1214,7 +1229,9 @@ class _HoursTable extends StatelessWidget {
                 fontSize: 14,
                 height: 1.35,
                 fontWeight: isToday ? FontWeight.w700 : FontWeight.w400,
-                color: isToday ? BuyerTheme.ink : BuyerTheme.muted,
+                color: isToday
+                    ? BuyerTheme.of(context).ink
+                    : BuyerTheme.of(context).muted,
               );
               return Semantics(
                 label: '${isToday ? 'Today, ' : ''}$day: $hours',
@@ -1270,15 +1287,15 @@ class _OpenStatusLine extends StatelessWidget {
   });
 
   /// Vendor-saved hours. Descriptive only; never filters or ranks.
-  factory _OpenStatusLine.vendor(SupplierOpenState open) {
+  factory _OpenStatusLine.vendor(BuildContext context, SupplierOpenState open) {
     final (String status, Color color) = switch (open.status) {
-      'OPEN' => ('Open', BuyerTheme.success),
+      'OPEN' => ('Open', BuyerTheme.of(context).success),
       'CLOSED' when open.opensAt == null => (
         'Closed today',
-        const Color(MateryalColorTokens.statusError),
+        BuyerTheme.of(context).token('status-error'),
       ),
-      'CLOSED' => ('Closed', const Color(MateryalColorTokens.statusError)),
-      _ => ('Hours unavailable', BuyerTheme.muted),
+      'CLOSED' => ('Closed', BuyerTheme.of(context).token('status-error')),
+      _ => ('Hours unavailable', BuyerTheme.of(context).muted),
     };
     final detail = switch (open.status) {
       'OPEN' when open.closesAt != null => 'Closes ${_clock(open.closesAt!)}',
@@ -1324,10 +1341,10 @@ class _SectionLabel extends StatelessWidget {
     header: true,
     child: Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w700,
-        color: BuyerTheme.muted,
+        color: BuyerTheme.of(context).muted,
         letterSpacing: 0.2,
       ),
     ),
@@ -1341,7 +1358,11 @@ class _Footnote extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: const TextStyle(fontSize: 12, height: 1.4, color: BuyerTheme.muted),
+    style: TextStyle(
+      fontSize: 12,
+      height: 1.4,
+      color: BuyerTheme.of(context).muted,
+    ),
   );
 }
 
@@ -1353,7 +1374,7 @@ class _DetailsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Padding(
@@ -1382,9 +1403,9 @@ class _CategoryChip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     decoration: BoxDecoration(
-      color: BuyerTheme.canvas,
+      color: BuyerTheme.of(context).canvas,
       borderRadius: BorderRadius.circular(999),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Text(
       label,
@@ -1411,7 +1432,7 @@ class _DetailRow extends StatelessWidget {
     children: [
       Padding(
         padding: const EdgeInsets.only(top: 2),
-        child: Icon(icon, size: 18, color: BuyerTheme.muted),
+        child: Icon(icon, size: 18, color: BuyerTheme.of(context).muted),
       ),
       const SizedBox(width: 12),
       Expanded(
@@ -1421,10 +1442,10 @@ class _DetailRow extends StatelessWidget {
             if (label != null) ...[
               Text(
                 label!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
               ),
               const SizedBox(height: 2),
@@ -1434,10 +1455,10 @@ class _DetailRow extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 note!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   height: 1.4,
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
               ),
             ],
@@ -1456,7 +1477,11 @@ class _RouteLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final route = controller.route;
-    const car = Icon(LucideIcons.car, size: 18, color: BuyerTheme.muted);
+    final car = Icon(
+      LucideIcons.car,
+      size: 18,
+      color: BuyerTheme.of(context).muted,
+    );
     final Widget content = switch (controller.routePhase) {
       RoutePhase.ready when route != null => _InfoLine(
         leading: car,

@@ -13,21 +13,18 @@ Method | HTTP request | Description
 [**approveFeeStatement**](AdminFinanceApi.md#approvefeestatement) | **POST** /admin/finance/statements/{statementId}/approve |
 [**draftFeeStatements**](AdminFinanceApi.md#draftfeestatements) | **POST** /admin/finance/statements/draft |
 [**getAdminCommissionStatement**](AdminFinanceApi.md#getadmincommissionstatement) | **GET** /admin/finance/statements/{statementId} |
-[**getWithholdingAccumulator**](AdminFinanceApi.md#getwithholdingaccumulator) | **GET** /admin/finance/withholding-accumulators/{accumulatorId} |
 [**listAdminPayments**](AdminFinanceApi.md#listadminpayments) | **GET** /admin/finance/payments |
 [**listChannelFees**](AdminFinanceApi.md#listchannelfees) | **GET** /admin/finance/channel-fees |
 [**listCommissionPolicies**](AdminFinanceApi.md#listcommissionpolicies) | **GET** /admin/finance/commission-policies |
 [**listCommissionTransactions**](AdminFinanceApi.md#listcommissiontransactions) | **GET** /admin/finance/commission-transactions |
 [**listFeeStatements**](AdminFinanceApi.md#listfeestatements) | **GET** /admin/finance/statements |
 [**listFinanceReviewItems**](AdminFinanceApi.md#listfinancereviewitems) | **GET** /admin/finance/review-items |
-[**listWithholdingAccumulators**](AdminFinanceApi.md#listwithholdingaccumulators) | **GET** /admin/finance/withholding-accumulators |
 [**previewCommissionPolicy**](AdminFinanceApi.md#previewcommissionpolicy) | **POST** /admin/finance/commission-policies/preview |
 [**proposeFeeCredit**](AdminFinanceApi.md#proposefeecredit) | **POST** /admin/finance/fee-credits |
 [**publishCommissionPolicy**](AdminFinanceApi.md#publishcommissionpolicy) | **POST** /admin/finance/commission-policies |
 [**resendCommissionEmail**](AdminFinanceApi.md#resendcommissionemail) | **POST** /admin/finance/commission-emails/{eventId}/resend |
 [**resendFailedCommissionEmails**](AdminFinanceApi.md#resendfailedcommissionemails) | **POST** /admin/finance/commission-policies/{policyId}/resend-failed |
 [**resolveFinanceReviewItem**](AdminFinanceApi.md#resolvefinancereviewitem) | **POST** /admin/finance/review-items/{itemId}/resolve |
-[**resolveWithholdingOverlap**](AdminFinanceApi.md#resolvewithholdingoverlap) | **POST** /admin/finance/withholding-accumulators/{accumulatorId}/overlap |
 [**runPaymentReconciliation**](AdminFinanceApi.md#runpaymentreconciliation) | **POST** /admin/finance/reconciliation/run |
 [**updateFeeStatementInvoice**](AdminFinanceApi.md#updatefeestatementinvoice) | **PUT** /admin/finance/statements/{statementId}/invoice |
 
@@ -184,7 +181,7 @@ This endpoint does not need any parameter.
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **getAdminCommissionStatement**
-> GenericDataEnvelope getAdminCommissionStatement(statementId, page, paymentsPage)
+> GetAdminCommissionStatement200Response getAdminCommissionStatement(statementId, page, paymentsPage)
 
 
 
@@ -225,58 +222,7 @@ Name | Type | Description  | Notes
 
 ### Return type
 
-[**GenericDataEnvelope**](GenericDataEnvelope.md)
-
-### Authorization
-
-[accessCookie](../README.md#accessCookie), [webCsrf](../README.md#webCsrf)
-
-### HTTP request headers
-
- - **Content-Type**: Not defined
- - **Accept**: application/json
-
-[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-
-# **getWithholdingAccumulator**
-> WithholdingAccumulatorDetailEnvelope getWithholdingAccumulator(accumulatorId)
-
-
-
-finance.view. Figures, prior-year position, declaration year, overlap, breach, reason code and status-event history. Raw TIN never returned.
-
-### Example
-```dart
-import 'package:materyalph_api_client/api.dart';
-// TODO Configure API key authorization: accessCookie
-//defaultApiClient.getAuthentication<ApiKeyAuth>('accessCookie').apiKey = 'YOUR_API_KEY';
-// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-//defaultApiClient.getAuthentication<ApiKeyAuth>('accessCookie').apiKeyPrefix = 'Bearer';
-// TODO Configure API key authorization: webCsrf
-//defaultApiClient.getAuthentication<ApiKeyAuth>('webCsrf').apiKey = 'YOUR_API_KEY';
-// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-//defaultApiClient.getAuthentication<ApiKeyAuth>('webCsrf').apiKeyPrefix = 'Bearer';
-
-final api = MateryalphApiClient().getAdminFinanceApi();
-final String accumulatorId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
-
-try {
-    final response = api.getWithholdingAccumulator(accumulatorId);
-    print(response);
-} on DioException catch (e) {
-    print('Exception when calling AdminFinanceApi->getWithholdingAccumulator: $e\n');
-}
-```
-
-### Parameters
-
-Name | Type | Description  | Notes
-------------- | ------------- | ------------- | -------------
- **accumulatorId** | **String**|  |
-
-### Return type
-
-[**WithholdingAccumulatorDetailEnvelope**](WithholdingAccumulatorDetailEnvelope.md)
+[**GetAdminCommissionStatement200Response**](GetAdminCommissionStatement200Response.md)
 
 ### Authorization
 
@@ -579,7 +525,7 @@ Name | Type | Description  | Notes
 
 
 
-finance.view. Reconciliation exceptions, payment mismatches, late captures, unresolved overlap, threshold adjustments, base reviews, overdue statements and manual fee-credit proposals. Executed dispute awards create automatic credits without review items.
+finance.view. Current payment, refund and commission exceptions only. Retired tax work items remain historical and are excluded. Executed dispute awards create automatic credits without review items.
 
 ### Example
 ```dart
@@ -621,61 +567,6 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**FinanceReviewItemListEnvelope**](FinanceReviewItemListEnvelope.md)
-
-### Authorization
-
-[accessCookie](../README.md#accessCookie), [webCsrf](../README.md#webCsrf)
-
-### HTTP request headers
-
- - **Content-Type**: Not defined
- - **Accept**: application/json
-
-[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-
-# **listWithholdingAccumulators**
-> WithholdingAccumulatorListEnvelope listWithholdingAccumulators(page, status, taxableYear)
-
-
-
-finance.view. FIN-04A accumulators.
-
-### Example
-```dart
-import 'package:materyalph_api_client/api.dart';
-// TODO Configure API key authorization: accessCookie
-//defaultApiClient.getAuthentication<ApiKeyAuth>('accessCookie').apiKey = 'YOUR_API_KEY';
-// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-//defaultApiClient.getAuthentication<ApiKeyAuth>('accessCookie').apiKeyPrefix = 'Bearer';
-// TODO Configure API key authorization: webCsrf
-//defaultApiClient.getAuthentication<ApiKeyAuth>('webCsrf').apiKey = 'YOUR_API_KEY';
-// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-//defaultApiClient.getAuthentication<ApiKeyAuth>('webCsrf').apiKeyPrefix = 'Bearer';
-
-final api = MateryalphApiClient().getAdminFinanceApi();
-final int page = 56; // int |
-final String status = status_example; // String |
-final int taxableYear = 56; // int |
-
-try {
-    final response = api.listWithholdingAccumulators(page, status, taxableYear);
-    print(response);
-} on DioException catch (e) {
-    print('Exception when calling AdminFinanceApi->listWithholdingAccumulators: $e\n');
-}
-```
-
-### Parameters
-
-Name | Type | Description  | Notes
-------------- | ------------- | ------------- | -------------
- **page** | **int**|  | [optional]
- **status** | **String**|  | [optional]
- **taxableYear** | **int**|  | [optional]
-
-### Return type
-
-[**WithholdingAccumulatorListEnvelope**](WithholdingAccumulatorListEnvelope.md)
 
 ### Authorization
 
@@ -744,7 +635,7 @@ Name | Type | Description  | Notes
 
 
 
-finance.review_tax. Prepare a manual FIN-03 correction from returned exclusive value after completion. Executed dispute awards are credited automatically.
+finance.propose_fee_credits. Prepare a manual FIN-03 correction from returned exclusive value after completion. Executed dispute awards are credited automatically.
 
 ### Example
 ```dart
@@ -990,59 +881,6 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**FinanceActionResultEnvelope**](FinanceActionResultEnvelope.md)
-
-### Authorization
-
-[accessCookie](../README.md#accessCookie), [webCsrf](../README.md#webCsrf)
-
-### HTTP request headers
-
- - **Content-Type**: application/json
- - **Accept**: application/json
-
-[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-
-# **resolveWithholdingOverlap**
-> WithholdingAccumulatorDetailEnvelope resolveWithholdingOverlap(accumulatorId, overlapResolveRequest)
-
-
-
-finance.review_tax. Record the outside-platform overlap of an UNDER_REVIEW accumulator; a total above the limit breaches.
-
-### Example
-```dart
-import 'package:materyalph_api_client/api.dart';
-// TODO Configure API key authorization: accessCookie
-//defaultApiClient.getAuthentication<ApiKeyAuth>('accessCookie').apiKey = 'YOUR_API_KEY';
-// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-//defaultApiClient.getAuthentication<ApiKeyAuth>('accessCookie').apiKeyPrefix = 'Bearer';
-// TODO Configure API key authorization: webCsrf
-//defaultApiClient.getAuthentication<ApiKeyAuth>('webCsrf').apiKey = 'YOUR_API_KEY';
-// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
-//defaultApiClient.getAuthentication<ApiKeyAuth>('webCsrf').apiKeyPrefix = 'Bearer';
-
-final api = MateryalphApiClient().getAdminFinanceApi();
-final String accumulatorId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
-final OverlapResolveRequest overlapResolveRequest = ; // OverlapResolveRequest |
-
-try {
-    final response = api.resolveWithholdingOverlap(accumulatorId, overlapResolveRequest);
-    print(response);
-} on DioException catch (e) {
-    print('Exception when calling AdminFinanceApi->resolveWithholdingOverlap: $e\n');
-}
-```
-
-### Parameters
-
-Name | Type | Description  | Notes
-------------- | ------------- | ------------- | -------------
- **accumulatorId** | **String**|  |
- **overlapResolveRequest** | [**OverlapResolveRequest**](OverlapResolveRequest.md)|  |
-
-### Return type
-
-[**WithholdingAccumulatorDetailEnvelope**](WithholdingAccumulatorDetailEnvelope.md)
 
 ### Authorization
 

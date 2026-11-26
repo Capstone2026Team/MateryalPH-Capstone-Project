@@ -40,6 +40,10 @@ export interface GetVendorProductAnalyticsRequest {
      */
     days?: GetVendorProductAnalyticsDaysEnum;
     /**
+     * All recorded activity for the caller's store through today in Asia/Manila, starting with its earliest recorded product view, product order request or surviving confirmed product sale. With no activity, returns today with zero measures. Cannot be combined with days, from or to; conflicting filters return 422 ANALYTICS_DATE_RANGE_INVALID. This mode is not limited to 366 days. No previous-period comparison applies. Forecasts, unusual days and co-ordering retain their independent 90-day history.
+     */
+    allTime?: boolean;
+    /**
      * Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history.
      */
     from?: Date;
@@ -66,6 +70,10 @@ export interface GetVendorProductAnalyticsDetailRequest {
      *
      */
     days?: GetVendorProductAnalyticsDetailDaysEnum;
+    /**
+     * All recorded activity for the caller's store through today in Asia/Manila, starting with its earliest recorded product view, product order request or surviving confirmed product sale. With no activity, returns today with zero measures. Cannot be combined with days, from or to; conflicting filters return 422 ANALYTICS_DATE_RANGE_INVALID. This mode is not limited to 366 days. No previous-period comparison applies. Forecasts, unusual days and co-ordering retain their independent 90-day history.
+     */
+    allTime?: boolean;
     /**
      * Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history.
      */
@@ -100,6 +108,10 @@ export class VendorProductAnalyticsApi extends runtime.BaseAPI {
 
         if (requestParameters['days'] != null) {
             queryParameters['days'] = requestParameters['days'];
+        }
+
+        if (requestParameters['allTime'] != null) {
+            queryParameters['all_time'] = requestParameters['allTime'];
         }
 
         if (requestParameters['from'] != null) {
@@ -168,6 +180,10 @@ export class VendorProductAnalyticsApi extends runtime.BaseAPI {
 
         if (requestParameters['days'] != null) {
             queryParameters['days'] = requestParameters['days'];
+        }
+
+        if (requestParameters['allTime'] != null) {
+            queryParameters['all_time'] = requestParameters['allTime'];
         }
 
         if (requestParameters['from'] != null) {

@@ -38,7 +38,6 @@ if (-not (Test-Path -LiteralPath $apiEnvPath)) {
     $apiTemplate = $apiTemplate.Replace('AWS_ACCESS_KEY_ID=', 'AWS_ACCESS_KEY_ID=' + $dockerValues.AWS_ACCESS_KEY_ID)
     $apiTemplate = $apiTemplate.Replace('AWS_SECRET_ACCESS_KEY=', 'AWS_SECRET_ACCESS_KEY=' + $dockerValues.AWS_SECRET_ACCESS_KEY)
     $apiTemplate = $apiTemplate.Replace('FINANCE_MODE=', 'FINANCE_MODE=DEMO')
-    $apiTemplate = $apiTemplate.Replace('WITHHOLDING_SCENARIO=', 'WITHHOLDING_SCENARIO=DEMO_PLATFORM_WITHHOLDER')
     $apiTemplate = $apiTemplate.Replace('PLATFORM_TAX_PROFILE=', 'PLATFORM_TAX_PROFILE=DEMO_NONVAT')
     $apiTemplate = $apiTemplate.Replace('LIVE_COMMERCE_ENABLED=', 'LIVE_COMMERCE_ENABLED=false')
     $apiTemplate = $apiTemplate.Replace('MATERIALS_ANALYTICS_ENABLED=', 'MATERIALS_ANALYTICS_ENABLED=true')

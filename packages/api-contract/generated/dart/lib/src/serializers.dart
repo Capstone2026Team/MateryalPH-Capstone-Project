@@ -106,6 +106,7 @@ import 'package:materyalph_api_client/src/model/admin_vendor_verification_detail
 import 'package:materyalph_api_client/src/model/admin_vendor_verification_detail_envelope.dart';
 import 'package:materyalph_api_client/src/model/admin_vendor_verification_queue_envelope.dart';
 import 'package:materyalph_api_client/src/model/admin_vendor_verification_queue_item.dart';
+import 'package:materyalph_api_client/src/model/admin_xendit_wallet.dart';
 import 'package:materyalph_api_client/src/model/agreement.dart';
 import 'package:materyalph_api_client/src/model/agreement_list_envelope.dart';
 import 'package:materyalph_api_client/src/model/analytics_category_ref.dart';
@@ -124,8 +125,6 @@ import 'package:materyalph_api_client/src/model/analytics_trend.dart';
 import 'package:materyalph_api_client/src/model/analytics_unit.dart';
 import 'package:materyalph_api_client/src/model/analytics_window.dart';
 import 'package:materyalph_api_client/src/model/api_error.dart';
-import 'package:materyalph_api_client/src/model/assessed_online_payment.dart';
-import 'package:materyalph_api_client/src/model/assessed_online_payment_totals.dart';
 import 'package:materyalph_api_client/src/model/audit_action_list_envelope.dart';
 import 'package:materyalph_api_client/src/model/audit_event.dart';
 import 'package:materyalph_api_client/src/model/audit_event_detail.dart';
@@ -293,6 +292,9 @@ import 'package:materyalph_api_client/src/model/catalog_variant_input.dart';
 import 'package:materyalph_api_client/src/model/catalog_variants_save.dart';
 import 'package:materyalph_api_client/src/model/catalog_volume_tier.dart';
 import 'package:materyalph_api_client/src/model/catalog_volume_tier_input.dart';
+import 'package:materyalph_api_client/src/model/change_vendor_xendit_account200_response.dart';
+import 'package:materyalph_api_client/src/model/change_vendor_xendit_account200_response_data.dart';
+import 'package:materyalph_api_client/src/model/change_vendor_xendit_account_request.dart';
 import 'package:materyalph_api_client/src/model/channel_fee_version.dart';
 import 'package:materyalph_api_client/src/model/channel_fee_version_list_envelope.dart';
 import 'package:materyalph_api_client/src/model/chat_attachment.dart';
@@ -352,7 +354,9 @@ import 'package:materyalph_api_client/src/model/checkout_submission.dart';
 import 'package:materyalph_api_client/src/model/checkout_submission_envelope.dart';
 import 'package:materyalph_api_client/src/model/checkout_submit_request.dart';
 import 'package:materyalph_api_client/src/model/checkout_vendor_ref.dart';
+import 'package:materyalph_api_client/src/model/commission_billing_month.dart';
 import 'package:materyalph_api_client/src/model/commission_email_summary.dart';
+import 'package:materyalph_api_client/src/model/commission_order_totals.dart';
 import 'package:materyalph_api_client/src/model/commission_payment_history.dart';
 import 'package:materyalph_api_client/src/model/commission_payment_period.dart';
 import 'package:materyalph_api_client/src/model/commission_policies.dart';
@@ -362,6 +366,7 @@ import 'package:materyalph_api_client/src/model/commission_policy_envelope.dart'
 import 'package:materyalph_api_client/src/model/commission_policy_preview.dart';
 import 'package:materyalph_api_client/src/model/commission_policy_preview_envelope.dart';
 import 'package:materyalph_api_client/src/model/commission_policy_publish_request.dart';
+import 'package:materyalph_api_client/src/model/commission_statement_tax_breakdown.dart';
 import 'package:materyalph_api_client/src/model/commission_trend_point.dart';
 import 'package:materyalph_api_client/src/model/comparable_group_create.dart';
 import 'package:materyalph_api_client/src/model/comparable_group_envelope.dart';
@@ -623,10 +628,15 @@ import 'package:materyalph_api_client/src/model/geo_response_time.dart';
 import 'package:materyalph_api_client/src/model/geo_scope.dart';
 import 'package:materyalph_api_client/src/model/geo_scope_psgc_version.dart';
 import 'package:materyalph_api_client/src/model/geo_trend_point.dart';
+import 'package:materyalph_api_client/src/model/get_admin_commission_statement200_response.dart';
+import 'package:materyalph_api_client/src/model/get_admin_commission_statement200_response_all_of_data.dart';
+import 'package:materyalph_api_client/src/model/get_admin_xendit_wallet200_response.dart';
 import 'package:materyalph_api_client/src/model/get_navigation_updates200_response.dart';
 import 'package:materyalph_api_client/src/model/get_notification_preferences200_response.dart';
 import 'package:materyalph_api_client/src/model/get_notification_unread_count200_response.dart';
+import 'package:materyalph_api_client/src/model/get_vendor_monthly_earnings200_response.dart';
 import 'package:materyalph_api_client/src/model/get_vendor_navigation_updates200_response.dart';
+import 'package:materyalph_api_client/src/model/get_vendor_xendit_wallet200_response.dart';
 import 'package:materyalph_api_client/src/model/google_content_author.dart';
 import 'package:materyalph_api_client/src/model/google_mobile_exchange_request.dart';
 import 'package:materyalph_api_client/src/model/google_oidc_start_request.dart';
@@ -634,6 +644,7 @@ import 'package:materyalph_api_client/src/model/google_place_attribute.dart';
 import 'package:materyalph_api_client/src/model/google_place_photo.dart';
 import 'package:materyalph_api_client/src/model/google_place_review.dart';
 import 'package:materyalph_api_client/src/model/google_rating.dart';
+import 'package:materyalph_api_client/src/model/government_id_type.dart';
 import 'package:materyalph_api_client/src/model/health_envelope.dart';
 import 'package:materyalph_api_client/src/model/health_envelope_all_of_data.dart';
 import 'package:materyalph_api_client/src/model/integration_overview.dart';
@@ -678,7 +689,6 @@ import 'package:materyalph_api_client/src/model/list_document_exports200_respons
 import 'package:materyalph_api_client/src/model/list_notification_failures200_response.dart';
 import 'package:materyalph_api_client/src/model/list_notifications200_response.dart';
 import 'package:materyalph_api_client/src/model/list_order_documents200_response.dart';
-import 'package:materyalph_api_client/src/model/list_tax_packages200_response.dart';
 import 'package:materyalph_api_client/src/model/listing_attribute_label.dart';
 import 'package:materyalph_api_client/src/model/listing_category_ref.dart';
 import 'package:materyalph_api_client/src/model/listing_compliance.dart';
@@ -803,7 +813,6 @@ import 'package:materyalph_api_client/src/model/order_summary.dart';
 import 'package:materyalph_api_client/src/model/order_timeline_event.dart';
 import 'package:materyalph_api_client/src/model/order_vendor_ref.dart';
 import 'package:materyalph_api_client/src/model/order_volume_tier.dart';
-import 'package:materyalph_api_client/src/model/overlap_resolve_request.dart';
 import 'package:materyalph_api_client/src/model/own_review.dart';
 import 'package:materyalph_api_client/src/model/page_meta.dart';
 import 'package:materyalph_api_client/src/model/password_recovery_envelope.dart';
@@ -838,7 +847,6 @@ import 'package:materyalph_api_client/src/model/platform_setting_list_envelope.d
 import 'package:materyalph_api_client/src/model/platform_setting_list_meta.dart';
 import 'package:materyalph_api_client/src/model/platform_setting_update_request.dart';
 import 'package:materyalph_api_client/src/model/platform_setting_version.dart';
-import 'package:materyalph_api_client/src/model/prepare_tax_package201_response.dart';
 import 'package:materyalph_api_client/src/model/price_history_entry.dart';
 import 'package:materyalph_api_client/src/model/price_history_envelope.dart';
 import 'package:materyalph_api_client/src/model/problem_resolve_request.dart';
@@ -953,10 +961,7 @@ import 'package:materyalph_api_client/src/model/ranking_preferences_envelope.dar
 import 'package:materyalph_api_client/src/model/ranking_preferences_update.dart';
 import 'package:materyalph_api_client/src/model/ranking_weight_set.dart';
 import 'package:materyalph_api_client/src/model/ready_mixed_concrete_detail.dart';
-import 'package:materyalph_api_client/src/model/ready_mixed_concrete_open_inspection.dart';
-import 'package:materyalph_api_client/src/model/ready_mixed_concrete_site_inspection.dart';
 import 'package:materyalph_api_client/src/model/reasoned_version_request.dart';
-import 'package:materyalph_api_client/src/model/record_tax_simulation200_response.dart';
 import 'package:materyalph_api_client/src/model/refund_timeline_item.dart';
 import 'package:materyalph_api_client/src/model/register_notification_device201_response.dart';
 import 'package:materyalph_api_client/src/model/register_request.dart';
@@ -964,11 +969,6 @@ import 'package:materyalph_api_client/src/model/registration_envelope.dart';
 import 'package:materyalph_api_client/src/model/registration_envelope_all_of_data.dart';
 import 'package:materyalph_api_client/src/model/regulated_material_rule.dart';
 import 'package:materyalph_api_client/src/model/reimbursement_timeline_item.dart';
-import 'package:materyalph_api_client/src/model/remittance_queue_envelope.dart';
-import 'package:materyalph_api_client/src/model/remittance_queue_row.dart';
-import 'package:materyalph_api_client/src/model/remittance_reconciliation_approval.dart';
-import 'package:materyalph_api_client/src/model/remittance_reconciliation_decision.dart';
-import 'package:materyalph_api_client/src/model/remittance_reconciliation_decision_envelope.dart';
 import 'package:materyalph_api_client/src/model/request_document_export202_response.dart';
 import 'package:materyalph_api_client/src/model/resend_bot_challenge_request.dart';
 import 'package:materyalph_api_client/src/model/resolve_notification200_response.dart';
@@ -995,18 +995,6 @@ import 'package:materyalph_api_client/src/model/score_exclusion_request.dart';
 import 'package:materyalph_api_client/src/model/score_history_point.dart';
 import 'package:materyalph_api_client/src/model/score_label.dart';
 import 'package:materyalph_api_client/src/model/score_metric.dart';
-import 'package:materyalph_api_client/src/model/site_inspection.dart';
-import 'package:materyalph_api_client/src/model/site_inspection_actions.dart';
-import 'package:materyalph_api_client/src/model/site_inspection_create.dart';
-import 'package:materyalph_api_client/src/model/site_inspection_created_response.dart';
-import 'package:materyalph_api_client/src/model/site_inspection_created_response_data.dart';
-import 'package:materyalph_api_client/src/model/site_inspection_decision.dart';
-import 'package:materyalph_api_client/src/model/site_inspection_list_response.dart';
-import 'package:materyalph_api_client/src/model/site_inspection_list_response_data.dart';
-import 'package:materyalph_api_client/src/model/site_inspection_listing.dart';
-import 'package:materyalph_api_client/src/model/site_inspection_site.dart';
-import 'package:materyalph_api_client/src/model/site_inspection_variant.dart';
-import 'package:materyalph_api_client/src/model/site_inspection_version.dart';
 import 'package:materyalph_api_client/src/model/stale_listing.dart';
 import 'package:materyalph_api_client/src/model/statement_approve_request.dart';
 import 'package:materyalph_api_client/src/model/statement_invoice_update_request.dart';
@@ -1056,17 +1044,7 @@ import 'package:materyalph_api_client/src/model/support_ticket_list_response.dar
 import 'package:materyalph_api_client/src/model/support_ticket_response.dart';
 import 'package:materyalph_api_client/src/model/support_update.dart';
 import 'package:materyalph_api_client/src/model/support_user_type.dart';
-import 'package:materyalph_api_client/src/model/tax_adjustment.dart';
-import 'package:materyalph_api_client/src/model/tax_adjustment_envelope.dart';
-import 'package:materyalph_api_client/src/model/tax_adjustment_list_envelope.dart';
-import 'package:materyalph_api_client/src/model/tax_adjustment_prepare_request.dart';
-import 'package:materyalph_api_client/src/model/tax_adjustment_review_request.dart';
 import 'package:materyalph_api_client/src/model/tax_category.dart';
-import 'package:materyalph_api_client/src/model/tax_evidence_queue_envelope.dart';
-import 'package:materyalph_api_client/src/model/tax_evidence_row.dart';
-import 'package:materyalph_api_client/src/model/tax_package.dart';
-import 'package:materyalph_api_client/src/model/tax_package_input.dart';
-import 'package:materyalph_api_client/src/model/tax_package_review.dart';
 import 'package:materyalph_api_client/src/model/threshold_status_event.dart';
 import 'package:materyalph_api_client/src/model/tutorial_acknowledgment.dart';
 import 'package:materyalph_api_client/src/model/tutorial_progress.dart';
@@ -1087,6 +1065,9 @@ import 'package:materyalph_api_client/src/model/vendor_address_selection.dart';
 import 'package:materyalph_api_client/src/model/vendor_analytics_point.dart';
 import 'package:materyalph_api_client/src/model/vendor_analytics_row.dart';
 import 'package:materyalph_api_client/src/model/vendor_bot_protection_evidence.dart';
+import 'package:materyalph_api_client/src/model/vendor_business_evidence_extraction.dart';
+import 'package:materyalph_api_client/src/model/vendor_business_evidence_extraction_envelope.dart';
+import 'package:materyalph_api_client/src/model/vendor_business_evidence_suggestions.dart';
 import 'package:materyalph_api_client/src/model/vendor_buyer_rating_request.dart';
 import 'package:materyalph_api_client/src/model/vendor_cancel_request.dart';
 import 'package:materyalph_api_client/src/model/vendor_cancellation_preview.dart';
@@ -1151,6 +1132,10 @@ import 'package:materyalph_api_client/src/model/vendor_finance_overview_envelope
 import 'package:materyalph_api_client/src/model/vendor_finance_reviews.dart';
 import 'package:materyalph_api_client/src/model/vendor_finance_reviews_envelope.dart';
 import 'package:materyalph_api_client/src/model/vendor_finance_reviews_open_reviews_inner.dart';
+import 'package:materyalph_api_client/src/model/vendor_identity_extraction.dart';
+import 'package:materyalph_api_client/src/model/vendor_identity_extraction_envelope.dart';
+import 'package:materyalph_api_client/src/model/vendor_identity_extraction_input.dart';
+import 'package:materyalph_api_client/src/model/vendor_identity_suggestions.dart';
 import 'package:materyalph_api_client/src/model/vendor_invitation.dart';
 import 'package:materyalph_api_client/src/model/vendor_invitation_acceptance.dart';
 import 'package:materyalph_api_client/src/model/vendor_invitation_envelope.dart';
@@ -1164,6 +1149,8 @@ import 'package:materyalph_api_client/src/model/vendor_materials_analytics_detai
 import 'package:materyalph_api_client/src/model/vendor_materials_analytics_list.dart';
 import 'package:materyalph_api_client/src/model/vendor_materials_analytics_list_envelope.dart';
 import 'package:materyalph_api_client/src/model/vendor_media_envelope.dart';
+import 'package:materyalph_api_client/src/model/vendor_monthly_earnings.dart';
+import 'package:materyalph_api_client/src/model/vendor_monthly_earnings_months_inner.dart';
 import 'package:materyalph_api_client/src/model/vendor_navigation_updates.dart';
 import 'package:materyalph_api_client/src/model/vendor_onboarding_envelope.dart';
 import 'package:materyalph_api_client/src/model/vendor_onboarding_section.dart';
@@ -1175,6 +1162,7 @@ import 'package:materyalph_api_client/src/model/vendor_order_decline_reason.dart
 import 'package:materyalph_api_client/src/model/vendor_order_decline_request.dart';
 import 'package:materyalph_api_client/src/model/vendor_order_invoices.dart';
 import 'package:materyalph_api_client/src/model/vendor_order_invoices_envelope.dart';
+import 'package:materyalph_api_client/src/model/vendor_order_item_preview.dart';
 import 'package:materyalph_api_client/src/model/vendor_order_permissions.dart';
 import 'package:materyalph_api_client/src/model/vendor_order_primary_action.dart';
 import 'package:materyalph_api_client/src/model/vendor_order_reviews.dart';
@@ -1237,8 +1225,6 @@ import 'package:materyalph_api_client/src/model/vendor_team_performance_trend_po
 import 'package:materyalph_api_client/src/model/vendor_team_quotation_performance.dart';
 import 'package:materyalph_api_client/src/model/vendor_team_reply_time.dart';
 import 'package:materyalph_api_client/src/model/vendor_team_sales_performance.dart';
-import 'package:materyalph_api_client/src/model/vendor_threshold_payments.dart';
-import 'package:materyalph_api_client/src/model/vendor_threshold_payments_envelope.dart';
 import 'package:materyalph_api_client/src/model/vendor_tin_reveal.dart';
 import 'package:materyalph_api_client/src/model/vendor_tin_reveal_envelope.dart';
 import 'package:materyalph_api_client/src/model/vendor_verification_draft.dart';
@@ -1253,9 +1239,15 @@ import 'package:materyalph_api_client/src/model/vendor_workstreams_activation.da
 import 'package:materyalph_api_client/src/model/vendor_workstreams_discoverability.dart';
 import 'package:materyalph_api_client/src/model/vendor_workstreams_provider_readiness.dart';
 import 'package:materyalph_api_client/src/model/vendor_workstreams_verification.dart';
+import 'package:materyalph_api_client/src/model/vendor_xendit_account_details.dart';
+import 'package:materyalph_api_client/src/model/vendor_xendit_wallet.dart';
+import 'package:materyalph_api_client/src/model/vendor_xendit_wallet_months_inner.dart';
 import 'package:materyalph_api_client/src/model/verified_vendor_summary.dart';
 import 'package:materyalph_api_client/src/model/verify_bot_challenge_request.dart';
 import 'package:materyalph_api_client/src/model/verify_email_request.dart';
+import 'package:materyalph_api_client/src/model/verify_vendor_xendit_account200_response.dart';
+import 'package:materyalph_api_client/src/model/verify_vendor_xendit_account200_response_data.dart';
+import 'package:materyalph_api_client/src/model/verify_vendor_xendit_account_request.dart';
 import 'package:materyalph_api_client/src/model/verify_web_password_recovery_request.dart';
 import 'package:materyalph_api_client/src/model/volume_tier.dart';
 import 'package:materyalph_api_client/src/model/web_password_recovery_envelope.dart';
@@ -1263,23 +1255,6 @@ import 'package:materyalph_api_client/src/model/web_password_recovery_envelope_a
 import 'package:materyalph_api_client/src/model/web_password_recovery_portal.dart';
 import 'package:materyalph_api_client/src/model/web_resend_bot_challenge_request.dart';
 import 'package:materyalph_api_client/src/model/web_verify_bot_challenge_request.dart';
-import 'package:materyalph_api_client/src/model/withholding_accumulator_detail.dart';
-import 'package:materyalph_api_client/src/model/withholding_accumulator_detail_envelope.dart';
-import 'package:materyalph_api_client/src/model/withholding_accumulator_list_envelope.dart';
-import 'package:materyalph_api_client/src/model/withholding_accumulator_view.dart';
-import 'package:materyalph_api_client/src/model/withholding_calculation.dart';
-import 'package:materyalph_api_client/src/model/withholding_calculation_breakdown.dart';
-import 'package:materyalph_api_client/src/model/withholding_payment_calculation.dart';
-import 'package:materyalph_api_client/src/model/withholding_recorded_payment.dart';
-import 'package:materyalph_api_client/src/model/withholding_register.dart';
-import 'package:materyalph_api_client/src/model/withholding_register_envelope.dart';
-import 'package:materyalph_api_client/src/model/withholding_threshold_calculation.dart';
-import 'package:materyalph_api_client/src/model/withholding_threshold_panel.dart';
-import 'package:materyalph_api_client/src/model/withholding_vendor_detail.dart';
-import 'package:materyalph_api_client/src/model/withholding_vendor_detail_envelope.dart';
-import 'package:materyalph_api_client/src/model/withholding_vendor_detail_envelope_meta.dart';
-import 'package:materyalph_api_client/src/model/withholding_vendor_row.dart';
-import 'package:materyalph_api_client/src/model/withholding_year_limit.dart';
 import 'package:materyalph_api_client/src/model/work_package_alternative.dart';
 import 'package:materyalph_api_client/src/model/work_package_alternative_page.dart';
 import 'package:materyalph_api_client/src/model/work_package_alternative_page_excluded.dart';
@@ -1396,6 +1371,7 @@ part 'serializers.g.dart';
   AdminVendorVerificationDetailEnvelope,
   AdminVendorVerificationQueueEnvelope,
   AdminVendorVerificationQueueItem,
+  AdminXenditWallet,
   Agreement,
   AgreementListEnvelope,
   AnalyticsCategoryRef,
@@ -1414,8 +1390,6 @@ part 'serializers.g.dart';
   AnalyticsUnit,
   AnalyticsWindow,
   ApiError,
-  AssessedOnlinePayment,
-  AssessedOnlinePaymentTotals,
   AuditActionListEnvelope,
   AuditEvent,$AuditEvent,
   AuditEventDetail,
@@ -1583,6 +1557,9 @@ part 'serializers.g.dart';
   CatalogVariantsSave,
   CatalogVolumeTier,
   CatalogVolumeTierInput,
+  ChangeVendorXenditAccount200Response,
+  ChangeVendorXenditAccount200ResponseData,
+  ChangeVendorXenditAccountRequest,
   ChannelFeeVersion,
   ChannelFeeVersionListEnvelope,
   ChatAttachment,
@@ -1642,7 +1619,9 @@ part 'serializers.g.dart';
   CheckoutSubmissionEnvelope,
   CheckoutSubmitRequest,
   CheckoutVendorRef,
+  CommissionBillingMonth,
   CommissionEmailSummary,
+  CommissionOrderTotals,
   CommissionPaymentHistory,
   CommissionPaymentPeriod,
   CommissionPolicies,
@@ -1652,6 +1631,7 @@ part 'serializers.g.dart';
   CommissionPolicyPreview,
   CommissionPolicyPreviewEnvelope,
   CommissionPolicyPublishRequest,
+  CommissionStatementTaxBreakdown,
   CommissionTrendPoint,
   ComparableGroupCreate,
   ComparableGroupEnvelope,
@@ -1882,7 +1862,7 @@ part 'serializers.g.dart';
   FulfillmentTrip,
   FulfillmentTripRequest,
   FulfillmentVehicleIssue,
-  GenericDataEnvelope,
+  GenericDataEnvelope,$GenericDataEnvelope,
   GeoActiveUsers,
   GeoActivityPoint,
   GeoBoundaryCollection,
@@ -1913,10 +1893,15 @@ part 'serializers.g.dart';
   GeoScope,
   GeoScopePsgcVersion,
   GeoTrendPoint,
+  GetAdminCommissionStatement200Response,
+  GetAdminCommissionStatement200ResponseAllOfData,
+  GetAdminXenditWallet200Response,
   GetNavigationUpdates200Response,
   GetNotificationPreferences200Response,
   GetNotificationUnreadCount200Response,
+  GetVendorMonthlyEarnings200Response,
   GetVendorNavigationUpdates200Response,
+  GetVendorXenditWallet200Response,
   GoogleContentAuthor,
   GoogleMobileExchangeRequest,
   GoogleOidcStartRequest,
@@ -1924,6 +1909,7 @@ part 'serializers.g.dart';
   GooglePlacePhoto,
   GooglePlaceReview,
   GoogleRating,
+  GovernmentIdType,
   HealthEnvelope,
   HealthEnvelopeAllOfData,
   IntegrationOverview,
@@ -1968,7 +1954,6 @@ part 'serializers.g.dart';
   ListNotificationFailures200Response,
   ListNotifications200Response,
   ListOrderDocuments200Response,
-  ListTaxPackages200Response,
   ListingAttributeLabel,
   ListingCategoryRef,
   ListingCompliance,
@@ -2093,7 +2078,6 @@ part 'serializers.g.dart';
   OrderTimelineEvent,
   OrderVendorRef,
   OrderVolumeTier,
-  OverlapResolveRequest,
   OwnReview,
   PageMeta,
   PasswordRecoveryEnvelope,
@@ -2128,7 +2112,6 @@ part 'serializers.g.dart';
   PlatformSettingListMeta,
   PlatformSettingUpdateRequest,
   PlatformSettingVersion,
-  PrepareTaxPackage201Response,
   PriceHistoryEntry,
   PriceHistoryEnvelope,
   ProblemResolveRequest,
@@ -2243,10 +2226,7 @@ part 'serializers.g.dart';
   RankingPreferencesUpdate,
   RankingWeightSet,
   ReadyMixedConcreteDetail,
-  ReadyMixedConcreteOpenInspection,
-  ReadyMixedConcreteSiteInspection,
   ReasonedVersionRequest,
-  RecordTaxSimulation200Response,
   RefundTimelineItem,
   RegisterNotificationDevice201Response,
   RegisterRequest,
@@ -2254,11 +2234,6 @@ part 'serializers.g.dart';
   RegistrationEnvelopeAllOfData,
   RegulatedMaterialRule,
   ReimbursementTimelineItem,
-  RemittanceQueueEnvelope,
-  RemittanceQueueRow,
-  RemittanceReconciliationApproval,
-  RemittanceReconciliationDecision,
-  RemittanceReconciliationDecisionEnvelope,
   RequestDocumentExport202Response,
   ResendBotChallengeRequest,
   ResolveNotification200Response,
@@ -2285,18 +2260,6 @@ part 'serializers.g.dart';
   ScoreHistoryPoint,
   ScoreLabel,
   ScoreMetric,
-  SiteInspection,
-  SiteInspectionActions,
-  SiteInspectionCreate,
-  SiteInspectionCreatedResponse,
-  SiteInspectionCreatedResponseData,
-  SiteInspectionDecision,
-  SiteInspectionListResponse,
-  SiteInspectionListResponseData,
-  SiteInspectionListing,
-  SiteInspectionSite,
-  SiteInspectionVariant,
-  SiteInspectionVersion,
   StaleListing,
   StatementApproveRequest,
   StatementInvoiceUpdateRequest,
@@ -2346,17 +2309,7 @@ part 'serializers.g.dart';
   SupportTicketResponse,
   SupportUpdate,
   SupportUserType,
-  TaxAdjustment,
-  TaxAdjustmentEnvelope,
-  TaxAdjustmentListEnvelope,
-  TaxAdjustmentPrepareRequest,
-  TaxAdjustmentReviewRequest,
   TaxCategory,
-  TaxEvidenceQueueEnvelope,
-  TaxEvidenceRow,
-  TaxPackage,
-  TaxPackageInput,
-  TaxPackageReview,
   ThresholdStatusEvent,
   TutorialAcknowledgment,
   TutorialProgress,
@@ -2377,6 +2330,9 @@ part 'serializers.g.dart';
   VendorAnalyticsPoint,
   VendorAnalyticsRow,$VendorAnalyticsRow,
   VendorBotProtectionEvidence,
+  VendorBusinessEvidenceExtraction,
+  VendorBusinessEvidenceExtractionEnvelope,
+  VendorBusinessEvidenceSuggestions,
   VendorBuyerRatingRequest,
   VendorCancelRequest,
   VendorCancellationPreview,
@@ -2441,6 +2397,10 @@ part 'serializers.g.dart';
   VendorFinanceReviews,
   VendorFinanceReviewsEnvelope,
   VendorFinanceReviewsOpenReviewsInner,
+  VendorIdentityExtraction,
+  VendorIdentityExtractionEnvelope,
+  VendorIdentityExtractionInput,
+  VendorIdentitySuggestions,
   VendorInvitation,
   VendorInvitationAcceptance,
   VendorInvitationEnvelope,
@@ -2454,6 +2414,8 @@ part 'serializers.g.dart';
   VendorMaterialsAnalyticsList,
   VendorMaterialsAnalyticsListEnvelope,
   VendorMediaEnvelope,
+  VendorMonthlyEarnings,
+  VendorMonthlyEarningsMonthsInner,
   VendorNavigationUpdates,
   VendorOnboardingEnvelope,
   VendorOnboardingSection,
@@ -2465,6 +2427,7 @@ part 'serializers.g.dart';
   VendorOrderDeclineRequest,
   VendorOrderInvoices,
   VendorOrderInvoicesEnvelope,
+  VendorOrderItemPreview,
   VendorOrderPermissions,
   VendorOrderPrimaryAction,
   VendorOrderReviews,
@@ -2527,8 +2490,6 @@ part 'serializers.g.dart';
   VendorTeamQuotationPerformance,
   VendorTeamReplyTime,
   VendorTeamSalesPerformance,
-  VendorThresholdPayments,
-  VendorThresholdPaymentsEnvelope,
   VendorTinReveal,
   VendorTinRevealEnvelope,
   VendorVerificationDraft,
@@ -2543,9 +2504,15 @@ part 'serializers.g.dart';
   VendorWorkstreamsDiscoverability,
   VendorWorkstreamsProviderReadiness,
   VendorWorkstreamsVerification,
+  VendorXenditAccountDetails,
+  VendorXenditWallet,
+  VendorXenditWalletMonthsInner,
   VerifiedVendorSummary,
   VerifyBotChallengeRequest,
   VerifyEmailRequest,
+  VerifyVendorXenditAccount200Response,
+  VerifyVendorXenditAccount200ResponseData,
+  VerifyVendorXenditAccountRequest,
   VerifyWebPasswordRecoveryRequest,
   VolumeTier,
   WebPasswordRecoveryEnvelope,
@@ -2553,23 +2520,6 @@ part 'serializers.g.dart';
   WebPasswordRecoveryPortal,
   WebResendBotChallengeRequest,
   WebVerifyBotChallengeRequest,
-  WithholdingAccumulatorDetail,
-  WithholdingAccumulatorDetailEnvelope,
-  WithholdingAccumulatorListEnvelope,
-  WithholdingAccumulatorView,
-  WithholdingCalculation,
-  WithholdingCalculationBreakdown,
-  WithholdingPaymentCalculation,
-  WithholdingRecordedPayment,
-  WithholdingRegister,
-  WithholdingRegisterEnvelope,
-  WithholdingThresholdCalculation,
-  WithholdingThresholdPanel,
-  WithholdingVendorDetail,
-  WithholdingVendorDetailEnvelope,
-  WithholdingVendorDetailEnvelopeMeta,
-  WithholdingVendorRow,
-  WithholdingYearLimit,
   WorkPackageAlternative,
   WorkPackageAlternativePage,
   WorkPackageAlternativePageExcluded,
@@ -2656,10 +2606,6 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<AdminDashboardVendorHealthAttentionInner>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(WithholdingAccumulatorView)]),
-        () => ListBuilder<WithholdingAccumulatorView>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(VendorTeamActivity)]),
         () => ListBuilder<VendorTeamActivity>(),
       )
@@ -2706,10 +2652,6 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(DirectorySanction)]),
         () => ListBuilder<DirectorySanction>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(WithholdingRecordedPayment)]),
-        () => ListBuilder<WithholdingRecordedPayment>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(ActivationBlocker)]),
@@ -2828,10 +2770,6 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<DashboardCount>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(WithholdingPaymentCalculation)]),
-        () => ListBuilder<WithholdingPaymentCalculation>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(VendorAccountRetainedRecord)]),
         () => ListBuilder<VendorAccountRetainedRecord>(),
       )
@@ -2846,6 +2784,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(AdminDashboardSeriesPoint)]),
         () => ListBuilder<AdminDashboardSeriesPoint>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(VendorXenditWalletMonthsInner)]),
+        () => ListBuilder<VendorXenditWalletMonthsInner>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(CatalogReference)]),
@@ -2920,10 +2862,6 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<CartVendorGroup>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(RemittanceQueueRow)]),
-        () => ListBuilder<RemittanceQueueRow>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(BadgeStateScopesInner)]),
         () => ListBuilder<BadgeStateScopesInner>(),
       )
@@ -2978,10 +2916,6 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(EnforcementSubjectMatch)]),
         () => ListBuilder<EnforcementSubjectMatch>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(ThresholdStatusEvent)]),
-        () => ListBuilder<ThresholdStatusEvent>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(FavoriteSupplier)]),
@@ -3062,10 +2996,6 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(ProductAnalyticsSegmentsPointsInner)]),
         () => ListBuilder<ProductAnalyticsSegmentsPointsInner>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(SiteInspection)]),
-        () => ListBuilder<SiteInspection>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(GoogleContentAuthor)]),
@@ -3164,10 +3094,6 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<PlatformSettingVersion>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(TaxEvidenceRow)]),
-        () => ListBuilder<TaxEvidenceRow>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(CancellationRemedy)]),
         () => ListBuilder<CancellationRemedy>(),
       )
@@ -3178,10 +3104,6 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(WorkPackageSummary)]),
         () => ListBuilder<WorkPackageSummary>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(TaxPackage)]),
-        () => ListBuilder<TaxPackage>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(ComplianceRegister)]),
@@ -3282,6 +3204,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(ScoreMetric)]),
         () => ListBuilder<ScoreMetric>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(VendorOrderItemPreview)]),
+        () => ListBuilder<VendorOrderItemPreview>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(BuyerAnalyticsProductVariant)]),
@@ -3400,6 +3326,10 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<OrderLine>(),
       )
       ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(VendorMonthlyEarningsMonthsInner)]),
+        () => ListBuilder<VendorMonthlyEarningsMonthsInner>(),
+      )
+      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(EnforcementEvent)]),
         () => ListBuilder<EnforcementEvent>(),
       )
@@ -3416,10 +3346,6 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<ProjectMaterial>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(TaxAdjustment)]),
-        () => ListBuilder<TaxAdjustment>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(VendorReviewRow)]),
         () => ListBuilder<VendorReviewRow>(),
       )
@@ -3428,20 +3354,12 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<ProjectArrangement>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(WithholdingVendorRow)]),
-        () => ListBuilder<WithholdingVendorRow>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(PsgcAreaOption)]),
         () => ListBuilder<PsgcAreaOption>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(VendorDashboardProduct)]),
         () => ListBuilder<VendorDashboardProduct>(),
-      )
-      ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(AssessedOnlinePayment)]),
-        () => ListBuilder<AssessedOnlinePayment>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(GeoBreadcrumb)]),
@@ -3804,6 +3722,7 @@ Serializers serializers = (_$serializers.toBuilder()
       ..add(BuyerAnalyticsProductRow.serializer)
       ..add(BuyerAnalyticsRow.serializer)
       ..add(EnforcementSummary.serializer)
+      ..add(GenericDataEnvelope.serializer)
       ..add(ProjectCandidateRequest.serializer)
       ..add(SubjectReview.serializer)
       ..add(SuccessEnvelope.serializer)
@@ -3826,6 +3745,7 @@ Serializers serializers = (_$serializers.toBuilder()
       ..add(_BooleanConstSerializer<BuyerMobileRegisterRequestTermsAcceptedEnum>(BuyerMobileRegisterRequestTermsAcceptedEnum.true_, true))
       ..add(_BooleanConstSerializer<BuyerMobileRegisterRequestPrivacyAcceptedEnum>(BuyerMobileRegisterRequestPrivacyAcceptedEnum.true_, true))
       ..add(_BooleanConstSerializer<CartSummaryReservesStockEnum>(CartSummaryReservesStockEnum.false_, false))
+      ..add(_BooleanConstSerializer<ChangeVendorXenditAccountRequestConfirmedEnum>(ChangeVendorXenditAccountRequestConfirmedEnum.true_, true))
       ..add(_BooleanConstSerializer<CheckoutPreviewSummaryCreatesOrdersEnum>(CheckoutPreviewSummaryCreatesOrdersEnum.false_, false))
       ..add(_BooleanConstSerializer<CheckoutPreviewSummaryReservesStockEnum>(CheckoutPreviewSummaryReservesStockEnum.false_, false))
       ..add(_BooleanConstSerializer<ComplianceSubmissionConfirmedEnum>(ComplianceSubmissionConfirmedEnum.true_, true))

@@ -32,6 +32,16 @@ for (const [path, uriPath] of Object.entries(OPERATIONS)) {
   assert.deepEqual(operation.security, [{ accessCookie: [], webCsrf: [] }])
   assert.ok(operation.responses['401'] && operation.responses['403'] && operation.responses['422'])
   assert.ok((operation.parameters ?? []).every(p => !/latitude|longitude|radius|buyer|store_id|vendor_id|organization/i.test(p.name)), `${path} offers no point, radius or identity filter`)
+  const allTime = operation.parameters.find(parameter => parameter.name === 'all_time')
+  if (path.endsWith('/summaries')) assert.equal(allTime, undefined, 'My Products summaries retain their numeric period')
+  else {
+    assert.equal(allTime?.in, 'query')
+    assert.equal(allTime?.schema.type, 'boolean')
+    assert.equal(allTime?.schema.default, false)
+    assert.equal(operation.parameters.find(parameter => parameter.name === 'days').schema.default, undefined, 'Generated clients must not send a default days limit with All')
+    assert.match(allTime.description, /Cannot be combined with days, from or to/)
+    assert.match(allTime.description, /not limited to 366 days/)
+  }
 }
 assert.ok(spec.paths['/vendor/product-analytics/listings/{listingId}'].get.responses['404'], 'A foreign listing is documented as 404')
 for (const route of routes.filter(r => /^api\/v1\/vendor\/product-analytics/.test(r.uri))) {
@@ -54,6 +64,11 @@ assert.match(topRated.description, /reviews.view/)
 assert.equal(topRated.items.$ref, '#/components/schemas/ProductAnalyticsRatedProduct')
 assert.deepEqual(schemas.ProductAnalyticsRatedProduct.required, ['listing_id', 'name', 'category', 'average', 'count'])
 assert.equal(schemas.ProductAnalyticsRatedProduct.properties.count.minimum, 1)
+const listingRating = schemas.VendorProductAnalyticsSummaries.properties.items.items.properties.product_rating
+assert.ok(isNullable(listingRating), 'Listing ratings are null without reviews.view')
+assert.ok(listingRating.oneOf.some(schema => schema.$ref === '#/components/schemas/ProductRatingSummary'), 'Listing ratings reuse the product average and count contract')
+assert.match(listingRating.description, /All-time/)
+assert.match(listingRating.description, /reviews.view/)
 const text = JSON.stringify(Object.fromEntries(Object.entries(schemas).filter(([name]) => /^(ProductAnalytics|VendorProductAnalytics)/.test(name))))
 assert.ok(!/latitude|longitude|"location"|buyer_key|buyer_profile_id|email|phone|"tin"|tax_evidence/i.test(text), 'Product analytics schemas expose no coordinates, Buyer identity, contact data, TIN or tax evidence')
 console.log('Product analytics contract checks passed (3 operations).')

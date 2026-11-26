@@ -5,9 +5,9 @@ import { Button } from './button'
 export type HealthState = 'HEALTHY' | 'DEGRADED' | 'FAILING' | 'NOT_CONFIGURED' | 'UNKNOWN' | 'IDLE'
 
 const HEALTH: Record<HealthState, { label: string; className: string; Icon: typeof CheckCircle2 }> = {
-  HEALTHY: { label: 'Healthy', className: 'border-green-300 bg-green-50 text-green-900', Icon: CheckCircle2 },
-  DEGRADED: { label: 'Degraded', className: 'border-amber-300 bg-amber-50 text-amber-900', Icon: AlertTriangle },
-  FAILING: { label: 'Failing', className: 'border-red-300 bg-red-50 text-red-900', Icon: XCircle },
+  HEALTHY: { label: 'Healthy', className: 'border-status-success-border bg-status-success-surface text-status-success-text', Icon: CheckCircle2 },
+  DEGRADED: { label: 'Degraded', className: 'border-status-warning-border bg-status-warning-surface text-status-warning-text', Icon: AlertTriangle },
+  FAILING: { label: 'Failing', className: 'border-status-error-border bg-status-error-surface text-status-error-text', Icon: XCircle },
   NOT_CONFIGURED: { label: 'Not configured', className: 'border-border-default bg-surface-canvas text-text-secondary', Icon: CircleSlash },
   IDLE: { label: 'Idle', className: 'border-border-default bg-surface-primary text-text-secondary', Icon: Clock3 },
   UNKNOWN: { label: 'Unknown', className: 'border-border-default bg-surface-primary text-text-secondary', Icon: HelpCircle },
@@ -33,7 +33,7 @@ export type TimelineEvent = { id: string; title: string; at: string | Date; acto
 /** Append-only history, newest first as the API returns it. */
 export function EventTimeline({ label, events, formatDate, empty = 'No events have been recorded.' }: { label: string; events: TimelineEvent[]; formatDate: (value: string | Date) => string; empty?: string }) {
   if (events.length === 0) return <p className="text-sm text-text-secondary">{empty}</p>
-  const dot = { neutral: 'bg-text-secondary', success: 'bg-status-success', warning: 'bg-amber-500', error: 'bg-status-error' }
+  const dot = { neutral: 'bg-text-secondary', success: 'bg-status-success', warning: 'bg-status-warning', error: 'bg-status-error' }
   return <ol aria-label={label} className="grid gap-0">
     {events.map((event, index) => <li key={event.id} className="relative grid grid-cols-[16px_minmax(0,1fr)] gap-3 pb-4">
       <span aria-hidden="true" className="relative flex justify-center"><span className={`mt-1.5 h-2.5 w-2.5 rounded-full ${dot[event.tone ?? 'neutral']}`} />{index < events.length - 1 && <span className="absolute top-5 bottom-[-4px] w-px bg-border-default" />}</span>
@@ -86,10 +86,10 @@ export function ReasonedDecisionForm({ title, target, version, before, after, su
         : <span id={hintId} className="text-sm text-text-secondary">The reason is recorded in the audit history with your name. {trimmed.length}/{maxReason}</span>}
     </div>
     {afterReason}
-    {conflict && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+    {conflict && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-status-warning-border bg-status-warning-surface px-4 py-3 text-sm text-status-warning-text">
       <span className="min-w-0 flex-1">{conflict}</span>{onReload && <Button variant="secondary" onClick={onReload}>Reload latest</Button>}
     </div>}
-    {error && !conflict && <p role="alert" className="rounded-control border border-status-error/30 bg-red-50 px-4 py-3 text-sm text-red-900">{error}</p>}
+    {error && !conflict && <p role="alert" className="rounded-control border border-status-error/30 bg-status-error-surface px-4 py-3 text-sm text-status-error-text">{error}</p>}
     {!hideSubmit && <div className="flex justify-end"><Button type="submit" variant={variant} disabled={busy || submitDisabled}>{busy ? 'Saving…' : submitLabel}</Button></div>}
   </form>
 }

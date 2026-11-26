@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class DocumentExportService
 {
-    public const TYPES = ['PURCHASE_ORDER', 'PROJECT_SUMMARY', 'BUDGET_REPORT', 'OPERATIONAL_ORDER', 'FEE_STATEMENT', 'MATERIALS_ANALYTICS', 'TAX_PACKAGE', 'AUDIT_LOG', 'GEO_ANALYTICS', 'TRANSACTION_HISTORY', 'EARNINGS'];
+    public const TYPES = ['PURCHASE_ORDER', 'PROJECT_SUMMARY', 'BUDGET_REPORT', 'OPERATIONAL_ORDER', 'FEE_STATEMENT', 'MATERIALS_ANALYTICS', 'AUDIT_LOG', 'GEO_ANALYTICS', 'TRANSACTION_HISTORY', 'EARNINGS'];
 
     /** @param array<string, mixed> $input
      * @return array<string, mixed> */
@@ -107,9 +107,6 @@ final class DocumentExportService
                     'metadata' => json_encode(['source' => 'GENERATED_SNAPSHOT', 'disk' => $disk], JSON_THROW_ON_ERROR), 'created_at' => now(), 'updated_at' => now()]);
                 DB::table('data_exports')->where('id', $id)->where('state', 'QUEUED')->update(['state' => 'READY', 'file_id' => $fileId, 'row_count' => count($snapshot['rows']), 'completed_at' => now(), 'expires_at' => now()->addDay(), 'updated_at' => now()]);
                 $this->audit($export, 'GENERATED', hash('sha256', $bytes));
-                if ($export->export_type === 'TAX_PACKAGE') {
-                    DB::table('tax_report_packages')->where('id', $export->resource_id)->where('state', 'REVIEWED')->update(['state' => 'EXPORTED', 'export_hash' => hash('sha256', $bytes), 'file_id' => $fileId, 'issued_at' => now(), 'updated_at' => now()]);
-                }
             });
         });
     }

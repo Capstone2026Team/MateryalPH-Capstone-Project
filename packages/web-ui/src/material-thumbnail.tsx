@@ -26,7 +26,7 @@ export function categoryIcon(code: string | null | undefined): LucideIcon {
   }
 }
 
-const SIZES = { sm: 'h-12 w-12', md: 'h-14 w-14', lg: 'h-20 w-20' } as const
+const SIZES = { sm: 'h-12 w-12', md: 'h-14 w-14', lg: 'h-20 w-20', xl: 'h-28 w-28 sm:h-32 sm:w-32' } as const
 
 /**
  * A bounded material photo for analytics rows and headers. A missing or failed photo shows the category icon, so a
@@ -37,6 +37,6 @@ export function MaterialThumbnail({ url, alt = '', categoryCode, size = 'md' }: 
   const Icon = categoryIcon(categoryCode)
   const showPhoto = Boolean(url) && failed !== url
   return <span className={`${SIZES[size]} grid shrink-0 place-items-center overflow-hidden rounded-control border border-border-default bg-surface-canvas text-text-secondary`} data-testid="material-thumbnail">
-    {showPhoto ? <img src={url!} alt={alt} loading="lazy" className="h-full w-full object-cover" onError={() => setFailed(url ?? null)} /> : <Icon size={size === 'sm' ? 20 : 24} aria-hidden="true" />}
+    {showPhoto ? <img src={url!} alt={alt} loading="lazy" className="h-full w-full object-cover" onError={() => setFailed(url ?? null)} /> : <Icon size={size === 'xl' ? 36 : size === 'sm' ? 20 : 24} aria-hidden="true" />}
   </span>
 }

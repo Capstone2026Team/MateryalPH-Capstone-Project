@@ -1,7 +1,7 @@
 
 # VendorFinanceReviews
 
-Owner only. Statement approval and payment status, tax adjustments, evidence review state and open finance reviews; no reviewer notes or taxpayer identifiers.
+Owner only. Statement approval and payment status and current payment, refund and commission reviews; no reviewer notes or taxpayer identifiers.
 
 ## Properties
 
@@ -9,8 +9,6 @@ Name | Type
 ------------ | -------------
 `label` | string
 `statements` | Array&lt;{ [key: string]: any; }&gt;
-`taxAdjustments` | Array&lt;{ [key: string]: any; }&gt;
-`evidence` | Array&lt;{ [key: string]: any; }&gt;
 `openReviews` | [Array&lt;VendorFinanceReviewsOpenReviewsInner&gt;](VendorFinanceReviewsOpenReviewsInner.md)
 
 ## Example
@@ -22,8 +20,6 @@ import type { VendorFinanceReviews } from '@materyalph/api-client-ts'
 const example = {
   "label": null,
   "statements": null,
-  "taxAdjustments": null,
-  "evidence": null,
   "openReviews": null,
 } satisfies VendorFinanceReviews
 

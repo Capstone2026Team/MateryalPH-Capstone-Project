@@ -6,18 +6,17 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../features/item_procurement/procurement_models.dart'
     show formatPeso;
 import '../../features/orders/order_models.dart';
-import '../generated/color_tokens.dart';
 import '../theme.dart';
 
 /// Order building blocks shared by the order hub, order details, checkout confirmation and the NRPC
 /// disclosure. Status is always text plus an icon; money is integer centavos formatted once here.
 
-Color _toneColor(StateTone tone) => switch (tone) {
-  StateTone.success => BuyerTheme.successStrong,
-  StateTone.warning => const Color(MateryalColorTokens.actionPrimaryPressed),
-  StateTone.danger => const Color(MateryalColorTokens.statusError),
-  StateTone.info => BuyerTheme.ink,
-  StateTone.neutral => BuyerTheme.muted,
+Color _toneColor(BuildContext context, StateTone tone) => switch (tone) {
+  StateTone.success => BuyerTheme.of(context).successStrong,
+  StateTone.warning => BuyerTheme.of(context).actionPressed,
+  StateTone.danger => BuyerTheme.of(context).token('status-error'),
+  StateTone.info => BuyerTheme.of(context).ink,
+  StateTone.neutral => BuyerTheme.of(context).muted,
 };
 
 IconData _toneIcon(StateTone tone) => switch (tone) {
@@ -39,12 +38,12 @@ class OrderStateChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = orderStateTone(state);
-    final color = _toneColor(tone);
+    final color = _toneColor(context, tone);
     final wash = switch (tone) {
       StateTone.warning ||
-      StateTone.info => const Color(MateryalColorTokens.brandOrange50),
-      StateTone.neutral => BuyerTheme.canvas,
-      _ => Color.lerp(Colors.white, color, 0.08)!,
+      StateTone.info => BuyerTheme.of(context).token('brand-orange-50'),
+      StateTone.neutral => BuyerTheme.of(context).canvas,
+      _ => Color.lerp(BuyerTheme.of(context).surface, color, 0.08)!,
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -52,11 +51,13 @@ class OrderStateChip extends StatelessWidget {
         color: tinted
             ? wash
             : tone == StateTone.warning
-            ? const Color(MateryalColorTokens.brandOrange50)
-            : BuyerTheme.canvas,
+            ? BuyerTheme.of(context).token('brand-orange-50')
+            : BuyerTheme.of(context).canvas,
         borderRadius: BorderRadius.circular(tinted ? 6 : 999),
         border: Border.all(
-          color: tinted ? Color.lerp(wash, color, 0.25)! : BuyerTheme.border,
+          color: tinted
+              ? Color.lerp(wash, color, 0.25)!
+              : BuyerTheme.of(context).border,
         ),
       ),
       child: Row(
@@ -98,14 +99,15 @@ class OrderStateRows extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: BuyerTheme.of(context).surface,
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Column(
       children: [
         for (var index = 0; index < states.length; index++) ...[
-          if (index > 0) const Divider(height: 1, color: BuyerTheme.border),
+          if (index > 0)
+            Divider(height: 1, color: BuyerTheme.of(context).border),
           Semantics(
             container: true,
             label:
@@ -123,19 +125,22 @@ class OrderStateRows extends StatelessWidget {
                     Icon(
                       _familyIcons[states[index].family] ?? LucideIcons.package,
                       size: 18,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         orderFamilyLabel(states[index].family),
-                        style: const TextStyle(color: BuyerTheme.muted),
+                        style: TextStyle(color: BuyerTheme.of(context).muted),
                       ),
                     ),
                     Icon(
                       _toneIcon(orderStateTone(states[index].state)),
                       size: 16,
-                      color: _toneColor(orderStateTone(states[index].state)),
+                      color: _toneColor(
+                        context,
+                        orderStateTone(states[index].state),
+                      ),
                     ),
                     const SizedBox(width: 6),
                     Flexible(
@@ -146,6 +151,7 @@ class OrderStateRows extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: _toneColor(
+                            context,
                             orderStateTone(states[index].state),
                           ),
                         ),
@@ -267,20 +273,22 @@ class _DeadlineCountdownState extends State<DeadlineCountdown> {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: ended
-              ? BuyerTheme.canvas
+              ? BuyerTheme.of(context).canvas
               : urgent
-              ? const Color(MateryalColorTokens.brandOrange50)
-              : Colors.white,
+              ? BuyerTheme.of(context).token('brand-orange-50')
+              : BuyerTheme.of(context).surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: urgent ? BuyerTheme.action : BuyerTheme.border,
+            color: urgent ? BuyerTheme.action : BuyerTheme.of(context).border,
           ),
         ),
         child: Row(
           children: [
             Icon(
               ended ? LucideIcons.clockAlert : LucideIcons.timer,
-              color: ended ? BuyerTheme.muted : BuyerTheme.action,
+              color: ended
+                  ? BuyerTheme.of(context).muted
+                  : BuyerTheme.of(context).action,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -289,9 +297,9 @@ class _DeadlineCountdownState extends State<DeadlineCountdown> {
                 children: [
                   Text(
                     widget.label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
                   Text(
@@ -300,14 +308,16 @@ class _DeadlineCountdownState extends State<DeadlineCountdown> {
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
                       fontFeatures: const [FontFeature.tabularFigures()],
-                      color: ended ? BuyerTheme.muted : BuyerTheme.ink,
+                      color: ended
+                          ? BuyerTheme.of(context).muted
+                          : BuyerTheme.of(context).ink,
                     ),
                   ),
                   Text(
                     '${ended ? 'Ended' : 'Until'} $exact',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
                 ],
@@ -345,14 +355,16 @@ class _MoneyRow extends StatelessWidget {
           style: TextStyle(
             fontSize: 14,
             fontWeight: strong ? FontWeight.w700 : FontWeight.w400,
-            color: strong ? BuyerTheme.ink : BuyerTheme.muted,
+            color: strong
+                ? BuyerTheme.of(context).ink
+                : BuyerTheme.of(context).muted,
           ),
         ),
         if (note != null) ...[
           const SizedBox(height: 4),
           Text(
             note!,
-            style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
           ),
         ],
       ],
@@ -363,7 +375,9 @@ class _MoneyRow extends StatelessWidget {
       style: TextStyle(
         fontSize: strong ? 20 : 14,
         fontWeight: strong ? FontWeight.w700 : FontWeight.w600,
-        color: muted ? BuyerTheme.muted : BuyerTheme.ink,
+        color: muted
+            ? BuyerTheme.of(context).muted
+            : BuyerTheme.of(context).ink,
       ),
     );
     return Padding(
@@ -457,9 +471,9 @@ class MoneyBreakdownCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BuyerTheme.of(context).surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -524,7 +538,7 @@ class MoneyBreakdownCard extends StatelessWidget {
                 ? 'Disclosed when you choose a payment channel'
                 : null,
           ),
-          const Divider(height: 24, color: BuyerTheme.border),
+          Divider(height: 24, color: BuyerTheme.of(context).border),
           _MoneyRow(
             totalLabel,
             total,

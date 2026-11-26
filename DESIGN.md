@@ -9,11 +9,17 @@ Use a light-first, industrial construction visual language: strong hierarchy, me
 - Typeface: Inter with controlled local/system fallbacks; do not fetch it at runtime from an unapproved third party.
 - Central brand accent: `brand.orange.500` (`#F97316`).
 - Filled action with white text: `action.primary` (`#C2410C`), pressed `action.primary.pressed` (`#9A3412`).
-- Primary text: `text.strong`; supporting text: `text.secondary` on light surfaces only.
+- Primary text: `text.strong`; supporting text: `text.secondary` from the active theme palette.
 - Page surface: `surface.canvas`; primary surface: `surface.primary`; borders: `border.default`.
 - Keyboard focus: `focus.ring`, independent of brand selection state.
 
 The canonical machine-readable values are in `packages/design-tokens/tokens.json`. Feature code uses semantic utilities or component APIs, not unexplained raw colors.
+
+## Appearance
+
+Admin, Vendor and Buyer support Light, Dark and System appearance. System is the default until a choice is saved; it follows device changes while the app is open. Save appearance locally by portal and opaque account ID so signing out does not erase that account's choice. Preferences apply to the current browser or device.
+
+Use the light and dark semantic palettes in `packages/design-tokens/tokens.json`. Filled brand actions retain their accessible orange and white labels; links use `text.action`. Status foregrounds, surfaces and borders adapt together. Keep provider artwork and scannable QR codes in their required colors. Theme changes preserve mounted navigation, dialogs and unsaved input.
 
 ## Type and spacing
 

@@ -309,7 +309,7 @@ export function VendorAuthCallbackPage() {
 
 function googleCallbackErrorMessage(code: string | null): string {
   const messages: Record<string, string> = {
-    PORTAL_ACCESS_DENIED: 'This Google account belongs to a different MateryalPH account type and cannot sign in to the Vendor portal.',
+    PORTAL_ACCESS_DENIED: 'This Vendor account cannot sign in right now. Check your account status or contact support.',
     ACCOUNT_NOT_FOUND: 'No MateryalPH Vendor account is linked to this Google account.',
     OIDC_STATE_INVALID: 'This sign-in request has expired. Start again to securely continue with Google.',
     OIDC_EXCHANGE_FAILED: 'Google sign-in could not finish. Try again or sign in with your email.',

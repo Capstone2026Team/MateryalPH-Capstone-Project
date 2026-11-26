@@ -20,13 +20,6 @@ import {
     VendorFinanceNoticeToJSON,
     VendorFinanceNoticeToJSONTyped,
 } from './VendorFinanceNotice';
-import type { WithholdingThresholdPanel } from './WithholdingThresholdPanel';
-import {
-    WithholdingThresholdPanelFromJSON,
-    WithholdingThresholdPanelFromJSONTyped,
-    WithholdingThresholdPanelToJSON,
-    WithholdingThresholdPanelToJSONTyped,
-} from './WithholdingThresholdPanel';
 
 /**
  *
@@ -42,18 +35,6 @@ export interface VendorFinanceOverview {
      *
      */
     xenditConnection: { [key: string]: any; };
-    /**
-     *
-     */
-    taxProfile: { [key: string]: any; };
-    /**
-     *
-     */
-    withholdingArrangement: { [key: string]: any; };
-    /**
-     *
-     */
-    threshold?: WithholdingThresholdPanel;
     /**
      *
      */
@@ -86,8 +67,6 @@ export interface VendorFinanceOverview {
 export function instanceOfVendorFinanceOverview(value: object): value is VendorFinanceOverview {
     if ((!('demoLabel' in (value as Record<string, any>)) && !('demo_label' in (value as Record<string, any>))) || ((value as Record<string, any>)['demoLabel'] === undefined && (value as Record<string, any>)['demo_label'] === undefined)) return false;
     if ((!('xenditConnection' in (value as Record<string, any>)) && !('xendit_connection' in (value as Record<string, any>))) || ((value as Record<string, any>)['xenditConnection'] === undefined && (value as Record<string, any>)['xendit_connection'] === undefined)) return false;
-    if ((!('taxProfile' in (value as Record<string, any>)) && !('tax_profile' in (value as Record<string, any>))) || ((value as Record<string, any>)['taxProfile'] === undefined && (value as Record<string, any>)['tax_profile'] === undefined)) return false;
-    if ((!('withholdingArrangement' in (value as Record<string, any>)) && !('withholding_arrangement' in (value as Record<string, any>))) || ((value as Record<string, any>)['withholdingArrangement'] === undefined && (value as Record<string, any>)['withholding_arrangement'] === undefined)) return false;
     if ((!('commissionTerms' in (value as Record<string, any>)) && !('commission_terms' in (value as Record<string, any>))) || ((value as Record<string, any>)['commissionTerms'] === undefined && (value as Record<string, any>)['commission_terms'] === undefined)) return false;
     if ((!('onlineChannels' in (value as Record<string, any>)) && !('online_channels' in (value as Record<string, any>))) || ((value as Record<string, any>)['onlineChannels'] === undefined && (value as Record<string, any>)['online_channels'] === undefined)) return false;
     if ((!('physicalPayments' in (value as Record<string, any>)) && !('physical_payments' in (value as Record<string, any>))) || ((value as Record<string, any>)['physicalPayments'] === undefined && (value as Record<string, any>)['physical_payments'] === undefined)) return false;
@@ -109,9 +88,6 @@ export function VendorFinanceOverviewFromJSONTyped(json: any, ignoreDiscriminato
 
         'demoLabel': json['demo_label'],
         'xenditConnection': json['xendit_connection'],
-        'taxProfile': json['tax_profile'],
-        'withholdingArrangement': json['withholding_arrangement'],
-        'threshold': json['threshold'] == null ? undefined : WithholdingThresholdPanelFromJSON(json['threshold']),
         'commissionTerms': json['commission_terms'],
         'onlineChannels': json['online_channels'],
         'physicalPayments': json['physical_payments'],
@@ -134,9 +110,6 @@ export function VendorFinanceOverviewToJSONTyped(value?: VendorFinanceOverview |
 
         'demo_label': value['demoLabel'],
         'xendit_connection': value['xenditConnection'],
-        'tax_profile': value['taxProfile'],
-        'withholding_arrangement': value['withholdingArrangement'],
-        'threshold': WithholdingThresholdPanelToJSON(value['threshold']),
         'commission_terms': value['commissionTerms'],
         'online_channels': value['onlineChannels'],
         'physical_payments': value['physicalPayments'],

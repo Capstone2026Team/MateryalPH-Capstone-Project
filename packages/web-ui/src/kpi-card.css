@@ -1,14 +1,41 @@
 /* Shared by every portal metric, including financial and summary cards. */
-.mp-metric-card { display: flex; flex-direction: column; min-width: 0; padding: 16px; border: 1px solid color-mix(in srgb, var(--mp-color-action-primary) 10%, var(--mp-color-surface-primary)); border-radius: var(--mp-radius-surface); background: color-mix(in srgb, var(--mp-color-brand-orange-50) 60%, var(--mp-color-surface-primary)); color: var(--mp-color-text-strong); }
+/* Portal-only colors reuse the active palette without changing filled actions. */
+:root[data-theme="dark"] {
+  --mp-metric-surface: var(--mp-color-surface-raised);
+  --mp-metric-border: var(--mp-color-border-default);
+  --mp-metric-accent-surface: color-mix(in srgb, var(--mp-color-brand-orange-50) 70%, var(--mp-color-surface-primary));
+  --mp-metric-accent-border: color-mix(in srgb, var(--mp-color-text-action) 30%, var(--mp-color-border-default));
+  --mp-metric-accent-text: var(--mp-color-text-strong);
+  --mp-metric-accent-muted: var(--mp-color-text-secondary);
+  --mp-metric-accent-icon-surface: var(--mp-color-brand-orange-100);
+  --mp-metric-accent-icon-text: var(--mp-color-text-action);
+}
+
+/* Match the token fallback before theme initialization or when storage is unavailable. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    --mp-metric-surface: var(--mp-color-surface-raised);
+    --mp-metric-border: var(--mp-color-border-default);
+    --mp-metric-accent-surface: color-mix(in srgb, var(--mp-color-brand-orange-50) 70%, var(--mp-color-surface-primary));
+    --mp-metric-accent-border: color-mix(in srgb, var(--mp-color-text-action) 30%, var(--mp-color-border-default));
+    --mp-metric-accent-text: var(--mp-color-text-strong);
+    --mp-metric-accent-muted: var(--mp-color-text-secondary);
+    --mp-metric-accent-icon-surface: var(--mp-color-brand-orange-100);
+    --mp-metric-accent-icon-text: var(--mp-color-text-action);
+  }
+}
+
+.mp-metric-card { display: flex; flex-direction: column; min-width: 0; padding: 16px; border: 1px solid var(--mp-metric-border, color-mix(in srgb, var(--mp-color-action-primary) 10%, var(--mp-color-surface-primary))); border-radius: var(--mp-radius-surface); background: var(--mp-metric-surface, color-mix(in srgb, var(--mp-color-brand-orange-50) 60%, var(--mp-color-surface-primary))); color: var(--mp-color-text-strong); }
 .mp-metric-card > .mp-kpi-label { display: flex; align-items: center; justify-content: space-between; min-height: 44px; gap: 12px; font-size: 12px; line-height: 18px; font-weight: 500; color: var(--mp-color-text-secondary); }
-.mp-metric-card .mp-kpi-icon { display: grid; flex-shrink: 0; place-items: center; width: 32px; height: 32px; border-radius: var(--mp-radius-control); color: var(--mp-color-action-primary); background: var(--mp-color-brand-orange-100); }
+.mp-metric-card .mp-kpi-icon { display: grid; flex-shrink: 0; place-items: center; width: 32px; height: 32px; border-radius: var(--mp-radius-control); color: var(--mp-color-text-action); background: var(--mp-color-brand-orange-100); }
 .mp-metric-card > .mp-kpi-value { margin-top: 10px; font-size: clamp(24px, 2vw, 28px); line-height: 34px; font-weight: 600; letter-spacing: -.025em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; color: inherit; }
 .mp-metric-card > .mp-kpi-hint { margin-top: 4px; font-size: 11px; line-height: 16px; color: var(--mp-color-text-secondary); }
 .mp-metric-card > .mp-analytics-change { font-size: 11px; line-height: 16px; }
 .mp-metric-card > .mp-kpi-breakdown { margin-top: 16px; padding: 12px; border-radius: var(--mp-radius-control); background: var(--mp-color-surface-primary); color: var(--mp-color-text-strong); }
-.mp-metric-card-accent { background: var(--mp-color-action-primary); border-color: var(--mp-color-action-primary); color: var(--mp-color-surface-primary); }
-.mp-metric-card-accent > :is(.mp-kpi-label, .mp-kpi-hint) { color: inherit; }
-.mp-metric-card-accent .mp-kpi-icon { background: color-mix(in srgb, var(--mp-color-surface-primary) 16%, transparent); color: inherit; }
+.mp-metric-card-accent { background: var(--mp-metric-accent-surface, var(--mp-color-action-primary)); border-color: var(--mp-metric-accent-border, var(--mp-color-action-primary)); color: var(--mp-metric-accent-text, var(--mp-color-text-on-action)); }
+.mp-metric-card-accent > .mp-kpi-label { color: var(--mp-metric-accent-icon-text, inherit); }
+.mp-metric-card-accent > .mp-kpi-hint { color: var(--mp-metric-accent-muted, inherit); }
+.mp-metric-card-accent .mp-kpi-icon { background: var(--mp-metric-accent-icon-surface, color-mix(in srgb, var(--mp-color-text-on-action) 16%, transparent)); color: var(--mp-metric-accent-icon-text, inherit); }
 @media (max-width: 639px) {
   .mp-metric-card { padding: 12px; }
 }

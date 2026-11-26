@@ -22,7 +22,7 @@ export default function VendorVehiclePractice({ onClose }: { onClose: (completed
   const resolve = useCallback(async (id: string) => images.current.get(id) ?? '/tutorial/truck.svg', [])
   function save() { const invalid = Object.fromEntries(vehicles.map(vehicle => [vehicle.key, vehicleErrors(vehicle, true)])); setErrors(invalid); if (Object.values(invalid).every(value => Object.keys(value).length === 0)) setSaved(true) }
   return <TutorialPractice title="Practice adding a vehicle" steps={steps} step={step} onStep={setStep} onNext={() => step !== steps.length - 1 || saved} onClose={onClose}>
-    <p className="mb-4 text-xs font-semibold text-action-primary">DEMO · Delivery vehicle configuration</p>
+    <p className="mb-4 text-xs font-semibold text-text-action">DEMO · Delivery vehicle configuration</p>
     <DeliveryVehicles vehicles={vehicles} onChange={value => { setVehicles(value); setSaved(false) }} uploadImage={upload} resolveImage={resolve} coverageKm={50} operational inlineEditor initialEditorKey="demo-vehicle" errors={errors}
       editorActions={<div data-demo-vehicle-save className="grid gap-3 border-t border-border-default pt-4">{saved && <StatusMessage tone="success">Sample vehicle saved in this practice session. Your fleet has not changed.</StatusMessage>}<Button className="justify-self-start" onClick={save}>Save sample vehicle</Button></div>} />
   </TutorialPractice>

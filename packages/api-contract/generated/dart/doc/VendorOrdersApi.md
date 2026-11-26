@@ -329,7 +329,7 @@ Name | Type | Description  | Notes
 
 
 
-Status-filtered order workspace for the current organization (NEW, WAITING_ON_BUYER, AWAITING_PAYMENT, CONFIRMED, CLOSED). Fulfillment Staff never see requests before confirmation and payment conditions. Search matches Order ID or Buyer name.
+Status-filtered order workspace for the current organization (NEW, WAITING_ON_BUYER, AWAITING_PAYMENT, CONFIRMED, CLOSED). Fulfillment Staff never see requests before confirmation and payment conditions. Search matches Order ID or Buyer name. Buyer identity includes the current private version-bound profile_photo_path for the order card, or null when unavailable. Photo reads retain order-view authorization and do not grant delivery phone/contact access.
 
 ### Example
 ```dart

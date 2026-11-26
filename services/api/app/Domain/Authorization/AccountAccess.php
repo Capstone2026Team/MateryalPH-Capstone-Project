@@ -12,6 +12,9 @@ final class AccountAccess
 {
     public const VENDOR_ROLES = ['OWNER', 'STORE_MANAGER', 'STORE_STAFF', 'CUSTOMER_SERVICE', 'INVENTORY', 'FULFILLMENT'];
 
+    /** Legacy grant identities remain stored for audit history, but confer no current access. */
+    public const RETIRED_PERMISSIONS = ['finance.review_tax', 'finance.approve_remittance_reconciliation'];
+
     /** Roles whose dispute handling follows the Owner's "Allow staff to handle disputes and appeals" flag. */
     public const FLAG_CONTROLLED_DISPUTE_ROLES = ['STORE_STAFF', 'CUSTOMER_SERVICE'];
 
@@ -54,7 +57,7 @@ final class AccountAccess
             $role = $member->code;
             $membershipId = $member->id;
             $permissions = DB::table('role_permissions as rp')->join('permissions as p', 'p.id', '=', 'rp.permission_id')
-                ->where('rp.platform_role_id', $member->role_id)->orderBy('p.code')->pluck('p.code')->all();
+                ->where('rp.platform_role_id', $member->role_id)->whereNotIn('p.code', self::RETIRED_PERMISSIONS)->orderBy('p.code')->pluck('p.code')->all();
         } elseif ($user->account_type !== 'BUYER') {
             throw new AuthenticationException('PORTAL_ACCESS_DENIED', 'This account cannot access this portal.', 403);
         }

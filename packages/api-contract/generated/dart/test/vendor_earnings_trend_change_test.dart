@@ -32,21 +32,6 @@ void main() {
       // TODO
     });
 
-    // num providerChargesCentavos
-    test('to test the property `providerChargesCentavos`', () async {
-      // TODO
-    });
-
-    // num simulatedCwtCentavos
-    test('to test the property `simulatedCwtCentavos`', () async {
-      // TODO
-    });
-
-    // num estimatedRemittanceCashCentavos
-    test('to test the property `estimatedRemittanceCashCentavos`', () async {
-      // TODO
-    });
-
     // num earnedCommissionCentavos
     test('to test the property `earnedCommissionCentavos`', () async {
       // TODO

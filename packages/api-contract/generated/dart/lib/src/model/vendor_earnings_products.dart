@@ -10,7 +10,7 @@ import 'package:built_value/serializer.dart';
 
 part 'vendor_earnings_products.g.dart';
 
-/// Sales value per product for the same orders and dates as net sales: each product's share of the latest snapshot's line amounts after vendor discounts, VAT included, before partial refunds. Products plus delivery less breakdown.sales.refunds_centavos equal net sales. Largest value first, at most 50 products; total counts all of them.
+/// Sales value per product for the same orders and dates as net sales: each product's share of the latest snapshot's line amounts after vendor discounts, VAT included, before partial refunds. Products plus delivery less breakdown.sales.refunds_centavos equal net sales. Each product includes its allocated delivery fee and a total before partial refunds. For reporting only, each order's delivery is split proportionally by product sales value, using largest remainders with ascending listing ID to resolve centavos; null listing ID sorts last. Fully discounted orders split delivery equally across products. Allocation precedes the top-products limit. Largest value first, at most 50 products; total counts all of them.
 ///
 /// Properties:
 /// * [items]

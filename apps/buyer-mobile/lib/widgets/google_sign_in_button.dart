@@ -1,6 +1,5 @@
+import '../design_system/theme.dart';
 import 'package:flutter/material.dart';
-
-import '../design_system/generated/color_tokens.dart';
 
 /// Default Google action: white surface, neutral border, "G" mark before the label.
 class GoogleSignInButton extends StatelessWidget {
@@ -18,9 +17,9 @@ class GoogleSignInButton extends StatelessWidget {
     return OutlinedButton(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        backgroundColor: const Color(MateryalColorTokens.surfacePrimary),
-        foregroundColor: const Color(MateryalColorTokens.textStrong),
-        side: const BorderSide(color: Color(MateryalColorTokens.borderDefault)),
+        backgroundColor: BuyerTheme.of(context).token('surface-primary'),
+        foregroundColor: BuyerTheme.of(context).token('text-strong'),
+        side: BorderSide(color: BuyerTheme.of(context).token('border-default')),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         textStyle: const TextStyle(
           fontFamily: 'Inter',

@@ -99,7 +99,7 @@ class _LocationWelcomeScreenState extends State<LocationWelcomeScreen> {
   Widget build(BuildContext context) {
     final notice = _notice;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       body: SafeArea(
         child: LayoutBuilder(
           // A minimum-height column spreads the message and the actions apart on tall screens
@@ -140,10 +140,12 @@ class _LocationWelcomeScreenState extends State<LocationWelcomeScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const Text(
+                          Text(
                             'Choose your location to find construction suppliers around you. Using your current location is optional.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: BuyerTheme.muted),
+                            style: TextStyle(
+                              color: BuyerTheme.of(context).muted,
+                            ),
                           ),
                           if (notice != null) ...[
                             const SizedBox(height: 16),
@@ -181,8 +183,10 @@ class _LocationWelcomeScreenState extends State<LocationWelcomeScreen> {
                           const SizedBox(height: 12),
                           FilledButton(
                             style: FilledButton.styleFrom(
-                              backgroundColor: BuyerTheme.brandSoft,
-                              foregroundColor: BuyerTheme.actionPressed,
+                              backgroundColor: BuyerTheme.of(context).brandSoft,
+                              foregroundColor: BuyerTheme.of(
+                                context,
+                              ).actionPressed,
                             ),
                             onPressed: _locating ? null : _selectManually,
                             child: const Text('Select it manually'),

@@ -21,6 +21,7 @@ RUN apk upgrade --no-cache \
         supervisor \
         tesseract-ocr \
         tesseract-ocr-data-eng \
+        poppler-utils \
         tini \
     && docker-php-ext-configure gd --with-jpeg --with-webp \
     && docker-php-ext-install bcmath gd intl mbstring opcache pcntl pdo_pgsql zip

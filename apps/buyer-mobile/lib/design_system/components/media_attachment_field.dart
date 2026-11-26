@@ -133,7 +133,7 @@ class _MediaAttachmentFieldState extends State<MediaAttachmentField> {
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              border: Border.all(color: BuyerTheme.border),
+              border: Border.all(color: BuyerTheme.of(context).border),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
@@ -168,14 +168,17 @@ class _MediaAttachmentFieldState extends State<MediaAttachmentField> {
                 ),
                 Text(
                   '${video ? 'MP4 / MOV' : 'JPG / PNG'} · Max ${(video ? widget.videoMaxBytes : widget.photoMaxBytes) ~/ (1024 * 1024)} MB',
-                  style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
               ],
             ),
           ),
         Text(
           'Up to ${widget.maxFiles} attachments per product. Avoid faces, addresses and other personal information.',
-          style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         ),
         if (_picking) const BuyerLoadingProgress(),
         if (_error != null)

@@ -60,7 +60,7 @@ final class AcceptVendorInvitation
                 || ($invitation->can_manage_staff && ($inviter->role !== 'OWNER' || $invitation->role !== 'STORE_MANAGER'))) {
                 throw new AuthenticationException('VENDOR_INVITATION_INVALID', 'This invitation is invalid or expired.', 422);
             }
-            $user = User::query()->whereRaw('LOWER(email) = ?', [$email])->lockForUpdate()->first();
+            $user = AccountEmail::conflicts($email, 'VENDOR')->lockForUpdate()->first();
             if ($user !== null) {
                 if ($user->account_type !== 'VENDOR' || ! in_array($user->account_status, ['ACTIVE', 'PENDING_VERIFICATION'], true) || ! $this->passwords->matches($password, $user->password)
                     || VendorMembership::query()->where('user_id', $user->getKey())->whereNull('deleted_at')->exists()) {

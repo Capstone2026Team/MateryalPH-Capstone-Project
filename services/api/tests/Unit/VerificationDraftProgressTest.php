@@ -43,7 +43,7 @@ final class VerificationDraftProgressTest extends TestCase
             self::assertSame('COMPLETED', $result[$key], $key);
         }
         self::assertSame('NOT_APPLICABLE', $result['representative_identity']);
-        self::assertSame('NOT_APPLICABLE', $result['tax_relief_evidence']);
+        self::assertArrayNotHasKey('tax_relief_evidence', $result);
         self::assertSame('NOT_STARTED', $result['business_registration']);
     }
 
@@ -111,7 +111,7 @@ final class VerificationDraftProgressTest extends TestCase
         self::assertSame('COMPLETED', (new VerificationDraftProgress)->formStatuses('vendor', $state, $source)['business_registration']);
         self::assertSame('NOT_STARTED', (new VerificationDraftProgress)->formStatuses('vendor', $state, $this->source())['business_registration']);
         $state['tax_relief_claimed'] = ['yes'];
-        self::assertSame('NOT_STARTED', (new VerificationDraftProgress)->formStatuses('vendor', $state, $source)['tax_relief_evidence']);
+        self::assertArrayNotHasKey('tax_relief_evidence', (new VerificationDraftProgress)->formStatuses('vendor', $state, $source));
         $state['custom_labels'] = ['Equipment rental'];
         $state['niches'] = ['Other Category'];
         self::assertSame('IN_PROGRESS', (new VerificationDraftProgress)->formStatuses('vendor', $state, $source)['supplier_classification']);
@@ -139,7 +139,7 @@ final class VerificationDraftProgressTest extends TestCase
         return ['business_type' => ['SOLE_PROPRIETORSHIP'], 'store_name' => ['Sample Supply'], 'date_established' => ['2020-01-01'],
             'store_email' => ['owner@example.test'], 'store_phone' => ['09171234567'], 'individual_surname' => ['Sample'], 'individual_first_name' => ['Owner'],
             'identity_id_type' => ['PASSPORT'], 'identity_id_number' => ['DEMO-ID'], 'taxpayer_key' => ['sample-taxpayer'], 'tin' => ['123-456-789-000'],
-            'vat_category' => ['NON_VAT'], 'tax_relief_claimed' => ['no'], 'owner_attested' => ['on'], 'supplier_type' => ['RETAIL_HARDWARE_STORE'], 'niches' => ['Construction Materials'],
+            'vat_category' => ['NON_VAT'], 'owner_attested' => ['on'], 'supplier_type' => ['RETAIL_HARDWARE_STORE'], 'niches' => ['Construction Materials'],
             'address_payload' => ['{"source":"MANUAL","street":"Main Street","province":"Metro Manila","city_municipality":"Quezon City","barangay":"Sample","postal_code":"1100"}']];
     }
 

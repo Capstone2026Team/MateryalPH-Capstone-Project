@@ -8,7 +8,7 @@
 .mp-walkthrough button:focus-visible { outline: 2px solid var(--mp-color-focus-ring); outline-offset: 2px; }
 .mp-walkthrough-progress { height: 3px; margin: 16px 0 20px; background: var(--mp-color-border-default); border-radius: 3px; overflow: hidden; }
 .mp-walkthrough-progress span { display: block; height: 100%; background: var(--mp-color-action-primary); transition: width 160ms ease-out; }
-.mp-walkthrough-icon { display: inline-flex; padding: 12px; margin-bottom: 16px; border-radius: 12px; background: var(--mp-color-surface-canvas); color: var(--mp-color-action-primary); }
+.mp-walkthrough-icon { display: inline-flex; padding: 12px; margin-bottom: 16px; border-radius: 12px; background: var(--mp-color-surface-canvas); color: var(--mp-color-text-action); }
 .mp-walkthrough-top, .mp-walkthrough-progress, .mp-walkthrough-actions { flex-shrink: 0; }
 .mp-walkthrough-copy { min-height: 0; overflow-y: auto; overscroll-behavior: contain; animation: mp-tour-appear 160ms ease-out; }
 .mp-walkthrough-copy h2 { margin: 0 0 8px; font-size: 22px; line-height: 1.25; font-weight: 700; outline: none; }

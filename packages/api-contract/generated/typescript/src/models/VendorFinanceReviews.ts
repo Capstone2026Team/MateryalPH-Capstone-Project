@@ -22,7 +22,7 @@ import {
 } from './VendorFinanceReviewsOpenReviewsInner';
 
 /**
- * Owner only. Statement approval and payment status, tax adjustments, evidence review state and open finance reviews; no reviewer notes or taxpayer identifiers.
+ * Owner only. Statement approval and payment status and current payment, refund and commission reviews; no reviewer notes or taxpayer identifiers.
  * @export
  * @interface VendorFinanceReviews
  */
@@ -38,14 +38,6 @@ export interface VendorFinanceReviews {
     /**
      *
      */
-    taxAdjustments: Array<{ [key: string]: any; }>;
-    /**
-     *
-     */
-    evidence: Array<{ [key: string]: any; }>;
-    /**
-     *
-     */
     openReviews: Array<VendorFinanceReviewsOpenReviewsInner>;
 }
 
@@ -55,8 +47,6 @@ export interface VendorFinanceReviews {
 export function instanceOfVendorFinanceReviews(value: object): value is VendorFinanceReviews {
     if (!('label' in value) || value['label'] === undefined) return false;
     if (!('statements' in value) || value['statements'] === undefined) return false;
-    if ((!('taxAdjustments' in (value as Record<string, any>)) && !('tax_adjustments' in (value as Record<string, any>))) || ((value as Record<string, any>)['taxAdjustments'] === undefined && (value as Record<string, any>)['tax_adjustments'] === undefined)) return false;
-    if (!('evidence' in value) || value['evidence'] === undefined) return false;
     if ((!('openReviews' in (value as Record<string, any>)) && !('open_reviews' in (value as Record<string, any>))) || ((value as Record<string, any>)['openReviews'] === undefined && (value as Record<string, any>)['open_reviews'] === undefined)) return false;
     return true;
 }
@@ -73,8 +63,6 @@ export function VendorFinanceReviewsFromJSONTyped(json: any, ignoreDiscriminator
 
         'label': json['label'],
         'statements': json['statements'],
-        'taxAdjustments': json['tax_adjustments'],
-        'evidence': json['evidence'],
         'openReviews': ((json['open_reviews'] as Array<any>).map(VendorFinanceReviewsOpenReviewsInnerFromJSON)),
     };
 }
@@ -92,8 +80,6 @@ export function VendorFinanceReviewsToJSONTyped(value?: VendorFinanceReviews | n
 
         'label': value['label'],
         'statements': value['statements'],
-        'tax_adjustments': value['taxAdjustments'],
-        'evidence': value['evidence'],
         'open_reviews': ((value['openReviews'] as Array<any>).map(VendorFinanceReviewsOpenReviewsInnerToJSON)),
     };
 }

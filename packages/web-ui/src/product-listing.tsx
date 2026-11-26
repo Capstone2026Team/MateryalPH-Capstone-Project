@@ -1,13 +1,30 @@
 import { useState, type ReactNode } from 'react'
 import { ImageOff, Package } from 'lucide-react'
+import { PerformanceRating } from './store-performance-overview'
+import { Button } from './button'
 import './product-listing.css'
 
+/** All-time product feedback, separate from the listing's period-based activity. */
+export function ProductListingRating({ rating, loading = false, onRetry }: {
+  rating?: { average: string | null; count: number } | null | undefined
+  loading?: boolean
+  onRetry?: (() => void) | undefined
+}) {
+  return <div className="mp-product-listing-rating" title="All-time Product Quality ratings">
+    {loading ? <span className="text-text-secondary">Loading rating…</span> : rating == null ? <><span className="text-text-secondary">Rating unavailable</span>{onRetry && <span className="mp-card-action"><Button variant="quiet" onClick={onRetry} aria-label="Retry product ratings">Retry</Button></span>}</> : <>
+      <PerformanceRating value={rating.average} label="Product rating (all time)" empty="No ratings yet" />
+      {rating.count > 0 && <span className="mp-product-listing-rating-count">{rating.count.toLocaleString()} {rating.count === 1 ? 'rating' : 'ratings'}</span>}
+    </>}
+  </div>
+}
+
 /** Shared catalog card; callers retain routing, permissions and product data. */
-export function ProductListingCard({ imageUrl, title, category, sku, price, variants, status, compliance, stock, activity, actions }: {
+export function ProductListingCard({ imageUrl, title, category, sku, rating, price, variants, status, compliance, stock, activity, actions }: {
   imageUrl?: string | null | undefined
   title: ReactNode
   category: string
   sku: string
+  rating?: ReactNode
   price: ReactNode
   variants: ReactNode
   status: ReactNode
@@ -28,6 +45,7 @@ export function ProductListingCard({ imageUrl, title, category, sku, price, vari
     <div className="mp-product-listing-body">
       <div className="mp-product-listing-identity">
         <h3>{title}</h3>
+        {rating}
         <p title={category}>{category}</p>
         <p className="mp-product-listing-sku" title={`SKU ${sku}`}>SKU <span>{sku}</span></p>
       </div>

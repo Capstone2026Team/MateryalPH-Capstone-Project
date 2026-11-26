@@ -21,8 +21,6 @@ const DocumentExportInputTypeEnum _$documentExportInputTypeEnum_FEE_STATEMENT =
 const DocumentExportInputTypeEnum
     _$documentExportInputTypeEnum_MATERIALS_ANALYTICS =
     const DocumentExportInputTypeEnum._('MATERIALS_ANALYTICS');
-const DocumentExportInputTypeEnum _$documentExportInputTypeEnum_TAX_PACKAGE =
-    const DocumentExportInputTypeEnum._('TAX_PACKAGE');
 const DocumentExportInputTypeEnum _$documentExportInputTypeEnum_AUDIT_LOG =
     const DocumentExportInputTypeEnum._('AUDIT_LOG');
 const DocumentExportInputTypeEnum _$documentExportInputTypeEnum_GEO_ANALYTICS =
@@ -47,8 +45,6 @@ DocumentExportInputTypeEnum _$documentExportInputTypeEnumValueOf(String name) {
       return _$documentExportInputTypeEnum_FEE_STATEMENT;
     case 'MATERIALS_ANALYTICS':
       return _$documentExportInputTypeEnum_MATERIALS_ANALYTICS;
-    case 'TAX_PACKAGE':
-      return _$documentExportInputTypeEnum_TAX_PACKAGE;
     case 'AUDIT_LOG':
       return _$documentExportInputTypeEnum_AUDIT_LOG;
     case 'GEO_ANALYTICS':
@@ -71,7 +67,6 @@ final BuiltSet<DocumentExportInputTypeEnum>
   _$documentExportInputTypeEnum_OPERATIONAL_ORDER,
   _$documentExportInputTypeEnum_FEE_STATEMENT,
   _$documentExportInputTypeEnum_MATERIALS_ANALYTICS,
-  _$documentExportInputTypeEnum_TAX_PACKAGE,
   _$documentExportInputTypeEnum_AUDIT_LOG,
   _$documentExportInputTypeEnum_GEO_ANALYTICS,
   _$documentExportInputTypeEnum_TRANSACTION_HISTORY,
@@ -118,7 +113,6 @@ class _$DocumentExportInputTypeEnumSerializer
     'OPERATIONAL_ORDER': 'OPERATIONAL_ORDER',
     'FEE_STATEMENT': 'FEE_STATEMENT',
     'MATERIALS_ANALYTICS': 'MATERIALS_ANALYTICS',
-    'TAX_PACKAGE': 'TAX_PACKAGE',
     'AUDIT_LOG': 'AUDIT_LOG',
     'GEO_ANALYTICS': 'GEO_ANALYTICS',
     'TRANSACTION_HISTORY': 'TRANSACTION_HISTORY',
@@ -131,7 +125,6 @@ class _$DocumentExportInputTypeEnumSerializer
     'OPERATIONAL_ORDER': 'OPERATIONAL_ORDER',
     'FEE_STATEMENT': 'FEE_STATEMENT',
     'MATERIALS_ANALYTICS': 'MATERIALS_ANALYTICS',
-    'TAX_PACKAGE': 'TAX_PACKAGE',
     'AUDIT_LOG': 'AUDIT_LOG',
     'GEO_ANALYTICS': 'GEO_ANALYTICS',
     'TRANSACTION_HISTORY': 'TRANSACTION_HISTORY',

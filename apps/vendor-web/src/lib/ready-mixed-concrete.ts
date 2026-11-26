@@ -85,8 +85,3 @@ export function duplicateStrengths(rows: { attributes: Record<string, string> }[
   })
   return duplicates
 }
-
-/** "2026-10-20T09:30" in Philippine time as an ISO instant with its +08:00 offset, for scheduling a site inspection. */
-export function manilaInstant(local: string): string | null {
-  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local) ? `${local}:00+08:00` : null
-}

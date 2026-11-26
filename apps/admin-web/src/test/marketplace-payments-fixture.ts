@@ -1,7 +1,7 @@
 import type { FinanceKpis } from '../lib/finance-api'
 
 export function marketplacePaymentsFixture(): FinanceKpis {
-  return ({ label: 'Recorded transactions', scenario: 'Earnings and cash use event dates.', period: { from: null, to: null }, commerce: [
+  return ({ label: 'Recorded transactions', period: { from: null, to: null }, commerce: [
     { key: 'gross_gmv', label: 'Gross sales', valueCentavos: 3000000, definition: 'Confirmed order value.' }, { key: 'cancelled_gmv', label: 'Cancelled order value', valueCentavos: 500000, definition: 'Cancelled.' },
     { key: 'refunded_gmv', label: 'Refunded order value', valueCentavos: 100000, definition: 'Refunded.' }, { key: 'net_gmv', label: 'Net sales', valueCentavos: 2400000, definition: 'Net.' },
     { key: 'online_payments', label: 'Verified online payments', valueCentavos: 2050000, definition: 'Online.' }, { key: 'buyer_processing_fees', label: 'E-wallet transaction fees', valueCentavos: 50000, definition: 'Fees.' },

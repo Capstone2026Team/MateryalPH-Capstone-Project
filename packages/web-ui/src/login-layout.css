@@ -2,7 +2,7 @@
 .login-layout__navigation { position: absolute; top: 24px; left: 32px; z-index: 1; }
 .login-layout__return-link { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 1px solid var(--mp-color-border-default); border-radius: 50%; background: var(--mp-color-surface-primary); color: var(--mp-color-text-strong); box-shadow: 0 2px 8px color-mix(in srgb, var(--mp-color-text-strong) 6%, transparent); text-decoration: none; transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
 .login-layout__return-link > svg { width: 20px; height: 20px; flex-shrink: 0; }
-.login-layout__return-link:hover { border-color: var(--mp-color-action-primary); background: var(--mp-color-brand-orange-50); color: var(--mp-color-action-primary-pressed); box-shadow: 0 2px 8px color-mix(in srgb, var(--mp-color-text-strong) 10%, transparent); }
+.login-layout__return-link:hover { border-color: var(--mp-color-action-primary); background: var(--mp-color-brand-orange-50); color: var(--mp-color-text-action); box-shadow: 0 2px 8px color-mix(in srgb, var(--mp-color-text-strong) 10%, transparent); }
 .login-layout__return-link:active { background: var(--mp-color-surface-canvas); box-shadow: none; }
 .login-layout__frame { width: min(100%, 1120px); margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 464px); align-items: center; column-gap: clamp(40px, 7vw, 112px); }
 .login-layout__introduction { min-width: 0; max-width: 480px; }
@@ -13,13 +13,13 @@
 .login-layout__card .login-layout__card-heading h1 { font-weight: 700; line-height: 36px; }
 .login-layout__card-heading .login-layout__description { margin: 8px 0 0; text-wrap: pretty; }
 .login-layout__story { padding: 0; }
-.login-layout__eyebrow { display: block; color: var(--mp-color-action-primary); font-size: 12px; font-weight: 700; line-height: 16px; letter-spacing: .08em; text-transform: uppercase; }
+.login-layout__eyebrow { display: block; color: var(--mp-color-text-action); font-size: 12px; font-weight: 700; line-height: 16px; letter-spacing: .08em; text-transform: uppercase; }
 .login-layout__story h2 { margin: 16px 0 20px; color: var(--mp-color-text-strong); font-size: clamp(36px, 3.8vw, 52px); font-weight: 600; line-height: 1.08; letter-spacing: -.04em; }
 .login-layout__story > p:not(.login-layout__note) { max-width: 40ch; margin: 0; color: var(--mp-color-text-secondary); font-size: 16px; line-height: 1.65; }
 .login-layout__story ul { display: grid; gap: 20px; margin: 40px 0 0; padding: 0; list-style: none; }
 .login-layout__story li { display: flex; align-items: flex-start; gap: 16px; font-size: 14px; line-height: 1.5; }
 /* The icon sits in a quiet tile so each safeguard reads as one aligned row. */
-.login-layout__story li svg { box-sizing: border-box; width: 40px; height: 40px; flex-shrink: 0; padding: 10px; border-radius: var(--mp-radius-control); background: var(--mp-color-brand-orange-50); color: var(--mp-color-action-primary); }
+.login-layout__story li svg { box-sizing: border-box; width: 40px; height: 40px; flex-shrink: 0; padding: 10px; border-radius: var(--mp-radius-control); background: var(--mp-color-brand-orange-50); color: var(--mp-color-text-action); }
 .login-layout__story li div { padding-top: 1px; }
 .login-layout__story li strong, .login-layout__story li span { display: block; }
 .login-layout__story li strong { color: var(--mp-color-text-strong); font-weight: 600; }
@@ -87,7 +87,7 @@
 /* Keep the materials image decorative and the login content on a pale surface. */
 .login-layout { --mp-login-background-image: url('./assets/materials-store.jpg'); position: relative; isolation: isolate; background-image: var(--mp-login-background-image); background-size: cover; background-position: center; }
 .login-layout::before { content: ''; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--mp-color-surface-canvas) 92%, transparent); }
-.login-layout .login-layout__eyebrow, .login-layout .login-layout__card a { color: var(--mp-color-action-primary-pressed); }
+.login-layout .login-layout__eyebrow, .login-layout .login-layout__card a { color: var(--mp-color-text-action); }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .login-layout::before { background: color-mix(in srgb, var(--mp-color-surface-canvas) 84%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .login-layout .login-layout__card { border-color: color-mix(in srgb, var(--mp-color-surface-primary) 80%, var(--mp-color-border-default)); background: color-mix(in srgb, var(--mp-color-surface-primary) 86%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }

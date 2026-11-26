@@ -17,6 +17,8 @@ Method | HTTP request | Description
 [**connectVendorPayment**](VendorOnboardingApi.md#connectvendorpayment) | **POST** /vendors/onboarding/payment-connection |
 [**dismissVendorOnboardingWelcome**](VendorOnboardingApi.md#dismissvendoronboardingwelcome) | **POST** /vendors/onboarding/welcome/dismiss |
 [**downloadVendorOnboardingFile**](VendorOnboardingApi.md#downloadvendoronboardingfile) | **GET** /vendor-onboarding-files/{fileId}/content |
+[**extractVendorBusinessEvidence**](VendorOnboardingApi.md#extractvendorbusinessevidence) | **POST** /vendors/onboarding/documents/{fileId}/extract-business-evidence |
+[**extractVendorIdentity**](VendorOnboardingApi.md#extractvendoridentity) | **POST** /vendors/onboarding/documents/{fileId}/extract-identity |
 [**getAuthoritativeVendorOnboarding**](VendorOnboardingApi.md#getauthoritativevendoronboarding) | **GET** /vendor/onboarding |
 [**getVendorOnboarding**](VendorOnboardingApi.md#getvendoronboarding) | **GET** /vendors/onboarding |
 [**getVendorPrivateFileUrl**](VendorOnboardingApi.md#getvendorprivatefileurl) | **GET** /vendors/onboarding/files/{fileId} |
@@ -434,6 +436,110 @@ Name | Type | Description  | Notes
 
  - **Content-Type**: Not defined
  - **Accept**: application/octet-stream, application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **extractVendorBusinessEvidence**
+> VendorBusinessEvidenceExtractionEnvelope extractVendorBusinessEvidence(fileId)
+
+
+
+Reads owned, content-validated, malware-scanned pending BIR, registration, or permit evidence locally from an image or the first page of a PDF. Requires onboarding manage and private-document permissions. Returns transient editable suggestions without changing verification status. Responses are private and no-store.
+
+### Example
+```dart
+import 'package:materyalph_api_client/api.dart';
+// TODO Configure API key authorization: accessCookie
+//defaultApiClient.getAuthentication<ApiKeyAuth>('accessCookie').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('accessCookie').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: webCsrf
+//defaultApiClient.getAuthentication<ApiKeyAuth>('webCsrf').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('webCsrf').apiKeyPrefix = 'Bearer';
+
+final api = MateryalphApiClient().getVendorOnboardingApi();
+final String fileId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
+
+try {
+    final response = api.extractVendorBusinessEvidence(fileId);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling VendorOnboardingApi->extractVendorBusinessEvidence: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **fileId** | **String**|  |
+
+### Return type
+
+[**VendorBusinessEvidenceExtractionEnvelope**](VendorBusinessEvidenceExtractionEnvelope.md)
+
+### Authorization
+
+[accessCookie](../README.md#accessCookie), [webCsrf](../README.md#webCsrf)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **extractVendorIdentity**
+> VendorIdentityExtractionEnvelope extractVendorIdentity(fileId, vendorIdentityExtractionInput)
+
+
+
+Reads an owned, content-validated, malware-scanned pending ID image or the first page of a PDF locally. Requires onboarding manage and private-document permissions. Returns labelled editable suggestions only, never raw text or an approval. Suggestions are encrypted in a separate immutable record; audit logs contain no ID values. Successful extraction is reused for the same file and ID type. Failed attempts can be retried. Responses are private and no-store.
+
+### Example
+```dart
+import 'package:materyalph_api_client/api.dart';
+// TODO Configure API key authorization: accessCookie
+//defaultApiClient.getAuthentication<ApiKeyAuth>('accessCookie').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('accessCookie').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: webCsrf
+//defaultApiClient.getAuthentication<ApiKeyAuth>('webCsrf').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('webCsrf').apiKeyPrefix = 'Bearer';
+
+final api = MateryalphApiClient().getVendorOnboardingApi();
+final String fileId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
+final VendorIdentityExtractionInput vendorIdentityExtractionInput = ; // VendorIdentityExtractionInput |
+
+try {
+    final response = api.extractVendorIdentity(fileId, vendorIdentityExtractionInput);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling VendorOnboardingApi->extractVendorIdentity: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **fileId** | **String**|  |
+ **vendorIdentityExtractionInput** | [**VendorIdentityExtractionInput**](VendorIdentityExtractionInput.md)|  |
+
+### Return type
+
+[**VendorIdentityExtractionEnvelope**](VendorIdentityExtractionEnvelope.md)
+
+### Authorization
+
+[accessCookie](../README.md#accessCookie), [webCsrf](../README.md#webCsrf)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

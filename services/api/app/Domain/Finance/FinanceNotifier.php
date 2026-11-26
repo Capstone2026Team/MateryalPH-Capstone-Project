@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 /**
  * Protected finance notices go to the active Vendor Owner only (Vendor Workflow: finance notices are Owner-only;
  * a Manager never receives statement, earnings, tax or payout detail). Mandatory notices — every flip to a
- * SUBJECT_* withholding status, statement issue and overdue — use category FINANCE_MANDATORY, which no
+ * statement issue and overdue — use category FINANCE_MANDATORY, which no
  * notification preference can disable. The in-app row is written in the caller's transaction; email leaves only
  * through the post-commit outbox, so no network call happens under a finance lock.
  */

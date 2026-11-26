@@ -82,44 +82,12 @@ final BuiltSet<VendorVerificationDraftTaxProfileVatCategoryEnum>
   _$vendorVerificationDraftTaxProfileVatCategoryEnum_VAT_EXEMPT,
 ]);
 
-const VendorVerificationDraftTaxProfileWithholdingScenarioEnum
-    _$vendorVerificationDraftTaxProfileWithholdingScenarioEnum_DEMO_PLATFORM_WITHHOLDER =
-    const VendorVerificationDraftTaxProfileWithholdingScenarioEnum._(
-        'DEMO_PLATFORM_WITHHOLDER');
-const VendorVerificationDraftTaxProfileWithholdingScenarioEnum
-    _$vendorVerificationDraftTaxProfileWithholdingScenarioEnum_DEMO_PROVIDER_WITHHOLDER =
-    const VendorVerificationDraftTaxProfileWithholdingScenarioEnum._(
-        'DEMO_PROVIDER_WITHHOLDER');
-
-VendorVerificationDraftTaxProfileWithholdingScenarioEnum
-    _$vendorVerificationDraftTaxProfileWithholdingScenarioEnumValueOf(
-        String name) {
-  switch (name) {
-    case 'DEMO_PLATFORM_WITHHOLDER':
-      return _$vendorVerificationDraftTaxProfileWithholdingScenarioEnum_DEMO_PLATFORM_WITHHOLDER;
-    case 'DEMO_PROVIDER_WITHHOLDER':
-      return _$vendorVerificationDraftTaxProfileWithholdingScenarioEnum_DEMO_PROVIDER_WITHHOLDER;
-    default:
-      throw ArgumentError(name);
-  }
-}
-
-final BuiltSet<VendorVerificationDraftTaxProfileWithholdingScenarioEnum>
-    _$vendorVerificationDraftTaxProfileWithholdingScenarioEnumValues = BuiltSet<
-        VendorVerificationDraftTaxProfileWithholdingScenarioEnum>(const <VendorVerificationDraftTaxProfileWithholdingScenarioEnum>[
-  _$vendorVerificationDraftTaxProfileWithholdingScenarioEnum_DEMO_PLATFORM_WITHHOLDER,
-  _$vendorVerificationDraftTaxProfileWithholdingScenarioEnum_DEMO_PROVIDER_WITHHOLDER,
-]);
-
 Serializer<VendorVerificationDraftTaxProfileEntityClassEnum>
     _$vendorVerificationDraftTaxProfileEntityClassEnumSerializer =
     _$VendorVerificationDraftTaxProfileEntityClassEnumSerializer();
 Serializer<VendorVerificationDraftTaxProfileVatCategoryEnum>
     _$vendorVerificationDraftTaxProfileVatCategoryEnumSerializer =
     _$VendorVerificationDraftTaxProfileVatCategoryEnumSerializer();
-Serializer<VendorVerificationDraftTaxProfileWithholdingScenarioEnum>
-    _$vendorVerificationDraftTaxProfileWithholdingScenarioEnumSerializer =
-    _$VendorVerificationDraftTaxProfileWithholdingScenarioEnumSerializer();
 
 class _$VendorVerificationDraftTaxProfileEntityClassEnumSerializer
     implements
@@ -195,49 +163,12 @@ class _$VendorVerificationDraftTaxProfileVatCategoryEnumSerializer
           _fromWire[serialized] ?? (serialized is String ? serialized : ''));
 }
 
-class _$VendorVerificationDraftTaxProfileWithholdingScenarioEnumSerializer
-    implements
-        PrimitiveSerializer<
-            VendorVerificationDraftTaxProfileWithholdingScenarioEnum> {
-  static const Map<String, Object> _toWire = const <String, Object>{
-    'DEMO_PLATFORM_WITHHOLDER': 'DEMO_PLATFORM_WITHHOLDER',
-    'DEMO_PROVIDER_WITHHOLDER': 'DEMO_PROVIDER_WITHHOLDER',
-  };
-  static const Map<Object, String> _fromWire = const <Object, String>{
-    'DEMO_PLATFORM_WITHHOLDER': 'DEMO_PLATFORM_WITHHOLDER',
-    'DEMO_PROVIDER_WITHHOLDER': 'DEMO_PROVIDER_WITHHOLDER',
-  };
-
-  @override
-  final Iterable<Type> types = const <Type>[
-    VendorVerificationDraftTaxProfileWithholdingScenarioEnum
-  ];
-  @override
-  final String wireName =
-      'VendorVerificationDraftTaxProfileWithholdingScenarioEnum';
-
-  @override
-  Object serialize(Serializers serializers,
-          VendorVerificationDraftTaxProfileWithholdingScenarioEnum object,
-          {FullType specifiedType = FullType.unspecified}) =>
-      _toWire[object.name] ?? object.name;
-
-  @override
-  VendorVerificationDraftTaxProfileWithholdingScenarioEnum deserialize(
-          Serializers serializers, Object serialized,
-          {FullType specifiedType = FullType.unspecified}) =>
-      VendorVerificationDraftTaxProfileWithholdingScenarioEnum.valueOf(
-          _fromWire[serialized] ?? (serialized is String ? serialized : ''));
-}
-
 class _$VendorVerificationDraftTaxProfile
     extends VendorVerificationDraftTaxProfile {
   @override
   final String? taxpayerKey;
   @override
   final String? tin;
-  @override
-  final int? declarationYear;
   @override
   final String? birCorReference;
   @override
@@ -249,19 +180,6 @@ class _$VendorVerificationDraftTaxProfile
   @override
   final int? fiscalYearStartMonth;
   @override
-  final String? declarationType;
-  @override
-  final String? thresholdPosition;
-  @override
-  final Date? submissionDate;
-  @override
-  final Date? outsidePlatformAsOf;
-  @override
-  final VendorVerificationDraftTaxProfileWithholdingScenarioEnum?
-      withholdingScenario;
-  @override
-  final bool? taxReliefClaimed;
-  @override
   final bool? ownerAttested;
 
   factory _$VendorVerificationDraftTaxProfile(
@@ -271,18 +189,11 @@ class _$VendorVerificationDraftTaxProfile
   _$VendorVerificationDraftTaxProfile._(
       {this.taxpayerKey,
       this.tin,
-      this.declarationYear,
       this.birCorReference,
       this.entityClass,
       this.registrationCategory,
       this.vatCategory,
       this.fiscalYearStartMonth,
-      this.declarationType,
-      this.thresholdPosition,
-      this.submissionDate,
-      this.outsidePlatformAsOf,
-      this.withholdingScenario,
-      this.taxReliefClaimed,
       this.ownerAttested})
       : super._();
   @override
@@ -300,18 +211,11 @@ class _$VendorVerificationDraftTaxProfile
     return other is VendorVerificationDraftTaxProfile &&
         taxpayerKey == other.taxpayerKey &&
         tin == other.tin &&
-        declarationYear == other.declarationYear &&
         birCorReference == other.birCorReference &&
         entityClass == other.entityClass &&
         registrationCategory == other.registrationCategory &&
         vatCategory == other.vatCategory &&
         fiscalYearStartMonth == other.fiscalYearStartMonth &&
-        declarationType == other.declarationType &&
-        thresholdPosition == other.thresholdPosition &&
-        submissionDate == other.submissionDate &&
-        outsidePlatformAsOf == other.outsidePlatformAsOf &&
-        withholdingScenario == other.withholdingScenario &&
-        taxReliefClaimed == other.taxReliefClaimed &&
         ownerAttested == other.ownerAttested;
   }
 
@@ -320,18 +224,11 @@ class _$VendorVerificationDraftTaxProfile
     var _$hash = 0;
     _$hash = $jc(_$hash, taxpayerKey.hashCode);
     _$hash = $jc(_$hash, tin.hashCode);
-    _$hash = $jc(_$hash, declarationYear.hashCode);
     _$hash = $jc(_$hash, birCorReference.hashCode);
     _$hash = $jc(_$hash, entityClass.hashCode);
     _$hash = $jc(_$hash, registrationCategory.hashCode);
     _$hash = $jc(_$hash, vatCategory.hashCode);
     _$hash = $jc(_$hash, fiscalYearStartMonth.hashCode);
-    _$hash = $jc(_$hash, declarationType.hashCode);
-    _$hash = $jc(_$hash, thresholdPosition.hashCode);
-    _$hash = $jc(_$hash, submissionDate.hashCode);
-    _$hash = $jc(_$hash, outsidePlatformAsOf.hashCode);
-    _$hash = $jc(_$hash, withholdingScenario.hashCode);
-    _$hash = $jc(_$hash, taxReliefClaimed.hashCode);
     _$hash = $jc(_$hash, ownerAttested.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -342,18 +239,11 @@ class _$VendorVerificationDraftTaxProfile
     return (newBuiltValueToStringHelper(r'VendorVerificationDraftTaxProfile')
           ..add('taxpayerKey', taxpayerKey)
           ..add('tin', tin)
-          ..add('declarationYear', declarationYear)
           ..add('birCorReference', birCorReference)
           ..add('entityClass', entityClass)
           ..add('registrationCategory', registrationCategory)
           ..add('vatCategory', vatCategory)
           ..add('fiscalYearStartMonth', fiscalYearStartMonth)
-          ..add('declarationType', declarationType)
-          ..add('thresholdPosition', thresholdPosition)
-          ..add('submissionDate', submissionDate)
-          ..add('outsidePlatformAsOf', outsidePlatformAsOf)
-          ..add('withholdingScenario', withholdingScenario)
-          ..add('taxReliefClaimed', taxReliefClaimed)
           ..add('ownerAttested', ownerAttested))
         .toString();
   }
@@ -372,11 +262,6 @@ class VendorVerificationDraftTaxProfileBuilder
   String? _tin;
   String? get tin => _$this._tin;
   set tin(String? tin) => _$this._tin = tin;
-
-  int? _declarationYear;
-  int? get declarationYear => _$this._declarationYear;
-  set declarationYear(int? declarationYear) =>
-      _$this._declarationYear = declarationYear;
 
   String? _birCorReference;
   String? get birCorReference => _$this._birCorReference;
@@ -407,40 +292,6 @@ class VendorVerificationDraftTaxProfileBuilder
   set fiscalYearStartMonth(int? fiscalYearStartMonth) =>
       _$this._fiscalYearStartMonth = fiscalYearStartMonth;
 
-  String? _declarationType;
-  String? get declarationType => _$this._declarationType;
-  set declarationType(String? declarationType) =>
-      _$this._declarationType = declarationType;
-
-  String? _thresholdPosition;
-  String? get thresholdPosition => _$this._thresholdPosition;
-  set thresholdPosition(String? thresholdPosition) =>
-      _$this._thresholdPosition = thresholdPosition;
-
-  Date? _submissionDate;
-  Date? get submissionDate => _$this._submissionDate;
-  set submissionDate(Date? submissionDate) =>
-      _$this._submissionDate = submissionDate;
-
-  Date? _outsidePlatformAsOf;
-  Date? get outsidePlatformAsOf => _$this._outsidePlatformAsOf;
-  set outsidePlatformAsOf(Date? outsidePlatformAsOf) =>
-      _$this._outsidePlatformAsOf = outsidePlatformAsOf;
-
-  VendorVerificationDraftTaxProfileWithholdingScenarioEnum?
-      _withholdingScenario;
-  VendorVerificationDraftTaxProfileWithholdingScenarioEnum?
-      get withholdingScenario => _$this._withholdingScenario;
-  set withholdingScenario(
-          VendorVerificationDraftTaxProfileWithholdingScenarioEnum?
-              withholdingScenario) =>
-      _$this._withholdingScenario = withholdingScenario;
-
-  bool? _taxReliefClaimed;
-  bool? get taxReliefClaimed => _$this._taxReliefClaimed;
-  set taxReliefClaimed(bool? taxReliefClaimed) =>
-      _$this._taxReliefClaimed = taxReliefClaimed;
-
   bool? _ownerAttested;
   bool? get ownerAttested => _$this._ownerAttested;
   set ownerAttested(bool? ownerAttested) =>
@@ -455,18 +306,11 @@ class VendorVerificationDraftTaxProfileBuilder
     if ($v != null) {
       _taxpayerKey = $v.taxpayerKey;
       _tin = $v.tin;
-      _declarationYear = $v.declarationYear;
       _birCorReference = $v.birCorReference;
       _entityClass = $v.entityClass;
       _registrationCategory = $v.registrationCategory;
       _vatCategory = $v.vatCategory;
       _fiscalYearStartMonth = $v.fiscalYearStartMonth;
-      _declarationType = $v.declarationType;
-      _thresholdPosition = $v.thresholdPosition;
-      _submissionDate = $v.submissionDate;
-      _outsidePlatformAsOf = $v.outsidePlatformAsOf;
-      _withholdingScenario = $v.withholdingScenario;
-      _taxReliefClaimed = $v.taxReliefClaimed;
       _ownerAttested = $v.ownerAttested;
       _$v = null;
     }
@@ -492,18 +336,11 @@ class VendorVerificationDraftTaxProfileBuilder
         _$VendorVerificationDraftTaxProfile._(
           taxpayerKey: taxpayerKey,
           tin: tin,
-          declarationYear: declarationYear,
           birCorReference: birCorReference,
           entityClass: entityClass,
           registrationCategory: registrationCategory,
           vatCategory: vatCategory,
           fiscalYearStartMonth: fiscalYearStartMonth,
-          declarationType: declarationType,
-          thresholdPosition: thresholdPosition,
-          submissionDate: submissionDate,
-          outsidePlatformAsOf: outsidePlatformAsOf,
-          withholdingScenario: withholdingScenario,
-          taxReliefClaimed: taxReliefClaimed,
           ownerAttested: ownerAttested,
         );
     replace(_$result);

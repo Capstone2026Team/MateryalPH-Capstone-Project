@@ -96,7 +96,7 @@ final class VendorProductAnalytics
     public function overview(Request $request, array $filters): array
     {
         $scope = $this->scope($request);
-        $period = $this->period($filters);
+        $period = $this->period($filters, $scope['organization']);
         $sales = $scope['sales'];
         $facts = $this->facts($scope['organization'], $period, null);
         $rows = $this->rows($facts, $sales);
@@ -160,7 +160,7 @@ final class VendorProductAnalytics
         if ($listing === null) {
             throw new AuthenticationException('LISTING_NOT_FOUND', 'This product is not in your store.', 404);
         }
-        $period = $this->period($filters);
+        $period = $this->period($filters, $scope['organization']);
         $sales = $scope['sales'];
         $facts = $this->facts($scope['organization'], $period, null);
         $rows = $this->rows($facts, $sales);
@@ -228,11 +228,13 @@ final class VendorProductAnalytics
         if (count($ids) > self::SUMMARY_LIMIT) {
             throw new AuthenticationException('VALIDATION_FAILED', 'Request analytics for up to '.self::SUMMARY_LIMIT.' products at a time.', 422);
         }
-        $period = $this->period(['days' => $filters['days'] ?? 30]);
+        $period = $this->period(['days' => $filters['days'] ?? 30], $scope['organization']);
         $owned = $ids === [] ? [] : DB::table('vendor_listings')->whereIn('id', $ids)->where('vendor_organization_id', $scope['organization'])->pluck('id')->map(static fn (mixed $id): string => (string) $id)->all();
         $facts = $this->facts($scope['organization'], $period, $owned);
+        $ratings = $scope['ratings'] ? $this->listingFacts->productRatings($owned) : [];
         $items = [];
         foreach ($owned as $id) {
+            $rating = $ratings[$id] ?? ['average' => null, 'count' => 0];
             $views = (int) array_sum(array_intersect_key($facts['views_by_listing_day'][$id] ?? [], array_flip($period['dates'])));
             $previous = $facts['previous_views_by_listing'][$id] ?? 0;
             $viewers = $facts['viewers_by_listing'][$id] ?? 0;
@@ -244,6 +246,7 @@ final class VendorProductAnalytics
             }
             $items[] = ['listing_id' => $id, 'views' => $views, 'previous_views' => $previous, 'views_change_percent' => $this->delta($views, $previous)['change_percent'], 'viewers' => $viewers,
                 'orders' => count($orders), 'conversion' => $this->rate($facts['converted_by_listing'][$id] ?? 0, $viewers),
+                'product_rating' => $scope['ratings'] ? $rating + ['label' => $rating['average'] === null ? 'New' : $rating['average'].' of 5'] : null,
                 'daily_views' => array_map(static fn (string $date): int => (int) ($facts['views_by_listing_day'][$id][$date] ?? 0), $period['dates'])];
         }
 
@@ -295,8 +298,12 @@ final class VendorProductAnalytics
      * @param  array<string, mixed>  $filters
      * @return array{from: CarbonImmutable, to: CarbonImmutable, days: int, previous_from: CarbonImmutable, dates: list<string>}
      */
-    private function period(array $filters): array
+    private function period(array $filters, string $organizationId): array
     {
+        $allTime = filter_var($filters['all_time'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        if ($allTime && array_intersect(['days', 'from', 'to'], array_keys($filters)) !== []) {
+            throw new AuthenticationException('ANALYTICS_DATE_RANGE_INVALID', 'Choose All or a date range, not both.', 422);
+        }
         $days = isset($filters['days']) ? (int) $filters['days'] : 30;
         if (! in_array($days, self::PERIODS, true)) {
             throw new AuthenticationException('VALIDATION_FAILED', 'Choose a period of 7, 30 or 90 days.', 422);
@@ -304,11 +311,21 @@ final class VendorProductAnalytics
         $today = CarbonImmutable::now(self::TIMEZONE)->startOfDay();
         $to = isset($filters['to']) ? CarbonImmutable::parse((string) $filters['to'], self::TIMEZONE)->startOfDay() : $today;
         $from = isset($filters['from']) ? CarbonImmutable::parse((string) $filters['from'], self::TIMEZONE)->startOfDay() : $to->subDays($days - 1);
+        if ($allTime) {
+            $firstView = DB::table('listing_view_days')->where('vendor_organization_id', $organizationId)->min('view_date');
+            $firstSale = SalesReporting::productLines($organizationId)->whereNotNull(DB::raw(SalesReporting::LISTING_ID))
+                ->min(DB::raw('('.SalesReporting::CONFIRMED_AT." AT TIME ZONE '".self::TIMEZONE."')::date"));
+            $firstRequest = DB::table('orders as o')->join('order_lines as ol', 'ol.order_id', '=', 'o.id')
+                ->leftJoin('listing_variants as lv', 'lv.id', '=', 'ol.listing_variant_id')
+                ->where('o.vendor_organization_id', $organizationId)->whereNotNull('o.submitted_at')->whereNotNull(DB::raw(SalesReporting::LISTING_ID))
+                ->min(DB::raw("(o.submitted_at AT TIME ZONE '".self::TIMEZONE."')::date"));
+            $from = CarbonImmutable::parse(min(array_filter([$firstView, $firstSale, $firstRequest, $today->toDateString()], is_string(...))), self::TIMEZONE)->startOfDay();
+        }
         if ($from->greaterThan($to) || $to->greaterThan($today)) {
             throw new AuthenticationException('ANALYTICS_DATE_RANGE_INVALID', 'Choose dates on or before today, with the start on or before the end.', 422);
         }
         $length = (int) $from->diffInDays($to) + 1;
-        if ($length > self::MAX_RANGE_DAYS) {
+        if (! $allTime && $length > self::MAX_RANGE_DAYS) {
             throw new AuthenticationException('ANALYTICS_DATE_RANGE_INVALID', 'Choose a range of up to '.self::MAX_RANGE_DAYS.' days.', 422);
         }
         $dates = [];

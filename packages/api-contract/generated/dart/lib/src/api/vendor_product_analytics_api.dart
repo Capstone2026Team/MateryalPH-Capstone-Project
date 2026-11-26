@@ -26,6 +26,7 @@ class VendorProductAnalyticsApi {
   ///
   /// Parameters:
   /// * [days]
+  /// * [allTime] - All recorded activity for the caller's store through today in Asia/Manila, starting with its earliest recorded product view, product order request or surviving confirmed product sale. With no activity, returns today with zero measures. Cannot be combined with days, from or to; conflicting filters return 422 ANALYTICS_DATE_RANGE_INVALID. This mode is not limited to 366 days. No previous-period comparison applies. Forecasts, unusual days and co-ordering retain their independent 90-day history.
   /// * [from] - Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history.
   /// * [to] - Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history.
   /// * [sort]
@@ -40,7 +41,8 @@ class VendorProductAnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [VendorProductAnalyticsEnvelope] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<VendorProductAnalyticsEnvelope>> getVendorProductAnalytics({
-    int? days = 30,
+    int? days,
+    bool? allTime = false,
     Date? from,
     Date? to,
     String? sort = 'views',
@@ -79,6 +81,7 @@ class VendorProductAnalyticsApi {
 
     final _queryParameters = <String, dynamic>{
       if (days != null) r'days': encodeQueryParameter(_serializers, days, const FullType(int)),
+      if (allTime != null) r'all_time': encodeQueryParameter(_serializers, allTime, const FullType(bool)),
       if (from != null) r'from': encodeQueryParameter(_serializers, from, const FullType(Date)),
       if (to != null) r'to': encodeQueryParameter(_serializers, to, const FullType(Date)),
       if (sort != null) r'sort': encodeQueryParameter(_serializers, sort, const FullType(String)),
@@ -131,6 +134,7 @@ class VendorProductAnalyticsApi {
   /// Parameters:
   /// * [listingId]
   /// * [days]
+  /// * [allTime] - All recorded activity for the caller's store through today in Asia/Manila, starting with its earliest recorded product view, product order request or surviving confirmed product sale. With no activity, returns today with zero measures. Cannot be combined with days, from or to; conflicting filters return 422 ANALYTICS_DATE_RANGE_INVALID. This mode is not limited to 366 days. No previous-period comparison applies. Forecasts, unusual days and co-ordering retain their independent 90-day history.
   /// * [from] - Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history.
   /// * [to] - Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -144,7 +148,8 @@ class VendorProductAnalyticsApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<VendorProductAnalyticsDetailEnvelope>> getVendorProductAnalyticsDetail({
     required String listingId,
-    int? days = 30,
+    int? days,
+    bool? allTime = false,
     Date? from,
     Date? to,
     CancelToken? cancelToken,
@@ -181,6 +186,7 @@ class VendorProductAnalyticsApi {
 
     final _queryParameters = <String, dynamic>{
       if (days != null) r'days': encodeQueryParameter(_serializers, days, const FullType(int)),
+      if (allTime != null) r'all_time': encodeQueryParameter(_serializers, allTime, const FullType(bool)),
       if (from != null) r'from': encodeQueryParameter(_serializers, from, const FullType(Date)),
       if (to != null) r'to': encodeQueryParameter(_serializers, to, const FullType(Date)),
     };

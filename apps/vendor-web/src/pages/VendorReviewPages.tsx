@@ -2,13 +2,11 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { BarChart3, Flag } from 'lucide-react'
 import { BackNavigation,
-  Button, DateFilter, EmptyState, FilterTabs, FormDialog, InfoNote, Pagination,
+  Button, EmptyState, FilterTabs, FormDialog, InfoNote, Pagination,
   ProductReviewSummary, ReviewDetailContent, ReviewListCard, ReviewOverview, Select, StatusMessage,
-  type DateFilterRange,
 } from '@materyalph/web-ui'
 import { getReview, listReviews, reportReview, type FlagReason, type ReviewTab, type VendorReviewRow } from '../lib/trust-api'
 import { readableOrderError } from '../lib/orders-api'
-import { dateRangeFromParams, dateRangePatch } from '../lib/date-filters'
 import { newIdempotencyKey } from '../lib/onboarding-api'
 import { ErrorState, LoadingState, PageHeader } from './PhaseThreeVendorPages'
 
@@ -21,21 +19,21 @@ const FLAG_REASONS: { value: FlagReason; label: string }[] = [
   { value: 'CONFLICT_OF_INTEREST', label: 'Conflict of interest' }, { value: 'FALSE_CLAIM', label: 'False claim' }, { value: 'OTHER', label: 'Other' },
 ]
 const apiBasePath = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'
-const link = 'inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-action-primary underline-offset-4 hover:underline'
+const link = 'inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-text-action underline-offset-4 hover:underline'
 
-function useReviews(type: ReviewTab, page: number, from?: string, to?: string, listingId?: string) {
-  const scope = JSON.stringify([type, page, from, to, listingId])
+function useReviews(type: ReviewTab, page: number, listingId?: string) {
+  const scope = JSON.stringify([type, page, listingId])
   const [loaded, setLoaded] = useState<{ scope: string; data: Awaited<ReturnType<typeof listReviews>> } | null>(null)
   const [failure, setFailure] = useState<{ scope: string; text: string } | null>(null)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let active = true
     setLoaded(null); setFailure(null)
-    listReviews(type, page, { ...(from ? { from } : {}), ...(to ? { to } : {}), ...(listingId ? { listingId } : {}) })
+    listReviews(type, page, { ...(listingId ? { listingId } : {}) })
       .then(data => { if (active) setLoaded({ scope, data }) })
       .catch(async cause => { const text = await readableOrderError(cause); if (active) setFailure({ scope, text }) })
     return () => { active = false }
-  }, [type, page, from, to, listingId, scope, attempt])
+  }, [type, page, listingId, scope, attempt])
   return { data: loaded?.scope === scope ? loaded.data : null, error: failure?.scope === scope ? failure.text : null, retry: () => setAttempt(value => value + 1) }
 }
 
@@ -66,23 +64,15 @@ function ReviewPagination({ data, page, onChange }: { data: Awaited<ReturnType<t
 
 export function ReviewsWorkspace() {
   const [params, setParams] = useSearchParams()
-  const range = dateRangeFromParams(params)
   const tab = TABS.find(item => item.value === params.get('tab'))?.value ?? 'VENDOR'
   const pageValue = Number(params.get('page'))
   const page = Number.isSafeInteger(pageValue) && pageValue > 0 ? pageValue : 1
-  const { data, error, retry } = useReviews(tab, page, range.from || undefined, range.to || undefined)
+  const { data, error, retry } = useReviews(tab, page)
   const actions = useReviewActions()
-  const changeDates = (nextRange: DateFilterRange) => setParams(current => {
-    const next = new URLSearchParams(current)
-    next.delete('page')
-    for (const [key, value] of Object.entries(dateRangePatch(nextRange))) { if (value) next.set(key, value); else next.delete(key) }
-    return next
-  }, { replace: true })
   return <div className="space-y-6">
-    <PageHeader eyebrow="Store operations" title="Ratings & Reviews" description="Explore your store ratings, product reviews and verified-purchase feedback." />
+    <PageHeader eyebrow="Analytics" title="Ratings & Reviews" description="All-time store ratings, product reviews and verified-purchase feedback. Independent of date filters." />
     <div className="mp-review-toolbar">
       <div className="mp-review-tabs"><FilterTabs appearance="tabs" label="Review type" value={tab} chips={TABS} onChange={value => setParams(current => { const next = new URLSearchParams(current); next.set('tab', value); next.delete('page'); return next }, { replace: true })} /></div>
-      <DateFilter title="Review submission dates" value={range} onChange={changeDates} />
     </div>
     {actions.notice && <StatusMessage tone="success">{actions.notice}</StatusMessage>}
     {data && data.items.length > 0 && !error && <ReviewOverview rows={data.items} total={data.meta.total ?? 0} type={tab} {...(data.meta.summary ? { summary: data.meta.summary } : {})} onOpen={actions.open} apiBasePath={apiBasePath} />}
@@ -91,7 +81,7 @@ export function ReviewsWorkspace() {
         <div><h2 className="text-base font-semibold">{TABS.find(item => item.value === tab)?.label}</h2><p className="mt-1 text-sm text-text-secondary">{data ? `${data.meta.total ?? 0} ${tab === 'PRODUCT' ? 'product reviews' : 'ratings'} · Newest first` : 'Newest first'} · Select a review to view details</p></div>
       </div>
       {error ? <div className="p-6"><ErrorState message={error} onRetry={retry} /></div> : !data ? <div className="p-6"><LoadingState label="Loading reviews…" /></div>
-        : data.items.length === 0 ? <div className="p-6"><EmptyState message={range.from || range.to ? 'No reviews in this date range. Try another range or view all dates.' : 'No published reviews yet.'} action={<Link className={link} to="/orders?group=CLOSED">View completed orders</Link>} /></div>
+        : data.items.length === 0 ? <div className="p-6"><EmptyState message="No published reviews yet." action={<Link className={link} to="/orders?group=CLOSED">View completed orders</Link>} /></div>
           : <ReviewRows rows={data.items} open={actions.open} report={actions.report} grid />}
       {data && <ReviewPagination data={data} page={page} onChange={value => setParams(current => { const next = new URLSearchParams(current); next.set('page', String(value)); return next }, { replace: true })} />}
     </section>
@@ -110,7 +100,7 @@ function ProductReviewsWorkspace({ listingId, compact }: { listingId: string; co
   const [params, setParams] = useSearchParams()
   const requestedPage = Number(params.get('reviews_page'))
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
-  const { data, error, retry } = useReviews('PRODUCT', page, undefined, undefined, listingId)
+  const { data, error, retry } = useReviews('PRODUCT', page, listingId)
   const actions = useReviewActions()
   return <section aria-labelledby="product-reviews-title" className="overflow-hidden mp-card">
     <div className={`border-b border-border-default px-4 ${compact ? 'py-4' : 'py-5 sm:px-6'}`}><h2 id="product-reviews-title" className="text-base font-semibold">Ratings & reviews</h2><p className={`mt-1 ${compact ? 'text-xs' : 'text-sm'} text-text-secondary`}>{compact ? 'Published, verified-purchase feedback · All variants · All time' : 'All-time published feedback for this product. Includes every variant and is independent of the chart period.'}</p></div>
@@ -156,7 +146,7 @@ function ReviewDetails({ reviewId, canViewProductAnalytics }: { reviewId: string
     {actions.notice && <StatusMessage tone="success">{actions.notice}</StatusMessage>}
     {error ? <ErrorState message={error} onRetry={() => setAttempt(value => value + 1)} /> : !review ? <LoadingState label="Loading review details…" />
       : <ReviewDetailContent review={review} apiBasePath={apiBasePath} onRefreshMedia={() => setAttempt(value => value + 1)}
-        productAction={canViewProductAnalytics && review.product?.listingId ? <Link to={`/analytics/products/${review.product.listingId}`} className="inline-flex min-h-11 items-center gap-2 rounded-control border border-border-default px-4 text-sm font-semibold text-action-primary hover:bg-surface-canvas"><BarChart3 size={16} aria-hidden="true" />View product analytics</Link> : undefined} />}
+        productAction={canViewProductAnalytics && review.product?.listingId ? <Link to={`/analytics/products/${review.product.listingId}`} className="inline-flex min-h-11 items-center gap-2 rounded-control border border-border-default px-4 text-sm font-semibold text-text-action hover:bg-surface-canvas"><BarChart3 size={16} aria-hidden="true" />View product analytics</Link> : undefined} />}
     {actions.dialog}
   </div>
 }

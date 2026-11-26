@@ -19,7 +19,7 @@ export function AdminPlatformEarnings({ resource: { data, error, refresh, denied
 }
 
 /** A paid-commission view, using the same allocated collections and successful fee refunds as Finance. */
-export function PlatformEarningsChart({ data }: { data: FinanceKpis }) {
+export function PlatformEarningsChart({ data, title = 'Platform earnings', embedded = false }: { data: FinanceKpis; title?: string; embedded?: boolean }) {
   const amount = (key: string) => data.finance.find(item => item.key === key)?.valueCentavos ?? null
   const points = data.trend ?? []
   const labels = points.map(point => analyticsDay(point.period) ?? '')
@@ -29,7 +29,7 @@ export function PlatformEarningsChart({ data }: { data: FinanceKpis }) {
   const collected = amount('collected')
   const refunded = amount('refunded_commissions')
   const net = amount('net_collected')
-  return <AnalyticsChartCard wide title="Platform earnings" description={`${monthly ? 'Monthly' : 'Daily'} Vendor commission payments and confirmed refunds · TEST.`} calculation={<>
+  return <AnalyticsChartCard wide embedded={embedded} title={title} description={`${monthly ? 'Monthly' : 'Daily'} Vendor commission payments and confirmed refunds · TEST.`} calculation={<>
     <KpiBreakdown caption="Collected commission calculation" rows={[
       { key: 'collected', label: 'Commission payments', amount: formatPesoCentavos(collected) },
       { key: 'refunds', label: 'Commission refunds', amount: refundAmount(refunded) },
@@ -37,7 +37,7 @@ export function PlatformEarningsChart({ data }: { data: FinanceKpis }) {
     ]} />
     <p><strong>Net collected commissions</strong> = verified Vendor commission payments allocated to monthly bills − confirmed commission refunds to Vendors. Partial statement payments count only for the amount actually allocated. Unpaid bills, pending or failed payments, late captures and unallocated overpayments are excluded.</p>
     <p>Payments use their collection date; refunds use their successful refund date, in Asia/Manila. A refund in this period can relate to a payment from an earlier period. Refund bars show the deduction amount, and the table shows the resulting signed net collection for each {unit}.</p>
-    <p>This is a commission collections view. Collected amounts include any applicable fee VAT and are before platform processing costs; they are separate from Finance’s earned commission revenue and Net platform earnings. Payment collection never earns the same fee again. Buyer sales, E-wallet transaction fees and creditable withholding tax are excluded.</p>
+    <p>This is a commission collections view. Collected amounts include any applicable fee VAT and are before platform processing costs; they are separate from Finance’s earned commission revenue and Net platform earnings. Payment collection never earns the same fee again. Buyer sales, E-wallet transaction fees are excluded.</p>
     <p>Commission bills retain each order’s saved rate on completed materials after discounts, excluding materials VAT. No rate is applied again to marketplace sales for this chart.</p>
   </>}>
     <TrendLineChart variant="bar" title={`Commission payments and refunds per ${unit}`} labels={labels} formatLabel={formatLabel}

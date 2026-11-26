@@ -52,7 +52,7 @@ export function RowGroup<T>({ legend, rows, rowLabel, renderRow, errorsFor, onAd
           <h4 id={headingId} className="font-semibold">{rowLabel(row, index)}</h4>
           <Button variant="quiet" disabled={disabled || rows.length <= 1} onClick={() => onRemove(index)} aria-label={`Remove ${rowLabel(row, index)}`}><Trash2 size={16} aria-hidden="true" /> Remove</Button>
         </div>
-        {errors.length > 0 && <ul className="mt-3 grid gap-1 rounded-control border border-status-error/30 bg-red-50 p-3 text-sm text-red-900" role="alert">{errors.map(error => <li key={error} className="flex gap-2"><AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{error}</li>)}</ul>}
+        {errors.length > 0 && <ul className="mt-3 grid gap-1 rounded-control border border-status-error/30 bg-status-error-surface p-3 text-sm text-status-error-text" role="alert">{errors.map(error => <li key={error} className="flex gap-2"><AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{error}</li>)}</ul>}
         <div className="mt-4 min-w-0">{renderRow(row, index)}</div>
       </section>
     })}
@@ -112,8 +112,8 @@ export function MediaUploadField({ label, accept, acceptedLabel, maxBytes, items
           <div className="flex flex-wrap gap-1"><Button variant="quiet" disabled={busy} onClick={() => { setReplacing(item.id); input.current?.click() }} aria-label={`Replace ${index === 0 ? 'main photo' : `photo ${index + 1}`}`}><RefreshCw size={16} aria-hidden="true" /> Replace</Button><Button variant="quiet" disabled={busy} onClick={() => onRemove(item.id)} aria-label={`Remove ${index === 0 ? 'main photo' : `photo ${index + 1}`}`}><Trash2 size={16} aria-hidden="true" /> Remove</Button></div>
         </div>
       </li>)}
-      {canAdd && <li className="min-w-0"><button type="button" disabled={busy} onClick={() => { setReplacing(null); input.current?.click() }} className="grid aspect-square w-full place-items-center rounded-surface border-2 border-dashed border-border-default bg-surface-canvas p-3 text-center text-sm font-semibold text-text-strong transition-colors hover:border-action-primary hover:bg-brand-orange-50 disabled:opacity-60 motion-reduce:transition-none">
-        <span className="grid justify-items-center gap-2"><ImagePlus size={24} className="text-action-primary" aria-hidden="true" />{busy ? 'Uploading…' : ready.length === 0 ? 'Add main photo' : `Add photo ${ready.length + 1}`}</span>
+      {canAdd && <li className="min-w-0"><button type="button" disabled={busy} onClick={() => { setReplacing(null); input.current?.click() }} className="grid aspect-square w-full place-items-center rounded-surface border-2 border-dashed border-border-default bg-surface-canvas p-3 text-center text-sm font-semibold text-text-strong transition-colors hover:border-text-action hover:bg-brand-orange-50 disabled:opacity-60 motion-reduce:transition-none">
+        <span className="grid justify-items-center gap-2"><ImagePlus size={24} className="text-text-action" aria-hidden="true" />{busy ? 'Uploading…' : ready.length === 0 ? 'Add main photo' : `Add photo ${ready.length + 1}`}</span>
       </button></li>}
     </ul>
     {ready.length === 0 && <p className="text-sm text-text-secondary">No photos yet. Upload at least one clear product photo.</p>}
@@ -143,7 +143,7 @@ export function FilterChips({ label, chips, value, onChange, disabled = false, a
   return <div role="group" aria-label={label} className="flex min-w-0 flex-wrap gap-2">
     {chips.map(chip => {
       const pressed = chip.value === value
-      return <button key={chip.value} type="button" aria-pressed={pressed} disabled={disabled} onClick={() => onChange(chip.value)} className={`inline-flex min-h-11 items-center gap-2 px-4 text-sm font-semibold transition-colors motion-reduce:transition-none disabled:opacity-60 ${appearance === 'tabs' ? `rounded-control border-b-2 ${pressed ? 'border-action-primary bg-surface-canvas text-action-primary' : 'border-transparent text-text-secondary hover:bg-surface-canvas'}` : `rounded-pill border ${pressed ? 'border-action-primary bg-action-primary text-white' : 'border-border-default bg-surface-primary text-text-strong hover:bg-surface-canvas'}`}`}>
+      return <button key={chip.value} type="button" aria-pressed={pressed} disabled={disabled} onClick={() => onChange(chip.value)} className={`inline-flex min-h-11 items-center gap-2 px-4 text-sm font-semibold transition-colors motion-reduce:transition-none disabled:opacity-60 ${appearance === 'tabs' ? `rounded-control border-b-2 ${pressed ? 'border-text-action bg-surface-canvas text-text-action' : 'border-transparent text-text-secondary hover:bg-surface-canvas'}` : `rounded-pill border ${pressed ? 'border-text-action bg-action-primary text-white' : 'border-border-default bg-surface-primary text-text-strong hover:bg-surface-canvas'}`}`}>
         {chip.icon}{chip.label}{chip.count !== undefined && <span className={`rounded-pill px-1.5 text-xs tabular-nums ${pressed ? 'bg-white/20' : 'bg-surface-canvas'}`}>{chip.count}</span>}
       </button>
     })}
@@ -156,12 +156,12 @@ export function RowErrorTable({ caption, rows }: { caption: string; rows: RowErr
   if (rows.length === 0) return null
   return <section aria-labelledby="row-error-heading" className="grid min-w-0 gap-3">
     <h3 id="row-error-heading" className="text-lg font-semibold">{caption}</h3>
-    <nav aria-label="Jump to a rejected row"><ul className="flex flex-wrap gap-2">{rows.map(row => <li key={row.rowNumber}><a className="inline-flex min-h-11 items-center rounded-control border border-border-default px-3 text-sm font-semibold text-action-primary underline" href={`#import-row-${row.rowNumber}`}>Row {row.rowNumber}</a></li>)}</ul></nav>
+    <nav aria-label="Jump to a rejected row"><ul className="flex flex-wrap gap-2">{rows.map(row => <li key={row.rowNumber}><a className="inline-flex min-h-11 items-center rounded-control border border-border-default px-3 text-sm font-semibold text-text-action underline" href={`#import-row-${row.rowNumber}`}>Row {row.rowNumber}</a></li>)}</ul></nav>
     <div className="overflow-x-auto mp-card">
       <table className="w-full min-w-[640px] text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-surface-canvas"><tr><th scope="col" className="px-4 py-3">Row</th><th scope="col" className="px-4 py-3">Listing / variant</th><th scope="col" className="px-4 py-3">Problems</th></tr></thead>
-        <tbody>{rows.map(row => <tr key={row.rowNumber} id={`import-row-${row.rowNumber}`} tabIndex={-1} className="border-t border-border-default align-top target:bg-red-50 focus:outline-2 focus:outline-focus-ring">
+        <tbody>{rows.map(row => <tr key={row.rowNumber} id={`import-row-${row.rowNumber}`} tabIndex={-1} className="border-t border-border-default align-top target:bg-status-error-surface focus:outline-2 focus:outline-focus-ring">
           <th scope="row" className="px-4 py-3 font-semibold">Row {row.rowNumber}</th>
           <td className="px-4 py-3 break-words">{row.identifier || '—'}</td>
           <td className="px-4 py-3"><ul className="grid gap-1">{Object.entries(row.errors).flatMap(([field, messages]) => messages.map(message => <li key={field + message}><span className="font-semibold">{field.replaceAll('_', ' ')}:</span> {message}</li>))}</ul></td>

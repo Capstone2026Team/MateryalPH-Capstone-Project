@@ -63,7 +63,7 @@ test('a selected region retains its outline and public city borders without inve
   const map = screen.getByRole('group', { name: 'Interactive National Capital Region map: Orders by area' })
   expect(within(map).getByRole('img', { name: 'Outline of National Capital Region' })).toBeVisible()
   expect(within(map).queryAllByRole('button')).toHaveLength(0)
-  expect(screen.getByText(/^Viewing National Capital Region\./)).toBeInTheDocument()
+  expect(screen.getByText(/^Viewing National Capital Region\./, { selector: '[role="status"]' })).toBeVisible()
   await within(map).findByRole('img', { name: 'Boundary of Quezon City' })
   expect(within(map).getAllByRole('img', { name: /^Boundary of / })).toHaveLength(17)
   expect(within(map).queryAllByRole('button')).toHaveLength(0)

@@ -1,3 +1,4 @@
+import '../design_system/theme.dart';
 import '../design_system/components/async_state.dart';
 import 'package:flutter/material.dart';
 
@@ -55,7 +56,7 @@ class _SplashScreenState extends State<SplashScreen>
     ).animate(reveal);
 
     return Scaffold(
-      backgroundColor: const Color(MateryalColorTokens.surfacePrimary),
+      backgroundColor: BuyerTheme.of(context).token('surface-primary'),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -98,16 +99,16 @@ class _SplashScreenState extends State<SplashScreen>
                 padding: const EdgeInsets.only(bottom: 48),
                 child: FadeTransition(
                   opacity: reveal,
-                  child: const SizedBox(
+                  child: SizedBox(
                     width: 120,
                     child: ClipRRect(
                       borderRadius: BorderRadius.all(Radius.circular(2)),
                       child: BuyerLoadingProgress(
                         minHeight: 4,
                         color: Color(MateryalColorTokens.actionPrimary),
-                        backgroundColor: Color(
-                          MateryalColorTokens.brandOrange100,
-                        ),
+                        backgroundColor: BuyerTheme.of(
+                          context,
+                        ).token('brand-orange-100'),
                         semanticsLabel: 'Opening your account',
                       ),
                     ),
@@ -130,15 +131,17 @@ class _Wordmark extends StatelessWidget {
     final base = Theme.of(context).textTheme.headlineMedium?.copyWith(
       fontWeight: FontWeight.w800,
       letterSpacing: -0.5,
-      color: const Color(MateryalColorTokens.textStrong),
+      color: BuyerTheme.of(context).token('text-strong'),
     );
     return Text.rich(
       TextSpan(
         text: 'Materyal',
-        children: const [
+        children: [
           TextSpan(
             text: 'PH',
-            style: TextStyle(color: Color(MateryalColorTokens.actionPrimary)),
+            style: TextStyle(
+              color: BuyerTheme.of(context).token('text-action'),
+            ),
           ),
         ],
       ),

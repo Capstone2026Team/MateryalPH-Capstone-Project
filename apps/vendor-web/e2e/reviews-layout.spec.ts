@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('review overview and cards reflow while details, reports, dates and tabs retain their context', async ({ page }) => {
+test('all-time reviews reflow under Analytics while details, reports and tabs retain their context', async ({ page }, testInfo) => {
   const received = (type: string, origin: string) => Array.from({ length: 6 }, (_, index) => ({
     id: `0199aa10-0000-7000-8000-00000000000${index}`, type, display_name: ['Alex Reyes', 'Morgan Brown', 'Sam Torres', 'Casey Moore', 'Jamie Lopez', 'Robin Cruz'][index],
     buyer_avatar_url: type !== 'BUYER' && index !== 1 ? `${origin}/api/v1/vendor/reviews/0199aa10-0000-7000-8000-00000000000${index}/buyer-photo?expires=9999999999&signature=sample` : null,
@@ -39,8 +39,18 @@ test('review overview and cards reflow while details, reports, dates and tabs re
     if (url.pathname.endsWith('/flags')) data = { reported: true }
     await route.fulfill({ json: { data, meta, errors: [] } })
   })
-  await page.goto('/reviews')
+  await page.goto('/reviews?from=2026-11-01&to=2026-11-05')
   await expect(page.getByRole('heading', { name: 'Review statistics' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Last 30 days', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Review submission dates/ })).toHaveCount(0)
+  await expect(page.getByText('All-time store ratings, product reviews and verified-purchase feedback. Independent of date filters.')).toBeVisible()
+  const mobileNavigation = page.viewportSize()!.width < 1024
+  if (mobileNavigation) await page.getByRole('button', { name: 'Open navigation' }).click()
+  const navigation = page.getByRole('navigation', { name: 'VENDOR PORTAL menu' })
+  const analytics = navigation.locator('section').filter({ has: page.getByRole('heading', { name: 'Analytics', exact: true }) })
+  await expect(analytics.getByRole('link')).toHaveText(['Product Analytics', 'Ratings & Reviews'])
+  await expect(navigation.getByRole('link', { name: 'Ratings & Reviews', exact: true })).toHaveCount(1)
+  if (mobileNavigation) await page.getByRole('button', { name: 'Close navigation' }).click()
   await expect(page.getByRole('figure', { name: /Service Quality: 4.5 out of 5/ })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Reviews', exact: true }).getByRole('article')).toHaveCount(6)
   await expect(page.locator('.mp-review-grid .mp-review-avatar img')).toHaveCount(5)
@@ -50,15 +60,8 @@ test('review overview and cards reflow while details, reports, dates and tabs re
   expect(layout.overflow).toBe(false)
   expect(layout.columns).toBe(page.viewportSize()!.width >= 1280 ? 3 : page.viewportSize()!.width >= 768 ? 2 : 1)
   for (const card of await page.locator('.mp-review-card').all()) expect(await card.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
-  await page.screenshot({ path: `test-results/reviews-overview-${page.viewportSize()!.width}.png`, fullPage: true })
+  await page.screenshot({ path: testInfo.outputPath('reviews-overview.png'), fullPage: true })
 
-  await page.getByRole('button', { name: 'Last 30 days', exact: true }).click()
-  const dates = page.getByRole('dialog', { name: 'Review submission dates' })
-  await expect(dates).toBeVisible()
-  await dates.getByRole('button', { name: 'Last 30 days', exact: true }).click()
-  await dates.getByRole('button', { name: 'Apply', exact: true }).click()
-  await expect(page).toHaveURL(/from=/)
-  await expect(page.getByRole('heading', { name: 'Review statistics' })).toBeVisible()
   await page.getByRole('button', { name: /Next/ }).click()
   await expect(page).toHaveURL(/page=2/)
   const returnContext = new URL(page.url()).search
@@ -72,7 +75,7 @@ test('review overview and cards reflow while details, reports, dates and tabs re
   await expect(page).toHaveURL(/tab=PRODUCT/)
   await expect(page).not.toHaveURL(/page=/)
   await expect(page.getByRole('figure', { name: /Product Quality: 4.5 out of 5. All matching product reviews/ })).toBeVisible()
-  await page.screenshot({ path: `test-results/reviews-products-${page.viewportSize()!.width}.png`, fullPage: true })
+  await page.screenshot({ path: testInfo.outputPath('reviews-products.png'), fullPage: true })
   await page.getByRole('list', { name: 'Reviews', exact: true }).getByRole('button', { name: 'Report', exact: true }).first().click()
   const report = page.getByRole('dialog', { name: 'Report review', exact: true })
   await expect(report).toBeVisible()
@@ -81,11 +84,18 @@ test('review overview and cards reflow while details, reports, dates and tabs re
   await expect(page.getByText('Report sent. Our moderation team will review it.')).toBeVisible()
   await expect(page.getByRole('tab', { name: 'Your Buyer ratings' })).toHaveCount(0)
   expect(requests.some(query => query.includes('type=BUYER'))).toBe(false)
+  expect(requests.some(query => query.includes('type=VENDOR'))).toBe(true)
+  expect(requests.some(query => query.includes('type=PRODUCT'))).toBe(true)
+  for (const query of requests) {
+    const params = new URLSearchParams(query)
+    expect(params.has('from')).toBe(false)
+    expect(params.has('to')).toBe(false)
+  }
   await page.getByRole('list', { name: 'Reviews', exact: true }).getByRole('button', { name: 'View Portland cement for general construction details by Alex Reyes' }).click()
   const photo = page.getByRole('img', { name: 'Portland cement for general construction', exact: true })
   await expect(photo).toBeVisible()
   await expect.poll(() => photo.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true)
   await expect(page.getByRole('link', { name: 'View product analytics' })).toHaveAttribute('href', '/analytics/products/sample-product-0')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  await page.screenshot({ path: `test-results/review-product-details-${page.viewportSize()!.width}.png`, fullPage: true })
+  await page.screenshot({ path: testInfo.outputPath('review-product-details.png'), fullPage: true })
 })

@@ -11,9 +11,6 @@ Name | Type
 `onlineRefundsCentavos` | number
 `buyerProcessingFeesCentavos` | number
 `physicalCollectionsCentavos` | number
-`providerChargesCentavos` | number
-`simulatedCwtCentavos` | number
-`estimatedRemittanceCashCentavos` | number
 `earnedCommissionCentavos` | number
 
 ## Example
@@ -28,9 +25,6 @@ const example = {
   "onlineRefundsCentavos": null,
   "buyerProcessingFeesCentavos": null,
   "physicalCollectionsCentavos": null,
-  "providerChargesCentavos": null,
-  "simulatedCwtCentavos": null,
-  "estimatedRemittanceCashCentavos": null,
   "earnedCommissionCentavos": null,
 } satisfies VendorEarningsTrendFigures
 

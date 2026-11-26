@@ -5,7 +5,6 @@ import 'vendor_performance.dart';
 import 'buyer_overlays.dart';
 import '../../features/map_discovery/discovery_models.dart';
 import '../../features/map_discovery/supplier_browsing.dart';
-import '../generated/color_tokens.dart';
 import '../theme.dart';
 
 /// One accessible toolbar for the supplier sheet, full list and wide-screen list.
@@ -79,26 +78,26 @@ class SupplierListControls extends StatelessWidget {
                       },
                       icon: const Icon(LucideIcons.x, size: 18),
                     ),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(right: 16, left: 8),
                     child: Icon(
                       LucideIcons.search,
                       size: 20,
-                      color: BuyerTheme.action,
+                      color: BuyerTheme.of(context).action,
                     ),
                   ),
                 ],
               ),
               filled: true,
-              fillColor: Colors.white,
+              fillColor: BuyerTheme.of(context).surface,
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(28),
-                borderSide: const BorderSide(color: BuyerTheme.action),
+                borderSide: BorderSide(color: BuyerTheme.of(context).action),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(28),
-                borderSide: const BorderSide(
-                  color: BuyerTheme.action,
+                borderSide: BorderSide(
+                  color: BuyerTheme.of(context).action,
                   width: 1.5,
                 ),
               ),
@@ -127,10 +126,10 @@ class SupplierListControls extends StatelessWidget {
             liveRegion: true,
             child: Text(
               view.explanation,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 height: 1.4,
-                color: BuyerTheme.muted,
+                color: BuyerTheme.of(context).muted,
               ),
             ),
           ),
@@ -177,7 +176,10 @@ class SupplierListControls extends StatelessWidget {
                   resultCount == null
                       ? 'Finding stores…'
                       : '$resultCount ${resultCount == 1 ? 'store' : 'stores'}${searchController.text.trim().isEmpty ? '' : ' found'}',
-                  style: const TextStyle(color: BuyerTheme.muted, fontSize: 12),
+                  style: TextStyle(
+                    color: BuyerTheme.of(context).muted,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ),
@@ -234,7 +236,9 @@ class _SupplierSortTab extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: selected ? BuyerTheme.action : BuyerTheme.ink,
+                  color: selected
+                      ? BuyerTheme.of(context).action
+                      : BuyerTheme.of(context).ink,
                 ),
               ),
               const SizedBox(width: 4),
@@ -245,7 +249,9 @@ class _SupplierSortTab extends StatelessWidget {
                           : LucideIcons.arrowDown
                     : LucideIcons.chevronsUpDown,
                 size: 15,
-                color: selected ? BuyerTheme.action : BuyerTheme.muted,
+                color: selected
+                    ? BuyerTheme.of(context).action
+                    : BuyerTheme.of(context).muted,
               ),
             ],
           ),
@@ -286,7 +292,7 @@ class SupplierFilterSection extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           secondary: icon == null
               ? null
-              : Icon(icon, size: 22, color: BuyerTheme.action),
+              : Icon(icon, size: 22, color: BuyerTheme.of(context).action),
           title: Text(
             title,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
@@ -295,10 +301,10 @@ class SupplierFilterSection extends StatelessWidget {
               ? null
               : Text(
                   subtitle!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     height: 1.4,
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                   ),
                 ),
           value: value,
@@ -327,9 +333,9 @@ class MapFloatingSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: BuyerTheme.of(context).surface,
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
       boxShadow: const [
         BoxShadow(color: shadowColor, blurRadius: 8, offset: Offset(0, 2)),
       ],
@@ -399,11 +405,11 @@ class RadiusSelector extends StatelessWidget {
                   checkmarkColor: Colors.white,
                   selected: km == selectedKm,
                   selectedColor: BuyerTheme.action,
-                  backgroundColor: Colors.white,
+                  backgroundColor: BuyerTheme.of(context).surface,
                   side: BorderSide(
                     color: km == selectedKm
-                        ? BuyerTheme.action
-                        : BuyerTheme.border,
+                        ? BuyerTheme.of(context).action
+                        : BuyerTheme.of(context).border,
                   ),
                   label: Text(
                     '$km km',
@@ -411,7 +417,9 @@ class RadiusSelector extends StatelessWidget {
                       fontWeight: km == selectedKm
                           ? FontWeight.w700
                           : FontWeight.w500,
-                      color: km == selectedKm ? Colors.white : BuyerTheme.ink,
+                      color: km == selectedKm
+                          ? Colors.white
+                          : BuyerTheme.of(context).ink,
                     ),
                   ),
                   onSelected: enabled ? (_) => onSelected(km) : null,
@@ -497,27 +505,27 @@ class LocationSelector extends StatelessWidget {
                   Flexible(
                     child: Text(
                       caption,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     LucideIcons.chevronDown,
                     size: 16,
-                    color: BuyerTheme.action,
+                    color: BuyerTheme.of(context).action,
                   ),
                 ],
               ),
               if (showAddress)
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       LucideIcons.mapPin,
                       size: 18,
-                      color: BuyerTheme.action,
+                      color: BuyerTheme.of(context).action,
                     ),
                     const SizedBox(width: 4),
                     Flexible(
@@ -525,10 +533,10 @@ class LocationSelector extends StatelessWidget {
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: BuyerTheme.ink,
+                          color: BuyerTheme.of(context).ink,
                         ),
                       ),
                     ),
@@ -561,18 +569,18 @@ class ScoreBadge extends StatelessWidget {
     final (IconData icon, Color foreground, Color background) = switch (kind) {
       ScoreKind.vps => (
         Icons.star_rounded,
-        const Color(MateryalColorTokens.actionPrimaryPressed),
-        const Color(MateryalColorTokens.brandOrange50),
+        BuyerTheme.of(context).actionPressed,
+        BuyerTheme.of(context).token('brand-orange-50'),
       ),
       ScoreKind.newVendor => (
         LucideIcons.sprout,
-        const Color(MateryalColorTokens.textStrong),
-        const Color(MateryalColorTokens.surfaceCanvas),
+        BuyerTheme.of(context).token('text-strong'),
+        BuyerTheme.of(context).token('surface-canvas'),
       ),
       ScoreKind.directory => (
         LucideIcons.building2,
-        const Color(MateryalColorTokens.textSecondary),
-        const Color(MateryalColorTokens.surfaceCanvas),
+        BuyerTheme.of(context).token('text-secondary'),
+        BuyerTheme.of(context).token('surface-canvas'),
       ),
     };
     final score = kind == ScoreKind.vps
@@ -588,7 +596,7 @@ class ScoreBadge extends StatelessWidget {
           decoration: BoxDecoration(
             color: background,
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: BuyerTheme.border),
+            border: Border.all(color: BuyerTheme.of(context).border),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -629,8 +637,8 @@ class TierBadge extends StatelessWidget {
             : LucideIcons.building2,
         size: 16,
         color: tier == SupplierTier.verified
-            ? BuyerTheme.action
-            : BuyerTheme.muted,
+            ? BuyerTheme.of(context).action
+            : BuyerTheme.of(context).muted,
       ),
       const SizedBox(width: 4),
       Flexible(
@@ -638,10 +646,10 @@ class TierBadge extends StatelessWidget {
           tier == SupplierTier.verified
               ? 'Verified Vendor'
               : 'Directory Supplier',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: BuyerTheme.muted,
+            color: BuyerTheme.of(context).muted,
           ),
         ),
       ),
@@ -663,7 +671,7 @@ class GoogleRatingBadge extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(LucideIcons.star, size: 16, color: BuyerTheme.ink),
+        Icon(LucideIcons.star, size: 16, color: BuyerTheme.of(context).ink),
         const SizedBox(width: 4),
         Flexible(
           child: Text(

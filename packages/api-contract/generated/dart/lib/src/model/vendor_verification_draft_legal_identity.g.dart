@@ -6,6 +6,85 @@ part of 'vendor_verification_draft_legal_identity.dart';
 // BuiltValueGenerator
 // **************************************************************************
 
+const VendorVerificationDraftLegalIdentityIdTypeEnum
+    _$vendorVerificationDraftLegalIdentityIdTypeEnum_NATIONAL_ID =
+    const VendorVerificationDraftLegalIdentityIdTypeEnum._('NATIONAL_ID');
+const VendorVerificationDraftLegalIdentityIdTypeEnum
+    _$vendorVerificationDraftLegalIdentityIdTypeEnum_DRIVERS_LICENSE =
+    const VendorVerificationDraftLegalIdentityIdTypeEnum._('DRIVERS_LICENSE');
+const VendorVerificationDraftLegalIdentityIdTypeEnum
+    _$vendorVerificationDraftLegalIdentityIdTypeEnum_PASSPORT =
+    const VendorVerificationDraftLegalIdentityIdTypeEnum._('PASSPORT');
+const VendorVerificationDraftLegalIdentityIdTypeEnum
+    _$vendorVerificationDraftLegalIdentityIdTypeEnum_UMID =
+    const VendorVerificationDraftLegalIdentityIdTypeEnum._('UMID');
+
+VendorVerificationDraftLegalIdentityIdTypeEnum
+    _$vendorVerificationDraftLegalIdentityIdTypeEnumValueOf(String name) {
+  switch (name) {
+    case 'NATIONAL_ID':
+      return _$vendorVerificationDraftLegalIdentityIdTypeEnum_NATIONAL_ID;
+    case 'DRIVERS_LICENSE':
+      return _$vendorVerificationDraftLegalIdentityIdTypeEnum_DRIVERS_LICENSE;
+    case 'PASSPORT':
+      return _$vendorVerificationDraftLegalIdentityIdTypeEnum_PASSPORT;
+    case 'UMID':
+      return _$vendorVerificationDraftLegalIdentityIdTypeEnum_UMID;
+    default:
+      throw ArgumentError(name);
+  }
+}
+
+final BuiltSet<VendorVerificationDraftLegalIdentityIdTypeEnum>
+    _$vendorVerificationDraftLegalIdentityIdTypeEnumValues = BuiltSet<
+        VendorVerificationDraftLegalIdentityIdTypeEnum>(const <VendorVerificationDraftLegalIdentityIdTypeEnum>[
+  _$vendorVerificationDraftLegalIdentityIdTypeEnum_NATIONAL_ID,
+  _$vendorVerificationDraftLegalIdentityIdTypeEnum_DRIVERS_LICENSE,
+  _$vendorVerificationDraftLegalIdentityIdTypeEnum_PASSPORT,
+  _$vendorVerificationDraftLegalIdentityIdTypeEnum_UMID,
+]);
+
+Serializer<VendorVerificationDraftLegalIdentityIdTypeEnum>
+    _$vendorVerificationDraftLegalIdentityIdTypeEnumSerializer =
+    _$VendorVerificationDraftLegalIdentityIdTypeEnumSerializer();
+
+class _$VendorVerificationDraftLegalIdentityIdTypeEnumSerializer
+    implements
+        PrimitiveSerializer<VendorVerificationDraftLegalIdentityIdTypeEnum> {
+  static const Map<String, Object> _toWire = const <String, Object>{
+    'NATIONAL_ID': 'NATIONAL_ID',
+    'DRIVERS_LICENSE': 'DRIVERS_LICENSE',
+    'PASSPORT': 'PASSPORT',
+    'UMID': 'UMID',
+  };
+  static const Map<Object, String> _fromWire = const <Object, String>{
+    'NATIONAL_ID': 'NATIONAL_ID',
+    'DRIVERS_LICENSE': 'DRIVERS_LICENSE',
+    'PASSPORT': 'PASSPORT',
+    'UMID': 'UMID',
+  };
+
+  @override
+  final Iterable<Type> types = const <Type>[
+    VendorVerificationDraftLegalIdentityIdTypeEnum
+  ];
+  @override
+  final String wireName = 'VendorVerificationDraftLegalIdentityIdTypeEnum';
+
+  @override
+  Object serialize(Serializers serializers,
+          VendorVerificationDraftLegalIdentityIdTypeEnum object,
+          {FullType specifiedType = FullType.unspecified}) =>
+      _toWire[object.name] ?? object.name;
+
+  @override
+  VendorVerificationDraftLegalIdentityIdTypeEnum deserialize(
+          Serializers serializers, Object serialized,
+          {FullType specifiedType = FullType.unspecified}) =>
+      VendorVerificationDraftLegalIdentityIdTypeEnum.valueOf(
+          _fromWire[serialized] ?? (serialized is String ? serialized : ''));
+}
+
 class _$VendorVerificationDraftLegalIdentity
     extends VendorVerificationDraftLegalIdentity {
   @override
@@ -21,7 +100,7 @@ class _$VendorVerificationDraftLegalIdentity
   @override
   final String? companyRegisteredName;
   @override
-  final String? idType;
+  final VendorVerificationDraftLegalIdentityIdTypeEnum? idType;
   @override
   final String? idNumber;
 
@@ -124,9 +203,10 @@ class VendorVerificationDraftLegalIdentityBuilder
   set companyRegisteredName(String? companyRegisteredName) =>
       _$this._companyRegisteredName = companyRegisteredName;
 
-  String? _idType;
-  String? get idType => _$this._idType;
-  set idType(String? idType) => _$this._idType = idType;
+  VendorVerificationDraftLegalIdentityIdTypeEnum? _idType;
+  VendorVerificationDraftLegalIdentityIdTypeEnum? get idType => _$this._idType;
+  set idType(VendorVerificationDraftLegalIdentityIdTypeEnum? idType) =>
+      _$this._idType = idType;
 
   String? _idNumber;
   String? get idNumber => _$this._idNumber;

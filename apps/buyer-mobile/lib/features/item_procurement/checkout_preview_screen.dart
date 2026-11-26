@@ -290,7 +290,10 @@ class _CheckoutPreviewScreenState extends State<CheckoutPreviewScreen> {
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
             child: Text(
               'Checked ${formatManilaTimestamp(preview.currentAsOf)}',
-              style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 12,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
           ),
         ],
@@ -429,9 +432,9 @@ class _CheckoutPreviewScreenState extends State<CheckoutPreviewScreen> {
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: BuyerTheme.border)),
+        decoration: BoxDecoration(
+          color: BuyerTheme.of(context).surface,
+          border: Border(top: BorderSide(color: BuyerTheme.of(context).border)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -459,7 +462,10 @@ class _CheckoutPreviewScreenState extends State<CheckoutPreviewScreen> {
                   ? 'Resolve the highlighted stores before submitting.'
                   : 'Each store confirms its own request. Nothing is charged until you accept the final amount.',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 12,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
           ],
         ),
@@ -490,7 +496,7 @@ class _LinkRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(
           children: [
-            Icon(icon, size: 18, color: BuyerTheme.action),
+            Icon(icon, size: 18, color: BuyerTheme.of(context).action),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -502,7 +508,10 @@ class _LinkRow extends StatelessWidget {
               child: Text(
                 hint,
                 textAlign: TextAlign.right,
-                style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
             ),
             const SizedBox(width: 4),
@@ -544,7 +553,11 @@ class _GroupPreview extends StatelessWidget {
       String statusText,
       Color statusColor,
     ) = switch (group.status) {
-      'READY' => (LucideIcons.circleCheck, 'Ready', BuyerTheme.successStrong),
+      'READY' => (
+        LucideIcons.circleCheck,
+        'Ready',
+        BuyerTheme.of(context).successStrong,
+      ),
       'BLOCKED' => (
         LucideIcons.octagonAlert,
         'Blocked',
@@ -553,20 +566,20 @@ class _GroupPreview extends StatelessWidget {
       _ => (
         LucideIcons.triangleAlert,
         'Needs action',
-        BuyerTheme.actionPressed,
+        BuyerTheme.of(context).actionPressed,
       ),
     };
     return ProcurementReviewCard(
       children: [
         Row(
           children: [
-            const CircleAvatar(
+            CircleAvatar(
               radius: 18,
-              backgroundColor: BuyerTheme.brandSoft,
+              backgroundColor: BuyerTheme.of(context).brandSoft,
               child: Icon(
                 LucideIcons.store,
                 size: 18,
-                color: BuyerTheme.action,
+                color: BuyerTheme.of(context).action,
               ),
             ),
             const SizedBox(width: 10),
@@ -669,7 +682,7 @@ class _GroupPreview extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: BuyerTheme.border),
+            border: Border.all(color: BuyerTheme.of(context).border),
           ),
           child: Wrap(
             alignment: WrapAlignment.spaceBetween,
@@ -713,7 +726,7 @@ class _GroupPreview extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: BuyerTheme.canvas,
+            color: BuyerTheme.of(context).canvas,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Column(
@@ -748,9 +761,9 @@ class _GroupPreview extends StatelessWidget {
                   child: Text(
                     group.delivery.issues.firstOrNull?.message ??
                         'The Vendor must review the delivery requirements before a fee can be calculated.',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
                 ),
@@ -773,9 +786,12 @@ class _GroupPreview extends StatelessWidget {
                 strong: true,
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Prices already include any applicable VAT. Vendor commission and withholding are not Buyer charges.',
-                style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
             ],
           ),
@@ -805,7 +821,7 @@ class _LineCard extends StatelessWidget {
     padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -818,7 +834,7 @@ class _LineCard extends StatelessWidget {
               fontSize: 12,
               color: issue.blocking
                   ? Theme.of(context).colorScheme.error
-                  : BuyerTheme.ink,
+                  : BuyerTheme.of(context).ink,
             ),
           ),
       ],
@@ -846,7 +862,7 @@ class _ModeSelector extends StatelessWidget {
     padding: const EdgeInsets.all(3),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Row(
       children: [
@@ -854,12 +870,12 @@ class _ModeSelector extends StatelessWidget {
           ('DELIVERY', 'Site Delivery'),
           ('PICKUP', 'Self-Pickup'),
         ])
-          Expanded(child: _segment(method, label)),
+          Expanded(child: _segment(context, method, label)),
       ],
     ),
   );
 
-  Widget _segment(String method, String label) {
+  Widget _segment(BuildContext context, String method, String label) {
     final offered = options.contains(method);
     final isSelected = selected == method;
     final text = offered ? label : '$label (not offered)';
@@ -889,8 +905,8 @@ class _ModeSelector extends StatelessWidget {
                     color: isSelected
                         ? Colors.white
                         : offered
-                        ? BuyerTheme.ink
-                        : BuyerTheme.muted,
+                        ? BuyerTheme.of(context).ink
+                        : BuyerTheme.of(context).muted,
                   ),
                 ),
               ),
@@ -925,11 +941,13 @@ class _PaymentMethodOption extends StatelessWidget {
     excludeSemantics: true,
     button: true,
     child: Material(
-      color: selected ? BuyerTheme.brandSoft : Colors.white,
+      color: selected
+          ? BuyerTheme.of(context).brandSoft
+          : BuyerTheme.of(context).surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
         side: BorderSide(
-          color: selected ? BuyerTheme.action : BuyerTheme.border,
+          color: selected ? BuyerTheme.action : BuyerTheme.of(context).border,
           width: selected ? 1.5 : 1,
         ),
       ),
@@ -950,10 +968,10 @@ class _PaymentMethodOption extends StatelessWidget {
                       : LucideIcons.circle,
                   size: 18,
                   color: onTap == null
-                      ? BuyerTheme.muted
+                      ? BuyerTheme.of(context).muted
                       : selected
-                      ? BuyerTheme.action
-                      : BuyerTheme.ink,
+                      ? BuyerTheme.of(context).action
+                      : BuyerTheme.of(context).ink,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -965,15 +983,15 @@ class _PaymentMethodOption extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: onTap == null
-                              ? BuyerTheme.muted
-                              : BuyerTheme.ink,
+                              ? BuyerTheme.of(context).muted
+                              : BuyerTheme.of(context).ink,
                         ),
                       ),
                       Text(
                         detail,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: BuyerTheme.muted,
+                          color: BuyerTheme.of(context).muted,
                         ),
                       ),
                     ],

@@ -17,7 +17,7 @@ import { AdminShell, ErrorState, LoadingState, PageHeader } from './PhaseThreeAd
 import { RecordActionDialog } from './EnforcementPages'
 
 const filterSelect = 'min-h-11 w-auto max-w-full rounded-control border border-border-default bg-surface-primary px-3 text-sm font-normal text-text-strong'
-const rowLink = 'font-semibold text-action-primary underline-offset-4 hover:underline'
+const rowLink = 'font-semibold text-text-action underline-offset-4 hover:underline'
 const profileAction = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-border-default bg-surface-primary px-4 py-2 text-sm font-semibold text-text-strong hover:bg-surface-canvas'
 const SORTS = [['joined_desc', 'Newest joined first'], ['joined_asc', 'Oldest joined first'], ['name_asc', 'Name A to Z'], ['name_desc', 'Name Z to A']] as const
 

@@ -192,6 +192,25 @@ assert.ok(staffAcceptance.responses['503'])
 assert.match(staffAcceptance.description, /vendor_invitation_accept/)
 console.log('Staff acceptance contract passed: pending identity reconnection, existing credentials, email verification and atomic OTP cooldown.')
 
+for (const [path, schemaName, transport, otherRole] of [
+  ['/auth/register', 'RegisterRequest', 'WEB', 'Buyer'],
+  ['/mobile/auth/register', 'BuyerMobileRegisterRequest', 'MOBILE', 'Vendor'],
+]) {
+  const operation = spec.paths[path].post
+  const route = actual.get(`POST /api/v1${path}`)
+  assert.ok(route, `Missing registration route: ${path}`)
+  assert.ok(hasMiddleware(route, `auth.transport:${transport}`, `App\\Http\\Middleware\\SetAuthTransport:${transport}`))
+  assert.equal(operation.requestBody.content['application/json'].schema.$ref, `#/components/schemas/${schemaName}`)
+  assert.equal(operation.responses['201'].content['application/json'].schema.$ref, '#/components/schemas/RegistrationEnvelope')
+  assert.ok(operation.responses['409'])
+  assert.ok(operation.description.includes(`${otherRole} email`), `${path} must document cross-role email registration`)
+  assert.match(operation.description, /separate/)
+  for (const selector of ['account_type', 'portal', 'client_kind']) {
+    assert.ok(!(selector in spec.components.schemas[schemaName].properties), `Registration role must remain route-owned: ${selector}`)
+  }
+}
+console.log('Shared-email registration contract passed: route-owned roles, separate identities and unchanged response envelopes.')
+
 const vendorDeletion = spec.paths['/vendors/account/deletion']
 assert.equal(vendorDeletion.get.operationId, 'getVendorAccountDeletionPreview')
 assert.equal(vendorDeletion.post.operationId, 'deleteVendorAccount')

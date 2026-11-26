@@ -50,12 +50,15 @@ class WorkPackageAttachment extends StatelessWidget {
       color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: BuyerTheme.border),
+        side: BorderSide(color: BuyerTheme.of(context).border),
       ),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        leading: const Icon(LucideIcons.paperclip, color: BuyerTheme.action),
+        leading: Icon(
+          LucideIcons.paperclip,
+          color: BuyerTheme.of(context).action,
+        ),
         title: Text(
           name.isEmpty ? 'Work Package attachment' : name,
           maxLines: 2,
@@ -70,7 +73,7 @@ class WorkPackageAttachment extends StatelessWidget {
           '${hasProposal ? ' · Vendor proposal' : ''}',
           style: Theme.of(
             context,
-          ).textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+          ).textTheme.bodySmall?.copyWith(color: BuyerTheme.of(context).muted),
         ),
         trailing: const Icon(LucideIcons.chevronRight, size: 20),
         onTap: () async {
@@ -113,14 +116,14 @@ class WorkPackageAttachment extends StatelessWidget {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: BuyerTheme.muted),
+              Icon(icon, size: 18, color: BuyerTheme.of(context).muted),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -163,7 +166,7 @@ class WorkPackageAttachment extends StatelessWidget {
             Text(
               'Materials (${lines.length})',
               style: theme.textTheme.labelLarge?.copyWith(
-                color: BuyerTheme.muted,
+                color: BuyerTheme.of(context).muted,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -222,9 +225,9 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
-      color: BuyerTheme.canvas,
+      color: BuyerTheme.of(context).canvas,
       borderRadius: BorderRadius.circular(999),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Text(label, style: Theme.of(context).textTheme.labelMedium),
   );
@@ -281,14 +284,14 @@ class _Line extends StatelessWidget {
                   Text(
                     description,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
                 for (final detail in details)
                   Text(
                     detail,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
               ],
@@ -299,7 +302,7 @@ class _Line extends StatelessWidget {
             '${materialQuantity(line['quantity'])} ${projectText(line['unit_code'])}'
                 .trim(),
             style: theme.textTheme.bodyLarge?.copyWith(
-              color: BuyerTheme.action,
+              color: BuyerTheme.of(context).action,
               fontWeight: FontWeight.w700,
             ),
           ),

@@ -1,5 +1,6 @@
 /* @generated from tokens.json — do not edit directly. */
 :root {
+  color-scheme: light;
   --mp-color-brand-orange-50: #FFF7ED;
   --mp-color-brand-orange-100: #FFEDD5;
   --mp-color-brand-orange-300: #FDBA74;
@@ -10,13 +11,35 @@
   --mp-color-map-favorite-ring: #D4A017;
   --mp-color-map-cluster-tier2: #C2410C;
   --mp-color-map-cluster-tier1: #475569;
+  --mp-color-map-water: #DBEAFE;
   --mp-color-action-primary: #C2410C;
   --mp-color-action-primary-pressed: #9A3412;
+  --mp-color-action-danger: #DC2626;
+  --mp-color-action-success: #126A38;
+  --mp-color-chart-strong: #9A3412;
+  --mp-color-chart-magnitude-max: #7C2D12;
   --mp-color-text-strong: #1F2937;
   --mp-color-text-secondary: #475569;
   --mp-color-border-default: #E5E7EB;
   --mp-color-surface-canvas: #F8FAFC;
   --mp-color-surface-primary: #FFFFFF;
+  --mp-color-surface-raised: #F1F5F9;
+  --mp-color-text-action: #C2410C;
+  --mp-color-text-on-action: #FFFFFF;
+  --mp-color-text-on-accent: #1F2937;
+  --mp-color-success-strong: #197843;
+  --mp-color-status-success-surface: #F0FDF4;
+  --mp-color-status-success-text: #14532D;
+  --mp-color-status-success-border: #86EFAC;
+  --mp-color-status-warning-surface: #FFFBEB;
+  --mp-color-status-warning-text: #78350F;
+  --mp-color-status-warning-border: #FCD34D;
+  --mp-color-status-error-surface: #FEF2F2;
+  --mp-color-status-error-text: #7F1D1D;
+  --mp-color-status-error-border: #FCA5A5;
+  --mp-color-status-info-surface: #EFF6FF;
+  --mp-color-status-info-text: #1E3A8A;
+  --mp-color-status-info-border: #93C5FD;
   --mp-color-status-warning: #FBBF24;
   --mp-color-status-success: #16A34A;
   --mp-color-status-error: #DC2626;
@@ -68,6 +91,94 @@
   --mp-shadow-floating: 0 8px 24px rgba(15, 23, 42, 0.14);
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --mp-color-action-danger: #B91C1C;
+  --mp-color-map-water: #0C1B2A;
+  --mp-color-brand-orange-50: #302019;
+  --mp-color-brand-orange-100: #42291D;
+  --mp-color-text-strong: #F1F5F9;
+  --mp-color-text-secondary: #B6C2D2;
+  --mp-color-text-action: #FDBA74;
+  --mp-color-chart-strong: #FB923C;
+  --mp-color-border-default: #3F4D60;
+  --mp-color-surface-canvas: #101720;
+  --mp-color-surface-primary: #1A2432;
+  --mp-color-surface-raised: #243244;
+  --mp-color-success-strong: #86EFAC;
+  --mp-color-status-success: #4ADE80;
+  --mp-color-status-success-surface: #142E25;
+  --mp-color-status-success-text: #BBF7D0;
+  --mp-color-status-success-border: #347958;
+  --mp-color-status-warning-surface: #342B17;
+  --mp-color-status-warning-text: #FDE68A;
+  --mp-color-status-warning-border: #8C702D;
+  --mp-color-status-error: #F87171;
+  --mp-color-status-error-surface: #361F27;
+  --mp-color-status-error-text: #FECACA;
+  --mp-color-status-error-border: #92505A;
+  --mp-color-status-info: #60A5FA;
+  --mp-color-status-info-surface: #1C2C46;
+  --mp-color-status-info-text: #BFDBFE;
+  --mp-color-status-info-border: #4B709E;
+  --mp-color-payment-online: #BFDBFE;
+  --mp-color-payment-online-surface: #1C2C46;
+  --mp-color-payment-physical: #FED7AA;
+  --mp-color-payment-physical-surface: #34271F;
+  --mp-color-focus-ring: #60A5FA;
+  --mp-color-ranking-distance: #60A5FA;
+  --mp-color-ranking-price-budget: #FDBA74;
+  --mp-color-ranking-vendor-performance: #C4B5FD;
+  --mp-color-ranking-stock-match: #5EEAD4;
+  --mp-color-ranking-product-rating: #F9A8D4;
+  --mp-color-overlay-scrim: rgba(0, 0, 0, 0.64);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    color-scheme: dark;
+  --mp-color-action-danger: #B91C1C;
+  --mp-color-map-water: #0C1B2A;
+  --mp-color-brand-orange-50: #302019;
+  --mp-color-brand-orange-100: #42291D;
+  --mp-color-text-strong: #F1F5F9;
+  --mp-color-text-secondary: #B6C2D2;
+  --mp-color-text-action: #FDBA74;
+  --mp-color-chart-strong: #FB923C;
+  --mp-color-border-default: #3F4D60;
+  --mp-color-surface-canvas: #101720;
+  --mp-color-surface-primary: #1A2432;
+  --mp-color-surface-raised: #243244;
+  --mp-color-success-strong: #86EFAC;
+  --mp-color-status-success: #4ADE80;
+  --mp-color-status-success-surface: #142E25;
+  --mp-color-status-success-text: #BBF7D0;
+  --mp-color-status-success-border: #347958;
+  --mp-color-status-warning-surface: #342B17;
+  --mp-color-status-warning-text: #FDE68A;
+  --mp-color-status-warning-border: #8C702D;
+  --mp-color-status-error: #F87171;
+  --mp-color-status-error-surface: #361F27;
+  --mp-color-status-error-text: #FECACA;
+  --mp-color-status-error-border: #92505A;
+  --mp-color-status-info: #60A5FA;
+  --mp-color-status-info-surface: #1C2C46;
+  --mp-color-status-info-text: #BFDBFE;
+  --mp-color-status-info-border: #4B709E;
+  --mp-color-payment-online: #BFDBFE;
+  --mp-color-payment-online-surface: #1C2C46;
+  --mp-color-payment-physical: #FED7AA;
+  --mp-color-payment-physical-surface: #34271F;
+  --mp-color-focus-ring: #60A5FA;
+  --mp-color-ranking-distance: #60A5FA;
+  --mp-color-ranking-price-budget: #FDBA74;
+  --mp-color-ranking-vendor-performance: #C4B5FD;
+  --mp-color-ranking-stock-match: #5EEAD4;
+  --mp-color-ranking-product-rating: #F9A8D4;
+  --mp-color-overlay-scrim: rgba(0, 0, 0, 0.64);
+  }
+}
+
 @theme inline {
   --color-brand-orange-50: var(--mp-color-brand-orange-50);
   --color-brand-orange-100: var(--mp-color-brand-orange-100);
@@ -79,13 +190,35 @@
   --color-map-favorite-ring: var(--mp-color-map-favorite-ring);
   --color-map-cluster-tier2: var(--mp-color-map-cluster-tier2);
   --color-map-cluster-tier1: var(--mp-color-map-cluster-tier1);
+  --color-map-water: var(--mp-color-map-water);
   --color-action-primary: var(--mp-color-action-primary);
   --color-action-primary-pressed: var(--mp-color-action-primary-pressed);
+  --color-action-danger: var(--mp-color-action-danger);
+  --color-action-success: var(--mp-color-action-success);
+  --color-chart-strong: var(--mp-color-chart-strong);
+  --color-chart-magnitude-max: var(--mp-color-chart-magnitude-max);
   --color-text-strong: var(--mp-color-text-strong);
   --color-text-secondary: var(--mp-color-text-secondary);
   --color-border-default: var(--mp-color-border-default);
   --color-surface-canvas: var(--mp-color-surface-canvas);
   --color-surface-primary: var(--mp-color-surface-primary);
+  --color-surface-raised: var(--mp-color-surface-raised);
+  --color-text-action: var(--mp-color-text-action);
+  --color-text-on-action: var(--mp-color-text-on-action);
+  --color-text-on-accent: var(--mp-color-text-on-accent);
+  --color-success-strong: var(--mp-color-success-strong);
+  --color-status-success-surface: var(--mp-color-status-success-surface);
+  --color-status-success-text: var(--mp-color-status-success-text);
+  --color-status-success-border: var(--mp-color-status-success-border);
+  --color-status-warning-surface: var(--mp-color-status-warning-surface);
+  --color-status-warning-text: var(--mp-color-status-warning-text);
+  --color-status-warning-border: var(--mp-color-status-warning-border);
+  --color-status-error-surface: var(--mp-color-status-error-surface);
+  --color-status-error-text: var(--mp-color-status-error-text);
+  --color-status-error-border: var(--mp-color-status-error-border);
+  --color-status-info-surface: var(--mp-color-status-info-surface);
+  --color-status-info-text: var(--mp-color-status-info-text);
+  --color-status-info-border: var(--mp-color-status-info-border);
   --color-status-warning: var(--mp-color-status-warning);
   --color-status-success: var(--mp-color-status-success);
   --color-status-error: var(--mp-color-status-error);

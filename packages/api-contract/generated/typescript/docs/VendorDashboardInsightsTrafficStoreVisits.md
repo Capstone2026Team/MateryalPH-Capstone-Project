@@ -7,6 +7,7 @@
 Name | Type
 ------------ | -------------
 `tracked` | boolean
+`count` | number
 `reason` | string
 
 ## Example
@@ -17,6 +18,7 @@ import type { VendorDashboardInsightsTrafficStoreVisits } from '@materyalph/api-
 // TODO: Update the object below with actual values
 const example = {
   "tracked": null,
+  "count": null,
   "reason": null,
 } satisfies VendorDashboardInsightsTrafficStoreVisits
 

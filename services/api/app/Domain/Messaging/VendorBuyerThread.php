@@ -34,8 +34,7 @@ final class VendorBuyerThread
 
         $authority = (clone $scope)->selectRaw("md5(string_agg(c.id::text, ',' ORDER BY c.id)) as epoch")->first();
 
-        return ['conversation' => $header, 'messages' => $messages, 'quotations' => $quotations, 'thread_contexts' => $contexts, 'thread_authority' => $authority?->epoch,
-            'site_inspections' => app(SiteInspectionService::class)->forConversation($request->user(), $source)];
+        return ['conversation' => $header, 'messages' => $messages, 'quotations' => $quotations, 'thread_contexts' => $contexts, 'thread_authority' => $authority?->epoch];
     }
 
     /** @return array<string, mixed> */

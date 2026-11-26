@@ -3,6 +3,30 @@ import 'package:flutter/services.dart';
 
 import 'generated/color_tokens.dart';
 
+/// Context-bound semantic colors keep mounted routes and dialogs reactive to theme changes.
+@immutable
+class BuyerPalette {
+  const BuyerPalette({required this.isDark});
+  final bool isDark;
+  Color token(String name) => Color(
+    (isDark
+        ? MateryalDarkColorTokens.values
+        : MateryalColorTokens.values)[name]!,
+  );
+  Color get ink => token('text-strong');
+  Color get muted => token('text-secondary');
+  Color get border => token('border-default');
+  Color get canvas => token('surface-canvas');
+  Color get surface => token('surface-primary');
+  Color get raised => token('surface-raised');
+  Color get action => token('text-action');
+  Color get actionPressed =>
+      token(isDark ? 'text-action' : 'action-primary-pressed');
+  Color get brandSoft => token('brand-orange-100');
+  Color get success => token('status-success');
+  Color get successStrong => token('success-strong');
+}
+
 abstract final class BuyerTheme {
   static const systemUi = SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
@@ -24,17 +48,53 @@ abstract final class BuyerTheme {
   /// (status.success alone is about 3.3:1 on white).
   static final successStrong = Color.lerp(success, ink, 0.35)!;
 
-  static ThemeData get light {
+  static BuyerPalette of(BuildContext context) =>
+      BuyerPalette(isDark: Theme.of(context).brightness == Brightness.dark);
+  static ThemeData get light => _build(Brightness.light);
+  static ThemeData get dark => _build(Brightness.dark);
+  static SystemUiOverlayStyle overlayFor(Brightness brightness) =>
+      brightness == Brightness.light
+      ? systemUi
+      : const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+          systemNavigationBarColor: Color(
+            MateryalDarkColorTokens.surfaceCanvas,
+          ),
+          systemNavigationBarIconBrightness: Brightness.light,
+        );
+
+  static ThemeData _build(Brightness brightness) {
+    final colors = BuyerPalette(isDark: brightness == Brightness.dark);
+    final ink = colors.ink,
+        muted = colors.muted,
+        border = colors.border,
+        canvas = colors.canvas;
+    final overlay = overlayFor(brightness);
     final scheme =
         ColorScheme.fromSeed(
-          seedColor: const Color(MateryalColorTokens.brandOrange500),
-          brightness: Brightness.light,
-          surface: const Color(MateryalColorTokens.surfacePrimary),
+          seedColor: Color(MateryalColorTokens.brandOrange500),
+          brightness: brightness,
+          surface: colors.surface,
         ).copyWith(
-          primary: action,
-          onPrimary: Colors.white,
-          error: const Color(MateryalColorTokens.statusError),
-          outline: const Color(MateryalColorTokens.borderDefault),
+          primary: colors.action,
+          primaryContainer: brightness == Brightness.dark
+              ? colors.brandSoft
+              : null,
+          onPrimaryContainer: brightness == Brightness.dark
+              ? colors.action
+              : null,
+          onSurface: brightness == Brightness.dark ? ink : null,
+          onSurfaceVariant: brightness == Brightness.dark ? muted : null,
+          surfaceContainerHighest: brightness == Brightness.dark
+              ? colors.raised
+              : null,
+          onPrimary: brightness == Brightness.dark
+              ? BuyerTheme.ink
+              : Colors.white,
+          error: colors.token('status-error'),
+          outline: border,
         );
 
     final base = ThemeData(
@@ -48,18 +108,18 @@ abstract final class BuyerTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
-        barrierColor: const Color(0x6B0F172A),
+        barrierColor: Color(0x6B0F172A),
         elevation: 8,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        titleTextStyle: const TextStyle(
+        titleTextStyle: TextStyle(
           fontFamily: 'Inter',
           fontSize: 18,
           height: 26 / 18,
           fontWeight: FontWeight.w700,
           color: ink,
         ),
-        contentTextStyle: const TextStyle(
+        contentTextStyle: TextStyle(
           fontFamily: 'Inter',
           fontSize: 14,
           height: 1.5,
@@ -70,12 +130,12 @@ abstract final class BuyerTheme {
         backgroundColor: scheme.surface,
         modalBackgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
-        modalBarrierColor: const Color(0x6B0F172A),
+        modalBarrierColor: Color(0x6B0F172A),
         elevation: 8,
         clipBehavior: Clip.antiAlias,
         dragHandleColor: border,
-        dragHandleSize: const Size(40, 4),
-        shape: const RoundedRectangleBorder(
+        dragHandleSize: Size(40, 4),
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
         ),
       ),
@@ -85,9 +145,9 @@ abstract final class BuyerTheme {
         elevation: 8,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: border),
+          side: BorderSide(color: border),
         ),
-        textStyle: const TextStyle(
+        textStyle: TextStyle(
           fontFamily: 'Inter',
           fontSize: 14,
           height: 1.5,
@@ -120,25 +180,22 @@ abstract final class BuyerTheme {
           ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          minimumSize: Size(48, 48),
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+        style: IconButton.styleFrom(minimumSize: Size(48, 48)),
       ),
-      dividerTheme: const DividerThemeData(
-        color: border,
-        thickness: 1,
-        space: 32,
-      ),
+      dividerTheme: DividerThemeData(color: border, thickness: 1, space: 32),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: ink,
+        contentTextStyle: TextStyle(color: colors.surface),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
-      appBarTheme: const AppBarTheme(
-        systemOverlayStyle: systemUi,
+      appBarTheme: AppBarTheme(
+        systemOverlayStyle: overlay,
         backgroundColor: Colors.transparent,
         foregroundColor: ink,
         elevation: 0,
@@ -146,25 +203,37 @@ abstract final class BuyerTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: ButtonStyle(
-          minimumSize: const WidgetStatePropertyAll(Size.fromHeight(52)),
+          backgroundColor: brightness == Brightness.dark
+              ? WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.disabled)
+                      ? colors.raised
+                      : action,
+                )
+              : null,
+          foregroundColor: brightness == Brightness.dark
+              ? WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.disabled)
+                      ? muted
+                      : Colors.white,
+                )
+              : null,
+          minimumSize: WidgetStatePropertyAll(Size.fromHeight(52)),
           shape: WidgetStatePropertyAll(
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
-          textStyle: const WidgetStatePropertyAll(
+          textStyle: WidgetStatePropertyAll(
             TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700),
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: ButtonStyle(
-          minimumSize: const WidgetStatePropertyAll(Size.fromHeight(52)),
+          minimumSize: WidgetStatePropertyAll(Size.fromHeight(52)),
           shape: WidgetStatePropertyAll(
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
-          side: const WidgetStatePropertyAll(
-            BorderSide(color: Color(MateryalColorTokens.borderDefault)),
-          ),
-          textStyle: const WidgetStatePropertyAll(
+          side: WidgetStatePropertyAll(BorderSide(color: border)),
+          textStyle: WidgetStatePropertyAll(
             TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700),
           ),
         ),
@@ -172,31 +241,26 @@ abstract final class BuyerTheme {
       inputDecorationTheme: InputDecorationTheme(
         errorMaxLines: 4,
         helperMaxLines: 4,
-        floatingLabelStyle: const TextStyle(
-          color: ink,
-          fontWeight: FontWeight.w600,
-        ),
+        floatingLabelStyle: TextStyle(color: ink, fontWeight: FontWeight.w600),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: action, width: 2),
+          borderSide: BorderSide(
+            color: brightness == Brightness.dark
+                ? colors.token('focus-ring')
+                : action,
+            width: 2,
+          ),
         ),
         filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
+        fillColor: colors.surface,
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: Color(MateryalColorTokens.borderDefault),
-          ),
+          borderSide: BorderSide(color: border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: Color(MateryalColorTokens.borderDefault),
-          ),
+          borderSide: BorderSide(color: border),
         ),
       ),
     );

@@ -26,16 +26,6 @@ class _$VendorEarnings extends VendorEarnings {
   @override
   final int physicalCollectionsCentavos;
   @override
-  final int providerChargesCentavos;
-  @override
-  final int simulatedCwtCentavos;
-  @override
-  final int estimatedRemittanceCashCentavos;
-  @override
-  final int remittanceCollectionsCentavos;
-  @override
-  final int remittanceRefundsCentavos;
-  @override
   final int earnedCommissionCentavos;
   @override
   final int estimatedCommissionCentavos;
@@ -61,11 +51,6 @@ class _$VendorEarnings extends VendorEarnings {
       required this.onlineRefundsCentavos,
       required this.buyerProcessingFeesCentavos,
       required this.physicalCollectionsCentavos,
-      required this.providerChargesCentavos,
-      required this.simulatedCwtCentavos,
-      required this.estimatedRemittanceCashCentavos,
-      required this.remittanceCollectionsCentavos,
-      required this.remittanceRefundsCentavos,
       required this.earnedCommissionCentavos,
       required this.estimatedCommissionCentavos,
       required this.unpaidStatementsCentavos,
@@ -93,12 +78,6 @@ class _$VendorEarnings extends VendorEarnings {
         onlineRefundsCentavos == other.onlineRefundsCentavos &&
         buyerProcessingFeesCentavos == other.buyerProcessingFeesCentavos &&
         physicalCollectionsCentavos == other.physicalCollectionsCentavos &&
-        providerChargesCentavos == other.providerChargesCentavos &&
-        simulatedCwtCentavos == other.simulatedCwtCentavos &&
-        estimatedRemittanceCashCentavos ==
-            other.estimatedRemittanceCashCentavos &&
-        remittanceCollectionsCentavos == other.remittanceCollectionsCentavos &&
-        remittanceRefundsCentavos == other.remittanceRefundsCentavos &&
         earnedCommissionCentavos == other.earnedCommissionCentavos &&
         estimatedCommissionCentavos == other.estimatedCommissionCentavos &&
         unpaidStatementsCentavos == other.unpaidStatementsCentavos &&
@@ -119,11 +98,6 @@ class _$VendorEarnings extends VendorEarnings {
     _$hash = $jc(_$hash, onlineRefundsCentavos.hashCode);
     _$hash = $jc(_$hash, buyerProcessingFeesCentavos.hashCode);
     _$hash = $jc(_$hash, physicalCollectionsCentavos.hashCode);
-    _$hash = $jc(_$hash, providerChargesCentavos.hashCode);
-    _$hash = $jc(_$hash, simulatedCwtCentavos.hashCode);
-    _$hash = $jc(_$hash, estimatedRemittanceCashCentavos.hashCode);
-    _$hash = $jc(_$hash, remittanceCollectionsCentavos.hashCode);
-    _$hash = $jc(_$hash, remittanceRefundsCentavos.hashCode);
     _$hash = $jc(_$hash, earnedCommissionCentavos.hashCode);
     _$hash = $jc(_$hash, estimatedCommissionCentavos.hashCode);
     _$hash = $jc(_$hash, unpaidStatementsCentavos.hashCode);
@@ -146,12 +120,6 @@ class _$VendorEarnings extends VendorEarnings {
           ..add('onlineRefundsCentavos', onlineRefundsCentavos)
           ..add('buyerProcessingFeesCentavos', buyerProcessingFeesCentavos)
           ..add('physicalCollectionsCentavos', physicalCollectionsCentavos)
-          ..add('providerChargesCentavos', providerChargesCentavos)
-          ..add('simulatedCwtCentavos', simulatedCwtCentavos)
-          ..add('estimatedRemittanceCashCentavos',
-              estimatedRemittanceCashCentavos)
-          ..add('remittanceCollectionsCentavos', remittanceCollectionsCentavos)
-          ..add('remittanceRefundsCentavos', remittanceRefundsCentavos)
           ..add('earnedCommissionCentavos', earnedCommissionCentavos)
           ..add('estimatedCommissionCentavos', estimatedCommissionCentavos)
           ..add('unpaidStatementsCentavos', unpaidStatementsCentavos)
@@ -208,33 +176,6 @@ class VendorEarningsBuilder
   set physicalCollectionsCentavos(int? physicalCollectionsCentavos) =>
       _$this._physicalCollectionsCentavos = physicalCollectionsCentavos;
 
-  int? _providerChargesCentavos;
-  int? get providerChargesCentavos => _$this._providerChargesCentavos;
-  set providerChargesCentavos(int? providerChargesCentavos) =>
-      _$this._providerChargesCentavos = providerChargesCentavos;
-
-  int? _simulatedCwtCentavos;
-  int? get simulatedCwtCentavos => _$this._simulatedCwtCentavos;
-  set simulatedCwtCentavos(int? simulatedCwtCentavos) =>
-      _$this._simulatedCwtCentavos = simulatedCwtCentavos;
-
-  int? _estimatedRemittanceCashCentavos;
-  int? get estimatedRemittanceCashCentavos =>
-      _$this._estimatedRemittanceCashCentavos;
-  set estimatedRemittanceCashCentavos(int? estimatedRemittanceCashCentavos) =>
-      _$this._estimatedRemittanceCashCentavos = estimatedRemittanceCashCentavos;
-
-  int? _remittanceCollectionsCentavos;
-  int? get remittanceCollectionsCentavos =>
-      _$this._remittanceCollectionsCentavos;
-  set remittanceCollectionsCentavos(int? remittanceCollectionsCentavos) =>
-      _$this._remittanceCollectionsCentavos = remittanceCollectionsCentavos;
-
-  int? _remittanceRefundsCentavos;
-  int? get remittanceRefundsCentavos => _$this._remittanceRefundsCentavos;
-  set remittanceRefundsCentavos(int? remittanceRefundsCentavos) =>
-      _$this._remittanceRefundsCentavos = remittanceRefundsCentavos;
-
   int? _earnedCommissionCentavos;
   int? get earnedCommissionCentavos => _$this._earnedCommissionCentavos;
   set earnedCommissionCentavos(int? earnedCommissionCentavos) =>
@@ -283,11 +224,6 @@ class VendorEarningsBuilder
       _onlineRefundsCentavos = $v.onlineRefundsCentavos;
       _buyerProcessingFeesCentavos = $v.buyerProcessingFeesCentavos;
       _physicalCollectionsCentavos = $v.physicalCollectionsCentavos;
-      _providerChargesCentavos = $v.providerChargesCentavos;
-      _simulatedCwtCentavos = $v.simulatedCwtCentavos;
-      _estimatedRemittanceCashCentavos = $v.estimatedRemittanceCashCentavos;
-      _remittanceCollectionsCentavos = $v.remittanceCollectionsCentavos;
-      _remittanceRefundsCentavos = $v.remittanceRefundsCentavos;
       _earnedCommissionCentavos = $v.earnedCommissionCentavos;
       _estimatedCommissionCentavos = $v.estimatedCommissionCentavos;
       _unpaidStatementsCentavos = $v.unpaidStatementsCentavos;
@@ -345,28 +281,6 @@ class VendorEarningsBuilder
                 physicalCollectionsCentavos,
                 r'VendorEarnings',
                 'physicalCollectionsCentavos'),
-            providerChargesCentavos: BuiltValueNullFieldError.checkNotNull(
-                providerChargesCentavos,
-                r'VendorEarnings',
-                'providerChargesCentavos'),
-            simulatedCwtCentavos: BuiltValueNullFieldError.checkNotNull(
-                simulatedCwtCentavos,
-                r'VendorEarnings',
-                'simulatedCwtCentavos'),
-            estimatedRemittanceCashCentavos:
-                BuiltValueNullFieldError.checkNotNull(
-                    estimatedRemittanceCashCentavos,
-                    r'VendorEarnings',
-                    'estimatedRemittanceCashCentavos'),
-            remittanceCollectionsCentavos:
-                BuiltValueNullFieldError.checkNotNull(
-                    remittanceCollectionsCentavos,
-                    r'VendorEarnings',
-                    'remittanceCollectionsCentavos'),
-            remittanceRefundsCentavos: BuiltValueNullFieldError.checkNotNull(
-                remittanceRefundsCentavos,
-                r'VendorEarnings',
-                'remittanceRefundsCentavos'),
             earnedCommissionCentavos: BuiltValueNullFieldError.checkNotNull(
                 earnedCommissionCentavos,
                 r'VendorEarnings',

@@ -17,7 +17,7 @@ export function CommissionTermsPage() {
         <p className="text-sm font-semibold">Policy v{selected.version} · Terms v{selected.termsVersion} · {selected.rateLabel} · {selected.status.toLowerCase()}</p>
         <p className="text-sm text-text-secondary">Effective {formatManilaDateTime(selected.effectiveFrom)}</p>
         <PublishedAgreementText content={selected.termsContent ?? 'The published terms are unavailable.'} />
-        {selected.id !== current?.id && <Link className="text-action-primary underline" to="/commission-terms">View current terms</Link>}
+        {selected.id !== current?.id && <Link className="text-text-action underline" to="/commission-terms">View current terms</Link>}
       </article>}
       {!selected && <p>No published commission policy is available.</p>}
       <p className="text-sm text-text-secondary">Owner acceptance remains in Finance or Store Verification.</p>

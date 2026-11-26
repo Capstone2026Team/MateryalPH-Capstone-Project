@@ -11,6 +11,8 @@ class _$VendorDashboardInsightsTrafficStoreVisits
   @override
   final bool tracked;
   @override
+  final int? count;
+  @override
   final String reason;
 
   factory _$VendorDashboardInsightsTrafficStoreVisits(
@@ -20,7 +22,7 @@ class _$VendorDashboardInsightsTrafficStoreVisits
           ._build();
 
   _$VendorDashboardInsightsTrafficStoreVisits._(
-      {required this.tracked, required this.reason})
+      {required this.tracked, this.count, required this.reason})
       : super._();
   @override
   VendorDashboardInsightsTrafficStoreVisits rebuild(
@@ -37,6 +39,7 @@ class _$VendorDashboardInsightsTrafficStoreVisits
     if (identical(other, this)) return true;
     return other is VendorDashboardInsightsTrafficStoreVisits &&
         tracked == other.tracked &&
+        count == other.count &&
         reason == other.reason;
   }
 
@@ -44,6 +47,7 @@ class _$VendorDashboardInsightsTrafficStoreVisits
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, tracked.hashCode);
+    _$hash = $jc(_$hash, count.hashCode);
     _$hash = $jc(_$hash, reason.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -54,6 +58,7 @@ class _$VendorDashboardInsightsTrafficStoreVisits
     return (newBuiltValueToStringHelper(
             r'VendorDashboardInsightsTrafficStoreVisits')
           ..add('tracked', tracked)
+          ..add('count', count)
           ..add('reason', reason))
         .toString();
   }
@@ -69,6 +74,10 @@ class VendorDashboardInsightsTrafficStoreVisitsBuilder
   bool? get tracked => _$this._tracked;
   set tracked(bool? tracked) => _$this._tracked = tracked;
 
+  int? _count;
+  int? get count => _$this._count;
+  set count(int? count) => _$this._count = count;
+
   String? _reason;
   String? get reason => _$this._reason;
   set reason(String? reason) => _$this._reason = reason;
@@ -81,6 +90,7 @@ class VendorDashboardInsightsTrafficStoreVisitsBuilder
     final $v = _$v;
     if ($v != null) {
       _tracked = $v.tracked;
+      _count = $v.count;
       _reason = $v.reason;
       _$v = null;
     }
@@ -107,6 +117,7 @@ class VendorDashboardInsightsTrafficStoreVisitsBuilder
         _$VendorDashboardInsightsTrafficStoreVisits._(
           tracked: BuiltValueNullFieldError.checkNotNull(
               tracked, r'VendorDashboardInsightsTrafficStoreVisits', 'tracked'),
+          count: count,
           reason: BuiltValueNullFieldError.checkNotNull(
               reason, r'VendorDashboardInsightsTrafficStoreVisits', 'reason'),
         );

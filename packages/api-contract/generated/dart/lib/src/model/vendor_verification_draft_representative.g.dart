@@ -142,9 +142,6 @@ const VendorVerificationDraftRepresentativeIdTypeEnum
 const VendorVerificationDraftRepresentativeIdTypeEnum
     _$vendorVerificationDraftRepresentativeIdTypeEnum_UMID =
     const VendorVerificationDraftRepresentativeIdTypeEnum._('UMID');
-const VendorVerificationDraftRepresentativeIdTypeEnum
-    _$vendorVerificationDraftRepresentativeIdTypeEnum_OTHER =
-    const VendorVerificationDraftRepresentativeIdTypeEnum._('OTHER');
 
 VendorVerificationDraftRepresentativeIdTypeEnum
     _$vendorVerificationDraftRepresentativeIdTypeEnumValueOf(String name) {
@@ -157,8 +154,6 @@ VendorVerificationDraftRepresentativeIdTypeEnum
       return _$vendorVerificationDraftRepresentativeIdTypeEnum_PASSPORT;
     case 'UMID':
       return _$vendorVerificationDraftRepresentativeIdTypeEnum_UMID;
-    case 'OTHER':
-      return _$vendorVerificationDraftRepresentativeIdTypeEnum_OTHER;
     default:
       throw ArgumentError(name);
   }
@@ -171,7 +166,6 @@ final BuiltSet<VendorVerificationDraftRepresentativeIdTypeEnum>
   _$vendorVerificationDraftRepresentativeIdTypeEnum_DRIVERS_LICENSE,
   _$vendorVerificationDraftRepresentativeIdTypeEnum_PASSPORT,
   _$vendorVerificationDraftRepresentativeIdTypeEnum_UMID,
-  _$vendorVerificationDraftRepresentativeIdTypeEnum_OTHER,
 ]);
 
 Serializer<VendorVerificationDraftRepresentativeAuthorityEvidenceSourceEnum>
@@ -312,14 +306,12 @@ class _$VendorVerificationDraftRepresentativeIdTypeEnumSerializer
     'DRIVERS_LICENSE': 'DRIVERS_LICENSE',
     'PASSPORT': 'PASSPORT',
     'UMID': 'UMID',
-    'OTHER': 'OTHER',
   };
   static const Map<Object, String> _fromWire = const <Object, String>{
     'NATIONAL_ID': 'NATIONAL_ID',
     'DRIVERS_LICENSE': 'DRIVERS_LICENSE',
     'PASSPORT': 'PASSPORT',
     'UMID': 'UMID',
-    'OTHER': 'OTHER',
   };
 
   @override

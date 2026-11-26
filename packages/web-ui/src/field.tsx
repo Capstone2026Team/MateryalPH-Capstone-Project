@@ -41,7 +41,7 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(
           type={type === 'password' && visible ? 'text' : type}
           {...props}
         />
-        {type === 'password' && <button type="button" className="absolute inset-y-0 right-0 min-h-12 min-w-16 rounded-control px-3 text-sm font-semibold text-action-primary disabled:opacity-50" disabled={props.disabled} aria-label={`${visible ? 'Hide' : 'Show'} ${label.toLowerCase()}`} aria-controls={fieldId} aria-pressed={visible} onClick={() => setVisible((value) => !value)}>{visible ? 'Hide' : 'Show'}</button>}
+        {type === 'password' && <button type="button" className="absolute inset-y-0 right-0 min-h-12 min-w-16 rounded-control px-3 text-sm font-semibold text-text-action disabled:opacity-50" disabled={props.disabled} aria-label={`${visible ? 'Hide' : 'Show'} ${label.toLowerCase()}`} aria-controls={fieldId} aria-pressed={visible} onClick={() => setVisible((value) => !value)}>{visible ? 'Hide' : 'Show'}</button>}
         </div>
         {error ? <span className="text-sm font-normal text-status-error" id={descriptionId} role="alert">{error}</span> : hint ? <span className="text-sm font-normal text-text-secondary" id={descriptionId}>{hint}</span> : null}
       </div>

@@ -10,6 +10,7 @@ import 'auth/auth_repository.dart';
 import 'auth/deep_link_source.dart';
 import 'auth/token_store.dart';
 import 'design_system/theme.dart';
+import 'design_system/theme_preferences.dart';
 import 'onboarding/onboarding_repository.dart';
 import 'screens/buyer_home_screen.dart';
 import 'screens/google_signup_screen.dart';
@@ -23,9 +24,11 @@ import 'screens/welcome_screen.dart';
 import 'screens/terms_screen.dart';
 import 'screens/two_factor_sign_in_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const BuyerApp());
+  final preferences = ThemePreferences();
+  await preferences.load();
+  runApp(BuyerApp(themePreferences: preferences));
 }
 
 class BuyerApp extends StatefulWidget {
@@ -34,11 +37,13 @@ class BuyerApp extends StatefulWidget {
     this.authRepository,
     this.onboardingRepository,
     this.deepLinkSource,
+    this.themePreferences,
   });
 
   final AuthRepository? authRepository;
   final OnboardingRepository? onboardingRepository;
   final DeepLinkSource? deepLinkSource;
+  final ThemePreferences? themePreferences;
 
   @override
   State<BuyerApp> createState() => _BuyerAppState();
@@ -64,6 +69,7 @@ class _BuyerAppState extends State<BuyerApp> {
   late final NotificationsRepository _notifications;
   late final OnboardingRepository _onboardingRepository;
   late final DeepLinkSource _deepLinkSource;
+  late final ThemePreferences _themePreferences;
   StreamSubscription<Uri>? _linkSubscription;
   _AppStage _stage = _AppStage.splash;
   _AppStage _termsOrigin = _AppStage.welcome;
@@ -81,6 +87,8 @@ class _BuyerAppState extends State<BuyerApp> {
   @override
   void initState() {
     super.initState();
+    _themePreferences = widget.themePreferences ?? ThemePreferences();
+    if (widget.themePreferences == null) unawaited(_themePreferences.load());
     _authRepository =
         widget.authRepository ?? AuthRepository(tokenStore: SecureTokenStore());
     _notifications = NotificationsRepository(
@@ -88,6 +96,7 @@ class _BuyerAppState extends State<BuyerApp> {
       () async {
         _notifications.inbox.setActive(false, clear: true);
         await _authRepository.clearAccountSession();
+        await _themePreferences.bindAccount(null);
         if (mounted) {
           _navigatorKey.currentState?.popUntil((route) => route.isFirst);
           setState(() => _stage = _AppStage.welcome);
@@ -110,6 +119,7 @@ class _BuyerAppState extends State<BuyerApp> {
     _linkSubscription?.cancel();
     _sessionRetry?.cancel();
     _notifications.dispose();
+    if (widget.themePreferences == null) _themePreferences.dispose();
     super.dispose();
   }
 
@@ -149,6 +159,13 @@ class _BuyerAppState extends State<BuyerApp> {
       ]);
       if (!mounted) return;
       final authenticated = results[0];
+      if (authenticated) {
+        if (_authRepository.accountId != null) {
+          await _themePreferences.bindAccount(_authRepository.accountId);
+        }
+      } else {
+        await _themePreferences.bindAccount(null);
+      }
       final onboardingComplete = results[1];
       setState(() {
         _stage = _authRepository.restorationFailed
@@ -173,6 +190,7 @@ class _BuyerAppState extends State<BuyerApp> {
   Future<void> _signOut() async {
     _notifications.inbox.setActive(false, clear: true);
     await _authRepository.logout();
+    await _themePreferences.bindAccount(null);
     if (mounted) setState(() => _stage = _AppStage.welcome);
   }
 
@@ -228,6 +246,7 @@ class _BuyerAppState extends State<BuyerApp> {
     if (mounted) setState(() => _stage = _AppStage.splash);
     try {
       await _authRepository.exchangeGoogleMobileCode(code);
+      await _themePreferences.bindAccount(_authRepository.accountId);
       if (mounted) setState(() => _stage = _AppStage.home);
     } on BuyerTwoFactorRequired catch (challenge) {
       // Google proved the identity; the Buyer's authenticator still has to finish sign-in.
@@ -241,7 +260,7 @@ class _BuyerAppState extends State<BuyerApp> {
         _authRepository,
         challenge,
       );
-      if (mounted && signedIn) setState(() => _stage = _AppStage.home);
+      if (mounted && signedIn) await _authenticated();
     } on BuyerAuthException catch (error) {
       if (!mounted) return;
       setState(() => _stage = _AppStage.welcome);
@@ -255,36 +274,62 @@ class _BuyerAppState extends State<BuyerApp> {
     _messengerKey.currentState?.showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _authenticated() async {
+    await _themePreferences.bindAccount(_authRepository.accountId);
+    if (mounted) setState(() => _stage = _AppStage.home);
+  }
+
+  Future<void> _sessionEnded() async {
+    await _themePreferences.bindAccount(null);
+    if (mounted) setState(() => _stage = _AppStage.welcome);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: _navigatorKey,
-      scaffoldMessengerKey: _messengerKey,
-      title: 'MateryalPH Buyer',
-      debugShowCheckedModeBanner: false,
-      theme: BuyerTheme.light,
-      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: BuyerTheme.systemUi,
-        child: NotificationScope(
-          repository: _notifications,
+    return ThemePreferencesScope(
+      preferences: _themePreferences,
+      child: ListenableBuilder(
+        listenable: _themePreferences,
+        builder: (context, _) => MaterialApp(
           navigatorKey: _navigatorKey,
-          active: _stage == _AppStage.home,
-          child: child ?? const SizedBox.shrink(),
-        ),
-      ),
-      home: Builder(
-        builder: (context) {
-          final reduceMotion = MediaQuery.disableAnimationsOf(context);
-          return AnimatedSwitcher(
-            duration: reduceMotion
-                ? Duration.zero
-                : const Duration(milliseconds: 180),
-            child: KeyedSubtree(
-              key: ValueKey(_stage),
-              child: _screenForStage(context),
+          scaffoldMessengerKey: _messengerKey,
+          title: 'MateryalPH Buyer',
+          debugShowCheckedModeBanner: false,
+          theme: BuyerTheme.light,
+          darkTheme: BuyerTheme.dark,
+          themeMode: _themePreferences.mode,
+          themeAnimationDuration:
+              WidgetsBinding
+                  .instance
+                  .platformDispatcher
+                  .accessibilityFeatures
+                  .disableAnimations
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
+          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value: BuyerTheme.overlayFor(Theme.of(context).brightness),
+            child: NotificationScope(
+              repository: _notifications,
+              navigatorKey: _navigatorKey,
+              active: _stage == _AppStage.home,
+              child: child ?? const SizedBox.shrink(),
             ),
-          );
-        },
+          ),
+          home: Builder(
+            builder: (context) {
+              final reduceMotion = MediaQuery.disableAnimationsOf(context);
+              return AnimatedSwitcher(
+                duration: reduceMotion
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
+                child: KeyedSubtree(
+                  key: ValueKey(_stage),
+                  child: _screenForStage(context),
+                ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -305,7 +350,7 @@ class _BuyerAppState extends State<BuyerApp> {
         return LoginScreen(
           onGoogle: () => _startGoogleSignIn(context),
           authRepository: _authRepository,
-          onAuthenticated: () => setState(() => _stage = _AppStage.home),
+          onAuthenticated: _authenticated,
           onRegister: () => _beginTerms(_AppStage.login),
           onForgotPassword: () =>
               setState(() => _stage = _AppStage.passwordRecovery),
@@ -365,7 +410,7 @@ class _BuyerAppState extends State<BuyerApp> {
         return BuyerHomeScreen(
           onSignOut: _signOut,
           repository: _authRepository,
-          onSessionEnded: () => setState(() => _stage = _AppStage.welcome),
+          onSessionEnded: _sessionEnded,
         );
     }
   }

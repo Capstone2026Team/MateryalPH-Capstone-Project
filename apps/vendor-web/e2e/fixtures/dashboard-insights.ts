@@ -84,7 +84,7 @@ export function vendorInsights(owner = true) {
       { key: 'OUT_OF_STOCK', label: 'Variants out of stock', count: 4, severity: 'ALERT', href: '/products/inventory', detail: null },
       { key: 'LIMITED_STOCK', label: 'Variants at or below reorder level', count: 9, severity: 'ACTION', href: '/products/inventory', detail: null },
     ],
-    traffic: { store_visits: { tracked: false, reason: 'MateryalPH does not record storefront visits or listing views, so none are shown.' } },
+    traffic: { store_visits: { tracked: true, count: 842, reason: 'Store Profile visits once per Buyer per Asia/Manila day.' } },
   }
 }
 

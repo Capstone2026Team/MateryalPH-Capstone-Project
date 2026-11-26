@@ -9,9 +9,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const variantClasses: Record<ButtonVariant, string> = {
   primary: 'bg-action-primary text-white hover:bg-action-primary-pressed',
   secondary: 'border border-border-default bg-surface-primary text-text-strong hover:border-brand-orange-300 hover:bg-surface-canvas',
-  outline: 'border border-action-primary bg-surface-primary text-action-primary hover:bg-brand-orange-50',
+  outline: 'border border-text-action bg-surface-primary text-text-action hover:bg-brand-orange-50',
   quiet: 'bg-transparent text-text-strong hover:bg-brand-orange-50',
-  danger: 'bg-status-error text-white hover:brightness-90',
+  danger: 'bg-action-danger text-white hover:brightness-90',
 }
 
 /** Lets a navigation link look identical to a Button without becoming one. */

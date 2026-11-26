@@ -1,6 +1,7 @@
 import {
   AdminFinanceApi,
   AdminFinanceOperationsApi,
+  CommissionStatementTaxBreakdownToJSON,
   type CommissionPolicy,
   type CommissionPolicies,
   type CommissionPolicyPublishRequest,
@@ -8,21 +9,18 @@ import {
   type StatementInvoiceUpdateRequest,
   type FinanceKpi,
   type FinanceKpis,
-  type RemittanceQueueRow,
-  type TaxEvidenceRow,
+  type AdminXenditWallet,
   type ChannelFeeVersion,
   type FinanceReviewItem,
   type ListAdminPaymentsPurposeEnum,
   type ListAdminPaymentsStateEnum,
   type ListFeeStatementsStateEnum,
-  type ListWithholdingAccumulatorsStatusEnum,
-  type WithholdingAccumulatorDetail,
-  type WithholdingAccumulatorView,
-} from '@materyalph/api-client-ts'
+  type ListFinanceReviewItemsRequest,
+  } from '@materyalph/api-client-ts'
 import { createWebApiConfiguration } from '@materyalph/web-ui'
 import { dateQuery, type CalendarRange, type JsonRecord } from './admin-format'
 
-export type { ChannelFeeVersion, FinanceKpi, FinanceKpis,FinanceReviewItem, RemittanceQueueRow, TaxEvidenceRow, WithholdingAccumulatorDetail, WithholdingAccumulatorView }
+export type { ChannelFeeVersion, FinanceKpi, FinanceKpis,FinanceReviewItem, }
 export type Page<T> = { items: T[]; hasMore: boolean; total: number; totals?: Record<string, number> }
 export type { CommissionPolicy, CommissionPolicies, CommissionPolicyPublishRequest, CommissionPolicyPreview }
 
@@ -51,7 +49,8 @@ export async function previewCommissionPolicy(input: CommissionPolicyPublishRequ
 }
 
 export async function getCommissionStatement(statementId: string, page = 1, paymentsPage = 1): Promise<JsonRecord> {
-  return (await financeApi().getAdminCommissionStatement({ statementId, page, paymentsPage })).data
+  const data = (await financeApi().getAdminCommissionStatement({ statementId, page, paymentsPage })).data
+  return { ...data, tax_breakdown: CommissionStatementTaxBreakdownToJSON(data.taxBreakdown) }
 }
 
 export async function resendCommissionEmail(eventId: string, idempotencyKey: string): Promise<void> {
@@ -76,7 +75,7 @@ export async function updateStatementInvoice(statementId: string, input: Stateme
   await financeApi().updateFeeStatementInvoice({ statementId, statementInvoiceUpdateRequest: input, idempotencyKey })
 }
 
-export async function listReviewItems(page: number, state: 'OPEN' | 'RESOLVED', kind?: string, range?: CalendarRange): Promise<Page<FinanceReviewItem>> {
+export async function listReviewItems(page: number, state: 'OPEN' | 'RESOLVED', kind?: ListFinanceReviewItemsRequest['kind'], range?: CalendarRange): Promise<Page<FinanceReviewItem>> {
   const response = await financeApi().listFinanceReviewItems({ page, state, ...(kind ? { kind } : {}), ...dateQuery(range) })
   return pageOf(response.data, response.meta)
 }
@@ -85,18 +84,8 @@ export async function resolveReviewItem(itemId: string, resolution: string): Pro
   await financeApi().resolveFinanceReviewItem({ itemId, reviewResolveRequest: { resolution } })
 }
 
-export async function listAccumulators(page: number, status?: string): Promise<Page<WithholdingAccumulatorView>> {
-  const response = await financeApi().listWithholdingAccumulators({ page, ...(status ? { status: status as ListWithholdingAccumulatorsStatusEnum } : {}) })
-  return pageOf(response.data, response.meta)
-}
 
-export async function getAccumulator(accumulatorId: string): Promise<WithholdingAccumulatorDetail> {
-  return (await financeApi().getWithholdingAccumulator({ accumulatorId })).data
-}
 
-export async function resolveOverlap(accumulatorId: string, overlapCentavos: number, lockVersion: number, reason: string): Promise<WithholdingAccumulatorDetail> {
-  return (await financeApi().resolveWithholdingOverlap({ accumulatorId, overlapResolveRequest: { overlapCentavos, lockVersion, reason } })).data
-}
 
 export async function listStatements(page: number, state?: string, overdue = false, range?: CalendarRange, search?: string, states?: string): Promise<Page<JsonRecord>> {
   const response = await financeApi().listFeeStatements({ page, ...(state ? { state: state as ListFeeStatementsStateEnum } : {}), ...(overdue ? { overdue: true } : {}), ...dateQuery(range), ...(search ? { search } : {}), ...(states ? { states } : {}) })
@@ -129,21 +118,6 @@ export async function financeKpis(from: string, to: string, options: { localForb
   return (await operationsApi(options.localForbidden).getFinanceKpis(dateQuery({ from, to }))).data
 }
 
-export async function remittanceQueue(page: number, reconciliationState?: string, range?: CalendarRange): Promise<Page<RemittanceQueueRow>> {
-  const response = await operationsApi().listRemittanceQueue({ page, ...(reconciliationState ? { reconciliationState: reconciliationState as never } : {}), ...dateQuery(range) })
-  return pageOf(response.data, response.meta)
-}
-
-export async function approveRemittanceReconciliation(assessmentId: string, sourceVersion: string, reason: string, idempotencyKey: string): Promise<void> {
-  await operationsApi().approveRemittanceReconciliation({ assessmentId, idempotencyKey, remittanceReconciliationApproval: { sourceVersion, reason } })
-}
-
-export async function taxEvidenceQueue(page: number, reviewState?: string, range?: CalendarRange): Promise<Page<TaxEvidenceRow>> {
-  const response = await operationsApi().listTaxEvidenceQueue({ page, ...(reviewState ? { reviewState } : {}), ...dateQuery(range) })
-  return pageOf(response.data, response.meta)
-}
-
-export async function listTaxIssues(page: number): Promise<Page<FinanceReviewItem>> {
-  const response = await operationsApi().listTaxIssues({ page })
-  return pageOf(response.data, response.meta)
+export async function getXenditWallet(): Promise<AdminXenditWallet> {
+  return (await operationsApi().getAdminXenditWallet()).data
 }

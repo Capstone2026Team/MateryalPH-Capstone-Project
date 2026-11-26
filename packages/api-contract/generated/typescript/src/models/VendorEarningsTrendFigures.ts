@@ -42,18 +42,6 @@ export interface VendorEarningsTrendFigures {
     /**
      *
      */
-    providerChargesCentavos: number;
-    /**
-     *
-     */
-    simulatedCwtCentavos: number;
-    /**
-     *
-     */
-    estimatedRemittanceCashCentavos: number;
-    /**
-     *
-     */
     earnedCommissionCentavos: number;
 }
 
@@ -66,9 +54,6 @@ export function instanceOfVendorEarningsTrendFigures(value: object): value is Ve
     if ((!('onlineRefundsCentavos' in (value as Record<string, any>)) && !('online_refunds_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['onlineRefundsCentavos'] === undefined && (value as Record<string, any>)['online_refunds_centavos'] === undefined)) return false;
     if ((!('buyerProcessingFeesCentavos' in (value as Record<string, any>)) && !('buyer_processing_fees_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['buyerProcessingFeesCentavos'] === undefined && (value as Record<string, any>)['buyer_processing_fees_centavos'] === undefined)) return false;
     if ((!('physicalCollectionsCentavos' in (value as Record<string, any>)) && !('physical_collections_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['physicalCollectionsCentavos'] === undefined && (value as Record<string, any>)['physical_collections_centavos'] === undefined)) return false;
-    if ((!('providerChargesCentavos' in (value as Record<string, any>)) && !('provider_charges_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['providerChargesCentavos'] === undefined && (value as Record<string, any>)['provider_charges_centavos'] === undefined)) return false;
-    if ((!('simulatedCwtCentavos' in (value as Record<string, any>)) && !('simulated_cwt_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['simulatedCwtCentavos'] === undefined && (value as Record<string, any>)['simulated_cwt_centavos'] === undefined)) return false;
-    if ((!('estimatedRemittanceCashCentavos' in (value as Record<string, any>)) && !('estimated_remittance_cash_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['estimatedRemittanceCashCentavos'] === undefined && (value as Record<string, any>)['estimated_remittance_cash_centavos'] === undefined)) return false;
     if ((!('earnedCommissionCentavos' in (value as Record<string, any>)) && !('earned_commission_centavos' in (value as Record<string, any>))) || ((value as Record<string, any>)['earnedCommissionCentavos'] === undefined && (value as Record<string, any>)['earned_commission_centavos'] === undefined)) return false;
     return true;
 }
@@ -88,9 +73,6 @@ export function VendorEarningsTrendFiguresFromJSONTyped(json: any, ignoreDiscrim
         'onlineRefundsCentavos': json['online_refunds_centavos'],
         'buyerProcessingFeesCentavos': json['buyer_processing_fees_centavos'],
         'physicalCollectionsCentavos': json['physical_collections_centavos'],
-        'providerChargesCentavos': json['provider_charges_centavos'],
-        'simulatedCwtCentavos': json['simulated_cwt_centavos'],
-        'estimatedRemittanceCashCentavos': json['estimated_remittance_cash_centavos'],
         'earnedCommissionCentavos': json['earned_commission_centavos'],
     };
 }
@@ -111,9 +93,6 @@ export function VendorEarningsTrendFiguresToJSONTyped(value?: VendorEarningsTren
         'online_refunds_centavos': value['onlineRefundsCentavos'],
         'buyer_processing_fees_centavos': value['buyerProcessingFeesCentavos'],
         'physical_collections_centavos': value['physicalCollectionsCentavos'],
-        'provider_charges_centavos': value['providerChargesCentavos'],
-        'simulated_cwt_centavos': value['simulatedCwtCentavos'],
-        'estimated_remittance_cash_centavos': value['estimatedRemittanceCashCentavos'],
         'earned_commission_centavos': value['earnedCommissionCentavos'],
     };
 }

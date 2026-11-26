@@ -194,7 +194,7 @@ class _BuyerHelpCenterScreenState extends State<BuyerHelpCenterScreen> {
     ].where((topic) => topic.answers.isNotEmpty).toList();
     final found = topics.fold(0, (sum, topic) => sum + topic.answers.length);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       appBar: buyerAccountBar(context, 'Help Center'),
       body: SafeArea(
         child: ListView(
@@ -214,7 +214,7 @@ class _BuyerHelpCenterScreenState extends State<BuyerHelpCenterScreen> {
                   liveRegion: true,
                   child: Text(
                     found == 1 ? '1 answer found' : '$found answers found',
-                    style: const TextStyle(color: BuyerTheme.muted),
+                    style: TextStyle(color: BuyerTheme.of(context).muted),
                   ),
                 ),
               ),
@@ -293,7 +293,7 @@ class BuyerHelpTopicScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
+    backgroundColor: BuyerTheme.of(context).surface,
     appBar: buyerAccountBar(context, topic.title),
     body: SafeArea(
       child: ListView(
@@ -338,19 +338,19 @@ class _AnswerTile extends StatelessWidget {
         expandedAlignment: Alignment.centerLeft,
         shape: const Border(),
         collapsedShape: const Border(),
-        iconColor: BuyerTheme.action,
-        collapsedIconColor: BuyerTheme.muted,
+        iconColor: BuyerTheme.of(context).action,
+        collapsedIconColor: BuyerTheme.of(context).muted,
         title: Text(
           answer.question,
-          style: const TextStyle(
-            color: BuyerTheme.ink,
+          style: TextStyle(
+            color: BuyerTheme.of(context).ink,
             fontWeight: FontWeight.w600,
           ),
         ),
         children: [
           Text(
             answer.answer,
-            style: const TextStyle(color: BuyerTheme.muted, height: 1.45),
+            style: TextStyle(color: BuyerTheme.of(context).muted, height: 1.45),
           ),
         ],
       ),

@@ -122,7 +122,7 @@ final class PhaseFifteenNotificationsTest extends TestCase
         foreach ([[$owner, 'OWNER'], [$manager, 'STORE_MANAGER']] as [$user, $role]) {
             DB::table('vendor_memberships')->insert(['id' => (string) Str::uuid7(), 'vendor_organization_id' => $org->id, 'user_id' => $user->id, 'role' => $role, 'status' => 'ACTIVE', 'created_at' => now(), 'updated_at' => now()]);
         }
-        app(FinanceNotifier::class)->owner($org->id, 'Threshold changed', 'Review your withholding status.', true, 'WITHHOLDING_ACCUMULATOR', (string) Str::uuid7());
+        app(FinanceNotifier::class)->owner($org->id, 'Payment changed', 'Review your payment status.', true, 'VENDOR_ORGANIZATION', (string) Str::uuid7());
         self::assertSame([(int) $owner->id], DB::table('notifications')->pluck('user_id')->all());
         $notice = DB::table('notifications')->first();
         app(NotificationService::class)->enqueue($notice->id, 'FINANCE_NOTICE');

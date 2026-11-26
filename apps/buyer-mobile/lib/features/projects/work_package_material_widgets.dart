@@ -30,13 +30,13 @@ class UnlistedBadge extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(999),
-      color: BuyerTheme.canvas,
-      border: Border.all(color: BuyerTheme.border),
+      color: BuyerTheme.of(context).canvas,
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Text(
       'Unlisted',
       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-        color: BuyerTheme.muted,
+        color: BuyerTheme.of(context).muted,
         fontWeight: FontWeight.w700,
       ),
     ),
@@ -46,7 +46,7 @@ class UnlistedBadge extends StatelessWidget {
 BoxDecoration _panel(BuildContext context, {Color? color}) => BoxDecoration(
   color: color ?? Theme.of(context).colorScheme.surface,
   borderRadius: BorderRadius.circular(16),
-  border: Border.all(color: BuyerTheme.border),
+  border: Border.all(color: BuyerTheme.of(context).border),
 );
 
 /// Shows how much of the Project budget is still unallocated and what remains
@@ -75,16 +75,16 @@ class ProjectReserveHint extends StatelessWidget {
         return Container(
           margin: const EdgeInsets.only(top: 8),
           padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
-          decoration: _panel(context, color: BuyerTheme.canvas),
+          decoration: _panel(context, color: BuyerTheme.of(context).canvas),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     LucideIcons.wallet,
                     size: 16,
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -94,7 +94,7 @@ class ProjectReserveHint extends StatelessWidget {
                         Text(
                           'Available from Project budget',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: BuyerTheme.muted,
+                            color: BuyerTheme.of(context).muted,
                           ),
                         ),
                         Text.rich(
@@ -108,7 +108,9 @@ class ProjectReserveHint extends StatelessWidget {
                               ),
                               TextSpan(
                                 text: ' of ${projectMoney(projectCentavos)}',
-                                style: const TextStyle(color: BuyerTheme.muted),
+                                style: TextStyle(
+                                  color: BuyerTheme.of(context).muted,
+                                ),
                               ),
                             ],
                           ),
@@ -139,7 +141,7 @@ class ProjectReserveHint extends StatelessWidget {
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: over > 0
                           ? theme.colorScheme.error
-                          : BuyerTheme.successStrong,
+                          : BuyerTheme.of(context).successStrong,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -200,14 +202,14 @@ class CompactItemTile extends StatelessWidget {
               width: 24,
               height: 24,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: BuyerTheme.brandSoft,
+              decoration: BoxDecoration(
+                color: BuyerTheme.of(context).brandSoft,
                 shape: BoxShape.circle,
               ),
               child: Text(
                 '${index + 1}',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: BuyerTheme.actionPressed,
+                  color: BuyerTheme.of(context).actionPressed,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -250,8 +252,8 @@ class CompactItemTile extends StatelessWidget {
                         children: [
                           TextSpan(
                             text: amount,
-                            style: const TextStyle(
-                              color: BuyerTheme.action,
+                            style: TextStyle(
+                              color: BuyerTheme.of(context).action,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -261,7 +263,7 @@ class CompactItemTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                   ],

@@ -9,14 +9,14 @@
   --mp-viz-seq-2: var(--mp-color-brand-orange-300);
   --mp-viz-seq-3: var(--mp-color-brand-orange-500);
   --mp-viz-seq-4: var(--mp-color-action-primary);
-  --mp-viz-seq-5: #7c2d12;
+  --mp-viz-seq-5: var(--mp-color-chart-magnitude-max);
   --mp-viz-empty: var(--mp-color-surface-canvas);
-  --mp-viz-suppressed: #e5e7eb;
-  --mp-viz-series-1: var(--mp-color-action-primary);
+  --mp-viz-suppressed: var(--mp-color-border-default);
+  --mp-viz-series-1: var(--mp-color-text-action);
   --mp-viz-series-2: var(--mp-color-text-secondary);
   --mp-viz-series-3: var(--mp-color-status-success);
   --mp-viz-series-4: var(--mp-viz-warning);
-  --mp-viz-series-5: var(--mp-color-action-primary-pressed);
+  --mp-viz-series-5: var(--mp-color-chart-strong);
   --mp-viz-series-6: var(--mp-color-text-strong);
   --mp-viz-success: var(--mp-color-status-success);
   /* Deepen the warning token for a visible mark on white chart surfaces. */
@@ -57,6 +57,13 @@
   background-position: center;
   background-repeat: no-repeat;
 }
+
+/* Match the plot to its available height while preserving the measured SVG label sizes. */
+.mp-dashboard-panel-body:has(> .mp-viz[data-fill-height]) { display: flex; flex-direction: column; }
+.mp-viz[data-fill-height] { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.mp-viz[data-fill-height] > .mp-trend-plot { flex: 1; min-height: 176px; }
+.mp-viz[data-fill-height] .mp-trend-frame { position: absolute; inset: 0; }
+.mp-viz[data-fill-height] .mp-trend-frame > svg { display: block; height: 100%; }
 
 /* Sales header: gross sales on the left, period totals on the right. */
 .mp-trend-overview {
@@ -104,6 +111,11 @@
   stroke: var(--mp-color-focus-ring);
   stroke-width: 2.5;
 }
+
+/* Size to the tallest message at the current width so hover/focus cannot move the map. */
+.mp-geo-map-status, .mp-geo-map-status-sizing { display: grid; grid-template-columns: minmax(0, 1fr); }
+.mp-geo-map-status > *, .mp-geo-map-status-sizing > span { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; }
+.mp-geo-map-status-sizing { visibility: hidden; pointer-events: none; user-select: none; }
 
 /* Keep labels readable and identifiers visible while wide metric tables scroll. */
 .mp-geo-table :is(th, td) {

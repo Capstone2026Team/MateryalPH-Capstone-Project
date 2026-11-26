@@ -61,7 +61,8 @@ function summary(overrides: Partial<OrderSummary> = {}): OrderSummary {
     id: 'order-1', reference: 'ORD-2026-ABCDEFGH', vendor: { id: 'vendor-1', name: 'Test Supply' }, submittedAt: new Date('2026-10-05T01:00:00Z'), procurementType: 'ITEM_BASED', confirmationSource: null,
     states: states('AWAITING_VENDOR_CONFIRMATION'), fulfillmentMethod: 'PICKUP', paymentMethod: 'ONLINE', lineCount: 2, firstLine: { displayName: 'Hollow block 4"', image: null },
     materialsCentavos: 18000, deliveryCentavos: 0, commercialTotalCentavos: 18000, deliveryPending: false, deadline: { kind: 'VENDOR_RESPONSE', at: new Date('2026-10-06T01:00:00Z') },
-    expectedFulfillmentDate: null, buyer: { displayName: 'Maria Buyer' }, primaryAction: 'CONFIRM', nrpcIndicator: false, ...overrides,
+    expectedFulfillmentDate: null, buyer: { displayName: 'Maria Buyer' }, primaryAction: 'CONFIRM', nrpcIndicator: false,
+    itemPreviews: [{ id: 'line-1', displayName: 'Hollow block 4"', image: null }, ...(overrides.lineCount === 1 ? [] : [{ id: 'line-2', displayName: 'Portland cement', image: null }])], ...overrides,
   }
 }
 
@@ -91,16 +92,19 @@ beforeEach(() => {
 
 const openDetail = () => render(<MemoryRouter initialEntries={['/orders/order-1']}><Routes><Route path="/orders/:orderId" element={<VendorOrderDetailPage />} /></Routes></MemoryRouter>)
 
-test.each(['full', 'drawer'])('the %s order shows the private buyer photo and falls back to initials on image failure', async mode => {
+test.each(['full', 'drawer', 'list'])('the %s order shows the private buyer photo and falls back to initials on image failure', async mode => {
   const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:buyer-profile')
   const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
   vi.mocked(orders.getOrder).mockResolvedValue(detail({ buyer: { displayName: 'Maria Buyer', profilePhotoPath: '/vendor/orders/00000000-0000-7000-8000-000000000001/buyer-photo?version=1' } }))
   vi.mocked(orders.readOrderBuyerPhoto).mockResolvedValue(new Blob(['photo'], { type: 'image/png' }))
-  vi.mocked(orders.listOrders).mockResolvedValue({ items: [summary()], meta: { group: 'NEW', counts: { NEW: 1 }, page: 1, perPage: 20, total: 1, hasMore: false, currentAsOf: new Date() } })
-  const view = mode === 'full' ? openDetail() : render(<MemoryRouter initialEntries={['/orders?order=order-1']}><Routes><Route path="/orders" element={<VendorOrdersPage />} /></Routes></MemoryRouter>)
+  vi.mocked(orders.listOrders).mockResolvedValue({ items: [summary({ buyer: { displayName: 'Maria Buyer', profilePhotoPath: '/vendor/orders/00000000-0000-7000-8000-000000000001/buyer-photo?version=1' } })], meta: { group: 'NEW', counts: { NEW: 1 }, page: 1, perPage: 20, total: 1, hasMore: false, currentAsOf: new Date() } })
+  const view = mode === 'full' ? openDetail() : render(<MemoryRouter initialEntries={[mode === 'drawer' ? '/orders?order=order-1' : '/orders']}><Routes><Route path="/orders" element={<VendorOrdersPage />} /></Routes></MemoryRouter>)
   await waitFor(() => expect(view.container.querySelector('img[src="blob:buyer-profile"]')).not.toBeNull())
-  fireEvent.error(view.container.querySelector('img[src="blob:buyer-profile"]')!)
-  expect(screen.getByText('MB')).toBeVisible()
+  const photo = view.container.querySelector('img[src="blob:buyer-profile"]')!
+  const avatar = photo.parentElement!
+  fireEvent.error(photo)
+  expect(avatar).toHaveTextContent('MB')
+  expect(avatar).toBeVisible()
   view.unmount()
   expect(revoke).toHaveBeenCalledWith('blob:buyer-profile')
   create.mockRestore(); revoke.mockRestore()
@@ -218,6 +222,56 @@ test('the status-filtered list shows counts, separate payment state and one domi
   expect(within(table).getByText('Payment: Payment due')).toBeInTheDocument()
   expect(within(table).getByText('Includes NRPC')).toBeInTheDocument()
   expect(within(table).getByText('Auto-accepted')).toBeInTheDocument()
+})
+
+test('all item names are visible and current photos cycle without opening order details', async () => {
+  const itemPreviews = [
+    { id: 'line-1', displayName: 'Hollow block', image: { url: 'https://example.test/block.jpg', altText: 'Hollow block photo' } },
+    { id: 'line-2', displayName: 'Portland cement', image: { url: 'https://example.test/cement.jpg', altText: 'Cement photo' } },
+  ]
+  vi.mocked(orders.listOrders).mockResolvedValue({ items: [summary({ itemPreviews })], meta: { group: 'NEW', counts: { NEW: 1 }, page: 1, perPage: 20, total: 1, hasMore: false, currentAsOf: new Date() } })
+  render(<MemoryRouter initialEntries={['/orders']}><Routes><Route path="/orders" element={<VendorOrdersPage />} /></Routes></MemoryRouter>)
+  const card = await screen.findByRole('article', { name: 'ORD-2026-ABCDEFGH' })
+  const gallery = within(card).getByRole('region', { name: 'Order item photos' })
+  expect(within(card).getByRole('heading', { name: 'Hollow block Portland cement' })).toBeVisible()
+  expect(within(card).queryByText(/Item-Based|Project-Based/)).not.toBeInTheDocument()
+  fireEvent.click(within(gallery).getByRole('button', { name: 'Next item photo' }))
+  expect(await within(gallery).findByRole('img', { name: 'Cement photo' })).toHaveAttribute('src', 'https://example.test/cement.jpg')
+  expect(within(gallery).getByText('2 / 2')).toBeVisible()
+  fireEvent.keyDown(within(gallery).getByRole('button', { name: 'Next item photo' }), { key: 'ArrowRight' })
+  expect(within(gallery).getByRole('img', { name: 'Hollow block photo' })).toBeVisible()
+  fireEvent.click(within(gallery).getByRole('button', { name: 'Previous item photo' }))
+  expect(within(gallery).getByRole('img', { name: 'Cement photo' })).toBeVisible()
+  const photo = gallery.querySelector('[data-stacked]')!
+  fireEvent.touchStart(photo, { touches: [{ clientX: 100, clientY: 20 }] })
+  fireEvent.touchEnd(photo, { changedTouches: [{ clientX: 20, clientY: 25 }] })
+  expect(within(gallery).getByRole('img', { name: 'Hollow block photo' })).toBeVisible()
+  fireEvent.click(within(gallery).getByRole('button', { name: 'Next item photo' }))
+  fireEvent.error(within(gallery).getByRole('img', { name: 'Cement photo' }))
+  expect(within(gallery).queryByRole('img')).not.toBeInTheDocument()
+  expect(orders.getOrder).not.toHaveBeenCalled()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('list refresh updates current photos and never renders the historical snapshot thumbnail', async () => {
+  const itemPreviews = [{ id: 'line-1', displayName: 'Hollow block', image: { url: 'https://example.test/current.png', altText: 'Current photo' } }]
+  const firstLine = { displayName: 'Hollow block', image: { url: 'https://example.test/historical.png', altText: 'Historical photo' } }
+  const meta = { group: 'NEW' as const, counts: { NEW: 1 }, page: 1, perPage: 20, total: 1, hasMore: false, currentAsOf: new Date() }
+  vi.mocked(orders.listOrders).mockResolvedValue({ items: [summary({ itemPreviews, firstLine, lineCount: 1 })], meta })
+  render(<MemoryRouter initialEntries={['/orders']}><Routes><Route path="/orders" element={<VendorOrdersPage />} /></Routes></MemoryRouter>)
+  const card = await screen.findByRole('article', { name: 'ORD-2026-ABCDEFGH' })
+  expect(within(card).getByRole('img', { name: 'Current photo' })).toHaveAttribute('src', 'https://example.test/current.png')
+  expect(within(card).queryByRole('img', { name: 'Historical photo' })).not.toBeInTheDocument()
+  vi.mocked(orders.listOrders).mockResolvedValue({ items: [summary({ itemPreviews: [{ ...itemPreviews[0]!, image: { url: 'https://example.test/replaced.png', altText: 'Replaced photo' } }], firstLine, lineCount: 1 })], meta })
+  act(() => window.dispatchEvent(new Event('materyalph:domain-refresh')))
+  expect(await within(card).findByRole('img', { name: 'Replaced photo' })).toHaveAttribute('src', 'https://example.test/replaced.png')
+})
+
+test('a single-item card has no photo navigation', async () => {
+  vi.mocked(orders.listOrders).mockResolvedValue({ items: [summary({ lineCount: 1 })], meta: { group: 'NEW', counts: { NEW: 1 }, page: 1, perPage: 20, total: 1, hasMore: false, currentAsOf: new Date() } })
+  render(<MemoryRouter initialEntries={['/orders']}><Routes><Route path="/orders" element={<VendorOrdersPage />} /></Routes></MemoryRouter>)
+  const card = await screen.findByRole('article', { name: 'ORD-2026-ABCDEFGH' })
+  expect(within(card).queryByRole('button', { name: /item photo/ })).not.toBeInTheDocument()
 })
 
 test('New requests is the default and the order interface has no All section', async () => {
@@ -460,6 +514,31 @@ test('the Buyer breakdown retains the gross, discount and net materials when amo
   expect(screen.getByText('No VAT included')).toBeInTheDocument()
   expect(screen.getByText('Order total').closest('div')).toHaveTextContent('₱162.00')
 })
+
+for (const mode of ['full', 'drawer'] as const) {
+  test.each([
+    ['COMPLETED', 'PAID', false],
+    ['COMPLETED', 'PENDING', true],
+    ['PROCESSING', 'PAID', true],
+  ] as const)(`${mode} order breakdown shows the e-wallet fee for %s / %s: %s`, async (orderState, paymentState, showFee) => {
+    const orderStates = states(orderState, paymentState)
+    vi.mocked(orders.getOrder).mockResolvedValue(detail({ states: orderStates, primaryAction: 'NONE',
+      money: { ...money, processingFee: { status: 'QUOTED', amountCentavos: 755 } } }))
+    vi.mocked(orders.listOrders).mockResolvedValue({ items: [summary({ states: orderStates, primaryAction: 'NONE' })],
+      meta: { group: 'NEW', counts: { NEW: 1 }, page: 1, perPage: 20, total: 1, hasMore: false, currentAsOf: new Date() } })
+    if (mode === 'full') openDetail()
+    else render(<MemoryRouter initialEntries={['/orders?order=order-1']}><Routes><Route path="/orders" element={<VendorOrdersPage />} /></Routes></MemoryRouter>)
+
+    const breakdown = within(await screen.findByRole('region', { name: mode === 'full' ? 'Buyer payment breakdown' : 'Order total' }))
+    if (showFee) {
+      expect(breakdown.getByText('E-wallet transaction fee', { exact: true }).closest('div')).toHaveTextContent('₱7.55')
+    } else {
+      expect(breakdown.queryAllByText(/e-wallet transaction fee/i)).toHaveLength(0)
+      expect(breakdown.queryByText('₱7.55')).not.toBeInTheDocument()
+    }
+    expect(breakdown.getByText('Order total', { exact: true }).closest('div')).toHaveTextContent('₱180.00')
+  })
+}
 
 test('five separate state rows name each area in text', () => {
   render(<OrderStateRows states={states('AWAITING_PAYMENT', 'PENDING')} />)

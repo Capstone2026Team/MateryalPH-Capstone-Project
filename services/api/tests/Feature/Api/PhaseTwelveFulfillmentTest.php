@@ -12,6 +12,7 @@ use App\Domain\Orders\CancellationService;
 use App\Domain\Orders\OrderDeliveryPlanner;
 use App\Domain\Payments\PaymentReconciliationService;
 use App\Domain\Payments\PhysicalPaymentService;
+use App\Domain\Payments\XenditBalanceGateway;
 use App\Domain\Vendors\AddressGeocoder;
 use App\Domain\Vendors\StoreOperatingSchedule;
 use App\Domain\Vendors\VendorFileScanner;
@@ -311,10 +312,7 @@ final class PhaseTwelveFulfillmentTest extends TestCase
         self::assertSame([0, 'CANCELLED', 0], [$this->activeHolds($paid), (string) DB::table('fee_assessments')->where('order_id', $paid)->value('state'), DB::table('nfr_events')->count()]);
         self::assertSame(0, DB::table('dispute_cases')->count(), 'A cancellation never opens a dispute.');
 
-        // While the refund is only pending, the collection still counts toward the FIN-04A counter.
-        $assessment = DB::table('remittance_assessments')->where('payment_id', $paymentId)->first();
-        $counterBefore = (int) DB::table('vendor_withholding_accumulators')->where('id', $assessment->accumulator_id)->value('g_accumulated_centavos');
-        self::assertSame(['POSTED', true], [$assessment->calculation_state, (int) $assessment->gross_basis_centavos > 0 && $counterBefore >= (int) $assessment->gross_basis_centavos]);
+        self::assertSame(0, DB::table('remittance_assessments')->where('payment_id', $paymentId)->count());
 
         // Only a verified provider event completes it; duplicate and reordered events change nothing.
         $success = $this->gateway->settleRefund((string) $refund->provider_reference);
@@ -323,15 +321,8 @@ final class PhaseTwelveFulfillmentTest extends TestCase
         $this->deliverWebhook($success, 'wh-refund-2')->assertOk();
         self::assertSame(['REFUNDED', 'REFUNDED'], [(string) DB::table('refunds')->where('id', $refund->id)->value('state'), (string) DB::table('orders')->where('id', $paid)->value('refund_state')]);
 
-        // Refunded money is not paid: the fully refunded collection is voided once and leaves the uncrossed counter.
-        self::assertSame('VOIDED', (string) DB::table('remittance_assessments')->where('id', $assessment->id)->value('calculation_state'));
-        self::assertSame($counterBefore - (int) $assessment->gross_basis_centavos, (int) DB::table('vendor_withholding_accumulators')->where('id', $assessment->accumulator_id)->value('g_accumulated_centavos'));
-        self::assertSame(1, DB::table('vendor_withholding_status_events')->where('assessment_id', $assessment->id)->where('reason_code', 'COLLECTION_REFUNDED_VOIDED')->count());
-        self::assertSame(0, (int) DB::table('financial_ledger_entries')->where('ledger', 'DEMO_FLOW')->where('source_id', $assessment->id)->where('account_code', 'COLLECTION_CONTROL')
-            ->selectRaw("COALESCE(SUM(CASE WHEN direction = 'DEBIT' THEN amount_centavos ELSE -amount_centavos END), 0) AS net")->value('net'), 'The simulated postings net to zero after the void.');
-        self::assertSame(['NOT_REQUIRED', 'SYSTEM'], [(string) DB::table('tax_adjustments')->where('remittance_assessment_id', $assessment->id)->value('state'), (string) DB::table('tax_adjustments')->where('remittance_assessment_id', $assessment->id)->value('opened_by')],
-            'Nothing is left to review once the collection is voided; the case is kept, never deleted.');
-        self::assertSame(1, DB::table('audit_logs')->where('action', 'TAX_ADJUSTMENT_NOT_REQUIRED')->count());
+        self::assertSame(0, DB::table('remittance_assessments')->where('payment_id', $paymentId)->count());
+        self::assertSame(0, DB::table('tax_adjustments')->count());
         $failedLater = $success;
         $failedLater['event'] = 'refund.failed';
         $failedLater['data']['status'] = 'FAILED';
@@ -446,16 +437,14 @@ final class PhaseTwelveFulfillmentTest extends TestCase
             ->assertJsonPath('data.0.collected_centavos', 0)->assertJsonPath('data.0.net_collected_centavos', 0);
     }
 
-    public function test_vendor_cancellation_of_a_mixed_paid_nrpc_order_refunds_the_online_payment_forfeits_nrpc_and_keeps_tax_review_separate(): void
+    public function test_vendor_cancellation_of_a_mixed_paid_nrpc_order_refunds_online_payment_and_reimburses_cash_without_tax_records(): void
     {
         [$store, $owner, $buyer, $orderId, $nrpcPayment] = $this->paidInStoreNrpc('Mixed Cancel');
         $staff = $this->teamMember($store, 'STORE_STAFF');
         $this->signInStoreMember($staff);
         $this->post('/api/v1/vendor/orders/'.$orderId.'/physical-payments', ['amount_centavos' => 400000, 'file' => UploadedFile::fake()->image('cash.png')], ['Idempotency-Key' => (string) Str::uuid7(), 'Accept' => 'application/json'])->assertCreated();
         $this->milestone($owner, $orderId, 'PROCESSING')->assertOk();
-        $assessment = DB::table('remittance_assessments')->where('payment_id', $nrpcPayment)->first();
-        $accumulator = DB::table('vendor_withholding_accumulators')->where('id', $assessment->accumulator_id)->first();
-        self::assertSame([100000, 500], [(int) $assessment->gross_basis_centavos, (int) $assessment->withheld_centavos]);
+        self::assertSame(0, DB::table('remittance_assessments')->where('payment_id', $nrpcPayment)->count());
 
         foreach (['CUSTOMER_SERVICE', 'FULFILLMENT', 'INVENTORY'] as $role) {
             $this->signInStoreMember($this->teamMember($store, $role));
@@ -487,11 +476,8 @@ final class PhaseTwelveFulfillmentTest extends TestCase
         $this->getJson('/api/v1/admin/order-operations/reimbursements?page=0')->assertUnprocessable();
         $this->getJson('/api/v1/admin/order-operations/reimbursements?from=2000-01-01&to=2000-01-02')->assertOk()->assertJsonCount(0, 'data');
 
-        // FIN-07: posted CWT goes to ADJUSTMENT_REQUIRED; the FIN-04A counter and status never move back.
-        $adjustment = DB::table('tax_adjustments')->where('remittance_assessment_id', $assessment->id)->first();
-        self::assertSame(['ADJUSTMENT_REQUIRED', 'SYSTEM', (string) $refund->id], [$adjustment->state, $adjustment->opened_by, (string) $adjustment->refund_id]);
-        $after = DB::table('vendor_withholding_accumulators')->where('id', $accumulator->id)->first();
-        self::assertSame([(int) $accumulator->g_accumulated_centavos, $accumulator->withholding_status], [(int) $after->g_accumulated_centavos, $after->withholding_status]);
+        self::assertSame(0, DB::table('tax_adjustments')->count());
+        self::assertSame(0, DB::table('vendor_withholding_accumulators')->count());
 
         // Evidenced reimbursement, then the Buyer's acknowledgment confirms it.
         $this->signInBuyer($buyer);
@@ -507,29 +493,13 @@ final class PhaseTwelveFulfillmentTest extends TestCase
             ->assertJsonPath('data.reimbursements_total', 1)->assertJsonPath('data.reimbursements_pending', 0);
     }
 
-    public function test_a_fully_refunded_collection_in_a_crossed_taxable_year_is_never_voided_or_lowered(): void
-    {
-        [, , $buyer, $orderId, $paymentId] = $this->paidPickup('Crossed Year Refund');
-        $assessment = DB::table('remittance_assessments')->where('payment_id', $paymentId)->first();
-        DB::table('vendor_withholding_accumulators')->where('id', $assessment->accumulator_id)->update(['withholding_status' => 'SUBJECT_THRESHOLD_BREACHED', 'status_reason_code' => 'THRESHOLD_CROSSED',
-            'crossed_at' => now(), 'crossing_assessment_id' => $assessment->id]);
-        $counter = (int) DB::table('vendor_withholding_accumulators')->where('id', $assessment->accumulator_id)->value('g_accumulated_centavos');
-
-        $this->cancelConfirmed($buyer, $orderId);
-        $refund = DB::table('refunds')->where('order_id', $orderId)->first();
-        $this->deliverWebhook($this->gateway->settleRefund((string) $refund->provider_reference), 'wh-crossed-refund')->assertOk();
-
-        self::assertSame('REFUNDED', (string) DB::table('refunds')->where('id', $refund->id)->value('state'));
-        self::assertSame('POSTED', (string) DB::table('remittance_assessments')->where('id', $assessment->id)->value('calculation_state'), 'A crossing is final for the year; the posted assessment stays.');
-        self::assertSame($counter, (int) DB::table('vendor_withholding_accumulators')->where('id', $assessment->accumulator_id)->value('g_accumulated_centavos'));
-        self::assertSame(0, DB::table('vendor_withholding_status_events')->where('assessment_id', $assessment->id)->where('reason_code', 'COLLECTION_REFUNDED_VOIDED')->count());
-        self::assertSame(1, DB::table('tax_adjustments')->where('remittance_assessment_id', $assessment->id)->count(), 'The FIN-07 tax review is the only follow-up.');
-    }
-
     public function test_provider_timeouts_rejections_and_authorized_retry_keep_refunds_pending_until_verified(): void
     {
+        $this->mock(XenditBalanceGateway::class)->shouldReceive('balance')->andReturn(12345);
         // A timeout after the provider created the refund: the resend reuses the key, so there is one provider refund.
-        [, , $buyer, $orderId] = $this->paidPickup('Timeout Refund');
+        [, $timeoutOwner, $buyer, $orderId] = $this->paidPickup('Timeout Refund');
+        $paid = DB::table('payments')->where('order_id', $orderId)->where('state', 'PAID')->sole();
+        $paidMonth = CarbonImmutable::parse($paid->paid_at)->setTimezone('Asia/Manila');
         $this->gateway->nextRefund = 'TIMEOUT_AFTER_CREATE';
         $this->cancelConfirmed($buyer, $orderId);
         $refund = DB::table('refunds')->where('order_id', $orderId)->first();
@@ -542,10 +512,15 @@ final class PhaseTwelveFulfillmentTest extends TestCase
         $this->travel(2)->minutes();
         app(PaymentReconciliationService::class)->sweep();
         self::assertSame('REFUND_PENDING', (string) DB::table('refunds')->where('id', $refund->id)->value('state'), 'Reconciliation reads a pending provider refund and waits.');
+        $this->signInStoreMember($timeoutOwner);
+        $this->getJson('/api/v1/vendor/finance/xendit-wallet?year='.$paidMonth->year)->assertOk()
+            ->assertJsonPath('data.months.'.($paidMonth->month - 1).'.earnings_centavos', (int) $paid->principal_centavos);
         $this->gateway->settleRefund((string) $refund->provider_reference);
         $this->travel(2)->minutes();
         app(PaymentReconciliationService::class)->sweep();
         self::assertSame('REFUNDED', (string) DB::table('refunds')->where('id', $refund->id)->value('state'), 'Reconciliation completes it without a webhook.');
+        $this->getJson('/api/v1/vendor/finance/xendit-wallet?year='.$paidMonth->year)->assertOk()
+            ->assertJsonPath('data.months.'.($paidMonth->month - 1).'.earnings_centavos', 0)->assertJsonPath('data.annual_earnings_centavos', 0);
 
         // A definitive rejection (insufficient balance) stays visible; only the Owner or an Admin may retry.
         [$store, $owner, $rejectedBuyer, $rejected] = $this->paidPickup('Rejected Refund');
@@ -553,6 +528,11 @@ final class PhaseTwelveFulfillmentTest extends TestCase
         $this->cancelConfirmed($rejectedBuyer, $rejected);
         $failed = DB::table('refunds')->where('order_id', $rejected)->first();
         self::assertSame(['REFUND_FAILED', 'INSUFFICIENT_BALANCE', 'REFUND_FAILED'], [$failed->state, $failed->failure_code, (string) DB::table('orders')->where('id', $rejected)->value('refund_state')]);
+        $failedPayment = DB::table('payments')->where('order_id', $rejected)->where('state', 'PAID')->sole();
+        $failedMonth = CarbonImmutable::parse($failedPayment->paid_at)->setTimezone('Asia/Manila');
+        $this->signInStoreMember($owner);
+        $this->getJson('/api/v1/vendor/finance/xendit-wallet?year='.$failedMonth->year)->assertOk()
+            ->assertJsonPath('data.months.'.($failedMonth->month - 1).'.earnings_centavos', (int) $failedPayment->principal_centavos);
         self::assertSame(1, DB::table('finance_review_items')->where('kind', 'REFUND_EXCEPTION')->where('source_id', $failed->id)->where('state', 'OPEN')->count());
         self::assertSame(1, DB::table('notifications')->where('user_id', $owner->id)->where('category', 'FINANCE_MANDATORY')->where('title', 'like', 'Refund failed%')->count());
         $this->signInBuyer($rejectedBuyer);
@@ -1180,6 +1160,8 @@ final class PhaseTwelveFulfillmentTest extends TestCase
     {
         [$store, $owner, $buyer, $orderId] = $this->paidPickup('Order profile identity');
         $staff = $this->teamMember($store, 'STORE_STAFF');
+        $this->signInStoreMember($staff);
+        $this->getJson('/api/v1/vendor/orders')->assertOk()->assertJsonPath('data.0.buyer.profile_photo_path', null);
         $buyer->forceFill(['profile_photo_key' => 'private/profile-photos/order-identity.png', 'profile_photo_disk' => 'local'])->save();
         $buyer->refresh();
         Storage::disk('local')->put($buyer->profile_photo_key, 'synthetic sanitized photo');
@@ -1187,6 +1169,10 @@ final class PhaseTwelveFulfillmentTest extends TestCase
         foreach (['CONFIRMED', 'COMPLETED'] as $state) {
             DB::table('orders')->where('id', $orderId)->update(['order_state' => $state]);
             $this->signInStoreMember($staff);
+            $this->getJson('/api/v1/vendor/orders')->assertOk()
+                ->assertJsonPath('data.0.buyer.profile_photo_path', $path)
+                ->assertJsonMissingPath('data.0.buyer.mobile_e164')->assertJsonMissingPath('data.0.buyer.avatar_path')
+                ->assertJsonMissingPath('data.0.buyer.profile_photo_key');
             $this->getJson('/api/v1/vendor/orders/'.$orderId)->assertOk()
                 ->assertJsonPath('data.buyer.profile_photo_path', $path)->assertJsonPath('data.buyer.mobile_e164', null)
                 ->assertJsonPath('data.buyer.avatar_path', null)->assertJsonPath('data.location_map.destination', null)
@@ -1198,6 +1184,7 @@ final class PhaseTwelveFulfillmentTest extends TestCase
         $this->getJson('/api/v1/vendor/orders/'.$orderId.'/buyer-photo')->assertUnprocessable();
         [, $otherOwner] = $this->activeStore('Foreign identity viewer');
         $this->signInStoreMember($otherOwner);
+        $this->getJson('/api/v1/vendor/orders')->assertOk()->assertJsonCount(0, 'data');
         $this->get('/api/v1'.$path)->assertNotFound();
     }
 

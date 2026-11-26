@@ -4,7 +4,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../features/item_procurement/procurement_models.dart'
     show formatPeso;
 import '../../features/orders/order_models.dart';
-import '../generated/color_tokens.dart';
 import '../theme.dart';
 
 /// Fulfillment and refund building blocks. Status is always text plus an icon, never color alone.
@@ -50,9 +49,9 @@ class VendorOrderNotes extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: BuyerTheme.of(context).surface,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: BuyerTheme.border),
+              border: Border.all(color: BuyerTheme.of(context).border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -65,9 +64,9 @@ class VendorOrderNotes extends StatelessWidget {
                       if (notes[index].at != null)
                         formatManilaDateTime(notes[index].at!),
                     ].join(' · '),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -94,9 +93,9 @@ class MilestoneTracker extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: BuyerTheme.of(context).surface,
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Column(
       children: [
@@ -125,10 +124,10 @@ class _MilestoneRow extends StatelessWidget {
     final complete = step.status == 'COMPLETE';
     final current = step.status == 'CURRENT';
     final color = complete
-        ? BuyerTheme.successStrong
+        ? BuyerTheme.of(context).successStrong
         : current
-        ? BuyerTheme.action
-        : BuyerTheme.muted;
+        ? BuyerTheme.of(context).action
+        : BuyerTheme.of(context).muted;
     final statusText = complete
         ? 'Done'
         : current
@@ -156,8 +155,8 @@ class _MilestoneRow extends StatelessWidget {
                     color: complete
                         ? BuyerTheme.successStrong
                         : current
-                        ? const Color(MateryalColorTokens.brandOrange50)
-                        : Colors.white,
+                        ? BuyerTheme.of(context).token('brand-orange-50')
+                        : BuyerTheme.of(context).surface,
                     border: Border.all(color: color, width: 2),
                   ),
                   child: Icon(
@@ -177,7 +176,7 @@ class _MilestoneRow extends StatelessWidget {
                       margin: const EdgeInsets.symmetric(vertical: 2),
                       color: complete
                           ? BuyerTheme.successStrong
-                          : BuyerTheme.border,
+                          : BuyerTheme.of(context).border,
                     ),
                   ),
               ],
@@ -203,8 +202,8 @@ class _MilestoneRow extends StatelessWidget {
                                   ? FontWeight.w800
                                   : FontWeight.w600,
                               color: complete || current
-                                  ? BuyerTheme.ink
-                                  : BuyerTheme.muted,
+                                  ? BuyerTheme.of(context).ink
+                                  : BuyerTheme.of(context).muted,
                             ),
                           ),
                         ),
@@ -222,9 +221,9 @@ class _MilestoneRow extends StatelessWidget {
                   if (detail.isNotEmpty)
                     Text(
                       detail,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                   if (proof != null) ...[const SizedBox(height: 8), proof!],
@@ -256,9 +255,9 @@ class ProofCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
-      color: BuyerTheme.canvas,
+      color: BuyerTheme.of(context).canvas,
       borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -286,24 +285,36 @@ class ProofCard extends StatelessWidget {
                   style: const TextStyle(fontSize: 13),
                 ),
               if (proof.handoverConfirmed)
-                const Text(
+                Text(
                   'Handover confirmed by the Vendor',
-                  style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
               if (proof.signaturePath != null)
-                const Text(
+                Text(
                   'Signature on file',
-                  style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
               if (proof.recordedAt != null)
                 Text(
                   '${proof.milestone == 'DELIVERED' ? 'Delivered' : 'Picked up'} ${formatManilaDateTime(proof.recordedAt!)}',
-                  style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
               if (proof.recordedBy != null)
                 Text(
                   'Recorded by ${proof.recordedBy}',
-                  style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
               if (showNote && proof.note != null)
                 Text(proof.note!, style: const TextStyle(fontSize: 13)),
@@ -336,9 +347,9 @@ class RefundTimelineCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BuyerTheme.of(context).surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -355,7 +366,10 @@ class RefundTimelineCard extends StatelessWidget {
             if (decision.reason != null)
               Text(
                 decision.reason!,
-                style: const TextStyle(fontSize: 13, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
             if (decision.nrpcRetainedCentavos > 0)
               Padding(
@@ -365,7 +379,7 @@ class RefundTimelineCard extends StatelessWidget {
                   style: const TextStyle(fontSize: 13),
                 ),
               ),
-            const Divider(height: 20, color: BuyerTheme.border),
+            Divider(height: 20, color: BuyerTheme.of(context).border),
           ],
           for (final refund in timeline.refunds) _RefundRow(refund: refund),
           for (final item in timeline.reimbursements)
@@ -377,7 +391,7 @@ class RefundTimelineCard extends StatelessWidget {
           if (timeline.noLongerDueCentavos > 0)
             _TimelineLine(
               icon: LucideIcons.ban,
-              color: BuyerTheme.muted,
+              color: BuyerTheme.of(context).muted,
               title: 'No longer due',
               amount: timeline.noLongerDueCentavos,
               detail:
@@ -403,22 +417,22 @@ class _RefundRow extends StatelessWidget {
     ) = switch (refund.displayState) {
       'PROCESSED' => (
         LucideIcons.badgeCheck,
-        BuyerTheme.successStrong,
+        BuyerTheme.of(context).successStrong,
         'Refund processed',
       ),
       'FAILED' => (
         LucideIcons.circleAlert,
-        const Color(MateryalColorTokens.statusError),
+        BuyerTheme.of(context).token('status-error'),
         'Refund delayed — the Vendor is resolving it',
       ),
       'QUEUED' => (
         LucideIcons.clock,
-        BuyerTheme.actionPressed,
+        BuyerTheme.of(context).actionPressed,
         'Refund queued',
       ),
       _ => (
         LucideIcons.hourglass,
-        BuyerTheme.actionPressed,
+        BuyerTheme.of(context).actionPressed,
         'Refund initiated — not yet received',
       ),
     };
@@ -459,7 +473,9 @@ class _ReimbursementRow extends StatelessWidget {
     final confirmed = item.state == 'REIMBURSEMENT_CONFIRMED';
     return _TimelineLine(
       icon: confirmed ? LucideIcons.handCoins : LucideIcons.banknote,
-      color: confirmed ? BuyerTheme.successStrong : BuyerTheme.actionPressed,
+      color: confirmed
+          ? BuyerTheme.of(context).successStrong
+          : BuyerTheme.of(context).actionPressed,
       title: confirmed
           ? 'Cash reimbursement confirmed'
           : 'Cash reimbursement from the Vendor',
@@ -535,7 +551,10 @@ class _TimelineLine extends StatelessWidget {
               ),
               Text(
                 detail,
-                style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
               if (note != null && note!.isNotEmpty)
                 Padding(

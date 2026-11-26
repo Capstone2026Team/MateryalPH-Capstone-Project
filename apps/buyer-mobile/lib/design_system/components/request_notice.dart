@@ -44,14 +44,14 @@ class BuyerRequestNotice extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
-          border: Border.all(color: BuyerTheme.border),
+          border: Border.all(color: BuyerTheme.of(context).border),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ExcludeSemantics(
-              child: Icon(icon, size: 24, color: BuyerTheme.muted),
+              child: Icon(icon, size: 24, color: BuyerTheme.of(context).muted),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -61,30 +61,30 @@ class BuyerRequestNotice extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       height: 1.5,
                       fontWeight: FontWeight.w600,
-                      color: BuyerTheme.ink,
+                      color: BuyerTheme.of(context).ink,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     message,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       height: 1.5,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
                   if (detail != null) ...[
                     const SizedBox(height: 8),
                     Text(
                       detail!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         height: 1.5,
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                   ],

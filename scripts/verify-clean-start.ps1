@@ -138,7 +138,7 @@ try {
         APP_ENV = 'testing'; APP_DEBUG = 'false'; DB_HOST = 'postgres-test'
         TEST_DB_ALLOWED_HOSTS = 'postgres-test'; CACHE_STORE = 'array'
         QUEUE_CONNECTION = 'sync'; SESSION_DRIVER = 'array'; MAIL_MAILER = 'array'
-        FINANCE_MODE = 'TEST'; WITHHOLDING_SCENARIO = 'NONE'; PLATFORM_TAX_PROFILE = 'NON_VAT'
+        FINANCE_MODE = 'TEST'; PLATFORM_TAX_PROFILE = 'NON_VAT'
         LIVE_COMMERCE_ENABLED = 'false'; MATERIALS_ANALYTICS_ENABLED = 'false'; RECAPTCHA_ENABLED = 'false'
     }
     foreach ($name in $testSettings.Keys) {

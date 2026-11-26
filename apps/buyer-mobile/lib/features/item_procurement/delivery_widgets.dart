@@ -287,12 +287,12 @@ class _AddressSummary extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 2),
               child: Icon(
                 LucideIcons.mapPin,
                 size: 20,
-                color: BuyerTheme.action,
+                color: BuyerTheme.of(context).action,
               ),
             ),
             const SizedBox(width: 10),
@@ -307,9 +307,9 @@ class _AddressSummary extends StatelessWidget {
                     children: [
                       Text(
                         destination.intendedLabel,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: BuyerTheme.muted,
+                          color: BuyerTheme.of(context).muted,
                         ),
                       ),
                       if (kind != null)
@@ -348,12 +348,12 @@ class _AddressSummary extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.only(top: 2),
                           child: Icon(
                             LucideIcons.truck,
                             size: 16,
-                            color: BuyerTheme.muted,
+                            color: BuyerTheme.of(context).muted,
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -372,7 +372,7 @@ class _AddressSummary extends StatelessWidget {
             if (onTap != null)
               Icon(
                 expanded ? LucideIcons.chevronUp : LucideIcons.chevronRight,
-                color: BuyerTheme.action,
+                color: BuyerTheme.of(context).action,
               ),
           ],
         ),
@@ -414,10 +414,10 @@ class _DropOffChooser extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
+                Icon(
                   LucideIcons.mapPin,
                   size: 18,
-                  color: BuyerTheme.action,
+                  color: BuyerTheme.of(context).action,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -571,7 +571,10 @@ class DeliveryPreviewPanel extends StatelessWidget {
               delivery.confirmedOffer
                   ? 'Confirmed offer from the Vendor is available.'
                   : 'Confirmed offer: none yet. The Vendor confirms vehicles, trips, the drop-off and the final fee before you pay.',
-              style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 12,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
           ),
         ],

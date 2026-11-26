@@ -7,9 +7,13 @@ import { FinanceKpisToJSON, GeoDashboardToJSON } from '@materyalph/api-client-ts
 
 const adminUrl = process.env.ADMIN_FINANCE_PREVIEW_URL ?? 'http://127.0.0.1:4174'
 
-async function mockFinance(page: Page, payments = false) {
+async function mockFinance(page: Page, payments = false, invoice: { state?: 'PAID' | 'DRAFT' | 'VOIDED'; readOnly?: boolean } = {}) {
+  let walletReads = 0
   const statement = { id: '019d0000-0000-7000-8000-000000000001', reference: 'SAMPLE-STMT-202610-ABCD1234', vendor_name: 'BuildSphere Construction Supply', state: 'ISSUED', overdue: false,
+    tax_breakdown: { commission_exclusive_centavos: 44645, vat_centavos: 5357, total_inclusive_centavos: 50002 },
     period_start: '2026-10-01', period_end: '2026-10-31', issued_on: '2026-11-01', due_on: '2026-11-15', charges_centavos: 52002, credits_centavos: 2000, paid_centavos: 0, outstanding_centavos: 50002, disputed_held_centavos: 0, lock_version: 1, sample_notice: 'SAMPLE / TEST', invoice_heading: 'Platform service invoice', invoice_message: '', email: { total: 1, sent: 1, failed: 0, queued: 0, blocked: 0 } }
+  if (invoice.state) Object.assign(statement, { state: invoice.state, outstanding_centavos: 0, paid_centavos: invoice.state === 'PAID' ? 50002 : 0 })
+  if (invoice.state === 'DRAFT') Object.assign(statement, { issued_on: '', due_on: '' })
   const writes: { body: Record<string, unknown>; key: string | undefined }[] = []
   await page.route('**/api/v1/**', async route => {
     const url = new URL(route.request().url())
@@ -20,13 +24,14 @@ async function mockFinance(page: Page, payments = false) {
     else if (path.endsWith('/notifications/unread-count')) data = { count: 0 }
     else if (path.endsWith('/geo-analytics')) data = GeoDashboardToJSON(geoDashboardFixture())
     else if (path.endsWith('/geo-analytics/boundaries')) data = { type: 'FeatureCollection', features: [], missing_codes: [] }
+    else if (path.endsWith('/admin/finance/xendit-wallet')) data = { environment: 'TEST', currency: 'PHP', balance_status: 'AVAILABLE', balance_centavos: ++walletReads === 1 ? 7073882 : 7074000, balance_checked_at: '2026-11-25T00:00:00Z', balance_error_code: null }
     else if (path.endsWith('/admin/finance/kpis') && payments) data = FinanceKpisToJSON(marketplacePaymentsFixture())
     else if (path.endsWith('/admin/finance/kpis')) data = { label: 'Recorded transactions', scenario: 'SAMPLE / TEST commission records.', period: { from: url.searchParams.get('from'), to: url.searchParams.get('to') }, commerce: [], counts: { draft_statements: 1, pending_commission_credits: 2 },
       finance: Object.entries({ earned_commission: 52002, fee_credits: 2000, refundable_credits: 4500, net_commission: 50002, fee_vat: 0, platform_revenue: 50002, processing_expense: 1050, net_platform_earnings: 48952, collected: 30000, refunded_commissions: 1000, net_collected: 29000, receivables: 21002, overdue: 5000, billed: 50002 }).map(([key, value]) => ({ key, label: key, value_centavos: value, definition: key })),
       trend_granularity: 'DAY', trend: [{ period: '2026-10-20', earned_centavos: 52002, credits_centavos: 0, collected_centavos: 0, refunded_centavos: 0, net_earnings_centavos: 50952, gmv_centavos: 0, buyer_payments_centavos: 0, buyer_refunds_centavos: 0 }, { period: '2026-10-21', earned_centavos: 0, credits_centavos: 2000, collected_centavos: 30000, refunded_centavos: 1000, net_earnings_centavos: -2000, gmv_centavos: 0, buyer_payments_centavos: 0, buyer_refunds_centavos: 0 }] }
-    else if (path.endsWith('/commission-policies')) data = { current: { id: statement.id, version: 1, commission_basis_points: 200, rate_label: '2.00%', effective_from: '2026-10-01T00:00:00Z', status: 'CURRENT', terms_version: 2, terms_content: 'Versioned TEST commission terms.' }, latest_version: 1, can_manage: true, can_export: true, min_notice_days: 30, eligible_vendor_count: 128, versions: [] }
+    else if (path.endsWith('/commission-policies')) data = { current: { id: statement.id, version: 1, commission_basis_points: 200, rate_label: '2.00%', effective_from: '2026-10-01T00:00:00Z', status: 'CURRENT', terms_version: 2, terms_content: 'Versioned TEST commission terms.' }, latest_version: 1, can_manage: !invoice.readOnly, can_export: !invoice.readOnly, min_notice_days: 30, eligible_vendor_count: 128, versions: [] }
     else if (path.endsWith('/statements')) data = [statement]
-    else if (path.endsWith('/statements/'+statement.id)) data = { ...statement, can_export: true, can_resend: true, issuance_origin: 'SYSTEM', issued_at: '2026-11-01T00:05:00+08:00', rate_breakdown: [{ rate_label: '2.00%', basis_centavos: 2600100, commission_centavos: 52002 }], lines: { items: [], meta: {} }, payments: { items: [], meta: {} }, emails: [{ id: 'email-1', type: 'STATEMENT_ISSUED', state: 'SENT', attempts: 1, created_at: '2026-11-01T00:05:00+08:00', sent_at: '2026-11-01T00:06:00+08:00' }] }
+    else if (path.endsWith('/statements/'+statement.id)) data = { ...statement, can_export: !invoice.readOnly, can_resend: !invoice.readOnly, issuance_origin: 'SYSTEM', issued_at: '2026-11-01T00:05:00+08:00', rate_breakdown: [{ rate_label: '2.00%', basis_centavos: 2600100, commission_centavos: 52002 }], lines: { items: [], meta: {} }, payments: { items: [], meta: {} }, emails: [{ id: 'email-1', type: 'STATEMENT_ISSUED', state: 'SENT', attempts: 1, created_at: '2026-11-01T00:05:00+08:00', sent_at: '2026-11-01T00:06:00+08:00' }] }
     else if (path.endsWith('/invoice') && route.request().method() === 'PUT') {
       const body = route.request().postDataJSON()
       writes.push({ body, key: route.request().headers()['idempotency-key'] })
@@ -40,8 +45,14 @@ async function mockFinance(page: Page, payments = false) {
     ].map(([code, display_name, enabled]) => ({ code, display_name, kind: 'EWALLET', version: 1, rate_ppm: 23000, fixed_centavos: 0, fee_vat_basis_points: 1200, rate_includes_vat: false,
       refund_supported: Boolean(enabled), enabled, disabled_reason: enabled ? null : 'REFUND_ROUTE_UNAVAILABLE', source_type: 'PUBLISHED', source_reference: 'Published TEST rates', effective_from: '2026-10-01T00:00:00Z' }))
     if (path.endsWith('/admin/finance/kpis') && url.searchParams.get('from')?.endsWith('-01-01') && url.searchParams.get('to')?.endsWith('-12-31')) {
-      const annual = data as { finance: { key: string; value_centavos: number }[] }
-      annual.finance = annual.finance.map(figure => ({ ...figure, value_centavos: ({ collected: 125000, refunded_commissions: 25000, net_collected: 100000 } as Record<string, number>)[figure.key] ?? figure.value_centavos }))
+      const year = url.searchParams.get('from')!.slice(0, 4)
+      const annual = data as { finance: { key: string; value_centavos: number }[]; trend_granularity: string; trend: unknown[] }
+      annual.finance = annual.finance.map(figure => ({ ...figure, value_centavos: year === '2026' ? ({ collected: 126000, refunded_commissions: 26000, net_collected: 100000 } as Record<string, number>)[figure.key] ?? figure.value_centavos : 0 }))
+      annual.trend_granularity = 'MONTH'
+      annual.trend = Array.from({ length: 12 }, (_, index) => ({ period: `${year}-${String(index + 1).padStart(2, '0')}-01`, earned_centavos: 0, credits_centavos: 0,
+        collected_centavos: year === '2026' ? index === 9 ? 96000 : index === 10 ? 30000 : 0 : 0,
+        refunded_centavos: year === '2026' ? index === 9 ? 25000 : index === 10 ? 1000 : 0 : 0,
+        net_earnings_centavos: 0, gmv_centavos: 0, buyer_payments_centavos: 0, buyer_refunds_centavos: 0 }))
     }
     await route.fulfill({ json: { data, meta: { page: 1, has_more: false, total: Array.isArray(data) ? data.length : 1, ...(path.endsWith('/statements') ? { totals: { charges_centavos: 52002, credits_centavos: 2000, after_credits_centavos: 50002, outstanding_centavos: 50002 } } : {}) }, errors: [] } })
   })
@@ -60,52 +71,29 @@ async function capture(page: Page, name: string) {
   await page.setViewportSize(viewport)
 }
 
-test('Admin Finance shares Vendor layouts across overview, management, transactions and Xendit', async ({ page }) => {
+test('Admin Finance opens Commission management and retains transactions and Xendit Wallet', async ({ page }) => {
   const writes = await mockFinance(page)
   await page.goto(`${adminUrl}/finance`)
   const main = page.getByRole('main')
-  await expect(main.getByRole('heading', { name: 'Finance overview', level: 1 })).toBeVisible()
-  await expect(main.getByRole('heading', { name: 'Financial calculations', exact: true })).toBeVisible()
-  await expect(main.getByRole('table', { name: 'Net platform earnings calculation' })).toContainText('₱489.52')
-  await expect(main.getByRole('tab', { name: 'Payments and refunds' })).toHaveCount(0)
-  await expect(main.getByText('Finance actions', { exact: true })).toHaveCount(0)
-  await expect(main.getByText('Draft commission statements', { exact: true })).toHaveCount(0)
-  await expect(main.getByText('Marketplace payment records', { exact: true })).toHaveCount(0)
-  await expect(main.getByRole('heading', { name: 'Marketplace payments', exact: true })).toHaveCount(0)
-  const rows = main.locator('.mp-finance-overview > .mp-finance-main > .mp-finance-report-row')
-  await expect(rows).toHaveCount(2)
-  for (const row of await rows.all()) {
-    const layout = await row.evaluate(element => {
-      const panels = [...element.children].map(panel => panel.getBoundingClientRect())
-      return { width: element.getBoundingClientRect().width, first: { top: panels[0]!.top, height: panels[0]!.height }, second: { top: panels[1]!.top, height: panels[1]!.height } }
-    })
-    if (layout.width >= 900) {
-      expect(Math.abs(layout.first.top - layout.second.top)).toBeLessThan(2)
-      expect(Math.abs(layout.first.height - layout.second.height)).toBeLessThan(2)
-    } else expect(layout.second.top).toBeGreaterThan(layout.first.top)
-  }
-  await expect(main.getByRole('heading', { name: 'Online payment channels', exact: true })).toBeVisible()
-  await expect(main.getByRole('list', { name: 'Commission payment channels' }).getByRole('listitem')).toHaveCount(9)
-  if (page.viewportSize()!.width >= 1024) {
-    expect(await main.locator('.mp-finance-overview > .mp-analytics-summary').evaluate(element => {
-      const last = element.querySelector('.mp-analytics-stat:last-child')!
-      return element.getBoundingClientRect().right - last.getBoundingClientRect().right
-    }), 'Summary metrics fill their row').toBeLessThan(24)
-  }
-  await capture(page, 'overview')
-  await main.getByRole('tab', { name: 'Commission management', exact: true }).click()
+  await expect(main.getByRole('heading', { name: 'Commission management', level: 1 })).toBeVisible()
+  const navigation = main.getByRole('tablist', { name: 'Finance view', exact: true })
+  await expect(navigation.getByRole('tab')).toHaveCount(2)
+  await expect(navigation.getByRole('tab', { name: 'Finance overview', exact: true })).toHaveCount(0)
+  await expect(navigation.getByRole('tab', { name: 'Commission management', selected: true })).toBeVisible()
+  await expect(main.getByRole('heading', { name: 'Financial calculations', exact: true })).toHaveCount(0)
   await expect(main.getByRole('heading', { name: 'Commission terms', exact: true })).toBeVisible()
   await expect(main.getByRole('heading', { name: 'Commission credits', exact: true })).toBeVisible()
   await expect(main.getByText('TEST/DEMO billing', { exact: true })).toHaveCount(1)
-  await expect(main.getByRole('button', { name: 'Last 30 days', exact: true })).toHaveCount(1)
+  await expect(main.getByRole('button', { name: 'Last 30 days', exact: true })).toHaveCount(0)
+  await expect(main.getByRole('region', { name: 'Monthly collections' }).getByRole('listitem')).toHaveCount(12)
   await main.getByRole('button', { name: 'How credits work: Commission credits', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Commission credits', exact: true })).toContainText('An unpaid bill is reduced.')
   await page.keyboard.press('Escape')
   const cards = main.locator('.mp-commission-policy-row > section')
   const policyBounds = (await cards.nth(0).boundingBox())!
-  const creditBounds = (await cards.nth(1).boundingBox())!
-  if (page.viewportSize()!.width >= 1280) expect(Math.abs(policyBounds.y - creditBounds.y)).toBeLessThan(2)
-  else expect(creditBounds.y).toBeGreaterThanOrEqual(policyBounds.y + policyBounds.height)
+  const termsBounds = (await cards.nth(1).boundingBox())!
+  if ((await main.locator('.mp-commission-policy-row').boundingBox())!.width >= 480) expect(Math.abs(policyBounds.y - termsBounds.y)).toBeLessThan(2)
+  else expect(termsBounds.y).toBeGreaterThanOrEqual(policyBounds.y + policyBounds.height)
   await expect(main.getByRole('heading', { name: 'Commission credit approvals' })).toHaveCount(0)
   await expect(main.getByRole('button', { name: 'Edit e-invoice' })).toHaveCount(0)
   const bills = main.getByRole('table', { name: 'Commission statements' })
@@ -116,7 +104,8 @@ test('Admin Finance shares Vendor layouts across overview, management, transacti
   const detailTrigger = main.getByRole('button', { name: 'BuildSphere Construction Supply', exact: true })
   await detailTrigger.click()
   const detail = page.getByRole('dialog', { name: 'Commission statement', exact: true })
-  await expect(detail.getByRole('table', { name: 'Statement calculation' })).toContainText('₱500.02')
+  await expect(detail.getByRole('article', { name: 'Commission invoice' })).toBeVisible()
+  await expect(detail.getByLabel('Invoice totals')).toContainText('₱500.02')
   await detail.getByRole('tab', { name: 'Activity and emails', exact: true }).click()
   await expect(detail.getByRole('button', { name: 'Resend email', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
@@ -136,57 +125,149 @@ test('Admin Finance shares Vendor layouts across overview, management, transacti
   await filtered
   await payments.locator('summary').filter({ hasText: 'Status' }).click()
   await capture(page, 'commission-payments')
-  await main.getByRole('tab', { name: 'Xendit cash revenue & remittance', exact: true }).click()
-  await expect(main.getByRole('heading', { name: 'Platform Xendit account', exact: true })).toBeVisible()
+  await main.getByRole('tab', { name: 'Xendit Wallet', exact: true }).click()
+  await expect(main.getByRole('heading', { name: 'Xendit connection', exact: true })).toBeVisible()
   await expect(main.getByRole('link', { name: /Open Xendit dashboard/ })).toHaveAttribute('rel', 'noopener noreferrer')
-  await expect(main.getByRole('button', { name: 'Last 30 days' })).toBeVisible()
+  await expect(main.getByRole('button', { name: 'Refresh balance' })).toBeVisible()
   await capture(page, 'xendit')
 })
 
-test('Platform earnings use the attached Xendit summary, payment breakdown and annual collection records', async ({ page }) => {
-  await mockFinance(page)
-  await page.goto(`${adminUrl}/finance?view=xendit`)
-  const main = page.getByRole('main')
-  const account = main.getByRole('region', { name: 'Platform Xendit account', exact: true })
-  await expect(account.getByRole('heading', { name: 'Platform earnings summary', exact: true })).toBeVisible()
-  await expect(account.getByRole('table', { name: 'Net platform earnings calculation' })).toContainText('₱489.52')
-  await expect(account.getByRole('table', { name: 'Net platform earnings calculation' })).toContainText('-₱10.50')
-  await expect(main.getByRole('heading', { name: 'Commission collections', exact: true })).toHaveCount(0)
-  await expect(main.getByRole('table', { name: 'Platform commission cash calculation' })).toHaveCount(0)
-  await expect(main.getByRole('link', { name: 'View commission transactions', exact: true })).toHaveCount(0)
-  await expect(main.getByRole('heading', { name: 'Remittance and withdrawals', exact: true })).toHaveCount(0)
-  await expect(main.getByRole('heading', { name: 'Commission payment channels', exact: true })).toHaveCount(0)
-  const threshold = main.getByRole('region', { name: 'Gross-remittance threshold', exact: true })
-  await expect(threshold.getByText(/₱500,000.00 per taxable year/)).toBeVisible()
-  await expect(threshold.locator('.mp-threshold-period')).toContainText(/Annual · \d{4}/)
-  await expect(threshold.getByText('Full taxable year. Not affected by the date filter.', { exact: true })).toBeVisible()
-  await expect(threshold.getByText('₱1,000.00', { exact: true }).first()).toBeVisible()
-  await expect(threshold.getByText('Annual gross remittances', { exact: true })).toBeVisible()
-  await expect(threshold.getByText('₱499,000.00', { exact: true })).toBeVisible()
-  await expect(threshold.getByText('Remaining to threshold', { exact: true })).toBeVisible()
-  await expect(threshold.getByText('0.2% of annual threshold · ₱500,000.00', { exact: true })).toBeVisible()
-  await expect(threshold.getByRole('table', { name: 'Platform annual threshold calculation' })).toContainText('-₱250.00')
-  const taxes = main.getByRole('table', { name: 'Platform tax amounts' })
-  await expect(taxes.getByRole('row', { name: /^Output VAT on fees/ })).toContainText('₱0.00')
-  await expect(taxes.getByRole('row', { name: /^Creditable withholding tax/ })).toContainText('Not available')
-  await main.getByRole('button', { name: 'How this is calculated: VAT and withholding', exact: true }).click()
-  const taxHelp = page.getByRole('dialog', { name: 'VAT and withholding', exact: true })
-  await expect(taxHelp).toContainText('do not supply a confirmed withholding amount')
-  await page.keyboard.press('Escape')
-  await expect(threshold.getByRole('combobox')).toHaveCount(0)
-  await expect(threshold.getByText(/Sworn Declaration|All stores with the same taxpayer identity/)).toHaveCount(0)
-  const sections = await account.evaluate(element => {
-    const summary = element.querySelector('.mp-finance-provider-summary')!.getBoundingClientRect()
-    const header = element.querySelector(':scope > header')!.getBoundingClientRect()
-    const breakdown = element.querySelector('.mp-finance-provider-content')!.getBoundingClientRect()
-    return { summaryBottom: summary.bottom, headerTop: header.top, breakdownTop: breakdown.top, width: element.getBoundingClientRect().width, breakdownWidth: breakdown.width }
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`Admin monthly commission view is clear and filters records in ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme })
+    await page.clock.setFixedTime(new Date('2026-11-25T04:00:00Z'))
+    await mockFinance(page)
+    await page.goto(`${adminUrl}/finance`)
+    const main = page.getByRole('main')
+    const months = main.getByRole('region', { name: 'Monthly collections', exact: true })
+    await expect(months.getByRole('listitem')).toHaveCount(12)
+    await expect(months.locator('.mp-xendit-monthly-total strong')).toHaveText('₱1,000.00')
+    await expect(months.getByRole('button', { name: 'November 2026', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(months.getByRole('button', { name: 'January 2026', exact: true })).toContainText('₱0.00')
+    await expect(main.getByText('No comparison available', { exact: true })).toHaveCount(0)
+    await expect(main.getByText('Credits applied', { exact: true })).toHaveCount(0)
+    await expect(main.getByText(/Recovery every 5 minutes/)).toHaveCount(0)
+    const layout = await main.locator('.mp-commission-overview').evaluate(element => {
+      const primary = element.querySelector('.mp-commission-main')!.getBoundingClientRect()
+      const monthly = element.querySelector('.mp-xendit-monthly')!.getBoundingClientRect()
+      const policy = element.querySelector('.mp-commission-policy-row')!.getBoundingClientRect()
+      const rate = element.querySelector('.mp-commission-rate-kpi')!.getBoundingClientRect()
+      const terms = element.querySelector('[aria-label="Commission terms"]')!.getBoundingClientRect()
+      return { width: element.getBoundingClientRect().width, main: { x: primary.x, y: primary.y, width: primary.width, height: primary.height }, months: { x: monthly.x, y: monthly.y }, policyWidth: policy.width, rate: { x: rate.x, y: rate.y, width: rate.width, height: rate.height }, terms: { x: terms.x, y: terms.y } }
+    })
+    if (layout.width >= 940) {
+      expect(layout.months.x).toBeGreaterThanOrEqual(layout.main.x + layout.main.width)
+      expect(Math.abs(layout.main.y - layout.months.y)).toBeLessThan(2)
+    } else expect(layout.months.y).toBeGreaterThanOrEqual(layout.main.y + layout.main.height)
+    if (layout.policyWidth >= 480) {
+      expect(layout.terms.x).toBeGreaterThanOrEqual(layout.rate.x + layout.rate.width - 1)
+      expect(Math.abs(layout.terms.y - layout.rate.y)).toBeLessThan(2)
+    } else expect(layout.terms.y).toBeGreaterThanOrEqual(layout.rate.y + layout.rate.height)
+    await capture(page, `monthly-commission-${theme}`)
+    await main.getByRole('searchbox').fill('BuildSphere')
+    const requests = Promise.all(['/admin/finance/kpis', '/statements', '/commission-transactions'].map(path => page.waitForRequest(request => {
+      const url = new URL(request.url())
+      return url.pathname.endsWith(path) && url.searchParams.get('from') === '2026-10-01' && url.searchParams.get('to') === '2026-10-31'
+    })))
+    await months.getByRole('button', { name: 'October 2026', exact: true }).focus()
+    await page.keyboard.press('Enter')
+    await requests
+    await expect(main.getByRole('heading', { name: 'October 2026', exact: true })).toBeVisible()
+    await expect(main.getByRole('searchbox')).toHaveValue('BuildSphere')
+    await expect(months.getByRole('button', { name: 'October 2026', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await months.getByRole('button', { name: 'View full year', exact: true }).click()
+    await expect(main.getByRole('heading', { name: 'Full year 2026', exact: true })).toBeVisible()
+    await months.getByRole('combobox', { name: 'Collections year' }).selectOption('2025')
+    await expect(months.getByRole('button', { name: 'January 2025', exact: true })).toBeVisible()
+    await expect(months.locator('.mp-xendit-monthly-total strong')).toHaveText('₱0.00')
   })
-  expect(sections.headerTop).toBeGreaterThanOrEqual(sections.summaryBottom)
-  expect(sections.breakdownTop).toBeGreaterThan(sections.headerTop)
-  expect(Math.abs(sections.width - sections.breakdownWidth)).toBeLessThan(3)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
-  await capture(page, 'platform-earnings-xendit')
+
+  test(`Admin Xendit Wallet matches the Vendor layout in ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme })
+    await mockFinance(page)
+    await page.goto(`${adminUrl}/finance?view=xendit`)
+    const main = page.getByRole('main')
+    const account = main.getByRole('region', { name: 'Xendit Wallet', exact: true })
+    await expect(main.getByRole('heading', { name: 'Xendit Wallet', level: 1 })).toBeVisible()
+    await expect(account.getByText('₱70,738.82', { exact: true })).toBeVisible()
+    await expect(account.getByText('Platform account · TEST', { exact: true })).toBeVisible()
+    await expect(account.getByText('Xendit balance', { exact: true })).toBeVisible()
+    await expect(account.getByText('Connected — TEST', { exact: true })).toBeVisible()
+    await expect(account.getByRole('link', { name: /Open Xendit dashboard/ })).toHaveAttribute('rel', 'noopener noreferrer')
+    await expect(main.getByRole('heading', { name: 'Payment breakdown', exact: true })).toHaveCount(0)
+    await expect(main.getByRole('heading', { name: 'Cash revenue over time', exact: true })).toHaveCount(0)
+    await expect(main.getByRole('heading', { name: 'Online payment channels', exact: true })).toBeVisible()
+    const channels = main.getByRole('list', { name: 'Commission payment channels', exact: true })
+    await expect(channels.getByRole('listitem')).toHaveCount(9)
+    await expect(channels.getByText('Available', { exact: true })).toHaveCount(5)
+    await expect(channels.getByText('Disabled', { exact: true })).toHaveCount(4)
+    await expect(channels.getByText(/DEMO rate|VAT|%/)).toHaveCount(0)
+    const figure = (await account.locator('.mp-xendit-wallet-balance').boundingBox())!
+    const details = (await account.locator('.mp-xendit-wallet-account').boundingBox())!
+    if (page.viewportSize()!.width >= 1100) {
+      expect(Math.abs(figure.y - details.y)).toBeLessThan(2)
+      expect(details.x).toBeGreaterThanOrEqual(figure.x + figure.width - 1)
+    } else expect(details.y).toBeGreaterThanOrEqual(figure.y + figure.height - 1)
+    await expect(main.getByRole('button', { name: 'Last 30 days', exact: true })).toHaveCount(0)
+    await account.getByRole('button', { name: 'Refresh balance', exact: true }).click()
+    await expect(account.getByText('₱70,740.00', { exact: true })).toBeVisible()
+    await capture(page, `wallet-${theme}`)
+  })
+}
+
+test('paid Admin invoices show a green check and remain read-only in Light and Dark', async ({ page }) => {
+  const writes = await mockFinance(page, false, { state: 'PAID', readOnly: true })
+  await page.goto(`${adminUrl}/finance?view=statements`)
+  const trigger = page.getByRole('button', { name: 'BuildSphere Construction Supply', exact: true })
+  await trigger.click()
+  const detail = page.getByRole('dialog', { name: 'Commission statement', exact: true })
+  const invoice = detail.getByRole('article', { name: 'Commission invoice', exact: true })
+  await expect(invoice).toHaveAttribute('data-paid', 'true')
+  await expect(invoice.getByText('Billed to', { exact: true })).toBeVisible()
+  await expect(invoice.getByText('Paid in full', { exact: true })).toBeVisible()
+  await expect(invoice.locator('.mp-invoice-title .lucide-circle-check')).toBeVisible()
+  await expect(invoice.getByLabel('Invoice totals')).toContainText('-₱500.02')
+  await expect(invoice.getByText('Commission excluding VAT', { exact: true }).locator('..')).toContainText('₱446.45')
+  await expect(invoice.getByText('VAT on commission (12%)', { exact: true }).locator('..')).toContainText('₱53.57')
+  await expect(detail.getByRole('button', { name: /^Pay / })).toHaveCount(0)
+  await expect(detail.getByRole('button', { name: 'Export PDF', exact: true })).toHaveCount(0)
+  const viewport = page.viewportSize()!
+  const directory = resolve('../../.tmp/admin-commission-invoice-review')
+  mkdirSync(directory, { recursive: true })
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    const contentWidth = (await detail.locator('.mp-commission-statement-detail').boundingBox())!.width
+    await expect(invoice.getByRole('heading', { name: 'Commission invoice', exact: true })).toHaveCSS('font-size', contentWidth <= 639 ? '21px' : '24px')
+    const fits = await detail.evaluate(element => element.scrollWidth <= element.clientWidth)
+    expect(fits, `${colorScheme} invoice fits the drawer`).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.setViewportSize({ width: viewport.width, height: 1800 })
+    await invoice.screenshot({ path: resolve(directory, `${viewport.width}-paid-${colorScheme}.png`) })
+    await page.setViewportSize(viewport)
+  }
+  await detail.getByRole('tab', { name: 'Activity and emails', exact: true }).click()
+  await expect(detail.getByRole('button', { name: 'Resend email', exact: true })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  expect(writes).toHaveLength(0)
 })
+
+for (const state of ['DRAFT', 'VOIDED'] as const) {
+  test(`zero-due ${state} Admin invoices keep their own status`, async ({ page }) => {
+    await mockFinance(page, false, { state })
+    await page.goto(`${adminUrl}/finance?view=statements`)
+    await page.getByRole('button', { name: 'BuildSphere Construction Supply', exact: true }).click()
+    const detail = page.getByRole('dialog', { name: 'Commission statement', exact: true })
+    const invoice = detail.getByRole('article', { name: 'Commission invoice', exact: true })
+    await expect(invoice).toHaveAttribute('data-paid', 'false')
+    await expect(invoice.getByText(state === 'DRAFT' ? 'Preparing' : 'Voided', { exact: true })).toBeVisible()
+    await expect(invoice.getByText('Paid in full', { exact: true })).toHaveCount(0)
+    if (state === 'DRAFT') await expect(invoice.getByText('Set on issuance', { exact: true })).toBeVisible()
+    await expect(detail.getByRole('button', { name: /^Pay / })).toHaveCount(0)
+    expect(await detail.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+  })
+}
 
 test('Marketplace payments stay compact below the persistent geographic analytics workspace', async ({ page }) => {
   await mockFinance(page, true)

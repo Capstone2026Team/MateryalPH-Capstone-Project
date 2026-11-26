@@ -1,6 +1,6 @@
 import { Banknote, RefreshCw, ShoppingCart, Store, Undo2 } from 'lucide-react'
 import {
-  AnalyticsChartCard, AnalyticsSummary, BarList, Button, ChartDataTable, ControlBar, DashboardPanel, DateFilter,
+  AnalyticsChartCard, AnalyticsSummary, BarList, Button, ControlBar, DashboardPanel, DateFilter,
   FinanceBreakdownPanel, ShareBar, TrendLineChart, analyticsDay, formatChartDay, formatChartMonth,
   formatCompactCentavos, formatPesoCentavos, type DateFilterRange,
 } from '@materyalph/web-ui'
@@ -44,18 +44,13 @@ function MarketplacePaymentFigures({ data }: { data: FinanceKpis }) {
     <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
       <AnalyticsChartCard title="Marketplace volume" description={`Confirmed sales, payments received and refunds returned per ${unit}.`}
         calculation={<p>Sales use order confirmation dates. Payments use verified capture or cash-record dates; refunds use their successful refund or reimbursement dates. Each event is counted once.</p>}>
-        <TrendLineChart variant="area" title={`Gross sales, Buyer payments and refunds per ${unit}`} labels={dates} formatLabel={formatLabel}
+        <TrendLineChart fillHeight variant="area" title={`Gross sales, Buyer payments and refunds per ${unit}`} labels={dates} formatLabel={formatLabel}
           formatValue={amount => formatCompactCentavos(Math.round(amount))} formatTooltipValue={amount => formatPesoCentavos(Math.round(amount))}
           emptyReason="No marketplace activity in this period." series={[
             { key: 'sales', label: 'Gross sales', colorVar: '--mp-viz-series-1', values: points.map(point => point.gmvCentavos), kind: 'bar' },
             { key: 'payments', label: 'Buyer payments', colorVar: '--mp-viz-series-2', values: points.map(point => point.buyerPaymentsCentavos) },
             { key: 'refunds', label: 'Refunds to Buyers', colorVar: '--mp-viz-series-4', values: points.map(point => point.buyerRefundsCentavos) },
           ]} />
-        <ChartDataTable caption={`${monthly ? 'Monthly' : 'Daily'} marketplace volume`} rowHeader={monthly ? 'Month' : 'Date'} rows={dates.map(formatLabel)} columns={[
-          { key: 'sales', header: 'Gross sales', values: points.map(point => formatPesoCentavos(point.gmvCentavos)) },
-          { key: 'payments', header: 'Buyer payments', values: points.map(point => formatPesoCentavos(point.buyerPaymentsCentavos)) },
-          { key: 'refunds', header: 'Refunds to Buyers', values: points.map(point => formatPesoCentavos(point.buyerRefundsCentavos)) },
-        ]} />
       </AnalyticsChartCard>
       <DashboardPanel density="compact" title="Buyer payments by method" description="Verified online channels and recorded cash, by payment or record date.">
         <div className="grid gap-4">

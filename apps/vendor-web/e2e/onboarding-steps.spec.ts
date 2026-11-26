@@ -1,6 +1,99 @@
 import { expect, test, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 
+for (const theme of ['light', 'dark'] as const) {
+  test(`Upload-first Store Verification works in ${theme} mode`, async ({ page }, testInfo) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+    const files: Record<string, string> = {
+      identity_evidence: '019b0000-0000-7000-8000-000000000001',
+      business_registration: '019b0000-0000-7000-8000-000000000002',
+      bir_cor: '019b0000-0000-7000-8000-000000000003',
+      lgu_permit: '019b0000-0000-7000-8000-000000000004',
+    }
+    const attached = new Set<string>()
+    let savedState: Record<string, string[]> = {}
+    await page.route('**/api/v1/**', async route => {
+      const path = new URL(route.request().url()).pathname
+      if (path.endsWith('/extract-identity')) {
+        await route.fulfill({ json: { data: { id: files.identity_evidence, file_id: files.identity_evidence, id_type: 'PASSPORT', source: 'OCR', provider: 'TESSERACT', status: 'EXTRACTED', confidence: 0.9, suggestions: { surname: 'DELA CRUZ', first_name: 'JUAN', id_number: 'P1234567A' } }, meta: {}, errors: [] } })
+        return
+      }
+      if (path.endsWith('/extract-business-evidence')) {
+        const fileId = path.split('/').at(-2)
+        const key = Object.keys(files).find(key => files[key] === fileId)
+        const suggestions = key === 'bir_cor'
+          ? { tin: '123-456-789-000', vat_category: 'VAT', bir_cor_reference: '001RC20250000000001' }
+          : key === 'business_registration' ? { registered_name: 'Sample Hardware', registration_date: '2022-03-07' } : {}
+        await route.fulfill({ json: { data: { file_id: fileId, requirement_key: key, status: key === 'lgu_permit' ? 'FAILED' : 'EXTRACTED', confidence: null, suggestions }, meta: {}, errors: [] } })
+        return
+      }
+      if (path.endsWith('/documents')) {
+        const key = route.request().postData()?.match(/name="requirement_key"\r\n\r\n(\w+)/)?.[1] ?? ''
+        expect(files[key]).toBeDefined()
+        attached.add(key)
+        await route.fulfill({ status: 201, json: { data: { id: files[key], requirement_key: key, scan_state: 'CLEAN', status: 'PENDING_SUBMISSION' }, meta: {}, errors: [] } })
+        return
+      }
+      if (!path.endsWith('/onboarding') && !path.endsWith('/verification')) { await route.fallback(); return }
+      if (route.request().method() === 'PATCH') savedState = JSON.parse(route.request().postDataJSON().form_state ?? '{}')
+      const data = {
+        step_completion: [], requirements: [], drafts: [], lock_version: 1, welcome_required: false,
+        organization: { business_type: 'SOLE_PROPRIETORSHIP', lock_version: 1 },
+        permissions: ['vendor.onboarding.manage', 'vendor.onboarding.submit', 'vendor.onboarding.private_documents'],
+        verification: { status: 'IN_PROGRESS', form_state: savedState, owner: { full_name: 'Sample Owner' }, privacy_notice: { version: 1, content: 'Sample privacy notice.' }, documents: [], pending_documents: [...attached].map(key => ({ file_id: files[key], requirement_key: key, original_name: `${key}.png`, byte_size: 500, scan_state: 'CLEAN' })) },
+        setup: { status: 'IN_PROGRESS' }, activation: { status: 'NOT_READY' },
+        sections: { STORE_VERIFICATION: { key: 'STORE_VERIFICATION', label: 'Store Verification', status: 'IN_PROGRESS', complete: 0, total: 1, progress: { complete: 0, total: 1 }, steps: [] }, STORE_SETUP: { key: 'STORE_SETUP', label: 'Store Setup', status: 'IN_PROGRESS', complete: 0, total: 1, progress: { complete: 0, total: 1 }, steps: [] } },
+      }
+      await route.fulfill({ json: { data, meta: {}, errors: [] } })
+    })
+    await page.goto('/onboarding/verification')
+    const idType = page.getByRole('combobox', { name: 'Government ID type', exact: true })
+    const surname = page.getByRole('textbox', { name: 'Surname', exact: true })
+    const tinField = page.getByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' })
+    await expect(idType).toBeVisible({ timeout: 15_000 })
+    await expect(idType.locator('option[value="OTHER"]')).toHaveCount(0)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    await expect(surname).toBeHidden()
+    await expect(tinField).toBeHidden()
+    await idType.selectOption('PASSPORT')
+    await page.getByRole('group', { name: 'Registered Legal Identity' }).screenshot({ path: testInfo.outputPath(`uploads-${theme}.png`) })
+    const evidence = [
+      ['Select Government ID — front', 'identity_evidence'],
+      ['Select DTI Registration', 'business_registration'],
+      ['Select BIR Certificate of Registration (BIR Form 2303)', 'bir_cor'],
+      ["Select Business Permit (Mayor's Permit)", 'lgu_permit'],
+    ]
+    for (const [label, key] of evidence) {
+      await page.getByLabel(label!).setInputFiles({ name: `${key}.png`, mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aM1sAAAAASUVORK5CYII=', 'base64') })
+    }
+    await expect(surname).toBeVisible()
+    await expect(surname).toHaveValue('DELA CRUZ')
+    await expect(page.getByRole('textbox', { name: 'Government ID number' })).toHaveValue('P1234567A')
+    await expect(tinField).toHaveValue('123-456-789-000')
+    await expect(tinField).toHaveAttribute('required', '')
+    await expect(page.getByRole('radio', { name: 'VAT Registered', exact: true })).toBeChecked()
+    await expect(page.getByRole('textbox', { name: 'Public Store Name' })).toHaveValue('Sample Hardware')
+    await expect(page.locator('#date_established')).toHaveValue('2022-03-07')
+    await expect(page.getByRole('button', { name: 'Retry scan' })).toBeVisible()
+    await surname.fill('SANTOS')
+    await expect.poll(() => savedState.individual_surname).toEqual(['SANTOS'])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    const tax = page.getByRole('group', { name: 'Tax Information' })
+    const tin = await tinField.boundingBox()
+    const vat = await tax.getByRole('group', { name: 'Value Added Tax Registration Status' }).boundingBox()
+    const reference = await tax.getByLabel('BIR Certificate of Registration (BIR Form 2303) reference').boundingBox()
+    const certificate = await tax.getByRole('heading', { name: 'BIR Certificate of Registration (BIR Form 2303)', exact: true }).boundingBox()
+    expect(vat!.y).toBeGreaterThan(tin!.y + tin!.height)
+    expect(reference!.y).toBeGreaterThan(vat!.y + vat!.height)
+    expect(reference!.x).toBe(tin!.x)
+    if (page.viewportSize()!.width >= 768) expect(certificate!.x).toBeGreaterThan(tin!.x + tin!.width)
+    else expect(certificate!.y).toBeGreaterThan(reference!.y + reference!.height)
+    await tax.screenshot({ path: testInfo.outputPath(`tax-${theme}.png`) })
+    await page.getByRole('group', { name: 'Business and Compliance Evidence' }).screenshot({ path: testInfo.outputPath(`business-evidence-${theme}.png`) })
+    await page.getByRole('group', { name: 'Government-Issued Identification' }).screenshot({ path: testInfo.outputPath(`id-review-${theme}.png`) })
+  })
+}
+
 test('Store Operation schedule stays readable at every viewport', async ({ page }, testInfo) => {
   await page.goto('/onboarding/setup')
   await page.getByRole('button', { name: '4 Store Operation' }).click()
@@ -72,6 +165,8 @@ test('verification steps reflow and keep only the selected requirement area visi
   await page.goto('/onboarding/verification')
   await expect(page.getByRole('heading', { name: 'Business Information', exact: true })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('radio', { name: 'One Person Corporation (OPC)' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Sworn Declaration' })).toHaveCount(0)
+  await expect(page.getByLabel('Declaration taxable year')).toHaveCount(0)
   await expect(page.getByRole('group', { name: 'Business and Compliance Evidence' })).toBeVisible()
   await assertStepperFits(page, 'Store Verification', 4)
   await page.screenshot({ path: testInfo.outputPath('verification-header.png') })

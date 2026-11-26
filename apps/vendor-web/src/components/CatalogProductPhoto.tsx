@@ -34,7 +34,7 @@ export function CatalogProductPhoto({ listingId }: { listingId: string }) {
       : <div className="grid justify-items-center gap-1 px-1 text-center text-xs text-text-secondary">
         <Package size={24} aria-hidden="true" />
         {photo.state === 'error'
-          ? <><span>Photo unavailable</span><button type="button" aria-label="Retry product photo" className="min-h-11 rounded-control px-2 font-semibold text-action-primary underline focus-visible:outline-2 focus-visible:outline-focus-ring" onClick={() => setAttempt(value => value + 1)}>Retry</button></>
+          ? <><span>Photo unavailable</span><button type="button" aria-label="Retry product photo" className="min-h-11 rounded-control px-2 font-semibold text-text-action underline focus-visible:outline-2 focus-visible:outline-focus-ring" onClick={() => setAttempt(value => value + 1)}>Retry</button></>
           : <span role={photo.state === 'loading' ? 'status' : undefined}>{photo.state === 'loading' ? 'Loading photo…' : 'No photo yet'}</span>}
       </div>}
   </div>

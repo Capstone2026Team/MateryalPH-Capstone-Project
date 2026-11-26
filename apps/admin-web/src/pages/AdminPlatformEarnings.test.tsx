@@ -14,7 +14,7 @@ function EarningsPanel({ range: selected }: { range: typeof range }) {
   return <AdminPlatformEarnings resource={resource} />
 }
 const figures = (collected = 5000, refunded = 400, selected = range): FinanceKpis => ({
-  label: 'Recorded transactions', scenario: 'Commission event dates in Asia/Manila.', period: { from: new Date(`${selected.from}T00:00:00Z`), to: new Date(`${selected.to}T00:00:00Z`) }, commerce: [], counts: {},
+  label: 'Recorded transactions', period: { from: new Date(`${selected.from}T00:00:00Z`), to: new Date(`${selected.to}T00:00:00Z`) }, commerce: [], counts: {},
   finance: [
     { key: 'collected', label: 'Collected commissions', valueCentavos: collected, definition: 'Verified allocations.' },
     { key: 'refunded_commissions', label: 'Refunded commissions', valueCentavos: refunded, definition: 'Confirmed fee refunds.' },

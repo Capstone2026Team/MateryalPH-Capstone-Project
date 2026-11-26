@@ -7,7 +7,6 @@ return [
     'commission_reminder_enabled' => filter_var(env('COMMISSION_REMINDER_ENABLED', false), FILTER_VALIDATE_BOOL),
     'commission_reminder_days' => max(1, (int) env('COMMISSION_REMINDER_DAYS', 3)),
     'mode' => env('FINANCE_MODE'),
-    'withholding_scenario' => env('WITHHOLDING_SCENARIO'),
     'platform_tax_profile' => env('PLATFORM_TAX_PROFILE'),
     'live_commerce_enabled' => filter_var(env('LIVE_COMMERCE_ENABLED', false), FILTER_VALIDATE_BOOL),
     // Installed in Phase 14; the flag remains an operational kill switch for every analytics entry point.

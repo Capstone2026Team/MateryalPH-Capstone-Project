@@ -18,11 +18,6 @@ void main() {
       // TODO
     });
 
-    // int declarationYear
-    test('to test the property `declarationYear`', () async {
-      // TODO
-    });
-
     // String birCorReference
     test('to test the property `birCorReference`', () async {
       // TODO
@@ -45,36 +40,6 @@ void main() {
 
     // int fiscalYearStartMonth
     test('to test the property `fiscalYearStartMonth`', () async {
-      // TODO
-    });
-
-    // String declarationType
-    test('to test the property `declarationType`', () async {
-      // TODO
-    });
-
-    // String thresholdPosition
-    test('to test the property `thresholdPosition`', () async {
-      // TODO
-    });
-
-    // Date submissionDate
-    test('to test the property `submissionDate`', () async {
-      // TODO
-    });
-
-    // Date outsidePlatformAsOf
-    test('to test the property `outsidePlatformAsOf`', () async {
-      // TODO
-    });
-
-    // String withholdingScenario
-    test('to test the property `withholdingScenario`', () async {
-      // TODO
-    });
-
-    // bool taxReliefClaimed
-    test('to test the property `taxReliefClaimed`', () async {
       // TODO
     });
 

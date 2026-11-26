@@ -7,7 +7,6 @@
 Name | Type
 ------------ | -------------
 `label` | string
-`scenario` | string
 `period` | [FinanceKpisPeriod](FinanceKpisPeriod.md)
 `commerce` | [Array&lt;FinanceKpi&gt;](FinanceKpi.md)
 `finance` | [Array&lt;FinanceKpi&gt;](FinanceKpi.md)
@@ -24,7 +23,6 @@ import type { FinanceKpis } from '@materyalph/api-client-ts'
 // TODO: Update the object below with actual values
 const example = {
   "label": null,
-  "scenario": null,
   "period": null,
   "commerce": null,
   "finance": null,

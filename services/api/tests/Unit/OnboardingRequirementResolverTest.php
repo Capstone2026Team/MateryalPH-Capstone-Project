@@ -19,7 +19,7 @@ final class OnboardingRequirementResolverTest extends TestCase
             self::assertSame($document, $result['business_registration']['document_type']);
             self::assertSame($type !== 'SOLE_PROPRIETORSHIP', $result['authority_to_act']['applicable']);
             self::assertFalse($result['delivery_configuration']['applicable']);
-            self::assertFalse($result['tax_relief_evidence']['applicable']);
+            self::assertArrayNotHasKey('tax_relief_evidence', $result);
             foreach ($result as $requirement) {
                 if (! $requirement['applicable']) {
                     self::assertSame('CONDITIONALLY_REQUIRED', $requirement['level']);

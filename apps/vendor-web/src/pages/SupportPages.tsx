@@ -33,7 +33,7 @@ export function VendorContactPage() {
   }, [attempt])
   return <SupportPage title="Contact Us">
     {error ? <StatusMessage tone="error">{error}<Button variant="secondary" onClick={() => { setError(''); setAttempt(value => value + 1) }}>Retry account check</Button><Link className="inline-flex min-h-11 items-center px-3 underline" to="/login">Sign in</Link></StatusMessage> : identity === undefined ? <StatusMessage>Checking your account…</StatusMessage> : <>
-      {identity && <Link to="/support/requests" className="inline-flex min-h-11 items-center font-semibold text-action-primary underline">My Support Requests</Link>}
+      {identity && <Link to="/support/requests" className="inline-flex min-h-11 items-center font-semibold text-text-action underline">My Support Requests</Link>}
       <SupportRequestForm client={client} identity={identity ?? undefined} />
       {!identity && <section className="border-t border-border-default pt-6"><GuestSupportAccessForm client={client} /></section>}
     </>}
@@ -43,13 +43,13 @@ export function VendorContactPage() {
 export function VendorSupportRequestsPage() {
   const navigate = useNavigate()
   const client = useMemo(() => new SupportClient(basePath, 'vendors'), [])
-  return <SupportPage title="My Support Requests"><Link to="/contact" className="inline-flex min-h-11 items-center font-semibold text-action-primary underline">Submit a new concern</Link><SupportRequestList client={client} onOpen={id => navigate(`/support/${id}`)} /></SupportPage>
+  return <SupportPage title="My Support Requests"><Link to="/contact" className="inline-flex min-h-11 items-center font-semibold text-text-action underline">Submit a new concern</Link><SupportRequestList client={client} onOpen={id => navigate(`/support/${id}`)} /></SupportPage>
 }
 
 export function VendorSupportTicketPage() {
   const { ticketId = '' } = useParams()
   const client = useMemo(() => new SupportClient(basePath, 'vendors'), [])
-  return <SupportPage title="Support request"><Link to="/support/requests" className="inline-flex min-h-11 items-center font-semibold text-action-primary underline">My Support Requests</Link><SupportConversation key={ticketId} client={client} ticketId={ticketId} /></SupportPage>
+  return <SupportPage title="Support request"><Link to="/support/requests" className="inline-flex min-h-11 items-center font-semibold text-text-action underline">My Support Requests</Link><SupportConversation key={ticketId} client={client} ticketId={ticketId} /></SupportPage>
 }
 
 export function GuestSupportAccessPage() {

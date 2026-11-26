@@ -11,14 +11,9 @@ Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**downloadDocumentExport**](ReportingApi.md#downloaddocumentexport) | **GET** /{audience}/reports/{exportId}/download | download Document Export
 [**downloadOrderDocument**](ReportingApi.md#downloadorderdocument) | **GET** /{audience}/orders/{orderId}/documents/{kind}/download | Download an already generated order PDF
-[**getTaxPackage**](ReportingApi.md#gettaxpackage) | **GET** /admin/reports/tax/{packageId} | get Tax Package
 [**listDocumentExports**](ReportingApi.md#listdocumentexports) | **GET** /{audience}/reports | list Document Exports
 [**listOrderDocuments**](ReportingApi.md#listorderdocuments) | **GET** /{audience}/orders/{orderId}/documents | List automatically issued order documents
-[**listTaxPackages**](ReportingApi.md#listtaxpackages) | **GET** /admin/reports/tax | list Tax Packages
-[**prepareTaxPackage**](ReportingApi.md#preparetaxpackage) | **POST** /admin/reports/tax | prepare Tax Package
-[**recordTaxSimulation**](ReportingApi.md#recordtaxsimulation) | **POST** /admin/reports/tax/{packageId}/simulation | record Tax Simulation
 [**requestDocumentExport**](ReportingApi.md#requestdocumentexport) | **POST** /{audience}/reports | request Document Export
-[**reviewTaxPackage**](ReportingApi.md#reviewtaxpackage) | **POST** /admin/reports/tax/{packageId}/review | review Tax Package
 
 
 # **downloadDocumentExport**
@@ -110,49 +105,6 @@ Name | Type | Description  | Notes
 
  - **Content-Type**: Not defined
  - **Accept**: application/octet-stream, application/json
-
-[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-
-# **getTaxPackage**
-> PrepareTaxPackage201Response getTaxPackage(packageId)
-
-get Tax Package
-
-
-
-### Example
-```dart
-import 'package:materyalph_api_client/api.dart';
-
-final api = MateryalphApiClient().getReportingApi();
-final String packageId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
-
-try {
-    final response = api.getTaxPackage(packageId);
-    print(response);
-} on DioException catch (e) {
-    print('Exception when calling ReportingApi->getTaxPackage: $e\n');
-}
-```
-
-### Parameters
-
-Name | Type | Description  | Notes
-------------- | ------------- | ------------- | -------------
- **packageId** | **String**|  |
-
-### Return type
-
-[**PrepareTaxPackage201Response**](PrepareTaxPackage201Response.md)
-
-### Authorization
-
-[passportBearer](../README.md#passportBearer)
-
-### HTTP request headers
-
- - **Content-Type**: Not defined
- - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -256,141 +208,6 @@ Name | Type | Description  | Notes
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
-# **listTaxPackages**
-> ListTaxPackages200Response listTaxPackages(page, from, to)
-
-list Tax Packages
-
-
-
-### Example
-```dart
-import 'package:materyalph_api_client/api.dart';
-
-final api = MateryalphApiClient().getReportingApi();
-final int page = 56; // int |
-final Date from = 2013-10-20; // Date | Inclusive Asia/Manila calendar date; omitted boundary unrestricted. Report package created_at; statutory reporting periods remain immutable.
-final Date to = 2013-10-20; // Date | Inclusive Asia/Manila calendar date; omitted boundary unrestricted. Report package created_at; statutory reporting periods remain immutable.
-
-try {
-    final response = api.listTaxPackages(page, from, to);
-    print(response);
-} on DioException catch (e) {
-    print('Exception when calling ReportingApi->listTaxPackages: $e\n');
-}
-```
-
-### Parameters
-
-Name | Type | Description  | Notes
-------------- | ------------- | ------------- | -------------
- **page** | **int**|  | [optional]
- **from** | **Date**| Inclusive Asia/Manila calendar date; omitted boundary unrestricted. Report package created_at; statutory reporting periods remain immutable. | [optional]
- **to** | **Date**| Inclusive Asia/Manila calendar date; omitted boundary unrestricted. Report package created_at; statutory reporting periods remain immutable. | [optional]
-
-### Return type
-
-[**ListTaxPackages200Response**](ListTaxPackages200Response.md)
-
-### Authorization
-
-[passportBearer](../README.md#passportBearer)
-
-### HTTP request headers
-
- - **Content-Type**: Not defined
- - **Accept**: application/json
-
-[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-
-# **prepareTaxPackage**
-> PrepareTaxPackage201Response prepareTaxPackage(idempotencyKey, taxPackageInput)
-
-prepare Tax Package
-
-
-
-### Example
-```dart
-import 'package:materyalph_api_client/api.dart';
-
-final api = MateryalphApiClient().getReportingApi();
-final String idempotencyKey = idempotencyKey_example; // String |
-final TaxPackageInput taxPackageInput = ; // TaxPackageInput |
-
-try {
-    final response = api.prepareTaxPackage(idempotencyKey, taxPackageInput);
-    print(response);
-} on DioException catch (e) {
-    print('Exception when calling ReportingApi->prepareTaxPackage: $e\n');
-}
-```
-
-### Parameters
-
-Name | Type | Description  | Notes
-------------- | ------------- | ------------- | -------------
- **idempotencyKey** | **String**|  |
- **taxPackageInput** | [**TaxPackageInput**](TaxPackageInput.md)|  |
-
-### Return type
-
-[**PrepareTaxPackage201Response**](PrepareTaxPackage201Response.md)
-
-### Authorization
-
-[passportBearer](../README.md#passportBearer)
-
-### HTTP request headers
-
- - **Content-Type**: application/json
- - **Accept**: application/json
-
-[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-
-# **recordTaxSimulation**
-> RecordTaxSimulation200Response recordTaxSimulation(packageId)
-
-record Tax Simulation
-
-Only SIMULATED_SUBMISSION_RECORDED after export; never FILED or BIR_PAID, no government receipt.
-
-### Example
-```dart
-import 'package:materyalph_api_client/api.dart';
-
-final api = MateryalphApiClient().getReportingApi();
-final String packageId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
-
-try {
-    final response = api.recordTaxSimulation(packageId);
-    print(response);
-} on DioException catch (e) {
-    print('Exception when calling ReportingApi->recordTaxSimulation: $e\n');
-}
-```
-
-### Parameters
-
-Name | Type | Description  | Notes
-------------- | ------------- | ------------- | -------------
- **packageId** | **String**|  |
-
-### Return type
-
-[**RecordTaxSimulation200Response**](RecordTaxSimulation200Response.md)
-
-### Authorization
-
-[passportBearer](../README.md#passportBearer)
-
-### HTTP request headers
-
- - **Content-Type**: Not defined
- - **Accept**: application/json
-
-[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-
 # **requestDocumentExport**
 > RequestDocumentExport202Response requestDocumentExport(audience, idempotencyKey, documentExportInput)
 
@@ -426,51 +243,6 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**RequestDocumentExport202Response**](RequestDocumentExport202Response.md)
-
-### Authorization
-
-[passportBearer](../README.md#passportBearer)
-
-### HTTP request headers
-
- - **Content-Type**: application/json
- - **Accept**: application/json
-
-[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-
-# **reviewTaxPackage**
-> PrepareTaxPackage201Response reviewTaxPackage(packageId, taxPackageReview)
-
-review Tax Package
-
-Independent finance reviewer, source reconciliation and cited actual deadline required. Nominal deadline retained. No live tax filing.
-
-### Example
-```dart
-import 'package:materyalph_api_client/api.dart';
-
-final api = MateryalphApiClient().getReportingApi();
-final String packageId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
-final TaxPackageReview taxPackageReview = ; // TaxPackageReview |
-
-try {
-    final response = api.reviewTaxPackage(packageId, taxPackageReview);
-    print(response);
-} on DioException catch (e) {
-    print('Exception when calling ReportingApi->reviewTaxPackage: $e\n');
-}
-```
-
-### Parameters
-
-Name | Type | Description  | Notes
-------------- | ------------- | ------------- | -------------
- **packageId** | **String**|  |
- **taxPackageReview** | [**TaxPackageReview**](TaxPackageReview.md)|  |
-
-### Return type
-
-[**PrepareTaxPackage201Response**](PrepareTaxPackage201Response.md)
 
 ### Authorization
 

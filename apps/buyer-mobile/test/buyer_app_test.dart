@@ -212,7 +212,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Welcome to'), findsOneWidget);
       expect(
-        find.textContaining('Use a different Google account'),
+        find.textContaining('This Buyer account cannot sign in right now'),
         findsOneWidget,
       );
       expect(find.textContaining('private provider detail'), findsNothing);

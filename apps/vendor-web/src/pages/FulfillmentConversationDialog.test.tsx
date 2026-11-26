@@ -40,6 +40,24 @@ beforeEach(() => {
   vi.mocked(chatApi.typing).mockResolvedValue({ data: {}, meta: {}, errors: [] })
 })
 afterEach(cleanup)
+test('legacy inspection data does not render inspection controls in the Buyer chat', async () => {
+  const sales = detail('sales-1')
+  sales.messages.items = [{ ...message, body: 'Site inspection requested.', kind: 'SYSTEM' }]
+  Object.assign(sales, { siteInspections: [{ id: 'retired-inspection', status: 'REQUESTED', lockVersion: 1,
+    listing: { id: 'concrete', displayName: 'Ready-mixed concrete' }, variant: null,
+    site: { locationId: 'site', label: 'Slab', kind: 'PROJECT_SITE', formattedAddress: 'Manila' },
+    preferredDate: '2026-11-24', buyerNotes: null, scheduledFor: null, vendorNote: null,
+    measuredVolumeM3: null, requestedAt: '2026-11-23T00:00:00Z', closedAt: null, free: true,
+    actions: { cancel: false, schedule: true, decline: true, complete: false } }] })
+  vi.mocked(chatApi.get).mockResolvedValue(sales)
+  render(<MemoryRouter initialEntries={['/messages?conversation=sales-1']}><MessagingWorkspace role="PUBLISHER" /></MemoryRouter>)
+  expect(await screen.findByText('Site inspection requested.')).toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled()
+  expect(screen.queryByText('Free site inspection')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Schedule visit' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Decline' })).not.toBeInTheDocument()
+})
+
 test('handler transfer opens a modal and retains the inquiry composer', async () => {
   const sales = detail('sales-1')
   sales.conversation.canTransfer = true

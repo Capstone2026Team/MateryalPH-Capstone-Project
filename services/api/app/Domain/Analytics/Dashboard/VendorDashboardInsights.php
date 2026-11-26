@@ -28,8 +28,8 @@ use Illuminate\Support\Facades\DB;
  * valued like the Admin GMV: Vendor child-order value (materials, NRPC, delivery) before cancellations and refunds,
  * excluding the E-wallet transaction fee. Scores, rates and badge metrics come from the Score service rather than a second
  * formula. Mining output (forecast, segments, unusual days, co-ordered materials) is descriptive and never changes a
- * score, a price, a ranking or an enforcement decision. Storefront visits are not recorded anywhere in the platform,
- * so no visit figure exists or is implied; product views live in VendorProductAnalytics.
+ * score, a price, a ranking or an enforcement decision. Store Profile visits count once per Buyer per Manila day;
+ * only aggregate counts reach members with orders.confirm. Product views live in VendorProductAnalytics.
  */
 final class VendorDashboardInsights
 {
@@ -81,6 +81,13 @@ final class VendorDashboardInsights
         $today = isset($filters['to']) ? CarbonImmutable::parse((string) $filters['to'], self::TIMEZONE)->startOfDay() : $currentDay;
         $earliest = DB::table('orders')->where('vendor_organization_id', $organizationId)->min('created_at');
         $firstDay = $earliest === null ? $today : CarbonImmutable::parse((string) $earliest)->setTimezone(self::TIMEZONE)->startOfDay();
+        if ($access['orders']) {
+            $firstView = DB::table('store_view_days')->where('vendor_organization_id', $organizationId)->min('view_date');
+            if ($firstView !== null) {
+                $viewDay = CarbonImmutable::parse((string) $firstView, self::TIMEZONE)->startOfDay();
+                $firstDay = $viewDay->lessThan($firstDay) ? $viewDay : $firstDay;
+            }
+        }
         $from = isset($filters['from']) ? CarbonImmutable::parse((string) $filters['from'], self::TIMEZONE)->startOfDay()
             : ($days !== null ? $today->subDays($days - 1) : ($firstDay->lessThan($today) ? $firstDay : $today));
         if ($from->greaterThan($today) || $today->greaterThan($currentDay)) {
@@ -104,11 +111,15 @@ final class VendorDashboardInsights
             'stock' => $stock,
             'disputes' => $disputes,
             'actions' => $this->actions($context, $access, $orders, $stock, $disputes, (int) $user->getKey()),
-            'traffic' => ['store_visits' => ['tracked' => false, 'reason' => 'MateryalPH does not record storefront visits, so none are shown. Product views are in Store Performance → Product analytics.']],
+            'traffic' => ['store_visits' => ['tracked' => true,
+                'count' => $access['orders'] ? DB::table('store_view_days')->where('vendor_organization_id', $organizationId)
+                    ->whereBetween('view_date', [$from->toDateString(), $today->toDateString()])->count() : null,
+                'reason' => self::DEFINITIONS['store_viewership']]],
         ];
     }
 
     public const DEFINITIONS = [
+        'store_viewership' => 'Signed-in Buyer visits to your Store Profile in the selected dates, counted once per Buyer per Asia/Manila day. Repeat opens on the same day count once; the same Buyer returning on another day counts again. Recording starts when tracking is enabled; earlier visits are unavailable. Only totals are shown, never visitor identities or locations.',
         'gross_sales' => 'Value of all Vendor child orders first confirmed in the period (materials, NRPC and delivery), before any deduction for cancellations, returns or refunds, and excluding the E-wallet transaction fee. Net sales shows what remains after them. An internal operational view, not a tax invoice or accounting record.',
         'net_sales' => 'Displayed as Net sales: gross sales less completed online refund principal, confirmed physical reimbursements and the remaining cancelled-order value. Before commission, other charges and business costs; not profit.',
         'refunds' => 'Completed online refund principal and confirmed physical reimbursements deducted from orders first confirmed on each Asia/Manila day, capped at each confirmed sale value. Includes cancellation refunds; excludes E-wallet transaction fees, late-capture compensation, pending and failed refunds.',

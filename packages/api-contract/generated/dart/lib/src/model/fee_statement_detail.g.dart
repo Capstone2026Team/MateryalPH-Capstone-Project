@@ -8,6 +8,10 @@ part of 'fee_statement_detail.dart';
 
 class _$FeeStatementDetail extends FeeStatementDetail {
   @override
+  final CommissionStatementTaxBreakdown? taxBreakdown;
+  @override
+  final bool payable;
+  @override
   final String id;
   @override
   final String reference;
@@ -49,7 +53,9 @@ class _$FeeStatementDetail extends FeeStatementDetail {
       (FeeStatementDetailBuilder()..update(updates))._build();
 
   _$FeeStatementDetail._(
-      {required this.id,
+      {this.taxBreakdown,
+      required this.payable,
+      required this.id,
       required this.reference,
       required this.state,
       required this.overdue,
@@ -81,6 +87,8 @@ class _$FeeStatementDetail extends FeeStatementDetail {
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
     return other is FeeStatementDetail &&
+        taxBreakdown == other.taxBreakdown &&
+        payable == other.payable &&
         id == other.id &&
         reference == other.reference &&
         state == other.state &&
@@ -104,6 +112,8 @@ class _$FeeStatementDetail extends FeeStatementDetail {
   @override
   int get hashCode {
     var _$hash = 0;
+    _$hash = $jc(_$hash, taxBreakdown.hashCode);
+    _$hash = $jc(_$hash, payable.hashCode);
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, reference.hashCode);
     _$hash = $jc(_$hash, state.hashCode);
@@ -129,6 +139,8 @@ class _$FeeStatementDetail extends FeeStatementDetail {
   @override
   String toString() {
     return (newBuiltValueToStringHelper(r'FeeStatementDetail')
+          ..add('taxBreakdown', taxBreakdown)
+          ..add('payable', payable)
           ..add('id', id)
           ..add('reference', reference)
           ..add('state', state)
@@ -154,6 +166,16 @@ class _$FeeStatementDetail extends FeeStatementDetail {
 class FeeStatementDetailBuilder
     implements Builder<FeeStatementDetail, FeeStatementDetailBuilder> {
   _$FeeStatementDetail? _$v;
+
+  CommissionStatementTaxBreakdownBuilder? _taxBreakdown;
+  CommissionStatementTaxBreakdownBuilder get taxBreakdown =>
+      _$this._taxBreakdown ??= CommissionStatementTaxBreakdownBuilder();
+  set taxBreakdown(CommissionStatementTaxBreakdownBuilder? taxBreakdown) =>
+      _$this._taxBreakdown = taxBreakdown;
+
+  bool? _payable;
+  bool? get payable => _$this._payable;
+  set payable(bool? payable) => _$this._payable = payable;
 
   String? _id;
   String? get id => _$this._id;
@@ -244,6 +266,8 @@ class FeeStatementDetailBuilder
   FeeStatementDetailBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
+      _taxBreakdown = $v.taxBreakdown?.toBuilder();
+      _payable = $v.payable;
       _id = $v.id;
       _reference = $v.reference;
       _state = $v.state;
@@ -285,6 +309,9 @@ class FeeStatementDetailBuilder
     try {
       _$result = _$v ??
           _$FeeStatementDetail._(
+            taxBreakdown: _taxBreakdown?.build(),
+            payable: BuiltValueNullFieldError.checkNotNull(
+                payable, r'FeeStatementDetail', 'payable'),
             id: BuiltValueNullFieldError.checkNotNull(
                 id, r'FeeStatementDetail', 'id'),
             reference: BuiltValueNullFieldError.checkNotNull(
@@ -326,6 +353,9 @@ class FeeStatementDetailBuilder
     } catch (_) {
       late String _$failedField;
       try {
+        _$failedField = 'taxBreakdown';
+        _taxBreakdown?.build();
+
         _$failedField = 'lines';
         lines.build();
         _$failedField = 'payments';

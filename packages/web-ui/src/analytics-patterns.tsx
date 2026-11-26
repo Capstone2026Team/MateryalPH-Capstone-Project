@@ -245,7 +245,7 @@ export function BadgeList({ badges, empty = 'No badges earned yet.' }: { badges:
   return <ul className="flex flex-wrap gap-2" aria-label="Earned badges">{badges.map(badge => {
     const Icon = BADGE_ICONS[badge.code] ?? Award
     return <li key={`${badge.code}-${badge.scopeLabel ?? ''}`} title={badge.description ?? undefined} className="inline-flex min-h-8 items-center gap-1.5 rounded-pill border border-border-default bg-surface-primary px-3 text-xs font-semibold text-text-strong">
-      <Icon size={14} className="text-action-primary" aria-hidden="true" />{badge.name}{badge.scopeLabel ? <span className="font-normal text-text-secondary"> · {badge.scopeLabel}</span> : null}
+      <Icon size={14} className="text-text-action" aria-hidden="true" />{badge.name}{badge.scopeLabel ? <span className="font-normal text-text-secondary"> · {badge.scopeLabel}</span> : null}
     </li>
   })}</ul>
 }
@@ -279,8 +279,8 @@ export function StarRatingInput({ legend, name, value, onChange, error, disabled
       {[1, 2, 3, 4, 5].map(star => <button key={star} ref={element => { buttons.current[star - 1] = element }} type="button" role="radio" name={name} value={star}
         aria-label={`${star} of 5`} aria-checked={value === star} tabIndex={star === (value ?? 1) ? 0 : -1} disabled={disabled}
         onClick={event => { event.preventDefault(); event.stopPropagation(); onChange(star) }} onKeyDown={event => move(event, star)}
-        className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border transition-colors motion-reduce:transition-none hover:border-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-60 ${value !== null && star <= value ? 'border-action-primary bg-brand-orange-50' : 'border-border-default bg-surface-primary'}`}>
-        <Star size={20} aria-hidden="true" className={value !== null && star <= value ? 'fill-action-primary text-action-primary' : 'text-text-secondary'} />
+        className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border transition-colors motion-reduce:transition-none hover:border-text-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-60 ${value !== null && star <= value ? 'border-text-action bg-brand-orange-50' : 'border-border-default bg-surface-primary'}`}>
+        <Star size={20} aria-hidden="true" className={value !== null && star <= value ? 'fill-action-primary text-text-action' : 'text-text-secondary'} />
       </button>)}
     </div>
     <p className="text-xs text-text-secondary">{value === null ? 'Choose a score' : `${value} of 5 selected`}</p>
@@ -309,7 +309,7 @@ export function BadgeStatusList({ badges }: { badges: { code: string; name: stri
   return <ul className="grid gap-x-6 sm:grid-cols-2">{badges.map(badge => {
     const Icon = BADGE_ICONS[badge.code] ?? Award
     return <li key={badge.code} className="flex min-w-0 gap-3 border-b border-border-default py-4 last:border-b-0">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-surface-canvas"><Icon size={20} aria-hidden="true" className={badge.status === 'EARNED' ? 'text-action-primary' : 'text-text-secondary'} /></span>
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-surface-canvas"><Icon size={20} aria-hidden="true" className={badge.status === 'EARNED' ? 'text-text-action' : 'text-text-secondary'} /></span>
       <div className="min-w-0 space-y-2"><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold">{badge.name}</h3><StatusBadge label={badge.status === 'EARNED' ? 'Earned' : badge.status === 'SUPPRESSED' ? 'Suppressed' : 'Not earned'} tone={badge.status === 'EARNED' ? 'success' : badge.status === 'SUPPRESSED' ? 'warning' : 'neutral'} /></div>
         <p className="text-xs leading-5 text-text-secondary">{badge.description}</p>
         {badge.scopes.some(scope => scope.scopeLabel) && <p className="text-xs text-text-secondary">{badge.scopes.map(scope => scope.scopeLabel).filter(Boolean).join(' · ')}</p>}

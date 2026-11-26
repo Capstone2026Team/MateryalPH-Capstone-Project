@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Vendor;
 
+use App\Domain\Vendors\IdentityTextParser;
 use App\Domain\Vendors\VendorOnboardingService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -50,7 +51,7 @@ final class VendorVerificationDraftRequest extends FormRequest
             'legal_identity.middle_name' => ['sometimes', 'nullable', 'string', 'max:100', "regex:/^[\\p{L} .'-]+$/u"],
             'legal_identity.suffix' => ['sometimes', 'nullable', 'string', 'max:10'],
             'legal_identity.company_registered_name' => ['sometimes', 'nullable', 'string', 'min:2', 'max:200'],
-            'legal_identity.id_type' => ['sometimes', 'nullable', 'string', 'max:48'],
+            'legal_identity.id_type' => ['sometimes', 'nullable', Rule::in(IdentityTextParser::ID_TYPES)],
             'legal_identity.id_number' => ['sometimes', 'nullable', 'string', 'max:64'],
             'representative' => ['sometimes', 'array'],
             'representative.same_as_owner' => ['sometimes', 'boolean'],
@@ -66,7 +67,7 @@ final class VendorVerificationDraftRequest extends FormRequest
             'representative.authority_document_date' => ['nullable', 'date', 'before_or_equal:today'],
             'representative.authority_scopes' => ['sometimes', 'array', 'max:3'],
             'representative.authority_scopes.*' => [Rule::in(['TAX_DECLARATIONS', 'COMMISSION_AGREEMENT', 'PAYMENT_CONFIGURATION']), 'distinct'],
-            'representative.id_type' => ['nullable', Rule::in(['NATIONAL_ID', 'DRIVERS_LICENSE', 'PASSPORT', 'UMID', 'OTHER'])],
+            'representative.id_type' => ['nullable', Rule::in(IdentityTextParser::ID_TYPES)],
             'representative.id_number' => ['nullable', 'string', 'max:64'],
             'contacts' => ['missing'],
             'classification' => ['sometimes', 'array'],
@@ -107,21 +108,6 @@ final class VendorVerificationDraftRequest extends FormRequest
             'tax_profile.fiscal_year' => ['nullable', 'integer', 'between:2000,2100'],
             'tax_profile.taxable_year_start' => ['nullable', 'date'],
             'tax_profile.taxable_year_end' => ['nullable', 'date', 'after_or_equal:tax_profile.taxable_year_start'],
-            'tax_profile.prior_year_amount_centavos' => ['sometimes', 'integer', 'min:0'],
-            'tax_profile.declaration' => ['nullable', 'boolean'],
-            'tax_profile.declaration_type' => ['nullable', 'string', 'max:64'],
-            'tax_profile.threshold_position' => ['nullable', 'string', 'max:64'],
-            'tax_profile.submission_date' => ['nullable', 'date'],
-            'tax_profile.declaration_year' => ['nullable', 'integer', 'between:2000,2100'],
-            'tax_profile.receipt_reference' => ['nullable', 'string', 'max:160'],
-            'tax_profile.valid_from' => ['nullable', 'date'],
-            'tax_profile.valid_until' => ['nullable', 'date', 'after_or_equal:tax_profile.valid_from'],
-            'tax_profile.outside_platform_amount_centavos' => ['sometimes', 'integer', 'min:0'],
-            'tax_profile.outside_platform_period' => ['nullable', 'string', 'max:32'],
-            'tax_profile.outside_platform_as_of' => ['nullable', 'date'],
-            'tax_profile.outside_platform_overlap' => ['nullable', 'boolean'],
-            'tax_profile.withholding_scenario' => ['nullable', Rule::in(['DEMO_PLATFORM_WITHHOLDER', 'DEMO_PROVIDER_WITHHOLDER'])],
-            'tax_profile.tax_relief_claimed' => ['sometimes', 'boolean'],
             'tax_profile.owner_attested' => ['sometimes', 'boolean'],
         ];
     }

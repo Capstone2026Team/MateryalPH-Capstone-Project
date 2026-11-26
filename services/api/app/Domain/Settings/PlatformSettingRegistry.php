@@ -115,7 +115,6 @@ final class PlatformSettingRegistry
             ['key' => 'ranking.vps_weights', 'label' => 'VPS weights', 'value' => ['vcs' => 50, 'ohs' => 50], 'reason' => 'VPS is fixed at 50% VCS and 50% OHS.'],
             ['key' => 'orders.nrpc_cap', 'label' => 'NRPC platform cap', 'value' => null, 'reason' => 'There is no platform-wide numeric NRPC cap; oversight uses disclosure, evidence, flags, disputes and enforcement.'],
             ['key' => 'finance.live_commerce', 'label' => 'LIVE commerce', 'value' => false, 'reason' => 'LIVE commerce stays disabled for the capstone; no Admin control can enable it.'],
-            ['key' => 'finance.statutory_rates', 'label' => 'Withholding rate', 'value' => ['withholding_percent' => '0.50'], 'reason' => 'Statutory rules require a cited effective legal basis and independent approval. Commercial commission rates are managed in Finance.'],
         ];
     }
 

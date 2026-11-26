@@ -100,8 +100,8 @@ class _InvoiceRequestFormScreenState extends State<InvoiceRequestFormScreen> {
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: BuyerTheme.canvas,
-      border: Border.all(color: BuyerTheme.border),
+      color: BuyerTheme.of(context).canvas,
+      border: Border.all(color: BuyerTheme.of(context).border),
       borderRadius: BorderRadius.circular(14),
     ),
     child: Column(
@@ -150,7 +150,7 @@ class _InvoiceRequestFormScreenState extends State<InvoiceRequestFormScreen> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
     child: Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       appBar: buyerAppBar(context, 'Request E-Invoice'),
       bottomNavigationBar: SafeArea(
         top: false,
@@ -274,9 +274,12 @@ class _InvoiceRequestFormScreenState extends State<InvoiceRequestFormScreen> {
                         : null,
                   ),
                 ]),
-              const Text(
+              Text(
                 'The Vendor issues the official invoice through its registered process. MateryalPH records your details and requests. The Purchase Order is not a tax invoice.',
-                style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
               const SizedBox(height: 12),
               CheckboxListTile(

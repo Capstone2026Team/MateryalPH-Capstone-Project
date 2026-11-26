@@ -22,7 +22,7 @@ part 'document_export_input.g.dart';
 abstract class DocumentExportInput implements Built<DocumentExportInput, DocumentExportInputBuilder> {
   @BuiltValueField(wireName: r'type')
   DocumentExportInputTypeEnum get type;
-  // enum typeEnum {  PURCHASE_ORDER,  PROJECT_SUMMARY,  BUDGET_REPORT,  OPERATIONAL_ORDER,  FEE_STATEMENT,  MATERIALS_ANALYTICS,  TAX_PACKAGE,  AUDIT_LOG,  GEO_ANALYTICS,  TRANSACTION_HISTORY,  EARNINGS,  };
+  // enum typeEnum {  PURCHASE_ORDER,  PROJECT_SUMMARY,  BUDGET_REPORT,  OPERATIONAL_ORDER,  FEE_STATEMENT,  MATERIALS_ANALYTICS,  AUDIT_LOG,  GEO_ANALYTICS,  TRANSACTION_HISTORY,  EARNINGS,  };
 
   @BuiltValueField(wireName: r'format')
   DocumentExportInputFormatEnum get format;
@@ -193,8 +193,6 @@ class DocumentExportInputTypeEnum extends EnumClass {
   static const DocumentExportInputTypeEnum FEE_STATEMENT = _$documentExportInputTypeEnum_FEE_STATEMENT;
   @BuiltValueEnumConst(wireName: r'MATERIALS_ANALYTICS')
   static const DocumentExportInputTypeEnum MATERIALS_ANALYTICS = _$documentExportInputTypeEnum_MATERIALS_ANALYTICS;
-  @BuiltValueEnumConst(wireName: r'TAX_PACKAGE')
-  static const DocumentExportInputTypeEnum TAX_PACKAGE = _$documentExportInputTypeEnum_TAX_PACKAGE;
   @BuiltValueEnumConst(wireName: r'AUDIT_LOG')
   static const DocumentExportInputTypeEnum AUDIT_LOG = _$documentExportInputTypeEnum_AUDIT_LOG;
   @BuiltValueEnumConst(wireName: r'GEO_ANALYTICS')

@@ -15,7 +15,6 @@ use App\Domain\Geography\GeographyScopeResolver;
 use App\Domain\Geography\PublicVendorProjection;
 use App\Domain\Identity\AuthenticationException;
 use App\Domain\Inventory\StockAvailability;
-use App\Domain\Messaging\SiteInspectionService;
 use App\Domain\Projects\SpecificationMatch;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -83,8 +82,6 @@ final class ListingDetailService
         $deliveryMaximum = $vendor['delivery_maximum_km'];
         $readyMixed = ReadyMixedConcrete::listing($listingId);
         $this->views->record($buyerId, $listingId, $organizationId);
-        $openInspection = $readyMixed ? DB::table('site_inspection_requests')->where('buyer_profile_id', $buyerId)->where('vendor_organization_id', $organizationId)
-            ->whereIn('status', SiteInspectionService::OPEN)->first(['id', 'status', 'conversation_id']) : null;
 
         return [
             'listing_id' => $listingId,
@@ -120,8 +117,6 @@ final class ListingDetailService
             'ready_mixed_concrete' => $readyMixed ? [
                 'quantity_label' => 'Order volume (m³)', 'strength_attribute' => ReadyMixedConcrete::STRENGTH_ATTRIBUTE, 'strength_label' => 'Required PSI (compressive strength)',
                 'delivery_vehicle' => ReadyMixedConcrete::MIXER_TYPE, 'site_delivery_only' => true,
-                'site_inspection' => ['free' => true, 'available' => $withinRadius && ! $vendor['vacation_mode'] && $openInspection === null,
-                    'open_request' => $openInspection === null ? null : ['id' => (string) $openInspection->id, 'status' => (string) $openInspection->status, 'conversation_id' => (string) $openInspection->conversation_id]],
                 'notice' => 'Delivered only by a Concrete Mixer Truck / Transit Mixer. Trucks and trips follow your volume and the mixer capacity; the store confirms them and the fee before you pay.',
             ] : null,
             'fulfillment' => [

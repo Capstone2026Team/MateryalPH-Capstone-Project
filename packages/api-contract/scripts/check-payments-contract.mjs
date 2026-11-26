@@ -51,15 +51,6 @@ for (const route of routes.filter(route => /^api\/v1\/(webhooks\/xendit$|payment
   }
 }
 const schemas = spec.components.schemas
-for (const field of ['assessment_id', 'assessment_collected_centavos', 'assessment_refunds_centavos', 'assessment_delivery_centavos', 'assessment_vat_centavos', 'assessment_rate_basis_points', 'provider_charge_centavos', 'gross_basis_centavos', 'withheld_centavos', 'expected_cash_centavos', 'calculation_state', 'assessment_at', 'order_after_refunds_centavos', 'net_remittance_centavos']) {
-  assert.ok(schemas.FinanceTransactionListEnvelope.description.includes(field), `Unified Payments documents ${field}`)
-  assert.ok(readFileSync(new URL('../../../services/api/app/Domain/Finance/VendorFinanceService.php', import.meta.url), 'utf8').includes(`'${field}'`), `Unified Payments implements ${field}`)
-}
-const statuses = ['RELIEF_ACTIVE', 'SUBJECT_STANDARD', 'SUBJECT_THRESHOLD_BREACHED', 'SUBJECT_PRIOR_YEAR', 'UNDER_REVIEW']
-assert.deepEqual(schemas.WithholdingAccumulatorView.properties.status.enum, statuses)
-const enumValues = []
-JSON.stringify(schemas, (key, value) => { if (key === 'enum' && Array.isArray(value)) enumValues.push(...value); return value })
-assert.ok(!enumValues.includes('EXEMPT') && !enumValues.includes('SUBJECT_TO_WITHHOLDING'), 'Never persist or expose EXEMPT / SUBJECT_TO_WITHHOLDING as a status value')
 assert.deepEqual(schemas.PaymentAttempt.properties.purpose.enum, ['FULL_ORDER_PAYMENT', 'NRPC_ASSURANCE_PAYMENT', 'ORDER_BALANCE_PAYMENT', 'PLATFORM_FEE_PAYMENT'])
 assert.deepEqual(schemas.PaymentAttempt.properties.environment.enum, ['TEST'])
 assert.deepEqual(schemas.PaymentAttempt.properties.evidence_origin.enum, ['XENDIT_TEST', 'SIMULATED'])
@@ -67,5 +58,7 @@ assert.ok(!schemas.PaymentAttempt.properties.status.enum.includes('SUCCESS'), 'A
 assert.equal(schemas.PaymentCreateRequest.properties.expected_total_centavos.minimum, 1)
 assert.deepEqual(schemas.CheckoutSubmitRequest.properties.payment_methods.additionalProperties.enum, ['ONLINE', 'CASH_ON_DELIVERY', 'IN_STORE'])
 assert.ok(schemas.OrderPaymentAvailability.properties.physical && schemas.VendorOrderPermissions.properties.can_record_physical_payment)
+assert.deepEqual(schemas.PhysicalPaymentRecordForm.required, ['amount_centavos'], 'A physical collection requires an amount; receipt evidence is optional')
+assert.equal(schemas.PhysicalPaymentRecordForm.properties.file.format, 'binary', 'Optional receipts retain their upload transport')
 assert.match(spec.info.version, /(?:phase\.(1[1-9]|20)|audit\.2026-10-24)$/)
-console.log(`Payments contract passed: ${expected.size} operations, transports, authorization middleware and FIN-04A enums`)
+console.log(`Payments contract passed: ${expected.size} operations, transports, authorization middleware and payment enums`)

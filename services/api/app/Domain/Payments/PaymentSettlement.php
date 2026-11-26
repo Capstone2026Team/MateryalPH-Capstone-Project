@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Payments;
 
+use App\Domain\Finance\FinanceReviewItems;
 use App\Domain\Finance\FinancialLedgerService;
-use App\Domain\Finance\WithholdingThresholdService;
 use App\Domain\Operations\OutboxPublisher;
 use App\Domain\Orders\OrderActor;
 use App\Domain\Orders\OrderNotifier;
@@ -33,7 +33,7 @@ final class PaymentSettlement
         private readonly OrderNotifier $notifier,
         private readonly PhysicalPaymentService $physical,
         private readonly FinancialLedgerService $ledger,
-        private readonly WithholdingThresholdService $review,
+        private readonly FinanceReviewItems $review,
         private readonly OutboxPublisher $outbox,
     ) {}
 

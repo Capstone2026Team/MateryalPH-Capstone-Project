@@ -14,7 +14,7 @@
 
 import { mapValues } from '../runtime';
 /**
- * Buyer-native registration. The BUYER/MOBILE transport is selected by the server route and contains no CAPTCHA evidence.
+ * Buyer-native registration. The BUYER/MOBILE transport is selected by the server route and contains no CAPTCHA evidence. An existing Vendor email is allowed; the Buyer account has separate credentials and verification.
  * @export
  * @interface BuyerMobileRegisterRequest
  */

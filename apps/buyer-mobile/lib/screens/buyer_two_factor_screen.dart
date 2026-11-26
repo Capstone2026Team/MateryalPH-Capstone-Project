@@ -241,7 +241,7 @@ class _BuyerTwoFactorScreenState extends State<BuyerTwoFactorScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
+    backgroundColor: BuyerTheme.of(context).surface,
     appBar: buyerAccountBar(context, 'Two-Factor Authentication'),
     body: SafeArea(
       child: AuthContent(
@@ -289,11 +289,11 @@ class _BuyerTwoFactorScreenState extends State<BuyerTwoFactorScreen> {
         child: Container(
           width: 80,
           height: 80,
-          decoration: const BoxDecoration(
-            color: BuyerTheme.brandSoft,
+          decoration: BoxDecoration(
+            color: BuyerTheme.of(context).brandSoft,
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, size: 38, color: BuyerTheme.action),
+          child: Icon(icon, size: 38, color: BuyerTheme.of(context).action),
         ),
       ),
       const SizedBox(height: 20),
@@ -311,7 +311,7 @@ class _BuyerTwoFactorScreenState extends State<BuyerTwoFactorScreen> {
       Text(
         body,
         textAlign: TextAlign.center,
-        style: const TextStyle(color: BuyerTheme.muted, height: 1.5),
+        style: TextStyle(color: BuyerTheme.of(context).muted, height: 1.5),
       ),
       const SizedBox(height: 24),
     ],
@@ -362,9 +362,9 @@ class _BuyerTwoFactorScreenState extends State<BuyerTwoFactorScreen> {
         TwoFactorStep(
           number: 1,
           title: 'Get an authenticator app',
-          child: const Text(
+          child: Text(
             'Use Google Authenticator, Microsoft Authenticator or any app that shows 6-digit codes.',
-            style: TextStyle(color: BuyerTheme.muted, height: 1.5),
+            style: TextStyle(color: BuyerTheme.of(context).muted, height: 1.5),
           ),
         ),
         TwoFactorStep(
@@ -379,40 +379,44 @@ class _BuyerTwoFactorScreenState extends State<BuyerTwoFactorScreen> {
                 label: const Text('Open authenticator app'),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'On this phone, this adds MateryalPH in one tap.',
-                style: TextStyle(color: BuyerTheme.muted, fontSize: 13),
+                style: TextStyle(
+                  color: BuyerTheme.of(context).muted,
+                  fontSize: 13,
+                ),
               ),
               const SizedBox(height: 20),
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: BuyerTheme.canvas,
+                  color: BuyerTheme.of(context).canvas,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: BuyerTheme.border),
+                  border: Border.all(color: BuyerTheme.of(context).border),
                 ),
                 child: Column(
                   children: [
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: BuyerTheme.of(context).surface,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: QrImageView(
                         data: setup.provisioningUri,
                         size: 176,
+                        // Scanners require a dark code on a light quiet zone.
                         backgroundColor: Colors.white,
                         semanticsLabel:
                             'QR code to add MateryalPH to an authenticator app',
                       ),
                     ),
                     const SizedBox(height: 10),
-                    const Text(
+                    Text(
                       'Using another device? Scan this QR code with its authenticator app.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                         fontSize: 13,
                         height: 1.4,
                       ),
@@ -430,7 +434,7 @@ class _BuyerTwoFactorScreenState extends State<BuyerTwoFactorScreen> {
                 padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: BuyerTheme.border),
+                  border: Border.all(color: BuyerTheme.of(context).border),
                 ),
                 child: Row(
                   children: [
@@ -439,12 +443,12 @@ class _BuyerTwoFactorScreenState extends State<BuyerTwoFactorScreen> {
                         groupedKey,
                         semanticsLabel:
                             'Setup key ${setup.secret.split('').join(' ')}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'monospace',
                           fontWeight: FontWeight.w600,
                           letterSpacing: 1,
                           height: 1.5,
-                          color: BuyerTheme.ink,
+                          color: BuyerTheme.of(context).ink,
                         ),
                       ),
                     ),
@@ -459,7 +463,10 @@ class _BuyerTwoFactorScreenState extends State<BuyerTwoFactorScreen> {
               const SizedBox(height: 6),
               Text(
                 'Account: ${setup.issuer} (${setup.accountName}) · Time-based',
-                style: const TextStyle(color: BuyerTheme.muted, fontSize: 13),
+                style: TextStyle(
+                  color: BuyerTheme.of(context).muted,
+                  fontSize: 13,
+                ),
               ),
             ],
           ),
@@ -470,9 +477,12 @@ class _BuyerTwoFactorScreenState extends State<BuyerTwoFactorScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'Type the code the app shows for MateryalPH to confirm it’s set up.',
-                style: TextStyle(color: BuyerTheme.muted, height: 1.5),
+                style: TextStyle(
+                  color: BuyerTheme.of(context).muted,
+                  height: 1.5,
+                ),
               ),
               const SizedBox(height: 12),
               AuthenticatorCodeField(
@@ -568,12 +578,12 @@ class _Benefit extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 22, color: BuyerTheme.action),
+        Icon(icon, size: 22, color: BuyerTheme.of(context).action),
         const SizedBox(width: 14),
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(height: 1.5, color: BuyerTheme.ink),
+            style: TextStyle(height: 1.5, color: BuyerTheme.of(context).ink),
           ),
         ),
       ],
@@ -677,9 +687,9 @@ class _TurnOffSheetState extends State<_TurnOffSheet> {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Your account will be protected by your password only. Your recovery codes will stop working.',
-            style: TextStyle(color: BuyerTheme.muted, height: 1.5),
+            style: TextStyle(color: BuyerTheme.of(context).muted, height: 1.5),
           ),
           const SizedBox(height: 20),
           if (_useRecovery)
@@ -708,7 +718,7 @@ class _TurnOffSheetState extends State<_TurnOffSheet> {
           const SizedBox(height: 20),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
+              backgroundColor: BuyerTheme.of(context).token('action-danger'),
             ),
             onPressed: _busy ? null : _disable,
             child: Text(_busy ? 'Turning off…' : 'Turn off 2FA'),

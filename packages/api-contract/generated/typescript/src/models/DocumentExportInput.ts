@@ -52,7 +52,6 @@ export const DocumentExportInputTypeEnum = {
     OperationalOrder: 'OPERATIONAL_ORDER',
     FeeStatement: 'FEE_STATEMENT',
     MaterialsAnalytics: 'MATERIALS_ANALYTICS',
-    TaxPackage: 'TAX_PACKAGE',
     AuditLog: 'AUDIT_LOG',
     GeoAnalytics: 'GEO_ANALYTICS',
     TransactionHistory: 'TRANSACTION_HISTORY',

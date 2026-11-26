@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use App\Domain\Finance\CommissionPolicyService;
-use App\Domain\Finance\WithholdingThresholdService;
+use App\Domain\Finance\FinanceReviewItems;
 use Carbon\CarbonImmutable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -29,7 +29,7 @@ final class CommissionPolicyMail extends Mailable
         return new Content(view: 'mail.commission-policy', text: 'mail.commission-policy-text', with: [
             'oldRate' => CommissionPolicyService::percent($this->oldBasisPoints),
             'effective' => CarbonImmutable::parse($this->policy['effective_from'])->setTimezone('Asia/Manila')->format('M j, Y g:i A').' (Asia/Manila)',
-            'example' => 'P'.WithholdingThresholdService::pesos(intdiv(1000000 * (int) $this->policy['commission_basis_points'] + 5000, 10000)),
+            'example' => 'P'.FinanceReviewItems::pesos(intdiv(1000000 * (int) $this->policy['commission_basis_points'] + 5000, 10000)),
             'termsUrl' => $base.'/commission-terms?policy='.$this->policy['id'], 'financeUrl' => $base.'/finance/commissions', 'supportUrl' => $base.'/contact',
         ]);
     }

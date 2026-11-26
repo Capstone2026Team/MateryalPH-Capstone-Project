@@ -119,6 +119,11 @@ assert.match(schemas.OrderLineInventory.description, /Vendor roles only/, 'Line 
 assert.deepEqual(schemas.OrderDestination.properties.vehicle_endpoint.enum, ['INTENDED_LOCATION', 'ALTERNATE_DROP_OFF', null], 'The actual drop-off is named separately from the intended site')
 assert.equal(schemas.OrderDeadlines.properties.timezone.const, 'Asia/Manila')
 assert.equal(schemas.OrderSummary.properties.payment_retryable.type, 'boolean', 'Buyer lists expose the latest attempt retry state without fetching each order')
+assert.equal(schemas.OrderSummary.properties.item_previews.items.$ref, '#/components/schemas/VendorOrderItemPreview')
+assert.match(schemas.OrderSummary.properties.item_previews.description, /Vendor list only/)
+assert.deepEqual(schemas.VendorOrderItemPreview.required, ['id', 'display_name', 'image'])
+assert.deepEqual(Object.keys(schemas.VendorOrderItemPreview.properties), ['id', 'display_name', 'image'], 'Card previews never expose inventory or commercial amounts')
+assert.match(schemas.OrderSummary.properties.item_previews.description, /historical snapshot photos are never substituted/)
 // Phase 12 adds the fulfillment-stage actions; the Phase 8 actions stay.
 assert.deepEqual(schemas.VendorOrderPrimaryAction.enum, ['CONFIRM', 'WAITING_FOR_BUYER', 'WAITING_FOR_PAYMENT', 'PREPARE_WHEN_AVAILABLE', 'START_PREPARATION', 'MARK_READY', 'DISPATCH', 'RECORD_PICKUP', 'RECORD_DELIVERY', 'AWAIT_RECEIPT', 'RESPOND_TO_CANCELLATION', 'NONE'], 'One primary action per state')
 assert.equal(schemas.DeliveryPlan.properties.advisory.const, true, 'A delivery plan is advisory only')

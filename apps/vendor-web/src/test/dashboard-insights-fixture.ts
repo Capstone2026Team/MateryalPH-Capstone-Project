@@ -63,7 +63,7 @@ export function vendorInsightsFixture(overrides: Partial<VendorDashboardInsights
       { key: 'DISPUTE_RESPONSE', label: 'Cases awaiting your response', count: 1, severity: 'ALERT', href: '/disputes', detail: null },
       { key: 'OUT_OF_STOCK', label: 'Variants out of stock', count: 1, severity: 'ALERT', href: '/products/inventory', detail: null },
     ],
-    traffic: { storeVisits: { tracked: false, reason: 'MateryalPH does not record storefront visits or listing views, so none are shown.' } },
+    traffic: { storeVisits: { tracked: true, count: 142, reason: 'Store Profile visits once per Buyer per Asia/Manila day.' } },
     ...overrides,
   }
 }

@@ -97,7 +97,7 @@ class _MaterialSearchScreenState extends State<MaterialSearchScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
+    backgroundColor: BuyerTheme.of(context).surface,
     body: SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -149,13 +149,13 @@ class _MaterialSearchScreenState extends State<MaterialSearchScreen> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Recent searches',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                   ),
                 ),
               ),
@@ -165,7 +165,7 @@ class _MaterialSearchScreenState extends State<MaterialSearchScreen> {
                   setState(() {});
                 },
                 style: TextButton.styleFrom(
-                  foregroundColor: BuyerTheme.muted,
+                  foregroundColor: BuyerTheme.of(context).muted,
                   textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 13),
                 ),
                 child: const Text('Clear'),
@@ -174,11 +174,14 @@ class _MaterialSearchScreenState extends State<MaterialSearchScreen> {
           ),
           for (final term in recent)
             _TermRow(term: term, icon: LucideIcons.history, onTap: _submit),
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 12),
             child: Text(
               'Searches from your current session.',
-              style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 12,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
           ),
         ],
@@ -260,13 +263,15 @@ class _TermRow extends StatelessWidget {
     child: Container(
       constraints: const BoxConstraints(minHeight: 48),
       padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: BuyerTheme.border)),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: BuyerTheme.of(context).border),
+        ),
       ),
       child: Row(
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 18, color: BuyerTheme.muted),
+            Icon(icon, size: 18, color: BuyerTheme.of(context).muted),
             const SizedBox(width: 12),
           ],
           Expanded(

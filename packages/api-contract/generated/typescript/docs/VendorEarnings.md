@@ -15,11 +15,6 @@ Name | Type
 `onlineRefundsCentavos` | number
 `buyerProcessingFeesCentavos` | number
 `physicalCollectionsCentavos` | number
-`providerChargesCentavos` | number
-`simulatedCwtCentavos` | number
-`estimatedRemittanceCashCentavos` | number
-`remittanceCollectionsCentavos` | number
-`remittanceRefundsCentavos` | number
 `earnedCommissionCentavos` | number
 `estimatedCommissionCentavos` | number
 `unpaidStatementsCentavos` | number
@@ -43,11 +38,6 @@ const example = {
   "onlineRefundsCentavos": null,
   "buyerProcessingFeesCentavos": null,
   "physicalCollectionsCentavos": null,
-  "providerChargesCentavos": null,
-  "simulatedCwtCentavos": null,
-  "estimatedRemittanceCashCentavos": null,
-  "remittanceCollectionsCentavos": null,
-  "remittanceRefundsCentavos": null,
   "earnedCommissionCentavos": null,
   "estimatedCommissionCentavos": null,
   "unpaidStatementsCentavos": null,

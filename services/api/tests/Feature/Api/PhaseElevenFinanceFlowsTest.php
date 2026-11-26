@@ -8,6 +8,7 @@ use App\Domain\Finance\CommissionEmails;
 use App\Domain\Finance\CommissionPolicyService;
 use App\Domain\Finance\FeeAssessmentService;
 use App\Domain\Finance\FinanceNotifier;
+use App\Domain\Finance\FinanceReviewItems;
 use App\Domain\Finance\FinancialLedgerService;
 use App\Domain\Finance\PlatformFeeInvoiceService;
 use App\Domain\Finance\StatementService;
@@ -17,13 +18,17 @@ use App\Domain\Identity\TokenSessionService;
 use App\Domain\Notifications\MailProvider;
 use App\Domain\Notifications\NotificationDelivery;
 use App\Domain\Operations\OutboxProcessor;
+use App\Domain\Payments\PaymentProviderException;
 use App\Domain\Payments\RefundService;
+use App\Domain\Payments\XenditBalanceGateway;
 use App\Domain\Payments\XenditWebhookProcessor;
 use App\Domain\Reporting\DocumentExportService;
 use App\Domain\Reporting\DocumentSnapshot;
 use App\Domain\Reporting\ExportAccess;
 use App\Domain\Vendors\AddressGeocoder;
 use App\Domain\Vendors\VendorFileScanner;
+use App\Domain\Vendors\XenditAccountVerificationGateway;
+use App\Domain\Vendors\XenditProviderUnavailable;
 use App\Mail\CommissionPolicyMail;
 use App\Mail\PlatformFeeInvoiceMail;
 use App\Models\AuthSession;
@@ -87,6 +92,38 @@ final class PhaseElevenFinanceFlowsTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_admin_wallet_reads_only_the_platform_provider_balance_and_rejects_account_selection(): void
+    {
+        $this->signInAdmin($this->admin('ADMIN_SUPERADMIN'));
+        $gateway = $this->mock(XenditBalanceGateway::class);
+        $gateway->shouldNotReceive('balance');
+        $gateway->shouldReceive('platformBalance')->twice()->andReturn(7073882, 0);
+        $this->getJson('/api/v1/admin/finance/xendit-wallet')->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('data.balance_status', 'AVAILABLE')->assertJsonPath('data.balance_centavos', 7073882)
+            ->assertJsonPath('data.environment', 'TEST')->assertJsonPath('data.currency', 'PHP')
+            ->assertJsonPath('data.balance_error_code', null);
+        $this->getJson('/api/v1/admin/finance/xendit-wallet?account_id=other-account')->assertUnprocessable();
+        $this->getJson('/api/v1/admin/finance/xendit-wallet')->assertOk()->assertJsonPath('data.balance_centavos', 0);
+    }
+
+    public function test_admin_wallet_requires_finance_view_before_calling_xendit(): void
+    {
+        $this->signInAdmin($this->admin('ADMIN_SUPPORT'));
+        $this->mock(XenditBalanceGateway::class)->shouldNotReceive('platformBalance');
+        $this->getJson('/api/v1/admin/finance/xendit-wallet')->assertForbidden();
+    }
+
+    public function test_admin_wallet_provider_failure_preserves_an_unknown_balance(): void
+    {
+        $this->signInAdmin($this->admin('ADMIN_SUPERADMIN'));
+        $this->mock(XenditBalanceGateway::class)->shouldReceive('platformBalance')->once()
+            ->andThrow(new PaymentProviderException(PaymentProviderException::UNAVAILABLE, 'XENDIT_BALANCE_ACCESS_REQUIRED'));
+        $this->getJson('/api/v1/admin/finance/xendit-wallet')->assertOk()
+            ->assertJsonPath('data.balance_status', 'UNAVAILABLE')->assertJsonPath('data.balance_centavos', null)
+            ->assertJsonPath('data.balance_checked_at', null)->assertJsonPath('data.balance_error_code', 'XENDIT_BALANCE_ACCESS_REQUIRED');
+    }
+
     public function test_finance_is_owner_only_across_routes_exports_and_dashboard_fields(): void
     {
         [$store, $owner] = $this->pickupStore('Owner Finance Hardware');
@@ -96,25 +133,139 @@ final class PhaseElevenFinanceFlowsTest extends TestCase
         $this->signInStoreMember($owner);
         $overview = $this->getJson('/api/v1/vendor/finance')->assertOk()->json('data');
         self::assertSame(['CONNECTED_TEST', 'Connected — TEST', false], [$overview['xendit_connection']['status'], $overview['xendit_connection']['label'], $overview['xendit_connection']['production_capability']]);
-        self::assertSame('Production assignment unconfirmed', $overview['withholding_arrangement']['production_assignment_label']);
+        self::assertArrayNotHasKey('withholding_arrangement', $overview);
         self::assertStringContainsString('DEMO', $overview['demo_label']);
         self::assertSame([false, false], [$overview['physical_payments']['cod_enabled'], $overview['physical_payments']['in_store_enabled']]);
-        self::assertSame(50000000, $overview['threshold']['remaining_allowance_centavos']);
-        self::assertStringContainsString('final for the taxable year', $overview['threshold']['final_for_year_notice']);
+        self::assertArrayNotHasKey('threshold', $overview);
         $this->get('/api/v1/vendor/finance/transactions/export?tab=PAYMENTS')->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
         self::assertSame(1, DB::table('audit_logs')->where('action', 'FINANCE_EXPORT_DOWNLOADED')->count());
 
         foreach ([$manager, $staff] as $member) {
             $this->signInStoreMember($member);
-            foreach (['/api/v1/vendor/finance', '/api/v1/vendor/finance/commissions', '/api/v1/vendor/finance/transactions', '/api/v1/vendor/finance/earnings', '/api/v1/vendor/finance/transactions/export?tab=PAYMENTS'] as $path) {
+            foreach (['/api/v1/vendor/finance', '/api/v1/vendor/finance/commissions', '/api/v1/vendor/finance/transactions', '/api/v1/vendor/finance/earnings', '/api/v1/vendor/finance/monthly-earnings', '/api/v1/vendor/finance/xendit-wallet', '/api/v1/vendor/finance/transactions/export?tab=PAYMENTS'] as $path) {
                 $this->getJson($path)->assertForbidden()->assertJsonPath('errors.0.code', 'FINANCE_OWNER_ONLY');
             }
             $this->putJson('/api/v1/vendor/finance/physical-payments', ['lock_version' => 0, 'cod_enabled' => true, 'in_store_enabled' => true])->assertForbidden();
+            $this->postJson('/api/v1/vendor/finance/xendit-account/verify', ['provider_account_id' => 'another_business'])->assertForbidden();
+            $this->putJson('/api/v1/vendor/finance/xendit-account', ['provider_account_id' => 'another_business', 'lock_version' => 1, 'confirmed' => true])->assertForbidden();
             $snapshot = $this->getJson('/api/v1/vendors/onboarding')->json('data');
             self::assertNotContains('finance.view', $snapshot['permissions'] ?? []);
             self::assertNotContains('portal.wallet', $snapshot['permissions'] ?? []);
         }
         self::assertSame(1, DB::table('audit_logs')->where('action', 'FINANCE_EXPORT_DOWNLOADED')->count());
+    }
+
+    public function test_wallet_reuses_the_associated_account_and_fills_twelve_net_earnings_months_in_manila(): void
+    {
+        CarbonImmutable::setTestNow('2026-01-31T15:59:00Z');
+        Carbon::setTestNow('2026-01-31T15:59:00Z');
+        [$store, $owner, $buyer, $orderId] = $this->awaitingPayment('Wallet Monthly Hardware');
+        $payment = $this->startPayment($buyer, $orderId);
+        $this->completePayment($payment['id'])->assertOk();
+        $principal = (int) DB::table('payments')->where('id', $payment['id'])->value('principal_centavos');
+        $accountId = (string) DB::table('vendor_payment_accounts')->where('vendor_organization_id', $store->id)->value('provider_account_id');
+        $this->mock(XenditBalanceGateway::class)->shouldReceive('balance')->once()->with($accountId)->andReturn(12345);
+        // A second Vendor's payment must not leak into this Owner's monthly earnings.
+        [$otherStore, $otherOwner, $otherBuyer, $otherOrder] = $this->awaitingPayment('Other Wallet Hardware');
+        $other = $this->startPayment($otherBuyer, $otherOrder);
+        $this->completePayment($other['id'])->assertOk();
+
+        $this->signInStoreMember($owner);
+        $response = $this->getJson('/api/v1/vendor/finance/xendit-wallet?year=2026&provider_account_id=untrusted-account')->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')->assertJsonPath('data.balance_centavos', 12345)
+            ->assertJsonPath('data.balance_status', 'AVAILABLE')->assertJsonPath('data.balance_error_code', null)->assertJsonCount(12, 'data.months')
+            ->assertJsonPath('data.months.0.month', '2026-01')->assertJsonPath('data.months.0.earnings_centavos', $principal)
+            ->assertJsonPath('data.months.1.earnings_centavos', 0)->assertJsonPath('data.months.11.month', '2026-12')
+            ->assertJsonPath('data.annual_earnings_centavos', $principal)->assertJsonPath('data.recorded_online_collections_centavos', $principal);
+        self::assertArrayNotHasKey('refunds_centavos', $response->json('data'));
+        self::assertNotSame($principal, 12345, 'Provider balance is independent of local monthly principal.');
+        $response->assertJsonPath('data.account_details.account_id', $accountId);
+    }
+
+    public function test_owner_verifies_and_changes_a_linked_independent_account_without_changing_payment_history(): void
+    {
+        [$store, $owner, $buyer, $orderId] = $this->awaitingPayment('Account Change Hardware');
+        $payment = $this->startPayment($buyer, $orderId);
+        $originalId = DB::table('payments')->where('id', $payment['id'])->value('provider_account_id');
+        $owner->forceFill(['email_verified_at' => now()])->save();
+        $account = DB::table('vendor_payment_accounts')->where('vendor_organization_id', $store->id)->first();
+        $targetId = 'independent_test_business';
+        $this->mock(XenditAccountVerificationGateway::class)->shouldReceive('reconcile')->twice()->with($targetId)
+            ->andReturn(['provider_account_id' => $targetId, 'status' => 'LIVE', 'capabilities' => [], 'profile' => [
+                'business_name' => 'My Independent Hardware', 'email' => $owner->email, 'type' => 'MANAGED', 'country' => 'PH', 'created_at' => null]]);
+        $this->signInStoreMember($owner);
+        $this->postJson('/api/v1/vendor/finance/xendit-account/verify', ['provider_account_id' => $targetId])->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')->assertJsonPath('data.account.business_name', 'My Independent Hardware');
+        self::assertSame($originalId, DB::table('vendor_payment_accounts')->where('id', $account->id)->value('provider_account_id'));
+        $input = ['provider_account_id' => $targetId, 'lock_version' => (int) $account->lock_version, 'confirmed' => true];
+        $this->withHeader('Idempotency-Key', (string) Str::uuid7())->putJson('/api/v1/vendor/finance/xendit-account', $input)
+            ->assertOk()->assertJsonPath('data.replayed', false);
+        $this->putJson('/api/v1/vendor/finance/xendit-account', $input)->assertOk()->assertJsonPath('data.replayed', true);
+        self::assertSame($targetId, DB::table('vendor_payment_accounts')->where('id', $account->id)->value('provider_account_id'));
+        self::assertSame($originalId, DB::table('payments')->where('id', $payment['id'])->value('provider_account_id'));
+        self::assertSame(1, DB::table('audit_logs')->where('action', 'VENDOR_XENDIT_ACCOUNT_CHANGED')->count());
+        self::assertSame(1, DB::table('notifications')->where('title', 'Xendit account changed')->where('user_id', $owner->id)->count());
+        self::assertSame(2, DB::table('vendor_xendit_account_claims')->where('vendor_organization_id', $store->id)->count());
+    }
+
+    public function test_failed_account_verification_does_not_change_the_existing_association(): void
+    {
+        [$store, $owner] = $this->pickupStore('Unlinked Independent Hardware');
+        $original = DB::table('vendor_payment_accounts')->where('vendor_organization_id', $store->id)->first();
+        $this->mock(XenditAccountVerificationGateway::class)->shouldReceive('reconcile')->once()->andThrow(new XenditProviderUnavailable('private provider message'));
+        $this->signInStoreMember($owner);
+        $this->postJson('/api/v1/vendor/finance/xendit-account/verify', ['provider_account_id' => 'unlinked_independent_account'])->assertUnprocessable()
+            ->assertJsonPath('errors.0.code', 'XENDIT_ACCOUNT_NOT_VERIFIED')->assertDontSee('private provider message');
+        self::assertSame($original->provider_account_id, DB::table('vendor_payment_accounts')->where('id', $original->id)->value('provider_account_id'));
+    }
+
+    public function test_account_change_requires_explicit_confirmation_and_recent_authentication(): void
+    {
+        [$store, $owner] = $this->pickupStore('Protected Account Change');
+        $this->signInStoreMember($owner);
+        DB::table('auth_sessions')->where('user_id', $owner->id)->update(['reauthenticated_at' => null]);
+        $input = ['provider_account_id' => 'independent_business', 'lock_version' => 1, 'confirmed' => false];
+        $this->putJson('/api/v1/vendor/finance/xendit-account', $input)->assertUnprocessable();
+        $input['confirmed'] = true;
+        $this->withHeader('Idempotency-Key', (string) Str::uuid7())->putJson('/api/v1/vendor/finance/xendit-account', $input)->assertForbidden()
+            ->assertJsonPath('errors.0.code', 'RECENT_AUTHENTICATION_REQUIRED');
+    }
+
+    public function test_account_change_rejects_stale_versions_and_another_vendors_historical_claim(): void
+    {
+        [$store, $owner] = $this->pickupStore('Account Version Hardware');
+        [$otherStore] = $this->pickupStore('Other Account Claim Hardware');
+        $owner->forceFill(['email_verified_at' => now()])->save();
+        $account = DB::table('vendor_payment_accounts')->where('vendor_organization_id', $store->id)->first();
+        DB::table('vendor_xendit_account_claims')->insert(['id' => (string) Str::uuid7(), 'vendor_organization_id' => $otherStore->id,
+            'provider_account_id' => 'previous_other_business', 'created_at' => now()]);
+        $this->mock(XenditAccountVerificationGateway::class)->shouldReceive('reconcile')->once()->with('eligible_independent_business')
+            ->andReturn(['provider_account_id' => 'eligible_independent_business', 'status' => 'LIVE', 'capabilities' => [], 'profile' => [
+                'business_name' => 'Independent Hardware', 'email' => $owner->email, 'type' => 'MANAGED', 'country' => 'PH', 'created_at' => null]]);
+        $this->signInStoreMember($owner);
+        $this->postJson('/api/v1/vendor/finance/xendit-account/verify', ['provider_account_id' => 'previous_other_business'])->assertUnprocessable()
+            ->assertJsonPath('errors.0.code', 'XENDIT_ACCOUNT_NOT_ELIGIBLE');
+        $this->withHeader('Idempotency-Key', (string) Str::uuid7())->putJson('/api/v1/vendor/finance/xendit-account', [
+            'provider_account_id' => 'eligible_independent_business', 'lock_version' => (int) $account->lock_version + 1, 'confirmed' => true])->assertConflict()
+            ->assertJsonPath('errors.0.code', 'XENDIT_CONNECTION_CHANGED');
+        self::assertSame($account->provider_account_id, DB::table('vendor_payment_accounts')->where('id', $account->id)->value('provider_account_id'));
+    }
+
+    public function test_wallet_provider_failure_retains_zero_activity_months_with_an_unknown_balance(): void
+    {
+        [$store, $owner] = $this->pickupStore('Unavailable Wallet Hardware');
+        $this->mock(XenditBalanceGateway::class)->shouldReceive('balance')->once()
+            ->andThrow(new PaymentProviderException('UNAVAILABLE', 'XENDIT_BALANCE_UNAVAILABLE'));
+        $this->signInStoreMember($owner);
+        $this->getJson('/api/v1/vendor/finance/xendit-wallet?year=2026')->assertOk()
+            ->assertJsonPath('data.balance_status', 'UNAVAILABLE')->assertJsonPath('data.balance_centavos', null)->assertJsonPath('data.balance_error_code', 'XENDIT_BALANCE_UNAVAILABLE')
+            ->assertJsonPath('data.balance_checked_at', null)->assertJsonCount(12, 'data.months')
+            ->assertJsonPath('data.annual_earnings_centavos', 0)->assertJsonPath('data.recorded_online_collections_centavos', 0);
+        DB::table('vendor_payment_accounts')->where('vendor_organization_id', $store->id)->update(['connection_status' => 'NOT_CONNECTED']);
+        $this->getJson('/api/v1/vendor/finance/xendit-wallet?year=2025')->assertOk()
+            ->assertJsonPath('data.balance_status', 'NOT_CONNECTED')->assertJsonPath('data.balance_centavos', null);
+        $this->getJson('/api/v1/vendor/finance/xendit-wallet?year=1999')->assertUnprocessable();
+        $this->getJson('/api/v1/vendor/finance/xendit-wallet?year=2026-01')->assertUnprocessable();
     }
 
     public function test_the_owner_can_reveal_the_full_tin_on_demand_and_every_reveal_is_audited_without_the_number(): void
@@ -139,6 +290,56 @@ final class PhaseElevenFinanceFlowsTest extends TestCase
         $this->signInStoreMember($manager);
         $this->postJson('/api/v1/vendor/tax-profile/tin/reveal')->assertForbidden()->assertJsonPath('errors.0.code', 'FINANCE_OWNER_ONLY');
         self::assertSame(1, DB::table('audit_logs')->where('action', 'VENDOR_TIN_REVEALED')->count());
+    }
+
+    public function test_physical_collections_allow_optional_receipts_and_retain_payment_guards(): void
+    {
+        [$store, $owner, $listing] = $this->pickupStore('Optional Receipt Hardware', [['price' => 100000, 'qty' => '50']]);
+        $buyer = $this->buyer();
+        $this->signInStoreMember($owner);
+        $this->putJson('/api/v1/vendor/finance/physical-payments', ['lock_version' => 0, 'cod_enabled' => false, 'in_store_enabled' => true])->assertOk();
+        $this->signInBuyer($buyer);
+        $this->addToCart($listing, '10');
+        $lock = (int) $this->getJson('/api/v1/buyers/cart')->json('data.lock_version');
+        $orderId = (string) $this->postJson('/api/v1/buyers/checkouts', ['cart_lock_version' => $lock, 'vendor_ids' => [$store->id], 'payment_methods' => [$store->id => 'IN_STORE']], ['Idempotency-Key' => (string) Str::uuid7()])
+            ->assertCreated()->json('data.orders.0.id');
+        $this->confirmOrder($owner, $orderId)->assertOk();
+        $url = '/api/v1/vendor/orders/'.$orderId.'/physical-payments';
+        $this->signInStoreMember($this->teamMember($store, 'FULFILLMENT'));
+        $this->postJson($url, ['amount_centavos' => 400000], ['Idempotency-Key' => (string) Str::uuid7()])->assertForbidden();
+        $this->signInStoreMember($this->teamMember($store, 'STORE_STAFF'));
+        $this->postJson($url, ['amount_centavos' => 0], ['Idempotency-Key' => (string) Str::uuid7()])->assertUnprocessable();
+        $this->postJson($url, ['amount_centavos' => 1000001], ['Idempotency-Key' => (string) Str::uuid7()])
+            ->assertUnprocessable()->assertJsonPath('errors.0.code', 'PHYSICAL_PAYMENT_EXCEEDS_BALANCE');
+        $this->post($url, ['amount_centavos' => 400000, 'file' => UploadedFile::fake()->createWithContent('receipt.txt', 'Not a receipt image or PDF.')], ['Idempotency-Key' => (string) Str::uuid7(), 'Accept' => 'application/json'])
+            ->assertUnprocessable()->assertJsonPath('errors.0.code', 'FILE_VALIDATION_FAILED');
+
+        $key = (string) Str::uuid7();
+        $partial = $this->postJson($url, ['amount_centavos' => 400000], ['Idempotency-Key' => $key])->assertCreated()->json('data');
+        self::assertSame(['PARTIALLY_RECORDED', 600000], [$partial['state'], $partial['remaining_centavos']]);
+        $record = collect($partial['records'])->firstWhere('kind', 'COLLECTION');
+        self::assertSame([false, 'VENDOR_RECORD', 'STORE_STAFF'], [$record['has_evidence'], $record['source'], $record['recorded_role']]);
+        self::assertNull(DB::table('physical_payment_records')->where('id', $record['id'])->value('evidence_file_id'));
+        $stored = (array) DB::table('physical_payment_records')->where('id', $record['id'])->first();
+        foreach ([['recorded_by_user_id' => null], ['record_kind' => 'CORRECTION']] as $invalid) {
+            try {
+                DB::transaction(static function () use ($stored, $invalid): void {
+                    DB::table('physical_payment_records')->insert(array_replace($stored, $invalid, ['id' => (string) Str::uuid7(), 'idempotency_key' => (string) Str::uuid7()]));
+                });
+                self::fail('Collections still require a recorder and corrections still require evidence.');
+            } catch (QueryException $exception) {
+                self::assertStringContainsString('physical_payment_evidence_check', $exception->getMessage());
+            }
+        }
+        $this->postJson($url, ['amount_centavos' => 400000], ['Idempotency-Key' => $key])->assertCreated()->assertJsonPath('data.remaining_centavos', 600000);
+        self::assertSame(1, DB::table('physical_payment_records')->where('order_id', $orderId)->where('record_kind', 'COLLECTION')->count());
+        $this->postJson($url, ['amount_centavos' => 600000], ['Idempotency-Key' => (string) Str::uuid7()])
+            ->assertCreated()->assertJsonPath('data.state', 'PHYSICAL_PAYMENT_RECORDED')->assertJsonPath('data.remaining_centavos', 0);
+        self::assertSame(0, DB::table('payments')->count());
+
+        $this->signInBuyer($buyer);
+        $this->postJson('/api/v1/buyers/orders/'.$orderId.'/physical-payments/'.$record['id'].'/acknowledge', [], ['Idempotency-Key' => (string) Str::uuid7()])->assertOk();
+        self::assertNotNull(DB::table('physical_payment_records')->where('id', $record['id'])->value('buyer_acknowledged_at'));
     }
 
     public function test_in_store_payment_opens_an_obligation_recorded_with_evidence_and_creates_no_online_or_cwt_event(): void
@@ -201,7 +402,7 @@ final class PhaseElevenFinanceFlowsTest extends TestCase
         self::assertSame(0, DB::table('order_documents')->where('order_id', $orderId)->where('kind', 'PAYMENT_CONFIRMATION')->count());
     }
 
-    public function test_nrpc_assurance_and_online_balance_are_counted_once_and_assessed_separately(): void
+    public function test_nrpc_assurance_and_online_balance_are_counted_once_without_tax_assessments(): void
     {
         [$store, $owner, $listing] = $this->pickupStore('Nrpc Cash Hardware', [['price' => 100000, 'qty' => '50']]);
         $this->signInStoreMember($owner);
@@ -224,8 +425,6 @@ final class PhaseElevenFinanceFlowsTest extends TestCase
         self::assertSame('CONFIRMED', $this->orderState($orderId));
         $opening = DB::table('physical_payment_records')->where('order_id', $orderId)->where('record_kind', 'OBLIGATION_OPENED')->first();
         self::assertSame(900000, (int) $opening->remaining_obligation_centavos, 'The NRPC principal is credited once; its processing fee is not.');
-        $nrpcAssessment = DB::table('remittance_assessments')->where('payment_id', $nrpcPayment['id'])->first();
-        self::assertSame([100000, 500], [(int) $nrpcAssessment->gross_basis_centavos, (int) $nrpcAssessment->withheld_centavos]);
         $this->getJson('/api/v1/buyers/orders/'.$orderId.'/payment-options')->assertOk()->assertJsonPath('data.payment_due', false);
 
         // The Vendor approves paying the rest online; the Buyer pays only that balance plus its own fee.
@@ -237,9 +436,7 @@ final class PhaseElevenFinanceFlowsTest extends TestCase
         self::assertSame(['ORDER_BALANCE_PAYMENT', 900000], [$balance['purpose'], $balance['principal_centavos']]);
         $this->completePayment($balance['id'])->assertOk();
         self::assertSame(0, (int) DB::table('physical_payment_records')->where('order_id', $orderId)->orderBy('remaining_obligation_centavos')->value('remaining_obligation_centavos'));
-        $balanceAssessment = DB::table('remittance_assessments')->where('payment_id', $balance['id'])->first();
-        self::assertSame(900000, (int) $balanceAssessment->gross_basis_centavos, 'The balance collection is assessed alone; the NRPC principal is never assessed twice.');
-        self::assertSame(2, DB::table('remittance_assessments')->count());
+        self::assertSame(0, DB::table('remittance_assessments')->count());
 
         $this->signInStoreMember($owner);
         $earnings = $this->getJson('/api/v1/vendor/finance/earnings')->assertOk()->json('data');
@@ -461,6 +658,111 @@ final class PhaseElevenFinanceFlowsTest extends TestCase
         $this->getJson($query)->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $foreign['id']);
     }
 
+    public function test_vendor_commission_orders_and_totals_use_the_current_manila_month_before_pagination(): void
+    {
+        $at = static function (string $time): void {
+            CarbonImmutable::setTestNow(CarbonImmutable::parse($time, 'Asia/Manila'));
+            Carbon::setTestNow(CarbonImmutable::now());
+        };
+        $at('2026-10-31 23:59:59');
+        [$store, $owner, $listing] = $this->pickupStore('Monthly commission orders', [['price' => 100000, 'qty' => '1000']]);
+        $accept = function () use ($store, $owner, $listing): array {
+            [$buyer, $orderId] = $this->pickupOrder($store, $listing, [['variant' => 0, 'quantity' => '1']]);
+            $this->confirmOrder($owner, $orderId)->assertOk();
+
+            return [$buyer, $orderId];
+        };
+        [, $oldEstimate] = $accept();
+        [$buyer, $completed] = $accept();
+        $payment = $this->startPayment($buyer, $completed);
+        $at('2026-11-01 00:00:00');
+        $this->completePayment($payment['id'])->assertOk();
+        DB::table('orders')->where('id', $completed)->update(['order_state' => 'COMPLETED', 'fulfillment_state' => 'PICKED_UP', 'closed_at' => now()]);
+        app(FeeAssessmentService::class)->earnOnCompletion($completed, (string) Str::uuid7());
+        $assessmentId = (string) DB::table('fee_assessments')->where('order_id', $completed)->value('id');
+        $this->approveReturn($assessmentId, 20000, $this->admin('ADMIN_SUPERADMIN'), $this->admin('ADMIN_SUPERADMIN'));
+        DB::table('fee_assessments')->where('id', $assessmentId)->update(['dispute_hold' => true]);
+        for ($index = 0; $index < 21; $index++) {
+            $at($index === 0 ? '2026-11-01 00:00:00' : ($index === 20 ? '2026-11-30 23:59:59' : '2026-11-15 12:00:00'));
+            $accept();
+        }
+        $at('2026-11-20 12:00:00');
+        [, $cancelled] = $accept();
+        DB::transaction(function () use ($cancelled): void {
+            app(FeeAssessmentService::class)->cancelForClosedOrder(DB::table('orders')->where('id', $cancelled)->first(), 'CANCELLED', (string) Str::uuid7());
+        });
+        $this->awaitingPayment('Other Vendor monthly commission');
+        $at('2026-12-01 00:00:00');
+        [, $futureEstimate] = $accept();
+        $at('2026-11-24 12:00:00');
+        $this->signInStoreMember($owner);
+        $url = '/api/v1/vendor/finance/commissions';
+        $totals = ['materials_value_centavos' => 2300000, 'estimated_commission_centavos' => 42000, 'final_commission_centavos' => 1600];
+        $first = $this->getJson($url)->assertOk()->assertJsonPath('meta.total', 23)->assertJsonPath('meta.has_more', true)
+            ->assertJsonPath('data.assessment_totals', $totals)->assertJsonPath('data.current_month.held_centavos', 1600)
+            ->assertJsonCount(20, 'data.assessments')->json('data.assessments');
+        $second = $this->getJson($url.'?page=2')->assertOk()->assertJsonPath('meta.total', 23)->assertJsonPath('meta.has_more', false)
+            ->assertJsonPath('data.assessment_totals', $totals)->assertJsonCount(3, 'data.assessments')->json('data.assessments');
+        $references = array_column([...$first, ...$second], 'order_reference');
+        self::assertContains(DB::table('orders')->where('id', $completed)->value('reference'), $references, 'A completion belongs to this month even when accepted last month.');
+        foreach ([$oldEstimate, $futureEstimate] as $excluded) {
+            self::assertNotContains(DB::table('orders')->where('id', $excluded)->value('reference'), $references);
+        }
+        self::assertCount(23, array_unique($references));
+    }
+
+    public function test_commission_month_closes_before_billing_issuance_or_payment(): void
+    {
+        CarbonImmutable::setTestNow(CarbonImmutable::create(2026, 10, 31, 23, 59, 59, 'Asia/Manila'));
+        Carbon::setTestNow(CarbonImmutable::now());
+        [$store, $owner, $buyer, $orderId] = $this->awaitingPayment('Month-end Commission');
+        $attempt = $this->startPayment($buyer, $orderId);
+        $this->completePayment($attempt['id'])->assertOk();
+        DB::table('orders')->where('id', $orderId)->update(['order_state' => 'COMPLETED', 'fulfillment_state' => 'PICKED_UP', 'closed_at' => now()]);
+        app(FeeAssessmentService::class)->earnOnCompletion($orderId, (string) Str::uuid7());
+        $this->signInStoreMember($owner);
+        $monitor = '/api/v1/vendor/finance/commissions';
+        $this->getJson($monitor)->assertOk()->assertJsonPath('data.current_month.label', 'October 2026')
+            ->assertJsonPath('data.current_month.accrued_centavos', 20000)->assertJsonPath('data.current_month.held_centavos', 0);
+        DB::table('fee_assessments')->where('order_id', $orderId)->update(['dispute_hold' => true]);
+        $this->getJson($monitor)->assertOk()->assertJsonPath('data.current_month.accrued_centavos', 0)->assertJsonPath('data.current_month.held_centavos', 20000);
+        DB::table('fee_assessments')->where('order_id', $orderId)->update(['dispute_hold' => false]);
+        self::assertSame(0, app(StatementService::class)->draftMonthly(CarbonImmutable::now()));
+
+        CarbonImmutable::setTestNow(CarbonImmutable::create(2026, 11, 1, 0, 5, 0, 'Asia/Manila'));
+        Carbon::setTestNow(CarbonImmutable::now());
+        $this->getJson($monitor)->assertOk()->assertJsonPath('data.current_month.label', 'November 2026')
+            ->assertJsonPath('data.current_month.accrued_centavos', 0)->assertJsonPath('data.summary.unbilled_centavos', 20000);
+        self::assertSame(1, app(StatementService::class)->draftMonthly(CarbonImmutable::now()));
+        $statementId = (string) DB::table('fee_statements')->where('vendor_organization_id', $store->id)->value('id');
+        // A premature legacy draft is held, including recovery and a direct manual issue request.
+        CarbonImmutable::setTestNow(CarbonImmutable::create(2026, 10, 31, 23, 59, 59, 'Asia/Manila'));
+        Carbon::setTestNow(CarbonImmutable::now());
+        self::assertSame(0, app(StatementService::class)->issuePending());
+        $reviewer = $this->admin('ADMIN_SUPERADMIN');
+        $this->signInAdmin($reviewer);
+        $this->postJson('/api/v1/admin/finance/statements/'.$statementId.'/approve', ['lock_version' => 1])
+            ->assertStatus(409)->assertJsonPath('errors.0.code', 'COMMISSION_MONTH_NOT_ENDED');
+
+        CarbonImmutable::setTestNow(CarbonImmutable::create(2026, 11, 1, 0, 5, 0, 'Asia/Manila'));
+        Carbon::setTestNow(CarbonImmutable::now());
+        self::assertSame(1, app(StatementService::class)->issuePending());
+        $this->signInStoreMember($owner);
+        $url = '/api/v1/vendor/finance/statements/'.$statementId;
+        $this->getJson($url)->assertOk()->assertJsonPath('data.payable', true);
+        CarbonImmutable::setTestNow(CarbonImmutable::create(2026, 10, 31, 23, 59, 59, 'Asia/Manila'));
+        Carbon::setTestNow(CarbonImmutable::now());
+        $this->getJson($url)->assertOk()->assertJsonPath('data.payable', false)->assertJsonPath('data.channels', []);
+        $key = (string) Str::uuid7();
+        $count = DB::table('payments')->count();
+        $this->postJson($url.'/payments', ['channel_code' => 'GCASH'], ['Idempotency-Key' => $key])
+            ->assertStatus(409)->assertJsonPath('errors.0.code', 'COMMISSION_MONTH_NOT_ENDED');
+        self::assertSame($count, DB::table('payments')->count());
+        CarbonImmutable::setTestNow(CarbonImmutable::create(2026, 11, 1, 0, 0, 0, 'Asia/Manila'));
+        Carbon::setTestNow(CarbonImmutable::now());
+        $this->postJson($url.'/payments', ['channel_code' => 'GCASH'], ['Idempotency-Key' => $key])->assertCreated();
+    }
+
     public function test_monthly_statement_is_drafted_approved_by_a_reviewer_and_paid_by_the_owner_in_installments(): void
     {
         CarbonImmutable::setTestNow(CarbonImmutable::create(2026, 10, 20, 10, 0, 0, 'Asia/Manila'));
@@ -562,7 +864,7 @@ final class PhaseElevenFinanceFlowsTest extends TestCase
         DB::table('fee_statements')->insert($paid);
 
         $notifier = app(FinanceNotifier::class);
-        $notifier->owner((string) $paid['vendor_organization_id'], 'Withholding status notice', 'This notice remains required.', true, 'VENDOR_ORGANIZATION', (string) $paid['vendor_organization_id']);
+        $notifier->owner((string) $paid['vendor_organization_id'], 'Payment status notice', 'This notice remains required.', true, 'VENDOR_ORGANIZATION', (string) $paid['vendor_organization_id']);
         $notifier->owner((string) $paid['vendor_organization_id'], 'Fee credit notice', 'This advisory remains available.', false, 'FEE_ADJUSTMENT', null);
         $retained = DB::table('notifications')->where('user_id', $owner->id)->whereIn('category', [FinanceNotifier::MANDATORY, FinanceNotifier::ADVISORY])->pluck('id')->all();
         self::assertCount(3, $retained);
@@ -597,6 +899,13 @@ final class PhaseElevenFinanceFlowsTest extends TestCase
         $this->signInAdmin($preparer);
         $queue = $this->getJson('/api/v1/admin/finance/review-items?kind=PAYMENT_MISMATCH')->assertOk()->json('data');
         self::assertSame('AMOUNT_MISMATCH', $queue[0]['reason_code']);
+        app(FinanceReviewItems::class)->reviewItem('TEST', null, 'BASE_REVIEW_REQUIRED', $attempt['id'], 'LEGACY_TAX_REVIEW', 'Retained historical tax review.');
+        $legacyId = DB::table('finance_review_items')->where('reason_code', 'LEGACY_TAX_REVIEW')->value('id');
+        $this->getJson('/api/v1/admin/finance/review-items')->assertOk()->assertJsonMissing(['id' => $legacyId]);
+        $this->getJson('/api/v1/admin/finance/review-items?kind=BASE_REVIEW_REQUIRED')->assertUnprocessable();
+        $this->postJson('/api/v1/admin/finance/review-items/'.$legacyId.'/resolve', ['resolution' => 'Attempt to resolve retired tax review.'])->assertConflict();
+        $this->postJson('/api/v1/admin/finance/review-items/'.$queue[0]['id'].'/resolve', ['resolution' => 'Verified payment exception with recorded provider evidence.'])->assertOk();
+        self::assertSame('OPEN', DB::table('finance_review_items')->where('id', $legacyId)->value('state'));
         $this->getJson('/api/v1/admin/finance/channel-fees')->assertOk()->assertJsonCount(9, 'data');
         $proposal = (string) $this->postJson('/api/v1/admin/finance/fee-credits', ['fee_assessment_id' => $assessmentId, 'returned_exclusive_centavos' => 200000, 'reason' => 'Approved return of damaged blocks after completion.'])
             ->assertCreated()->json('data.proposal_id');
@@ -1119,12 +1428,56 @@ final class PhaseElevenFinanceFlowsTest extends TestCase
         $this->getJson('/api/v1/vendor/finance/commissions?page=2')->assertOk()->assertJsonCount(0, 'data.assessments')
             ->assertJsonCount(10, 'data.payment_history.items')->assertJsonPath('data.payment_history.total', 11)
             ->assertJsonPath('data.payment_history.has_more', true)->assertJsonPath('data.payment_history.items.0.label', '2036');
-        $this->getJson('/api/v1/vendor/finance/commissions?history_page=2')->assertOk()->assertJsonCount(1, 'data.assessments')
+        $this->getJson('/api/v1/vendor/finance/commissions?history_page=2')->assertOk()->assertJsonCount(0, 'data.assessments')
             ->assertJsonCount(1, 'data.payment_history.items')->assertJsonPath('data.payment_history.items.0.label', '2026')
             ->assertJsonPath('data.payment_history.items.0.net_collected_centavos', 1000)->assertJsonPath('data.payment_history.has_more', false)
             ->assertJsonPath('data.annual_payments.net_collected_centavos', 0)->assertJsonPath('data.summary.outstanding_centavos', 9000);
     }
 
+    public function test_commission_statement_vat_matches_both_portals_exports_and_original_credit_postings(): void
+    {
+        config()->set('finance.platform_tax_profile', 'DEMO_VAT_12');
+        [$owner, $assessmentId, $statement, $preparer, $reviewer] = $this->issuedCommission();
+        $issued = DB::table('fee_statements')->where('id', $statement->id)->first();
+        $originalHash = $issued->issued_invoice_hash;
+        $expected = ['commission_exclusive_centavos' => 17857, 'vat_centavos' => 2143, 'total_inclusive_centavos' => 20000];
+        self::assertSame($expected, json_decode($issued->issued_invoice_snapshot, true, flags: JSON_THROW_ON_ERROR)['tax_breakdown']);
+
+        // A configuration change cannot reclassify old service fees or their later credits.
+        config()->set('finance.platform_tax_profile', 'DEMO_NONVAT');
+        $this->signIn($owner);
+        $url = '/api/v1/vendor/finance/statements/'.$statement->id;
+        $this->getJson($url)->assertOk()->assertJsonPath('data.tax_breakdown', $expected)->assertJsonPath('data.outstanding_centavos', 20000);
+        $this->signInAdmin($reviewer);
+        $this->getJson('/api/v1/admin/finance/statements/'.$statement->id)->assertOk()->assertJsonPath('data.tax_breakdown', $expected);
+
+        $this->approveReturn($assessmentId, 200000, $preparer, $reviewer);
+        $afterCredit = ['commission_exclusive_centavos' => 14286, 'vat_centavos' => 1714, 'total_inclusive_centavos' => 16000];
+        $this->getJson('/api/v1/admin/finance/statements/'.$statement->id)->assertOk()->assertJsonPath('data.tax_breakdown', $afterCredit);
+        $this->signIn($owner);
+        $this->getJson($url)->assertOk()->assertJsonPath('data.tax_breakdown', $afterCredit)->assertJsonPath('data.outstanding_centavos', 16000);
+        $snapshot = app(DocumentSnapshot::class)->capture(Request::create('/'), 'FEE_STATEMENT', (string) $statement->id, []);
+        self::assertContains(['VAT on commission (12%)', '17.14'], $snapshot['rows']);
+
+        $attempt = $this->postJson($url.'/payments', ['channel_code' => 'GCASH', 'amount_centavos' => 5000], ['Idempotency-Key' => (string) Str::uuid7()])->assertCreated()->json('data');
+        self::assertSame(5000, $attempt['total_centavos'], 'Included commission VAT is not added again at checkout.');
+        $this->completePayment($attempt['id'])->assertOk();
+        $this->getJson($url)->assertOk()->assertJsonPath('data.tax_breakdown', $afterCredit)->assertJsonPath('data.outstanding_centavos', 11000);
+        self::assertSame($originalHash, DB::table('fee_statements')->where('id', $statement->id)->value('issued_invoice_hash'));
+    }
+
+    public function test_non_vat_commission_statements_do_not_adopt_a_later_vat_configuration(): void
+    {
+        config()->set('finance.platform_tax_profile', 'DEMO_NONVAT');
+        [$owner, , $statement] = $this->issuedCommission();
+        config()->set('finance.platform_tax_profile', 'DEMO_VAT_12');
+        $this->signIn($owner);
+        $this->getJson('/api/v1/vendor/finance/statements/'.$statement->id)->assertOk()->assertJsonPath('data.tax_breakdown', [
+            'commission_exclusive_centavos' => 20000, 'vat_centavos' => 0, 'total_inclusive_centavos' => 20000,
+        ]);
+    }
+
+    /** @return array{User, string, object, User, User} */
     private function issuedCommission(): array
     {
         CarbonImmutable::setTestNow(CarbonImmutable::create(2026, 10, 20, 10, 0, 0, 'Asia/Manila'));

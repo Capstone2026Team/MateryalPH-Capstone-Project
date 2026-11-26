@@ -55,10 +55,6 @@ export interface FinanceKpis {
     /**
      *
      */
-    scenario: string;
-    /**
-     *
-     */
     period: FinanceKpisPeriod;
     /**
      *
@@ -102,7 +98,6 @@ export type FinanceKpisTrendGranularityEnum = typeof FinanceKpisTrendGranularity
  */
 export function instanceOfFinanceKpis(value: object): value is FinanceKpis {
     if (!('label' in value) || value['label'] === undefined) return false;
-    if (!('scenario' in value) || value['scenario'] === undefined) return false;
     if (!('period' in value) || value['period'] === undefined) return false;
     if (!('commerce' in value) || value['commerce'] === undefined) return false;
     if (!('finance' in value) || value['finance'] === undefined) return false;
@@ -121,7 +116,6 @@ export function FinanceKpisFromJSONTyped(json: any, ignoreDiscriminator: boolean
     return {
 
         'label': json['label'],
-        'scenario': json['scenario'],
         'period': FinanceKpisPeriodFromJSON(json['period']),
         'commerce': ((json['commerce'] as Array<any>).map(FinanceKpiFromJSON)),
         'finance': ((json['finance'] as Array<any>).map(FinanceKpiFromJSON)),
@@ -144,7 +138,6 @@ export function FinanceKpisToJSONTyped(value?: FinanceKpis | null, ignoreDiscrim
     return {
 
         'label': value['label'],
-        'scenario': value['scenario'],
         'period': FinanceKpisPeriodToJSON(value['period']),
         'commerce': ((value['commerce'] as Array<any>).map(FinanceKpiToJSON)),
         'finance': ((value['finance'] as Array<any>).map(FinanceKpiToJSON)),

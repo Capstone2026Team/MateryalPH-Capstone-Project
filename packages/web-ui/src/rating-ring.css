@@ -7,7 +7,7 @@
 .mp-review-ring strong { color: var(--mp-color-text-strong); font-size: 34px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .mp-review-ring small { margin-left: 3px; color: var(--mp-color-text-secondary); font-size: 13px; font-weight: 400; }
 .mp-review-ring-graphic { position: relative; }
-.mp-review-ring-icon { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mp-color-action-primary); }
+.mp-review-ring-icon { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mp-color-text-action); }
 .mp-review-ring-icon > svg { width: 26px; height: 26px; fill: none; stroke-width: 1.8; }
 .mp-review-ring[data-layout="summary"] { display: grid; grid-template-columns: minmax(0, 1fr) 96px; align-items: center; gap: 16px; width: 100%; margin: 0; }
 .mp-review-ring[data-layout="summary"] .mp-review-ring-graphic { grid-column: 2; grid-row: 1; }

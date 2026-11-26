@@ -665,7 +665,9 @@ class _VendorSelectionScreenState extends State<VendorSelectionScreen> {
     final state = projectText(estimate?.state);
     final total = projectInt(page?.total);
     final unfiltered = projectInt(page?.unfilteredTotal ?? page?.total);
-    final muted = theme.textTheme.bodySmall?.copyWith(color: BuyerTheme.muted);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: BuyerTheme.of(context).muted,
+    );
     final active = state == 'ACTIVE';
     final refresh =
         scannable &&
@@ -697,10 +699,10 @@ class _VendorSelectionScreenState extends State<VendorSelectionScreen> {
                 const SizedBox(height: 2),
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       LucideIcons.mapPin,
                       size: 14,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                     const SizedBox(width: 4),
                     Expanded(
@@ -763,7 +765,7 @@ class _VendorSelectionScreenState extends State<VendorSelectionScreen> {
           padding: EdgeInsets.fromLTRB(12, 8, refresh ? 4 : 12, 8),
           decoration: BoxDecoration(
             color: active
-                ? BuyerTheme.canvas
+                ? BuyerTheme.of(context).canvas
                 : theme.colorScheme.error.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(10),
           ),
@@ -772,7 +774,9 @@ class _VendorSelectionScreenState extends State<VendorSelectionScreen> {
               Icon(
                 active ? LucideIcons.clock : LucideIcons.triangleAlert,
                 size: 16,
-                color: active ? BuyerTheme.muted : theme.colorScheme.error,
+                color: active
+                    ? BuyerTheme.of(context).muted
+                    : theme.colorScheme.error,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -781,7 +785,9 @@ class _VendorSelectionScreenState extends State<VendorSelectionScreen> {
                       ? 'System-compiled estimate · expires ${formatManilaDateTime(DateTime.parse(projectText(estimate!.expiresAt)))}'
                       : 'This estimate is ${projectStatus(state).toLowerCase()}. Refresh it before selecting a Vendor.',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: active ? BuyerTheme.muted : theme.colorScheme.error,
+                    color: active
+                        ? BuyerTheme.of(context).muted
+                        : theme.colorScheme.error,
                   ),
                 ),
               ),
@@ -952,13 +958,17 @@ class _RadiusBadge extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(LucideIcons.radar, size: 16, color: BuyerTheme.action),
+            Icon(
+              LucideIcons.radar,
+              size: 16,
+              color: BuyerTheme.of(context).action,
+            ),
             const SizedBox(width: 6),
             Text(
               'Within $radius km',
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w700,
-                color: BuyerTheme.ink,
+                color: BuyerTheme.of(context).ink,
               ),
             ),
           ],

@@ -7,6 +7,7 @@ import {
   type ListAccountMembershipsRequest,
   type VendorStaffUpdate,
   VendorOnboardingApi,
+  type GovernmentIdType,
   type VendorAddressGeocode,
   type VendorCommissionAcceptance,
   type VendorInvitationRequest,
@@ -27,6 +28,14 @@ function onboardingApi(): VendorOnboardingApi {
 }
 
 export type { VendorOnboardingSnapshot }
+
+export async function extractVendorIdentity(fileId: string, idType: string) {
+  return (await onboardingApi().extractVendorIdentity({ fileId, vendorIdentityExtractionInput: { idType: idType as GovernmentIdType } })).data
+}
+
+export async function extractVendorBusinessEvidence(fileId: string) {
+  return (await onboardingApi().extractVendorBusinessEvidence({ fileId })).data
+}
 
 export function newIdempotencyKey(): string {
   return crypto.randomUUID()

@@ -36,7 +36,7 @@ export function CommissionPolicyHistory({ canManage }: { canManage: boolean }) {
         { key: 'effective', header: 'Effective date', cell: row => formatManilaDateTime(row.effectiveFrom) },
         { key: 'reason', header: 'Published by / reason', cell: row => <div className="grid max-w-sm gap-1"><span>{row.publishedBy ?? 'System'}</span><span className="text-xs text-text-secondary">{row.reason ?? 'Initial approved policy.'}</span>{row.noticeOverrideReason && <span className="text-xs">Notice override: {row.noticeOverrideReason}</span>}</div> },
         { key: 'email', header: 'Vendor notice', cell: row => <CommissionDeliveryStatus policy={row} canManage={canManage} onRefresh={result.retry} /> },
-        { key: 'terms', header: 'Terms', cell: row => <a className="inline-flex min-h-11 items-center text-action-primary underline" href={commissionTermsUrl(row.id)} target="_blank" rel="noreferrer">Terms v{row.termsVersion ?? '—'}<span className="sr-only"> (opens in a new tab)</span></a> },
+        { key: 'terms', header: 'Terms', cell: row => <a className="inline-flex min-h-11 items-center text-text-action underline" href={commissionTermsUrl(row.id)} target="_blank" rel="noreferrer">Terms v{row.termsVersion ?? '—'}<span className="sr-only"> (opens in a new tab)</span></a> },
       ]} />
       <Pagination page={page} hasMore={result.data.hasMore} onChange={setPage} />
     </>}

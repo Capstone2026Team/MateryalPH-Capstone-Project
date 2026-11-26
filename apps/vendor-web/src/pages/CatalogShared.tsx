@@ -5,7 +5,7 @@ import type { SaveStatus } from '../lib/listing-autosave'
 import { statusLabel } from '../lib/vendor-status'
 
 const statusIcons: Record<string, typeof FileText> = { DRAFT: FileText, PENDING_COMPLIANCE: Clock, PENDING_ADMIN_REVIEW: Clock, ACTIVE: CheckCircle2, INACTIVE: PauseCircle, TEMPORARILY_HIDDEN_STOCK_NOT_CONFIRMED: EyeOff, REJECTED: XCircle, VERIFIED: ShieldCheck, NOT_SUBMITTED: FileText, NOT_REQUIRED: FileText, CHANGES_REQUIRED: AlertCircle }
-const statusTones: Record<string, string> = { ACTIVE: 'text-status-success', VERIFIED: 'text-status-success', REJECTED: 'text-status-error', CHANGES_REQUIRED: 'text-status-error', PENDING_COMPLIANCE: 'text-status-warning', PENDING_ADMIN_REVIEW: 'text-status-warning' }
+const statusTones: Record<string, string> = { ACTIVE: 'text-success-strong', VERIFIED: 'text-success-strong', REJECTED: 'text-status-error', CHANGES_REQUIRED: 'text-status-error', PENDING_COMPLIANCE: 'text-status-warning', PENDING_ADMIN_REVIEW: 'text-status-warning' }
 const badgeTones: Record<string, 'success' | 'warning' | 'error' | 'neutral' | 'info'> = { ACTIVE: 'success', VERIFIED: 'success', REJECTED: 'error', CHANGES_REQUIRED: 'error', PENDING_COMPLIANCE: 'warning', PENDING_ADMIN_REVIEW: 'warning', TEMPORARILY_HIDDEN_STOCK_NOT_CONFIRMED: 'warning', DRAFT: 'neutral' }
 
 /** Status as text plus icon; color is never the only signal. */
@@ -38,7 +38,7 @@ export function SaveStatusLine({ status, manual, onSave, onRetry }: { status: Sa
   const waiting = status.kind === 'pending' || status.kind === 'incomplete' || status.kind === 'error'
   return <div className="flex flex-wrap items-center gap-3 text-sm" role="status">
     {status.kind === 'saving' && <span className="inline-flex items-center gap-2 text-text-secondary"><Loader2 size={16} className="animate-spin" aria-hidden="true" />Saving…</span>}
-    {status.kind === 'saved' && <span className="inline-flex items-center gap-2 text-status-success"><CheckCircle2 size={16} aria-hidden="true" />{time ? `All changes saved · ${time}` : 'All changes saved'}</span>}
+    {status.kind === 'saved' && <span className="inline-flex items-center gap-2 text-success-strong"><CheckCircle2 size={16} aria-hidden="true" />{time ? `All changes saved · ${time}` : 'All changes saved'}</span>}
     {status.kind === 'pending' && <span className="inline-flex items-center gap-2 text-text-secondary"><CircleDashed size={16} aria-hidden="true" />{manual ? 'Unsaved changes' : 'Saving shortly…'}</span>}
     {status.kind === 'incomplete' && <span className="inline-flex items-start gap-2 text-status-warning"><AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" /><span>Not saved yet: {status.reason}</span></span>}
     {status.kind === 'error' && <span className="inline-flex items-start gap-2 text-status-error"><AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" /><span>Couldn’t save. {status.message}</span></span>}

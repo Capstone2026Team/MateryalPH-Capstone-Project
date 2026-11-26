@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Domain\Vendors\AddressProviderUnavailable;
+use App\Domain\Vendors\BusinessEvidenceTextExtractor;
+use App\Domain\Vendors\IdentityTextExtractor;
 use App\Domain\Vendors\VendorOnboardingService;
 use App\Http\ApiResponse;
 use App\Http\Controllers\Controller;
@@ -12,6 +14,7 @@ use App\Http\Requests\Vendor\VendorAddressGeocodeRequest;
 use App\Http\Requests\Vendor\VendorAddressResolveRequest;
 use App\Http\Requests\Vendor\VendorCommissionAcceptanceRequest;
 use App\Http\Requests\Vendor\VendorDocumentUploadRequest;
+use App\Http\Requests\Vendor\VendorIdentityExtractionRequest;
 use App\Http\Requests\Vendor\VendorMediaUploadRequest;
 use App\Http\Requests\Vendor\VendorPaymentConnectionRequest;
 use App\Http\Requests\Vendor\VendorSetupCompleteRequest;
@@ -39,7 +42,6 @@ final class VendorOnboardingController extends Controller
             'identity_id_type' => ['nullable', 'string', 'max:48'],
             'representative_id_type' => ['nullable', 'string', 'max:48'],
             'authority_evidence_version_id' => ['nullable', 'uuid'],
-            'declaration_claim' => ['nullable', 'boolean'],
         ]);
 
         return ApiResponse::success($onboarding->previewRequirements($request, $input));
@@ -124,9 +126,25 @@ final class VendorOnboardingController extends Controller
         return ApiResponse::success($onboarding->uploadDocument($request, $file, (string) $request->validated('requirement_key'), (array) ($request->validated('metadata') ?? [])), status: 201);
     }
 
+    public function extractIdentity(VendorIdentityExtractionRequest $request, string $fileId, VendorOnboardingService $onboarding, IdentityTextExtractor $extractor): JsonResponse
+    {
+        $response = ApiResponse::success($onboarding->extractIdentity($request, $fileId, (string) $request->validated('id_type'), $extractor));
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
+    }
+
     public function removePendingDocument(Request $request, string $requirementKey, VendorOnboardingService $onboarding): JsonResponse
     {
         return ApiResponse::success($onboarding->removePendingDocument($request, $requirementKey));
+    }
+
+    public function extractBusinessEvidence(Request $request, string $fileId, VendorOnboardingService $onboarding, BusinessEvidenceTextExtractor $extractor): JsonResponse
+    {
+        $response = ApiResponse::success($onboarding->extractBusinessEvidence($request, $fileId, $extractor));
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
     }
 
     public function uploadMedia(VendorMediaUploadRequest $request, VendorOnboardingService $onboarding): JsonResponse

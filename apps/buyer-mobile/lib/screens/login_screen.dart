@@ -90,7 +90,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       appBar: buyerAppBar(context, '', onBack: widget.onBack),
       body: SafeArea(
         top: false,
@@ -113,7 +113,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 8),
                   Text(
                     'Continue to your workspace.',
-                    style: TextStyle(color: BuyerTheme.muted),
+                    style: TextStyle(color: BuyerTheme.of(context).muted),
                   ),
                   const SizedBox(height: 28),
                   TextFormField(
@@ -182,12 +182,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Text(_submitting ? 'Signing in…' : 'Sign in'),
                   ),
                   if (widget.onGoogle != null) ...[
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 16),
                       child: Text(
                         'Or sign in with',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: BuyerTheme.muted),
+                        style: TextStyle(color: BuyerTheme.of(context).muted),
                       ),
                     ),
                     GoogleSignInButton(

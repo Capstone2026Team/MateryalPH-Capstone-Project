@@ -61,6 +61,30 @@ test('the compact Philippine map aligns with the header beside KPIs and stacks c
     return Math.max(...boxes.map(box => box.right)) - Math.min(...boxes.map(box => box.left))
   })
   expect(nationalShapeBounds).toBeGreaterThan(portraitBounds.width * 0.85)
+  // Hover details must not resize the sticky panel or move the map through scroll anchoring.
+  const mapStatus = mapPanel.getByRole('status')
+  await mapStatus.scrollIntoViewIfNeeded()
+  await page.mouse.move(0, 0)
+  await page.evaluate(() => document.fonts.ready)
+  const layoutSnapshot = () => mapPanel.evaluate(panel => {
+    const bounds = [panel, panel.querySelector('.mp-geo-vector')!, panel.querySelector('[role="status"]')!].map(element => {
+      const rect = element.getBoundingClientRect()
+      return [rect.x, rect.y, rect.width, rect.height]
+    })
+    return [...bounds.flat(), window.scrollY]
+  })
+  const idleLayout = await layoutSnapshot()
+  for (const child of children) {
+    const region = map.getByRole('button').filter({ has: page.locator('title', { hasText: `${child.name}:` }) })
+    await region.dispatchEvent('mouseover')
+    await expect(mapStatus).toContainText(child.name)
+    const hoveredLayout = await layoutSnapshot()
+    hoveredLayout.forEach((value, index) => expect(value).toBeCloseTo(idleLayout[index]!, 0))
+    await region.dispatchEvent('mouseout')
+    await expect(mapStatus).toContainText('Click a region')
+    const restoredLayout = await layoutSnapshot()
+    restoredLayout.forEach((value, index) => expect(value).toBeCloseTo(idleLayout[index]!, 0))
+  }
   await expect(metrics.getByText('₱34,870.20', { exact: true })).toBeVisible()
   const grossHelp = metrics.getByRole('button', { name: 'How this is calculated: Gross sales', exact: true })
   await grossHelp.click()
@@ -161,6 +185,19 @@ test('the compact Philippine map aligns with the header beside KPIs and stacks c
   await expect(metrics).toBeVisible()
   await expect(mapPanel.getByRole('combobox', { name: 'Map metric', exact: true })).toHaveValue('orders')
   await expect(page.getByRole('heading', { name: 'Marketplace payments', level: 2 })).toBeVisible()
+  const volumePanel = page.getByRole('region', { name: 'Marketplace volume', exact: true })
+  await expect(volumePanel.getByText('View as table', { exact: true })).toHaveCount(0)
+  await expect(volumePanel.getByRole('table')).toHaveCount(0)
+  await expect(volumePanel.getByRole('img', { name: /Gross sales, Buyer payments and refunds per day/ })).toBeVisible()
+  await expect.poll(() => volumePanel.evaluate(panel => {
+    const body = panel.querySelector('.mp-dashboard-panel-body')!
+    const figure = body.querySelector('figure[data-fill-height]')!
+    const bounds = body.getBoundingClientRect()
+    const chart = figure.getBoundingClientRect()
+    const styles = getComputedStyle(body)
+    return Math.abs(chart.bottom - (bounds.bottom - parseFloat(styles.paddingBottom)))
+  })).toBeLessThanOrEqual(1)
+  await volumePanel.screenshot({ path: test.info().outputPath('marketplace-volume.png') })
   await page.getByRole('tab', { name: 'Trends & activity', exact: true }).click()
   await expect(page).toHaveURL(/view=trends/)
   await expect(page.getByRole('region', { name: 'Philippines overview', exact: true })).toBeVisible()

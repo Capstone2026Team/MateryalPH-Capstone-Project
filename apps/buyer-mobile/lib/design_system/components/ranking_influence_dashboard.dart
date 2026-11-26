@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../generated/color_tokens.dart';
 import '../ranking_weights.dart';
 import '../theme.dart';
 
@@ -48,7 +47,7 @@ class RankingInfluenceDashboard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -56,10 +55,10 @@ class RankingInfluenceDashboard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 LucideIcons.chartLine,
                 size: 18,
-                color: BuyerTheme.muted,
+                color: BuyerTheme.of(context).muted,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -77,12 +76,14 @@ class RankingInfluenceDashboard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: BuyerTheme.canvas,
+                  color: BuyerTheme.of(context).canvas,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   'Live',
-                  style: text.labelSmall?.copyWith(color: BuyerTheme.ink),
+                  style: text.labelSmall?.copyWith(
+                    color: BuyerTheme.of(context).ink,
+                  ),
                 ),
               ),
             ],
@@ -97,7 +98,9 @@ class RankingInfluenceDashboard extends StatelessWidget {
                   leaders.length > 1
                       ? 'Your most influential factors'
                       : 'Your most influential factor',
-                  style: text.labelMedium?.copyWith(color: BuyerTheme.muted),
+                  style: text.labelMedium?.copyWith(
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -115,7 +118,9 @@ class RankingInfluenceDashboard extends StatelessWidget {
             active.isEmpty
                 ? 'Set at least one weight above zero to see its influence.'
                 : 'Relative influence across all active ranking factors.',
-            style: text.bodySmall?.copyWith(color: BuyerTheme.muted),
+            style: text.bodySmall?.copyWith(
+              color: BuyerTheme.of(context).muted,
+            ),
           ),
           const SizedBox(height: 12),
           ExcludeSemantics(
@@ -125,7 +130,7 @@ class RankingInfluenceDashboard extends StatelessWidget {
                 key: const ValueKey('ranking-influence-segments'),
                 height: 14,
                 child: active.isEmpty
-                    ? const ColoredBox(color: BuyerTheme.border)
+                    ? ColoredBox(color: BuyerTheme.of(context).border)
                     : Row(
                         children: [
                           for (var i = 0; i < active.length; i++)
@@ -134,7 +139,7 @@ class RankingInfluenceDashboard extends StatelessWidget {
                               flex: weights[active[i].$1]!,
                               child: Container(
                                 decoration: BoxDecoration(
-                                  color: _factorColor(active[i].$1),
+                                  color: _factorColor(context, active[i].$1),
                                   border: i == 0
                                       ? null
                                       : Border(
@@ -175,7 +180,7 @@ class RankingInfluenceDashboard extends StatelessWidget {
                             height: 8,
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                color: _factorColor(key),
+                                color: _factorColor(context, key),
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -206,8 +211,8 @@ class RankingInfluenceDashboard extends StatelessWidget {
                       value: (percentages[key] ?? 0) / 100,
                       minHeight: 6,
                       borderRadius: BorderRadius.circular(4),
-                      color: _factorColor(key),
-                      backgroundColor: BuyerTheme.canvas,
+                      color: _factorColor(context, key),
+                      backgroundColor: BuyerTheme.of(context).canvas,
                     ),
                   ],
                 ),
@@ -216,19 +221,21 @@ class RankingInfluenceDashboard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 2),
                 child: Icon(
                   LucideIcons.info,
                   size: 14,
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   'Influence is calculated automatically and rounded. Your slider values stay independent. Save to apply changes.',
-                  style: text.bodySmall?.copyWith(color: BuyerTheme.muted),
+                  style: text.bodySmall?.copyWith(
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
               ),
             ],
@@ -238,12 +245,13 @@ class RankingInfluenceDashboard extends StatelessWidget {
     );
   }
 
-  Color _factorColor(String key) => Color(switch (key) {
-    'distance' => MateryalColorTokens.rankingDistance,
-    'price' || 'budget_fit' => MateryalColorTokens.rankingPriceBudget,
-    'vps' => MateryalColorTokens.rankingVendorPerformance,
-    'stock' || 'material_match' => MateryalColorTokens.rankingStockMatch,
-    'product_rating' => MateryalColorTokens.rankingProductRating,
-    _ => MateryalColorTokens.textStrong,
-  });
+  Color _factorColor(BuildContext context, String key) =>
+      BuyerTheme.of(context).token(switch (key) {
+        'distance' => 'ranking-distance',
+        'price' || 'budget_fit' => 'ranking-price-budget',
+        'vps' => 'ranking-vendor-performance',
+        'stock' || 'material_match' => 'ranking-stock-match',
+        'product_rating' => 'ranking-product-rating',
+        _ => 'text-strong',
+      });
 }

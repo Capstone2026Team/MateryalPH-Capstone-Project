@@ -80,7 +80,7 @@ final class IssueVendorInvitation
                 'request_hash' => $requestHash, 'response_status' => 202, 'expires_at' => now()->addDay(), 'created_at' => now(), 'updated_at' => now(),
             ]);
 
-            if (DB::table('users')->whereRaw('LOWER(email) = ?', [$email])->where('account_type', '!=', 'VENDOR')->exists()) {
+            if (DB::table('users')->whereRaw('LOWER(email) = ?', [$email])->where('account_type', 'ADMIN')->exists()) {
                 throw new AuthenticationException('INVITATION_NOT_AVAILABLE', 'This team invitation cannot be issued.', 422);
             }
             if (DB::table('vendor_memberships')->whereNull('deleted_at')->where('vendor_organization_id', $organizationId)->whereIn('user_id', DB::table('users')->whereRaw('LOWER(email) = ?', [$email])->pluck('id'))->exists()) {

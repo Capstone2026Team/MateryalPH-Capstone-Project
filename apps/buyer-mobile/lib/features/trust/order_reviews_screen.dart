@@ -449,17 +449,17 @@ class _OrderReviewsScreenState extends State<OrderReviewsScreen> {
                 if ((item?.variantLabel ?? line.variantLabel) != null)
                   Text(
                     (item?.variantLabel ?? line.variantLabel)!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
                 if (item != null)
                   Text(
                     '${item.confirmedQuantity ?? item.requestedQuantity} ${item.unitName}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
               ],
@@ -561,7 +561,7 @@ class _OrderReviewsScreenState extends State<OrderReviewsScreen> {
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: BuyerTheme.of(context).surface,
         appBar: buyerAppBar(context, 'Review'),
         body: SafeArea(
           child: _failure != null
@@ -599,17 +599,17 @@ class _OrderReviewsScreenState extends State<OrderReviewsScreen> {
                           : view.open
                           ? 'Rate within 14 days of completion${view.closesAtLabel == null ? '' : ' — until ${view.closesAtLabel}'}.'
                           : 'The 14-day rating period has ended.',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       view.blindRevealText,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                     if (view.withheldForDispute)
@@ -717,9 +717,9 @@ class _OrderReviewsScreenState extends State<OrderReviewsScreen> {
                         ),
                       ),
                     ] else
-                      const Text(
+                      Text(
                         'Seller rating is not available for this order.',
-                        style: TextStyle(color: BuyerTheme.muted),
+                        style: TextStyle(color: BuyerTheme.of(context).muted),
                       ),
                     const SizedBox(height: 16),
                     if (_hasUploadableMedia)
@@ -814,17 +814,17 @@ class _OwnReviewTile extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 LucideIcons.badgeCheck,
                 size: 16,
-                color: BuyerTheme.action,
+                color: BuyerTheme.of(context).action,
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -860,7 +860,7 @@ class _OwnReviewTile extends StatelessWidget {
             ),
           Text(
             'Shown as ${review.displayName}',
-            style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
           ),
           if (review.canEdit)
             TextButton(

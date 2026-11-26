@@ -12,6 +12,17 @@ export { manilaToday } from './calendar-dates'
 export type DateFilterRange = { label: string; from: string; to: string }
 export const ALL_DATES: DateFilterRange = { label: 'All dates', from: '', to: '' }
 
+/** Inclusive calendar dates, independent of the browser's timezone. */
+export function calendarMonthRange(year: number, month: number | 'all'): DateFilterRange {
+  const value = month === 'all' ? '01' : String(month).padStart(2, '0')
+  const from = `${year}-${value}-01`
+  return {
+    from,
+    to: month === 'all' ? `${year}-12-31` : `${year}-${value}-${new Date(Date.UTC(year, month, 0)).getUTCDate()}`,
+    label: month === 'all' ? `Full year ${year}` : new Intl.DateTimeFormat('en-PH', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(`${from}T00:00:00Z`)),
+  }
+}
+
 export function dateFilterPreset(days: number, yesterday = false, now = new Date()): DateFilterRange {
   const end = new Date(`${manilaToday(now)}T00:00:00Z`)
   if (yesterday) end.setUTCDate(end.getUTCDate() - 1)
@@ -110,7 +121,7 @@ export function DateFilter({ value = dateFilterPreset(30), onChange, title = 'Da
     setOpen(false)
   }
   return <>
-    <Button variant="secondary" disabled={disabled} aria-haspopup="dialog" aria-expanded={open} className={`max-w-full rounded-full text-sm ${selected.from || selected.to ? 'border-action-primary bg-brand-orange-50' : ''}`} onClick={() => { setDraft(selected); setSelectingEnd(false); setOpen(true) }}><CalendarDays size={18} className="shrink-0 text-action-primary" aria-hidden="true" /><span className="min-w-0 break-words">{dateFilterLabel(selected)}</span></Button>
+    <Button variant="secondary" disabled={disabled} aria-haspopup="dialog" aria-expanded={open} className={`max-w-full rounded-full text-sm ${selected.from || selected.to ? 'border-text-action bg-brand-orange-50' : ''}`} onClick={() => { setDraft(selected); setSelectingEnd(false); setOpen(true) }}><CalendarDays size={18} className="shrink-0 text-text-action" aria-hidden="true" /><span className="min-w-0 break-words">{dateFilterLabel(selected)}</span></Button>
     <FormDialog open={open} title={title} description="Inclusive calendar dates in Asia/Manila." size="date" onClose={() => setOpen(false)} footer={<div className="flex justify-end gap-3"><Button variant="quiet" onClick={() => setOpen(false)}>Cancel</Button><Button disabled={Boolean(error)} onClick={apply}>Apply</Button></div>}>
       {open && <div className="grid min-w-0 gap-6 sm:grid-cols-[10rem_minmax(0,1fr)]">
         <div role="group" className="flex min-w-0 gap-1 overflow-x-auto py-1 sm:grid sm:content-start sm:overflow-visible sm:py-0" aria-label="Date presets">{presets.map(preset => <Button className="shrink-0 whitespace-nowrap" variant={draft.label === preset.label ? 'primary' : 'quiet'} key={preset.label} aria-pressed={draft.label === preset.label} onClick={() => { setDraft(preset); setSelectingEnd(false); setCalendarRevision(revision => revision + 1) }}>{preset.label}</Button>)}</div>

@@ -85,7 +85,7 @@ class _BuyerDeleteAccountScreenState extends State<BuyerDeleteAccountScreen> {
         actions: [
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
+              backgroundColor: BuyerTheme.of(context).token('action-danger'),
             ),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Delete account'),
@@ -163,7 +163,7 @@ class _BuyerDeleteAccountScreenState extends State<BuyerDeleteAccountScreen> {
     final preview = _preview;
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       appBar: buyerAccountBar(context, 'Delete Account'),
       body: SafeArea(
         child: RefreshIndicator(
@@ -202,10 +202,13 @@ class _BuyerDeleteAccountScreenState extends State<BuyerDeleteAccountScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'This permanently closes your Buyer account. You can’t undo it.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: BuyerTheme.muted, height: 1.5),
+                  style: TextStyle(
+                    color: BuyerTheme.of(context).muted,
+                    height: 1.5,
+                  ),
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 16),
@@ -237,9 +240,12 @@ class _BuyerDeleteAccountScreenState extends State<BuyerDeleteAccountScreen> {
                     _Blockers(blockers: preview.blockers),
                   ],
                   const BuyerSectionLabel('What we keep'),
-                  const Text(
+                  Text(
                     'Some records must be kept by law even after deletion. We keep only what’s needed and remove your direct identity when it’s no longer required.',
-                    style: TextStyle(color: BuyerTheme.muted, height: 1.5),
+                    style: TextStyle(
+                      color: BuyerTheme.of(context).muted,
+                      height: 1.5,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   for (final record in preview.retainedRecords)
@@ -264,7 +270,9 @@ class _BuyerDeleteAccountScreenState extends State<BuyerDeleteAccountScreen> {
                   const SizedBox(height: 20),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: colors.error,
+                      backgroundColor: BuyerTheme.of(
+                        context,
+                      ).token('action-danger'),
                     ),
                     onPressed: _busy || !preview.canDelete || !_phraseMatches
                         ? null
@@ -329,7 +337,7 @@ class _Point extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 20, color: BuyerTheme.muted),
+        Icon(icon, size: 20, color: BuyerTheme.of(context).muted),
         const SizedBox(width: 14),
         Expanded(
           child: Column(
@@ -337,15 +345,18 @@ class _Point extends StatelessWidget {
             children: [
               Text(
                 text,
-                style: const TextStyle(height: 1.5, color: BuyerTheme.ink),
+                style: TextStyle(
+                  height: 1.5,
+                  color: BuyerTheme.of(context).ink,
+                ),
               ),
               if (detail != null)
                 Text(
                   detail!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     height: 1.4,
                     fontSize: 13,
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                   ),
                 ),
             ],

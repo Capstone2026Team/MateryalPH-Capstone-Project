@@ -51,15 +51,6 @@ final class ExportAccess
             return $statement !== null && (($user->account_type === 'VENDOR' && $scope['role'] === 'OWNER' && $scope['organization_id'] === $statement->vendor_organization_id)
                 || ($user->account_type === 'ADMIN' && in_array('finance.export', $scope['permissions'], true) && in_array('finance.view', $scope['permissions'], true)));
         }
-        if ($type === 'TAX_PACKAGE') {
-            $package = DB::table('tax_report_packages')->where('id', $resourceId)->first();
-            if ($package === null || ! in_array($package->state, ['REVIEWED', 'EXPORTED'], true) || $package->due_date_reviewer_id === null) {
-                return false;
-            }
-
-            return ($user->account_type === 'ADMIN' && in_array('finance.export', $scope['permissions'], true) && in_array('finance.view', $scope['permissions'], true))
-                || ($user->account_type === 'VENDOR' && $scope['role'] === 'OWNER' && $package->package_type === '2307' && $scope['organization_id'] === $package->vendor_organization_id);
-        }
 
         return false;
     }

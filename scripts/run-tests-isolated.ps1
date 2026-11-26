@@ -58,7 +58,6 @@ if (-not (Test-Path -LiteralPath $testEnvironment)) {
         'SESSION_DRIVER=array'
         'MAIL_MAILER=array'
         'FINANCE_MODE=TEST'
-        'WITHHOLDING_SCENARIO=NONE'
         'PLATFORM_TAX_PROFILE=NON_VAT'
         'LIVE_COMMERCE_ENABLED=false'
         'MATERIALS_ANALYTICS_ENABLED=false'

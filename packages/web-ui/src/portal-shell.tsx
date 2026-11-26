@@ -108,7 +108,7 @@ export function PortalShell({
 
   return (
     <div className={`portal-layout ${collapsed ? 'is-collapsed' : ''} bg-surface-canvas text-text-strong`}>
-      <a href="#main-content" className="sr-only fixed left-4 top-4 z-50 rounded-control bg-surface-primary px-4 py-3 text-sm font-semibold text-action-primary shadow-floating focus:not-sr-only">Skip to content</a>
+      <a href="#main-content" className="sr-only fixed left-4 top-4 z-50 rounded-control bg-surface-primary px-4 py-3 text-sm font-semibold text-text-action shadow-floating focus:not-sr-only">Skip to content</a>
       <aside id="portal-sidebar" className={`portal-sidebar ${navigationOpen ? 'is-open' : ''} bg-surface-primary`} aria-label={`${portalLabel} navigation`} onKeyDown={event => {
         if (event.key === 'Escape') { setTooltip(null); if (!navigationOpen) return; setNavigationOpen(false); requestAnimationFrame(() => document.getElementById('portal-navigation-toggle')?.focus()) }
         if (navigationOpen && event.key === 'Tab') {
@@ -122,8 +122,8 @@ export function PortalShell({
         <div className="portal-sidebar-content">
           <div className="portal-sidebar-header">
             <a aria-label={`MateryalPH ${portalLabel}`} className="portal-wordmark no-underline" href={homeHref} onClick={event => follow(event, homeHref)}>
-              <span className="portal-brand-full"><span className="portal-brand-name">Materyal<span className="text-action-primary">PH</span></span><span className="portal-brand-label">{portalLabel}</span></span>
-              <span className="portal-brand-short" aria-hidden="true">M<span className="text-action-primary">PH</span></span>
+              <span className="portal-brand-full"><span className="portal-brand-name">Materyal<span className="text-text-action">PH</span></span><span className="portal-brand-label">{portalLabel}</span></span>
+              <span className="portal-brand-short" aria-hidden="true">M<span className="text-text-action">PH</span></span>
             </a>
             <button className="portal-collapse-toggle portal-icon-control" type="button" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} aria-controls="portal-navigation" title={collapsed ? 'Expand sidebar' : undefined} onClick={toggleSidebar}>{collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}</button>
             <button className="portal-drawer-toggle portal-icon-control" type="button" aria-label="Close navigation" onClick={() => { setNavigationOpen(false); requestAnimationFrame(() => document.getElementById('portal-navigation-toggle')?.focus()) }}><X size={20} aria-hidden="true" /></button>
@@ -187,10 +187,10 @@ export function PortalShell({
 export function StatusBadge({ label, tone = 'neutral', icon }: { label: string; tone?: 'neutral' | 'warning' | 'success' | 'error' | 'info'; icon?: ReactNode }) {
   const styles = {
     neutral: 'border-border-default bg-surface-primary text-text-secondary',
-    warning: 'border-amber-300 bg-amber-50 text-amber-900',
-    success: 'border-green-300 bg-green-50 text-green-900',
-    error: 'border-red-300 bg-red-50 text-red-900',
-    info: 'border-blue-300 bg-blue-50 text-blue-900',
+    warning: 'border-status-warning-border bg-status-warning-surface text-status-warning-text',
+    success: 'border-status-success-border bg-status-success-surface text-status-success-text',
+    error: 'border-status-error-border bg-status-error-surface text-status-error-text',
+    info: 'border-status-info-border bg-status-info-surface text-status-info-text',
   } as const
   return <span className={`inline-flex min-h-8 items-center gap-2 rounded-pill border px-3 text-xs font-semibold ${styles[tone]}`}>{icon ?? <span className="h-2 w-2 rounded-full bg-current" aria-hidden="true" />}{label}</span>
 }

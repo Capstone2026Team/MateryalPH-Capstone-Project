@@ -12,8 +12,10 @@ use App\Domain\Identity\OtpCodeGenerator;
 use App\Domain\Identity\ProfilePhotoScanner;
 use App\Domain\Identity\TokenSessionService;
 use App\Domain\Vendors\AddressGeocoder;
+use App\Domain\Vendors\BusinessEvidenceTextExtractor;
 use App\Domain\Vendors\ConfirmedDeliverySnapshot;
 use App\Domain\Vendors\DeliveryRecommendationService;
+use App\Domain\Vendors\IdentityTextExtractor;
 use App\Domain\Vendors\NewProcurementAvailability;
 use App\Domain\Vendors\OnboardingDrafts;
 use App\Domain\Vendors\OnboardingRequirementResolver;
@@ -51,6 +53,79 @@ use Tests\TestCase;
 final class PhaseThreeVendorOnboardingTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_business_evidence_ocr_is_private_and_limited_to_clean_pending_organization_files(): void
+    {
+        [$organization, $owner] = $this->vendorFixture('OWNER');
+        $this->signInVendor($owner);
+        $fileId = $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => 'bir_cor', 'file' => UploadedFile::fake()->image('sample-cor.png')])->assertCreated()->json('data.id');
+        $idFile = $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => 'identity_evidence', 'file' => UploadedFile::fake()->image('sample-id.png')])->assertCreated()->json('data.id');
+        $this->mock(BusinessEvidenceTextExtractor::class)->shouldReceive('extract')->once()->withArgs(
+            fn (string $path, string $contentType, string $requirement): bool => is_file($path) && $contentType === 'image/png' && $requirement === 'bir_cor',
+        )->andReturn(['status' => 'EXTRACTED', 'confidence' => null, 'suggestions' => ['vat_category' => 'VAT']]);
+        $url = '/api/v1/vendors/onboarding/documents/'.$fileId.'/extract-business-evidence';
+        $this->postJson($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('data.requirement_key', 'bir_cor')->assertJsonPath('data.suggestions.vat_category', 'VAT')
+            ->assertJsonMissingPath('data.text');
+        $this->assertDatabaseMissing('vendor_tax_profiles', ['vendor_organization_id' => $organization->id]);
+        $this->postJson('/api/v1/vendors/onboarding/documents/'.$idFile.'/extract-business-evidence')->assertNotFound();
+        DB::table('files')->where('id', $fileId)->update(['scan_state' => 'PENDING']);
+        $this->postJson($url)->assertNotFound();
+        DB::table('files')->where('id', $fileId)->update(['scan_state' => 'CLEAN']);
+        [, $anotherOwner] = $this->vendorFixture('OWNER');
+        $this->signInVendor($anotherOwner);
+        $this->postJson($url)->assertNotFound();
+        [, $staff] = $this->vendorFixture('STORE_STAFF', $organization);
+        $this->signInVendor($staff);
+        $this->postJson($url)->assertForbidden();
+    }
+
+    public function test_id_ocr_is_private_encrypted_and_separate_from_declared_identity(): void
+    {
+        [$organization, $owner] = $this->vendorFixture('OWNER');
+        $this->signInVendor($owner);
+        $fileId = $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => 'identity_evidence', 'file' => UploadedFile::fake()->image('sample-id.png')])->assertCreated()->json('data.id');
+        $this->mock(IdentityTextExtractor::class)->shouldReceive('extract')->once()->andReturn([
+            'status' => 'EXTRACTED', 'confidence' => 0.9, 'suggestions' => ['surname' => 'SAMPLE', 'first_name' => 'PERSON', 'id_number' => 'DEMO-1234'],
+        ]);
+        $url = '/api/v1/vendors/onboarding/documents/'.$fileId.'/extract-identity';
+        $this->postJson($url, ['id_type' => 'NATIONAL_ID'])->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('data.suggestions.id_number', 'DEMO-1234')->assertJsonPath('data.source', 'OCR');
+        $this->postJson($url, ['id_type' => 'NATIONAL_ID'])->assertOk();
+        self::assertNull($organization->refresh()->identity_id_number_encrypted);
+        $record = DB::table('vendor_identity_extractions')->where('file_id', $fileId)->sole();
+        self::assertStringNotContainsString('DEMO-1234', $record->suggestions_encrypted);
+        self::assertStringContainsString('DEMO-1234', Crypt::decryptString($record->suggestions_encrypted));
+        self::assertSame(1, DB::table('vendor_identity_extractions')->where('file_id', $fileId)->count());
+        $audit = DB::table('audit_logs')->where('action', 'VENDOR_IDENTITY_EXTRACTED')->get()->toJson();
+        self::assertStringNotContainsString('DEMO-1234', $audit);
+        self::assertStringNotContainsString('PERSON', $audit);
+        $this->deleteJson('/api/v1/vendors/onboarding/documents/pending/identity_evidence')->assertOk();
+        $this->postJson($url, ['id_type' => 'NATIONAL_ID'])->assertNotFound();
+        $this->assertDatabaseHas('vendor_identity_extractions', ['id' => $record->id]);
+    }
+
+    public function test_id_ocr_rejects_foreign_unsafe_non_id_files_and_unsupported_types(): void
+    {
+        [$organization, $owner] = $this->vendorFixture('OWNER');
+        $this->signInVendor($owner);
+        $fileId = $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => 'identity_evidence', 'file' => UploadedFile::fake()->image('sample-id.png')])->assertCreated()->json('data.id');
+        $url = '/api/v1/vendors/onboarding/documents/'.$fileId.'/extract-identity';
+        $this->mock(IdentityTextExtractor::class)->shouldNotReceive('extract');
+        $this->postJson($url, ['id_type' => 'OTHER'])->assertUnprocessable();
+        DB::table('files')->where('id', $fileId)->update(['scan_state' => 'PENDING']);
+        $this->postJson($url, ['id_type' => 'NATIONAL_ID'])->assertNotFound();
+        DB::table('files')->where('id', $fileId)->update(['scan_state' => 'CLEAN']);
+        [, $otherOwner] = $this->vendorFixture('OWNER');
+        $this->signInVendor($otherOwner);
+        $this->postJson($url, ['id_type' => 'NATIONAL_ID'])->assertNotFound();
+        [, $staff] = $this->vendorFixture('STORE_STAFF', $organization);
+        $this->signInVendor($staff);
+        $this->postJson($url, ['id_type' => 'NATIONAL_ID'])->assertForbidden();
+        $this->signInVendor($owner);
+        $registration = $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => 'business_registration', 'file' => UploadedFile::fake()->image('registration.png')])->assertCreated()->json('data.id');
+        $this->postJson('/api/v1/vendors/onboarding/documents/'.$registration.'/extract-identity', ['id_type' => 'NATIONAL_ID'])->assertNotFound();
+    }
 
     public function test_vacation_mode_is_audited_versioned_and_preserves_store_hours(): void
     {
@@ -460,7 +535,7 @@ final class PhaseThreeVendorOnboardingTest extends TestCase
         $this->getJson('/api/v1/vendors/onboarding')->assertOk()->assertJsonPath('data.welcome_required', false);
     }
 
-    public function test_tax_attestation_is_owner_only_and_tax_relief_requires_an_explicit_choice(): void
+    public function test_tax_attestation_is_owner_only_without_a_declaration_or_withholding_assignment(): void
     {
         [$organization, $owner] = $this->vendorFixture('OWNER');
         [, $manager] = $this->vendorFixture('STORE_MANAGER', $organization);
@@ -491,19 +566,19 @@ final class PhaseThreeVendorOnboardingTest extends TestCase
         ])->assertOk();
 
         self::assertStringNotContainsString('TEST-TAXPAYER-001', $response->getContent());
-        self::assertSame(false, $response->json('data.verification.tax_profile.details.tax_relief_claimed'));
-        $this->assertDatabaseHas('vendor_onboarding_steps', [
-            'vendor_organization_id' => $organization->getKey(),
-            'requirement_key' => 'tax_relief_evidence',
-            'status' => 'NOT_APPLICABLE',
-        ]);
+        self::assertNull($response->json('data.verification.tax_profile.details.tax_relief_claimed'));
+        $this->assertDatabaseMissing('vendor_onboarding_steps', ['vendor_organization_id' => $organization->getKey(), 'requirement_key' => 'tax_relief_evidence', 'is_current' => true]);
         $taxVersionId = DB::table('vendor_tax_profiles')->where('vendor_organization_id', $organization->getKey())->value('current_version_id');
-        self::assertIsString($taxVersionId);
-        $this->assertDatabaseHas('withholding_assignments', [
-            'vendor_tax_profile_version_id' => $taxVersionId,
-            'tax_rule_version_id' => DB::table('tax_rule_versions')->where('environment', 'DEMO')->where('code', 'DEMO_PLATFORM_WITHHOLDER')->where('version', 1)->value('id'),
-            'rate_basis_points' => 50,
-        ]);
+        $this->assertDatabaseMissing('withholding_assignments', ['vendor_tax_profile_version_id' => $taxVersionId]);
+
+        DB::table('vendor_tax_profile_versions')->where('id', $taxVersionId)->update(['tax_details' => json_encode(['vat_declared' => true, 'tax_relief_claimed' => true, 'declaration_year' => 2026])]);
+        $this->getJson('/api/v1/vendors/onboarding')->assertOk()->assertJsonMissingPath('data.verification.tax_profile.details.tax_relief_claimed');
+        $this->signInAdmin($this->adminFixture('ADMIN_VENDOR_VERIFICATION'));
+        $this->getJson('/api/v1/admin/vendor-verification/'.$organization->getKey())->assertOk()
+            ->assertJsonPath('data.tax_profile.details.vat_declared', true)
+            ->assertJsonMissingPath('data.tax_profile.details.tax_relief_claimed')
+            ->assertJsonMissingPath('data.tax_profile.details.declaration_year');
+
     }
 
     public function test_rental_supplier_categories_are_rejected(): void
@@ -564,53 +639,6 @@ final class PhaseThreeVendorOnboardingTest extends TestCase
                 'file' => $this->pdf('registration.pdf'),
             ], ['Accept' => 'application/json'])->assertUnprocessable();
         }
-    }
-
-    public function test_tax_relief_selection_does_not_create_review_evidence(): void
-    {
-        [$organization, $owner] = $this->vendorFixture('OWNER');
-        $this->signInVendor($owner);
-        $this->patchJson('/api/v1/vendors/onboarding/verification', [
-            'lock_version' => $organization->refresh()->lock_version,
-            'tax_profile' => [
-                'taxpayer_key' => 'TEST-TAXPAYER-RELIEF',
-                'tin' => '12345678900000',
-                'owner_attested' => true,
-                'tax_relief_claimed' => true, 'declaration_year' => 2026,
-            ],
-        ])->assertOk();
-
-        $versionId = $this->post('/api/v1/vendors/onboarding/documents', [
-            'requirement_key' => 'tax_relief_evidence',
-            'metadata' => ['valid_from' => '2026-01-01', 'valid_until' => '2026-12-31'],
-            'file' => $this->pdf('tax-relief.pdf'),
-        ])->assertCreated()->json('data.id');
-        $this->assertDatabaseHas('vendor_pending_documents', ['file_id' => $versionId, 'requirement_key' => 'tax_relief_evidence']);
-        $this->assertDatabaseMissing('tax_evidence', ['file_id' => $versionId]);
-    }
-
-    public function test_submission_requires_an_explicit_tax_relief_declaration(): void
-    {
-        [$organization, $owner] = $this->vendorFixture('OWNER', null, false, ['store_email' => 'verified@example.test', 'store_email_verified_at' => now()]);
-        $this->signInVendor($owner);
-
-        $this->patchJson('/api/v1/vendors/onboarding/verification', [
-            'lock_version' => 1,
-            'tax_profile' => [
-                'taxpayer_key' => 'TEST-TAXPAYER-002',
-                'tin' => '98765432100000',
-            ],
-        ])->assertOk();
-
-        $response = $this->postJson('/api/v1/vendors/onboarding/verification/submit', [
-            'lock_version' => $organization->refresh()->lock_version,
-            'privacy_acknowledged' => true,
-        ], ['Idempotency-Key' => (string) Str::uuid7()])->assertUnprocessable();
-
-        $blockers = $response->json('errors.0.details.blockers');
-        self::assertIsArray($blockers);
-        self::assertContains('tax_relief_claimed', array_column($blockers, 'key'));
-        self::assertNotContains('owner_attested', array_column($blockers, 'key'));
     }
 
     public function test_failed_or_expired_store_email_otp_preserves_the_verified_email(): void
@@ -1471,6 +1499,7 @@ final class PhaseThreeVendorOnboardingTest extends TestCase
         [$organization, $owner] = $this->activationReadyFixture();
         DB::table('users')->where('id', $owner->id)->update(['email_verified_at' => null]);
         DB::table('external_identities')->insert([
+            'account_type' => 'VENDOR',
             'id' => (string) Str::uuid7(),
             'user_id' => $owner->id,
             'provider' => 'GOOGLE',

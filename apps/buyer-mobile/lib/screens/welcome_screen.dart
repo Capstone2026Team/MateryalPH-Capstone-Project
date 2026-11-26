@@ -33,7 +33,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
+    backgroundColor: BuyerTheme.of(context).surface,
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
@@ -85,10 +85,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                           const SizedBox(height: 12),
-                          const Text(
+                          Text(
                             'Create your Buyer account to connect with construction-material suppliers.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: BuyerTheme.muted),
+                            style: TextStyle(
+                              color: BuyerTheme.of(context).muted,
+                            ),
                           ),
                         ],
                       ),

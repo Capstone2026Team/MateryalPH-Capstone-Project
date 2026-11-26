@@ -23,6 +23,8 @@ class _$VendorProductAnalyticsSummariesItemsInner
   @override
   final DashboardRate conversion;
   @override
+  final ProductRatingSummary? productRating;
+  @override
   final BuiltList<int> dailyViews;
 
   factory _$VendorProductAnalyticsSummariesItemsInner(
@@ -39,6 +41,7 @@ class _$VendorProductAnalyticsSummariesItemsInner
       required this.viewers,
       required this.orders,
       required this.conversion,
+      this.productRating,
       required this.dailyViews})
       : super._();
   @override
@@ -62,6 +65,7 @@ class _$VendorProductAnalyticsSummariesItemsInner
         viewers == other.viewers &&
         orders == other.orders &&
         conversion == other.conversion &&
+        productRating == other.productRating &&
         dailyViews == other.dailyViews;
   }
 
@@ -75,6 +79,7 @@ class _$VendorProductAnalyticsSummariesItemsInner
     _$hash = $jc(_$hash, viewers.hashCode);
     _$hash = $jc(_$hash, orders.hashCode);
     _$hash = $jc(_$hash, conversion.hashCode);
+    _$hash = $jc(_$hash, productRating.hashCode);
     _$hash = $jc(_$hash, dailyViews.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -91,6 +96,7 @@ class _$VendorProductAnalyticsSummariesItemsInner
           ..add('viewers', viewers)
           ..add('orders', orders)
           ..add('conversion', conversion)
+          ..add('productRating', productRating)
           ..add('dailyViews', dailyViews))
         .toString();
   }
@@ -134,6 +140,12 @@ class VendorProductAnalyticsSummariesItemsInnerBuilder
   set conversion(DashboardRateBuilder? conversion) =>
       _$this._conversion = conversion;
 
+  ProductRatingSummaryBuilder? _productRating;
+  ProductRatingSummaryBuilder get productRating =>
+      _$this._productRating ??= ProductRatingSummaryBuilder();
+  set productRating(ProductRatingSummaryBuilder? productRating) =>
+      _$this._productRating = productRating;
+
   ListBuilder<int>? _dailyViews;
   ListBuilder<int> get dailyViews => _$this._dailyViews ??= ListBuilder<int>();
   set dailyViews(ListBuilder<int>? dailyViews) =>
@@ -153,6 +165,7 @@ class VendorProductAnalyticsSummariesItemsInnerBuilder
       _viewers = $v.viewers;
       _orders = $v.orders;
       _conversion = $v.conversion.toBuilder();
+      _productRating = $v.productRating?.toBuilder();
       _dailyViews = $v.dailyViews.toBuilder();
       _$v = null;
     }
@@ -191,6 +204,7 @@ class VendorProductAnalyticsSummariesItemsInnerBuilder
             orders: BuiltValueNullFieldError.checkNotNull(
                 orders, r'VendorProductAnalyticsSummariesItemsInner', 'orders'),
             conversion: conversion.build(),
+            productRating: _productRating?.build(),
             dailyViews: dailyViews.build(),
           );
     } catch (_) {
@@ -198,6 +212,8 @@ class VendorProductAnalyticsSummariesItemsInnerBuilder
       try {
         _$failedField = 'conversion';
         conversion.build();
+        _$failedField = 'productRating';
+        _productRating?.build();
         _$failedField = 'dailyViews';
         dailyViews.build();
       } catch (e) {

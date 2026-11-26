@@ -120,7 +120,7 @@ export function AccountWorkspace({ portal: accountPortal, basePath, loginPath, r
       <section aria-busy={busy} className="min-w-0 mp-card mp-card-padded"><h2 className="mb-6 border-b border-border-default pb-5 text-xl font-semibold">{section}</h2>
         {section === 'Profile' && <div className="grid gap-8">
           <div className="flex flex-col gap-5 rounded-control border border-border-default bg-surface-canvas p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-6">
-            <AccountAvatar portal={accountPortal} basePath={basePath} avatarUrl={profile.avatarUrl} fullName={profile.fullName} alt="Your personal profile" className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-orange-100 text-3xl font-semibold uppercase text-action-primary ring-4 ring-surface-primary" />
+            <AccountAvatar portal={accountPortal} basePath={basePath} avatarUrl={profile.avatarUrl} fullName={profile.fullName} alt="Your personal profile" className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-orange-100 text-3xl font-semibold uppercase text-text-action ring-4 ring-surface-primary" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-lg font-semibold">{profile.fullName}</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-text-secondary"><span className="break-all">{profile.email}</span><span className="rounded-pill border border-border-default bg-surface-primary px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-text-strong">{profile.role.replaceAll('_', ' ')}</span></p>
@@ -141,7 +141,7 @@ export function AccountWorkspace({ portal: accountPortal, basePath, loginPath, r
           <AccountDetail icon={ShieldCheck} label="Fixed role"><span className="rounded-pill border border-border-default bg-surface-primary px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide">{profile.role.replaceAll('_', ' ')}</span></AccountDetail>
           {profile.organizationName && <AccountDetail icon={Store} label="Store membership">{profile.organizationName}</AccountDetail>}
           <AccountDetail icon={CalendarDays} label="Account created">{date(profile.createdAt)}</AccountDetail>
-          <AccountDetail icon={KeyRound} label="Permissions" className="sm:col-span-2"><details className="group"><summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-action-primary">View assigned permissions ({profile.permissions.length})</summary><ul className="mt-2 flex flex-wrap gap-2">{profile.permissions.map(permission => <li className="break-all rounded-pill border border-border-default bg-surface-primary px-3 py-1 text-xs font-normal text-text-secondary" key={permission}>{permission}</li>)}</ul></details></AccountDetail>
+          <AccountDetail icon={KeyRound} label="Permissions" className="sm:col-span-2"><details className="group"><summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-text-action">View assigned permissions ({profile.permissions.length})</summary><ul className="mt-2 flex flex-wrap gap-2">{profile.permissions.map(permission => <li className="break-all rounded-pill border border-border-default bg-surface-primary px-3 py-1 text-xs font-normal text-text-secondary" key={permission}>{permission}</li>)}</ul></details></AccountDetail>
         </dl>}
         {section === 'Security' && <div className="grid gap-6">
           <SecuritySetting title="Change password" description="Changing your password signs out your web sessions.">
@@ -172,9 +172,9 @@ export function AccountWorkspace({ portal: accountPortal, basePath, loginPath, r
           {sessions.length === 0 && <p className="rounded-control border border-dashed border-border-default p-6 text-center text-sm text-text-secondary">No active sessions.</p>}
           <ul className="grid gap-3">{sessions.map(session => <li key={session.id} className="flex flex-col gap-4 rounded-control border border-border-default p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div className="flex min-w-0 items-start gap-4">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-orange-100 text-action-primary"><Laptop size={20} aria-hidden="true" /></span>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-orange-100 text-text-action"><Laptop size={20} aria-hidden="true" /></span>
               <div className="min-w-0">
-                <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold">{session.description}{session.current && <span className="rounded-pill bg-brand-orange-100 px-2.5 py-0.5 text-xs font-semibold text-action-primary">Current session</span>}</h3>
+                <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold">{session.description}{session.current && <span className="rounded-pill bg-brand-orange-100 px-2.5 py-0.5 text-xs font-semibold text-text-action">Current session</span>}</h3>
                 <dl className="mt-2 grid gap-1 text-sm text-text-secondary sm:grid-cols-[auto_1fr] sm:gap-x-4"><dt className="font-medium text-text-strong">Signed in</dt><dd>{date(session.createdAt)}</dd><dt className="font-medium text-text-strong">Last active</dt><dd>{date(session.lastActiveAt)}</dd></dl>
               </div>
             </div>
@@ -188,15 +188,15 @@ export function AccountWorkspace({ portal: accountPortal, basePath, loginPath, r
           {administrators.length === 0 && <p className="rounded-control border border-dashed border-border-default p-6 text-center text-sm text-text-secondary">No Admin accounts are available.</p>}
           <ul className="grid gap-3">{administrators.map(admin => <li key={admin.id} className="rounded-control border border-border-default p-4 sm:p-5">
             <div className="flex min-w-0 flex-wrap items-center gap-4">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-orange-100 text-sm font-semibold uppercase text-action-primary" aria-hidden="true">{admin.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('')}</span>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-orange-100 text-sm font-semibold uppercase text-text-action" aria-hidden="true">{admin.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('')}</span>
               <div className="min-w-0 flex-1">
-                <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold"><span className="break-words">{admin.name}</span>{admin.id === profile.id && <span className="rounded-pill bg-brand-orange-100 px-2.5 py-0.5 text-xs font-semibold text-action-primary">You</span>}</h3>
+                <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold"><span className="break-words">{admin.name}</span>{admin.id === profile.id && <span className="rounded-pill bg-brand-orange-100 px-2.5 py-0.5 text-xs font-semibold text-text-action">You</span>}</h3>
                 <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-text-secondary">{admin.role.replaceAll('_', ' ')}</p>
               </div>
               <StatusBadge label={admin.status.replaceAll('_', ' ')} tone={admin.status === 'ACTIVE' ? 'success' : admin.status === 'SUSPENDED' ? 'warning' : admin.status === 'DEACTIVATED' ? 'error' : 'neutral'} />
             </div>
             {admin.id !== profile.id && admin.role !== 'ADMIN_SUPERADMIN' && <details className="mt-4 border-t border-border-default pt-2">
-              <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-action-primary">Manage access</summary>
+              <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-text-action">Manage access</summary>
               <form className="mt-3 grid gap-5" onSubmit={event => submit(event, data => {
                 if (!window.confirm('Change this Admin account and sign out its sessions?')) return Promise.resolve()
                 return act(client => client.changeAccountAdministrator({ accountPortal: 'admin', publicId: admin.id, accountAdminChange: { lockVersion: admin.lockVersion, reason: String(data.get('reason')), status: String(data.get('status')) as 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED', roleId: String(data.get('role_id')) } }), 'Admin access updated.')
@@ -215,9 +215,9 @@ export function AccountWorkspace({ portal: accountPortal, basePath, loginPath, r
           <div className="rounded-control border border-border-default bg-surface-canvas p-5 sm:p-6">
             <h3 className="text-sm font-semibold">Before you invite</h3>
             <ul className="mt-3 grid gap-3 text-sm leading-6 text-text-secondary sm:grid-cols-3">
-              <li className="flex items-start gap-3"><ShieldCheck size={18} className="mt-1 shrink-0 text-action-primary" aria-hidden="true" /><span>Verify your identity in Security first.</span></li>
-              <li className="flex items-start gap-3"><Clock size={18} className="mt-1 shrink-0 text-action-primary" aria-hidden="true" /><span>Invitations expire after 24 hours.</span></li>
-              <li className="flex items-start gap-3"><KeyRound size={18} className="mt-1 shrink-0 text-action-primary" aria-hidden="true" /><span>TOTP is required before protected access.</span></li>
+              <li className="flex items-start gap-3"><ShieldCheck size={18} className="mt-1 shrink-0 text-text-action" aria-hidden="true" /><span>Verify your identity in Security first.</span></li>
+              <li className="flex items-start gap-3"><Clock size={18} className="mt-1 shrink-0 text-text-action" aria-hidden="true" /><span>Invitations expire after 24 hours.</span></li>
+              <li className="flex items-start gap-3"><KeyRound size={18} className="mt-1 shrink-0 text-text-action" aria-hidden="true" /><span>TOTP is required before protected access.</span></li>
             </ul>
           </div>
           <SecuritySetting title="Invite a staff member" description="Eligible recipients receive a one-time setup link at the email you enter.">
@@ -250,7 +250,7 @@ function SecuritySetting({ title, description, children }: { title: string; desc
 
 function AccountDetail({ icon: Icon, label, className = '', children }: { icon: LucideIcon; label: string; className?: string; children: ReactNode }) {
   return <div className={`flex min-w-0 items-start gap-3 rounded-control border border-border-default bg-surface-canvas p-4 ${className}`}>
-    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-orange-100 text-action-primary"><Icon size={18} aria-hidden="true" /></span>
+    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-orange-100 text-text-action"><Icon size={18} aria-hidden="true" /></span>
     <div className="min-w-0 flex-1"><dt className="text-xs font-semibold uppercase tracking-wide text-text-secondary">{label}</dt><dd className="mt-1 break-words font-medium text-text-strong">{children}</dd></div>
   </div>
 }

@@ -18,7 +18,7 @@ export function VersionedAgreementPanel({ title, version, content, accepted, eli
     </div>
     <div className="grid gap-5 p-5 sm:p-7">{children}
       {content ? <details onToggle={event => setOpened(event.currentTarget.open)} className="rounded-control border border-border-default">
-        <summary className="min-h-11 cursor-pointer px-4 py-3 font-semibold text-action-primary">Read the full commission terms</summary>
+        <summary className="min-h-11 cursor-pointer px-4 py-3 font-semibold text-text-action">Read the full commission terms</summary>
         {opened && <div ref={reader} tabIndex={0} role="region" aria-label="Current commission agreement" onScroll={event => { const el = event.currentTarget; if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) setRead(true) }} className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words border-t border-border-default p-4 text-sm leading-7">{content}</div>}
       </details> : <p role="status" className="text-sm text-status-error">The published terms are unavailable. Reload this page to try again.</p>}
       {accepted ? <p role="status" className="rounded-control bg-surface-canvas p-4 text-sm font-semibold">Current commission terms accepted for this organization.</p> : <div className="grid gap-3 border-t border-border-default pt-5">

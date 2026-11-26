@@ -14,7 +14,7 @@
 .mp-invoice-row[data-selected="true"] { border-color: var(--mp-color-action-primary); background: var(--mp-color-brand-orange-50); }
 .mp-invoice-row:focus-visible { outline: 2px solid var(--mp-color-focus-ring); outline-offset: 2px; }
 .mp-invoice-row-heading { display: flex; min-width: 0; align-items: center; gap: 10px; }
-.mp-invoice-row-icon { display: grid; flex-shrink: 0; place-items: center; width: 36px; height: 40px; border: 1px solid var(--mp-color-border-default); border-radius: var(--mp-radius-control); background: var(--mp-color-surface-primary); color: var(--mp-color-action-primary); }
+.mp-invoice-row-icon { display: grid; flex-shrink: 0; place-items: center; width: 36px; height: 40px; border: 1px solid var(--mp-color-border-default); border-radius: var(--mp-radius-control); background: var(--mp-color-surface-primary); color: var(--mp-color-text-action); }
 .mp-invoice-row-title { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .mp-invoice-row-reference { display: block; margin-top: 3px; font-size: 11px; color: var(--mp-color-text-secondary); overflow-wrap: anywhere; }
 .mp-invoice-row-metadata { display: grid; min-width: 0; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -45,7 +45,7 @@
 .mp-invoice-breakdown-totals > div { display: flex; justify-content: space-between; gap: 16px; }
 .mp-invoice-breakdown-totals dd { flex-shrink: 0; font-variant-numeric: tabular-nums; }
 .mp-invoice-placeholder { min-height: 460px; align-content: center; justify-items: center; gap: 12px; text-align: center; }
-.mp-invoice-placeholder-icon { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 4px; border: 1px solid var(--mp-color-border-default); border-radius: var(--mp-radius-surface); color: var(--mp-color-action-primary); }
+.mp-invoice-placeholder-icon { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 4px; border: 1px solid var(--mp-color-border-default); border-radius: var(--mp-radius-surface); color: var(--mp-color-text-action); }
 @media (min-width: 1280px) {
   .mp-invoice-workspace { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
   .mp-invoice-row { grid-template-columns: minmax(0, 1fr) auto; }

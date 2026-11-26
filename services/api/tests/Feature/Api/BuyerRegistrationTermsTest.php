@@ -83,6 +83,6 @@ final class BuyerRegistrationTermsTest extends TestCase
     {
         return ['active Buyer' => ['BUYER', 'ACTIVE'], 'suspended Buyer' => ['BUYER', 'SUSPENDED'],
             'banned Buyer' => ['BUYER', 'DEACTIVATED'], 'pending Buyer' => ['BUYER', 'PENDING_VERIFICATION'],
-            'Vendor' => ['VENDOR', 'ACTIVE'], 'Admin' => ['ADMIN', 'ACTIVE']];
+            'Admin' => ['ADMIN', 'ACTIVE']];
     }
 }

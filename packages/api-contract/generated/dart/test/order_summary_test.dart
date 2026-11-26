@@ -62,6 +62,12 @@ void main() {
       // TODO
     });
 
+    // Vendor list only. Every ordered line in line-number order, with its saved item name and the current listing's first READY, PUBLIC, CLEAN image. Removed listings or unavailable current media have a null image; historical snapshot photos are never substituted. Commercial snapshots and Buyer order responses remain unchanged.
+    // BuiltList<VendorOrderItemPreview> itemPreviews
+    test('to test the property `itemPreviews`', () async {
+      // TODO
+    });
+
     // int materialsCentavos
     test('to test the property `materialsCentavos`', () async {
       // TODO

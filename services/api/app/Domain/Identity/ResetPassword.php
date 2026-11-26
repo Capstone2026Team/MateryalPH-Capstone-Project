@@ -17,8 +17,8 @@ final class ResetPassword
     public function handle(string $email, string $code, string $password, array $allowedAccountTypes): void
     {
         DB::transaction(function () use ($email, $code, $password, $allowedAccountTypes): void {
-            $this->otps->verify($email, 'PASSWORD_RESET', $code);
-            $user = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($email))])->first();
+            $otp = $this->otps->verify($email, 'PASSWORD_RESET', $code, $allowedAccountTypes);
+            $user = User::query()->whereKey($otp->user_id)->lockForUpdate()->first();
             if ($user === null || ! in_array($user->account_type, $allowedAccountTypes, true)) {
                 throw new AuthenticationException('OTP_INVALID_OR_EXPIRED', 'The code is invalid or expired.');
             }

@@ -15,7 +15,7 @@ Method | HTTP request | Description
 
 
 # **getVendorProductAnalytics**
-> VendorProductAnalyticsEnvelope getVendorProductAnalytics(days, from, to, sort, page)
+> VendorProductAnalyticsEnvelope getVendorProductAnalytics(days, allTime, from, to, sort, page)
 
 
 
@@ -35,13 +35,14 @@ import 'package:materyalph_api_client/api.dart';
 
 final api = MateryalphApiClient().getVendorProductAnalyticsApi();
 final int days = 56; // int |
+final bool allTime = true; // bool | All recorded activity for the caller's store through today in Asia/Manila, starting with its earliest recorded product view, product order request or surviving confirmed product sale. With no activity, returns today with zero measures. Cannot be combined with days, from or to; conflicting filters return 422 ANALYTICS_DATE_RANGE_INVALID. This mode is not limited to 366 days. No previous-period comparison applies. Forecasts, unusual days and co-ordering retain their independent 90-day history.
 final Date from = 2013-10-20; // Date | Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history.
 final Date to = 2013-10-20; // Date | Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history.
 final String sort = sort_example; // String |
 final int page = 56; // int |
 
 try {
-    final response = api.getVendorProductAnalytics(days, from, to, sort, page);
+    final response = api.getVendorProductAnalytics(days, allTime, from, to, sort, page);
     print(response);
 } on DioException catch (e) {
     print('Exception when calling VendorProductAnalyticsApi->getVendorProductAnalytics: $e\n');
@@ -52,7 +53,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **days** | **int**|  | [optional] [default to 30]
+ **days** | **int**|  | [optional]
+ **allTime** | **bool**| All recorded activity for the caller's store through today in Asia/Manila, starting with its earliest recorded product view, product order request or surviving confirmed product sale. With no activity, returns today with zero measures. Cannot be combined with days, from or to; conflicting filters return 422 ANALYTICS_DATE_RANGE_INVALID. This mode is not limited to 366 days. No previous-period comparison applies. Forecasts, unusual days and co-ordering retain their independent 90-day history. | [optional] [default to false]
  **from** | **Date**| Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history. | [optional]
  **to** | **Date**| Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history. | [optional]
  **sort** | **String**|  | [optional] [default to 'views']
@@ -74,7 +76,7 @@ Name | Type | Description  | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **getVendorProductAnalyticsDetail**
-> VendorProductAnalyticsDetailEnvelope getVendorProductAnalyticsDetail(listingId, days, from, to)
+> VendorProductAnalyticsDetailEnvelope getVendorProductAnalyticsDetail(listingId, days, allTime, from, to)
 
 
 
@@ -95,11 +97,12 @@ import 'package:materyalph_api_client/api.dart';
 final api = MateryalphApiClient().getVendorProductAnalyticsApi();
 final String listingId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String |
 final int days = 56; // int |
+final bool allTime = true; // bool | All recorded activity for the caller's store through today in Asia/Manila, starting with its earliest recorded product view, product order request or surviving confirmed product sale. With no activity, returns today with zero measures. Cannot be combined with days, from or to; conflicting filters return 422 ANALYTICS_DATE_RANGE_INVALID. This mode is not limited to 366 days. No previous-period comparison applies. Forecasts, unusual days and co-ordering retain their independent 90-day history.
 final Date from = 2013-10-20; // Date | Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history.
 final Date to = 2013-10-20; // Date | Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history.
 
 try {
-    final response = api.getVendorProductAnalyticsDetail(listingId, days, from, to);
+    final response = api.getVendorProductAnalyticsDetail(listingId, days, allTime, from, to);
     print(response);
 } on DioException catch (e) {
     print('Exception when calling VendorProductAnalyticsApi->getVendorProductAnalyticsDetail: $e\n');
@@ -111,7 +114,8 @@ try {
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **listingId** | **String**|  |
- **days** | **int**|  | [optional] [default to 30]
+ **days** | **int**|  | [optional]
+ **allTime** | **bool**| All recorded activity for the caller's store through today in Asia/Manila, starting with its earliest recorded product view, product order request or surviving confirmed product sale. With no activity, returns today with zero measures. Cannot be combined with days, from or to; conflicting filters return 422 ANALYTICS_DATE_RANGE_INVALID. This mode is not limited to 366 days. No previous-period comparison applies. Forecasts, unusual days and co-ordering retain their independent 90-day history. | [optional] [default to false]
  **from** | **Date**| Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history. | [optional]
  **to** | **Date**| Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history. | [optional]
 

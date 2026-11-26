@@ -30,7 +30,10 @@ footer { position: fixed; bottom: -30px; color: #475569; font-size: 7px; }
 </tbody></table>
 <table class="totals"><tr><td>Commission charged</td><td class="amount">{{ $money($invoice['charges_centavos']) }}</td></tr>
 <tr><td>Approved fee reductions</td><td class="amount">{{ $money(-$invoice['credits_centavos']) }}</td></tr>
+<tr><td>Commission excluding VAT</td><td class="amount">{{ isset($invoice['tax_breakdown']) ? $money($invoice['tax_breakdown']['commission_exclusive_centavos']) : 'Not available' }}</td></tr>
+<tr><td>VAT on commission (12%)</td><td class="amount">{{ isset($invoice['tax_breakdown']) ? $money($invoice['tax_breakdown']['vat_centavos']) : 'Not available' }}</td></tr>
 <tr class="total"><td>Total platform service fee</td><td class="amount">{{ $money($invoice['total_centavos']) }}</td></tr></table>
+<p class="muted">12% VAT is included in commission where applicable. The breakdown follows recorded fee and credit postings; zero VAT means no VAT amount was recorded. Older invoice copies may have no recorded breakdown.</p>
 <p class="muted">Pay an outstanding issued statement through Commission monitoring using the available TEST payment channels. The current statement shows payments, later credits and the remaining amount due. No automatic debit is made.</p>
 <footer>SAMPLE / TEST platform service invoice. Separate from Vendor goods invoices and processor documents.</footer>
 </body></html>

@@ -11,16 +11,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * FIN-10 Admin finance queues and KPIs (DEMO — No real funds or BIR filing). Gross and net GMV are shown beside, and
- * never combined with, assessed CWT, commission, platform revenue, collected cash and receivables: a CWT amount is never
- * platform revenue and a collected fee is not counted as revenue again after its EARNED posting. The remittance and
- * evidence queues are read projections that link to the existing decision points (finance review items, overlap
- * resolution, Vendor Verification review); they add no second approval engine. Taxpayer identifiers stay masked.
+ * FIN-10 Admin finance queues and KPIs (DEMO — No real funds or BIR filing). Gross and net GMV stay separate from
+ * commission, platform revenue, collected cash and receivables. A collected fee is not counted as revenue again
+ * after its EARNED posting. Review queues link to existing payment, refund and commission decision points.
  */
 final class FinanceOperationsService
 {
-    private const PER_PAGE = 25;
-
     /** Platform earnings ranges up to this many days are charted by day, longer ones by month. */
     private const TREND_DAILY_MAX_DAYS = 92;
 
@@ -35,8 +31,6 @@ final class FinanceOperationsService
         $buyerPayments = $flow['online_payments'] + $flow['cash_on_delivery'] + $flow['in_store'];
         $onlineRefunds = $flow['cancellation_refunds'] + $flow['dispute_refunds'] + $flow['other_refunds'];
         $buyerRefunds = $onlineRefunds + $flow['cash_reimbursements'];
-        $cwt = PortalDateRange::apply(DB::table('remittance_assessments')->where('calculation_state', 'POSTED'), 'created_at', $filters)
-            ->selectRaw('COALESCE(SUM(withheld_centavos), 0) AS assessed, COALESCE(SUM(reported_withheld_centavos), 0) AS reported')->first();
         $earned = PortalDateRange::apply(CommissionService::movements(), 'occurred_at', $filters)
             ->selectRaw("COALESCE(SUM(CASE WHEN kind = 'EARNED' THEN amount_centavos ELSE 0 END), 0) AS earned,
                 COALESCE(SUM(CASE WHEN kind = 'CREDIT' THEN -amount_centavos ELSE 0 END), 0) AS credited")->first();
@@ -57,7 +51,7 @@ final class FinanceOperationsService
         $item = static fn (string $key, string $label, int $value, string $definition): array => ['key' => $key, 'label' => $label, 'value_centavos' => $value, 'definition' => $definition];
         $trend = $this->trend($filters);
 
-        return ['label' => 'Recorded transactions', 'scenario' => 'Each figure uses its own event date; commission debt uses statement issue dates and current balances. Dates are Asia/Manila.',
+        return ['label' => 'Recorded transactions',
             'period' => ['from' => $from, 'to' => $to],
             // Marketplace money belongs to Vendors and Buyers. It is shown beside platform figures and never added to them.
             'commerce' => [
@@ -80,8 +74,6 @@ final class FinanceOperationsService
             ],
             'payment_methods' => PlatformMoneyFlow::paymentMethods($filters),
             'finance' => [
-                $item('assessed_cwt', 'Creditable withholding tax', (int) $cwt->assessed, 'Posted FIN-05 withholding W. Never platform revenue and never subtracted from GMV.'),
-                $item('reported_deductions', 'Provider-reported deductions', (int) $cwt->reported, 'Imported simulated deductions reconciled against assessments; never a second deduction.'),
                 $item('earned_commission', 'Platform commission charges before credits', (int) $earned->earned, 'Commission at each order’s saved rate, earned at completion in this period before approved credits. Materials after discounts, excluding materials VAT.'),
                 $item('fee_credits', 'Approved commission credits', (int) $earned->credited, 'Commission reversals approved in this period. Reduce earnings once, whether unpaid or owed back to the Vendor.'),
                 $item('refundable_credits', 'Refundable credits on paid bills', max(0, (int) DB::table('financial_ledger_entries')->where('ledger', FinancialLedgerService::PLATFORM_FEE)->where('account_code', 'FEE_REFUND_PAYABLE')->selectRaw("COALESCE(SUM(CASE WHEN direction = 'CREDIT' THEN amount_centavos ELSE -amount_centavos END), 0) AS amount")->value('amount')), 'Current outstanding recorded fee-refund payable across all periods, after confirmed refund settlement. Not a cash refund already received.'),
@@ -98,15 +90,12 @@ final class FinanceOperationsService
                 $item('receivables', 'Outstanding receivables', (int) $statements->receivable, 'Issued, unpaid statement balances. A late fee is a receivable task, never a Buyer cancellation or withheld refund.'),
                 $item('overdue', 'Overdue receivables', (int) $statements->overdue, 'Outstanding balances past their due date.'),
             ],
-            'counts' => ['open_work_items' => DB::table('finance_review_items')->where('state', 'OPEN')->where('kind', '<>', 'FEE_CREDIT_PROPOSAL')->count(),
+            'counts' => ['open_work_items' => DB::table('finance_review_items')->whereIn('kind', FinanceReviewItems::ACTIVE_KINDS)->where('state', 'OPEN')->where('kind', '<>', 'FEE_CREDIT_PROPOSAL')->count(),
                 'overdue_statements' => DB::table('fee_statements')->whereIn('state', ['ISSUED', 'PARTIALLY_PAID'])->where('outstanding_centavos', '>', 0)->where('due_on', '<', CarbonImmutable::now('Asia/Manila')->toDateString())->count(),
                 'confirmed_orders' => $flow['confirmed_orders'], 'online_payments' => $flow['online_payment_count'], 'cash_records' => $flow['cash_record_count'],
                 'pending_buyer_refunds' => $flow['pending_online_refund_count'] + $flow['pending_cash_reimbursement_count'],
-                'unreconciled_remittances' => DB::table('remittance_assessments')->where('reconciliation_state', 'RECONCILIATION_EXCEPTION')->count(),
-                'pending_certificates' => DB::table('tax_certificates')->where('verification_state', '<>', 'VERIFIED')->count(),
                 'draft_statements' => DB::table('fee_statements')->where('state', 'DRAFT')->count(),
-                'pending_commission_credits' => DB::table('finance_review_items')->where('kind', 'FEE_CREDIT_PROPOSAL')->where('state', 'OPEN')->count(),
-                'open_tax_adjustments' => DB::table('tax_adjustments')->whereIn('state', ['ADJUSTMENT_REQUIRED', 'UNDER_REVIEW', 'APPROVED'])->count()],
+                'pending_commission_credits' => DB::table('finance_review_items')->whereIn('kind', FinanceReviewItems::ACTIVE_KINDS)->where('kind', 'FEE_CREDIT_PROPOSAL')->where('state', 'OPEN')->count()],
             'trend' => $trend['points'], 'trend_granularity' => $trend['granularity']];
     }
 
@@ -182,73 +171,5 @@ final class FinanceOperationsService
         }
 
         return ['granularity' => 'DAY', 'points' => $points];
-    }
-
-    /**
-     * Remittance reconciliation queue: FIN-05 components, threshold before/after and the separate deduction-evidence
-     * and reconciliation states. Exceptions are resolved through their finance work item.
-     *
-     * @param  array<string, mixed>  $filters
-     * @return array{items: list<array<string, mixed>>, meta: array<string, mixed>}
-     */
-    public function remittances(Request $request, array $filters): array
-    {
-        $this->access->admin($request, 'finance.view');
-        $canApprove = app(RemittanceReconciliationService::class)->canApprove($request);
-        $query = DB::table('remittance_assessments as r')->join('orders as o', 'o.id', '=', 'r.order_id')->join('vendor_organizations as v', 'v.id', '=', 'o.vendor_organization_id')
-            ->when($filters['reconciliation_state'] ?? null, fn (Builder $q, string $state) => $q->where('r.reconciliation_state', $state))
-            ->when($filters['calculation_state'] ?? null, fn (Builder $q, string $state) => $q->where('r.calculation_state', $state))
-            ->when($filters['deduction_evidence_state'] ?? null, fn (Builder $q, string $state) => $q->where('r.deduction_evidence_state', $state));
-        PortalDateRange::apply($query, 'r.created_at', $filters);
-        $total = (clone $query)->count();
-        $page = max(1, min(1000, (int) ($filters['page'] ?? 1)));
-        $rows = $query->orderByRaw("CASE r.reconciliation_state WHEN 'RECONCILIATION_EXCEPTION' THEN 0 WHEN 'PENDING' THEN 1 ELSE 2 END")->orderByDesc('r.created_at')
-            ->offset(($page - 1) * self::PER_PAGE)->limit(self::PER_PAGE)->get(['r.*', 'o.reference', 'v.store_name']);
-        $decisions = DB::table('remittance_reconciliation_decisions')->whereIn('remittance_assessment_id', $rows->pluck('id'))->get()->keyBy('remittance_assessment_id');
-
-        return ['items' => $rows->map(static fn (object $row): array => ['id' => (string) $row->id, 'order_reference' => (string) $row->reference, 'vendor_name' => (string) $row->store_name,
-            'environment' => (string) $row->environment, 'taxpayer_key_suffix' => substr((string) $row->taxpayer_key_hash, -6), 'scenario' => $row->withholding_scenario,
-            'components' => ['collections_centavos' => (int) $row->collections_centavos, 'refunds_centavos' => (int) $row->refunds_centavos, 'discounts_refunded_centavos' => (int) $row->discounts_refunded_centavos,
-                'vat_refunded_centavos' => (int) $row->vat_refunded_centavos, 'provider_charge_centavos' => (int) $row->provider_charge_centavos, 'gross_basis_centavos' => (int) $row->gross_basis_centavos,
-                'withheld_centavos' => (int) $row->withheld_centavos, 'reported_withheld_centavos' => $row->reported_withheld_centavos === null ? null : (int) $row->reported_withheld_centavos],
-            'threshold_status_before' => $row->threshold_status_before, 'threshold_status_after' => $row->threshold_status_after,
-            'g_effective_before_centavos' => $row->g_effective_before_centavos === null ? null : (int) $row->g_effective_before_centavos,
-            'g_effective_after_centavos' => $row->g_effective_after_centavos === null ? null : (int) $row->g_effective_after_centavos,
-            'calculation_state' => (string) $row->calculation_state, 'deduction_evidence_state' => (string) $row->deduction_evidence_state, 'reconciliation_state' => (string) $row->reconciliation_state,
-            'source_version' => RemittanceReconciliationService::version($row),
-            'can_approve_reconciliation' => $canApprove && RemittanceReconciliationService::candidate($row) && in_array($row->reconciliation_state, ['PENDING', 'RECONCILIATION_EXCEPTION'], true),
-            'reconciliation_method' => $decisions->get($row->id)?->method,
-            'reconciliation_actor_role' => $decisions->get($row->id)?->actor_role,
-            'reconciled_at' => $decisions->has($row->id) ? CarbonImmutable::parse((string) $decisions->get($row->id)->created_at)->toIso8601String() : null,
-            'review_item_id' => DB::table('finance_review_items')->where('source_id', $row->id)->where('state', 'OPEN')->value('id'), 'reason' => (string) $row->assessment_reason,
-            'created_at' => CarbonImmutable::parse((string) $row->created_at)->toIso8601String()])->all(),
-            'meta' => ['page' => $page, 'per_page' => self::PER_PAGE, 'total' => $total, 'has_more' => $page * self::PER_PAGE < $total, 'label' => 'DEMO — No real funds or BIR filing']];
-    }
-
-    /**
-     * Tax evidence queue (relief declarations and other FIN-04 evidence) with its review state. The decision itself is
-     * made in the Vendor Verification case by authorized reviewers; this view links there.
-     *
-     * @param  array<string, mixed>  $filters
-     * @return array{items: list<array<string, mixed>>, meta: array<string, mixed>}
-     */
-    public function evidence(Request $request, array $filters): array
-    {
-        $this->access->admin($request, 'finance.view');
-        $query = DB::table('tax_evidence as e')->join('vendor_tax_profile_versions as tv', 'tv.id', '=', 'e.vendor_tax_profile_version_id')
-            ->join('vendor_tax_profiles as p', 'p.id', '=', 'tv.vendor_tax_profile_id')->join('vendor_organizations as v', 'v.id', '=', 'p.vendor_organization_id')
-            ->when($filters['review_state'] ?? null, fn (Builder $q, string $state) => $q->where('e.review_state', $state));
-        PortalDateRange::apply($query, 'e.created_at', $filters);
-        $total = (clone $query)->count();
-        $page = max(1, min(1000, (int) ($filters['page'] ?? 1)));
-        $rows = $query->orderByRaw("CASE e.review_state WHEN 'PENDING' THEN 0 ELSE 1 END")->orderBy('e.created_at')->offset(($page - 1) * self::PER_PAGE)->limit(self::PER_PAGE)
-            ->get(['e.id', 'e.evidence_type', 'e.origin', 'e.valid_from', 'e.valid_until', 'e.review_state', 'e.reviewed_at', 'e.created_at', 'tv.version', 'tv.taxable_year', 'v.id as organization_id', 'v.store_name']);
-
-        return ['items' => $rows->map(static fn (object $row): array => ['id' => (string) $row->id, 'evidence_type' => (string) $row->evidence_type, 'origin' => (string) $row->origin,
-            'valid_from' => $row->valid_from, 'valid_until' => $row->valid_until, 'review_state' => (string) $row->review_state, 'reviewed_at' => $row->reviewed_at === null ? null : CarbonImmutable::parse((string) $row->reviewed_at)->toIso8601String(),
-            'tax_profile_version' => (int) $row->version, 'taxable_year' => $row->taxable_year === null ? null : (int) $row->taxable_year, 'vendor' => ['id' => (string) $row->organization_id, 'name' => (string) $row->store_name],
-            'decision_href' => '/vendor-verification/'.$row->organization_id, 'created_at' => CarbonImmutable::parse((string) $row->created_at)->toIso8601String(),
-            'note' => 'A declaration intention is not relief. Missing optional relief evidence applies standard withholding.'])->all(),
-            'meta' => ['page' => $page, 'per_page' => self::PER_PAGE, 'total' => $total, 'has_more' => $page * self::PER_PAGE < $total]];
     }
 }

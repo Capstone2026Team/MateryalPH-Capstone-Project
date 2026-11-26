@@ -18,12 +18,6 @@ class _$VendorEarningsTrendFigures extends VendorEarningsTrendFigures {
   @override
   final int physicalCollectionsCentavos;
   @override
-  final int providerChargesCentavos;
-  @override
-  final int simulatedCwtCentavos;
-  @override
-  final int estimatedRemittanceCashCentavos;
-  @override
   final int earnedCommissionCentavos;
 
   factory _$VendorEarningsTrendFigures(
@@ -36,9 +30,6 @@ class _$VendorEarningsTrendFigures extends VendorEarningsTrendFigures {
       required this.onlineRefundsCentavos,
       required this.buyerProcessingFeesCentavos,
       required this.physicalCollectionsCentavos,
-      required this.providerChargesCentavos,
-      required this.simulatedCwtCentavos,
-      required this.estimatedRemittanceCashCentavos,
       required this.earnedCommissionCentavos})
       : super._();
   @override
@@ -59,10 +50,6 @@ class _$VendorEarningsTrendFigures extends VendorEarningsTrendFigures {
         onlineRefundsCentavos == other.onlineRefundsCentavos &&
         buyerProcessingFeesCentavos == other.buyerProcessingFeesCentavos &&
         physicalCollectionsCentavos == other.physicalCollectionsCentavos &&
-        providerChargesCentavos == other.providerChargesCentavos &&
-        simulatedCwtCentavos == other.simulatedCwtCentavos &&
-        estimatedRemittanceCashCentavos ==
-            other.estimatedRemittanceCashCentavos &&
         earnedCommissionCentavos == other.earnedCommissionCentavos;
   }
 
@@ -74,9 +61,6 @@ class _$VendorEarningsTrendFigures extends VendorEarningsTrendFigures {
     _$hash = $jc(_$hash, onlineRefundsCentavos.hashCode);
     _$hash = $jc(_$hash, buyerProcessingFeesCentavos.hashCode);
     _$hash = $jc(_$hash, physicalCollectionsCentavos.hashCode);
-    _$hash = $jc(_$hash, providerChargesCentavos.hashCode);
-    _$hash = $jc(_$hash, simulatedCwtCentavos.hashCode);
-    _$hash = $jc(_$hash, estimatedRemittanceCashCentavos.hashCode);
     _$hash = $jc(_$hash, earnedCommissionCentavos.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -90,10 +74,6 @@ class _$VendorEarningsTrendFigures extends VendorEarningsTrendFigures {
           ..add('onlineRefundsCentavos', onlineRefundsCentavos)
           ..add('buyerProcessingFeesCentavos', buyerProcessingFeesCentavos)
           ..add('physicalCollectionsCentavos', physicalCollectionsCentavos)
-          ..add('providerChargesCentavos', providerChargesCentavos)
-          ..add('simulatedCwtCentavos', simulatedCwtCentavos)
-          ..add('estimatedRemittanceCashCentavos',
-              estimatedRemittanceCashCentavos)
           ..add('earnedCommissionCentavos', earnedCommissionCentavos))
         .toString();
   }
@@ -129,22 +109,6 @@ class VendorEarningsTrendFiguresBuilder
   set physicalCollectionsCentavos(int? physicalCollectionsCentavos) =>
       _$this._physicalCollectionsCentavos = physicalCollectionsCentavos;
 
-  int? _providerChargesCentavos;
-  int? get providerChargesCentavos => _$this._providerChargesCentavos;
-  set providerChargesCentavos(int? providerChargesCentavos) =>
-      _$this._providerChargesCentavos = providerChargesCentavos;
-
-  int? _simulatedCwtCentavos;
-  int? get simulatedCwtCentavos => _$this._simulatedCwtCentavos;
-  set simulatedCwtCentavos(int? simulatedCwtCentavos) =>
-      _$this._simulatedCwtCentavos = simulatedCwtCentavos;
-
-  int? _estimatedRemittanceCashCentavos;
-  int? get estimatedRemittanceCashCentavos =>
-      _$this._estimatedRemittanceCashCentavos;
-  set estimatedRemittanceCashCentavos(int? estimatedRemittanceCashCentavos) =>
-      _$this._estimatedRemittanceCashCentavos = estimatedRemittanceCashCentavos;
-
   int? _earnedCommissionCentavos;
   int? get earnedCommissionCentavos => _$this._earnedCommissionCentavos;
   set earnedCommissionCentavos(int? earnedCommissionCentavos) =>
@@ -162,9 +126,6 @@ class VendorEarningsTrendFiguresBuilder
       _onlineRefundsCentavos = $v.onlineRefundsCentavos;
       _buyerProcessingFeesCentavos = $v.buyerProcessingFeesCentavos;
       _physicalCollectionsCentavos = $v.physicalCollectionsCentavos;
-      _providerChargesCentavos = $v.providerChargesCentavos;
-      _simulatedCwtCentavos = $v.simulatedCwtCentavos;
-      _estimatedRemittanceCashCentavos = $v.estimatedRemittanceCashCentavos;
       _earnedCommissionCentavos = $v.earnedCommissionCentavos;
       _$v = null;
     }
@@ -207,19 +168,6 @@ class VendorEarningsTrendFiguresBuilder
               physicalCollectionsCentavos,
               r'VendorEarningsTrendFigures',
               'physicalCollectionsCentavos'),
-          providerChargesCentavos: BuiltValueNullFieldError.checkNotNull(
-              providerChargesCentavos,
-              r'VendorEarningsTrendFigures',
-              'providerChargesCentavos'),
-          simulatedCwtCentavos: BuiltValueNullFieldError.checkNotNull(
-              simulatedCwtCentavos,
-              r'VendorEarningsTrendFigures',
-              'simulatedCwtCentavos'),
-          estimatedRemittanceCashCentavos:
-              BuiltValueNullFieldError.checkNotNull(
-                  estimatedRemittanceCashCentavos,
-                  r'VendorEarningsTrendFigures',
-                  'estimatedRemittanceCashCentavos'),
           earnedCommissionCentavos: BuiltValueNullFieldError.checkNotNull(
               earnedCommissionCentavos,
               r'VendorEarningsTrendFigures',

@@ -48,12 +48,12 @@ async function api(page: Page, admin = false, authorityReviews: Record<string, u
 }
 async function capture(page: Page, name: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  const directory = resolve('../../docs/design/evidence/checklist-panels')
+  const directory = resolve('../../.tmp/xendit-cash-revenue-review/checklist-panels')
   mkdirSync(directory, { recursive: true })
   await page.screenshot({ path: resolve(directory, `${page.viewportSize()!.width}-${name}.png`), fullPage: true })
 }
 
-test('verification and dashboard share nine grouped rows, setup uses the same panel', async ({ page }) => {
+test('verification and dashboard share eight grouped rows, setup uses the same panel', async ({ page }) => {
   await api(page)
   await page.goto('/onboarding/verification')
   await page.getByRole('button', { name: 'View submitted document' }).first().click()
@@ -62,13 +62,13 @@ test('verification and dashboard share nine grouped rows, setup uses the same pa
   await page.getByRole('button', { name: '4 Privacy, Review and Submit' }).click()
   const checklist = page.getByRole('region', { name: 'Verification checklist', exact: true })
   // Address and supplier classification are their own rows; Admin still groups them.
-  await expect(checklist.getByRole('listitem')).toHaveCount(9)
+  await expect(checklist.getByRole('listitem')).toHaveCount(8)
   await expect(checklist.getByText('Government ID — Registered legal identity', { exact: true })).toHaveCount(1)
   await expect(checklist.getByText('Front and back of the same ID')).toHaveCount(2)
   await expect(checklist.getByRole('button', { name: 'Review Authority to Act' })).toBeVisible()
   await capture(page, 'verification')
   await page.goto('/dashboard')
-  await expect(page.getByRole('region', { name: 'Store Verification', exact: true }).getByRole('listitem')).toHaveCount(9)
+  await expect(page.getByRole('region', { name: 'Store Verification', exact: true }).getByRole('listitem')).toHaveCount(8)
   await capture(page, 'dashboard')
   await page.goto('/onboarding/setup')
   await page.getByRole('navigation', { name: 'Store Setup steps' }).getByRole('button', { name: /Review and Complete/ }).click()
@@ -82,6 +82,7 @@ test('Admin reviews business information once and each ID with both sides in con
   await page.goto('http://127.0.0.1:4174/vendor-verification/synthetic-organization')
   const checklist = page.getByRole('region', { name: 'Verification requirements' })
   await expect(checklist.getByRole('listitem')).toHaveCount(8)
+  await expect(checklist.getByText('Sworn Declaration', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('table', { name: 'Immutable Vendor verification decisions by requirement and evidence version' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Authority decision history' })).toHaveCount(0)
   if (page.viewportSize()!.width >= 1024) {

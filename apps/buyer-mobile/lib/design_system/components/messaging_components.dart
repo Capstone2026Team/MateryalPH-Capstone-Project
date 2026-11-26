@@ -153,21 +153,21 @@ class ConversationAvatar extends StatelessWidget {
       child: SizedBox.square(
         dimension: size,
         child: store.logoUrl == null
-            ? _fallback()
+            ? _fallback(context)
             : Image.network(
                 store.logoUrl!,
                 fit: BoxFit.cover,
-                errorBuilder: (_, error, stack) => _fallback(),
+                errorBuilder: (_, error, stack) => _fallback(context),
               ),
       ),
     ),
   );
 
-  Widget _fallback() => ColoredBox(
-    color: BuyerTheme.canvas,
+  Widget _fallback(BuildContext context) => ColoredBox(
+    color: BuyerTheme.of(context).canvas,
     child: Icon(
       Icons.storefront_outlined,
-      color: BuyerTheme.muted,
+      color: BuyerTheme.of(context).muted,
       size: size / 2,
     ),
   );
@@ -228,9 +228,9 @@ class ConversationInboxTile extends StatelessWidget {
                         : 'Sales & quotations',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
                 ],
@@ -245,9 +245,9 @@ class ConversationInboxTile extends StatelessWidget {
                       'Updated ${chatDate(c.updatedAt)}, ${chatTime(c.updatedAt)} Manila',
                   child: Text(
                     '${chatManilaTime(c.updatedAt).day}/${chatManilaTime(c.updatedAt).month}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
                 ),
@@ -313,7 +313,7 @@ class ConversationMessageBubble extends StatelessWidget {
           child: Text(
             '${m.body}\n${chatTime(m.sentAt)} Manila',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
           ),
         ),
       );
@@ -331,7 +331,9 @@ class ConversationMessageBubble extends StatelessWidget {
               margin: const EdgeInsets.only(top: 10),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: m.mine ? BuyerTheme.brandSoft : BuyerTheme.canvas,
+                color: m.mine
+                    ? BuyerTheme.of(context).brandSoft
+                    : BuyerTheme.of(context).canvas,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(16),
                   topRight: const Radius.circular(16),
@@ -452,7 +454,10 @@ class ConversationMessageBubble extends StatelessWidget {
                           ? ' · Read'
                           : ' · Sent'
                     : ''}',
-                style: const TextStyle(fontSize: 11, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
             ),
             const SizedBox(height: 4),
@@ -523,7 +528,7 @@ class ChatImageAttachment extends StatelessWidget {
               label: 'Photo ${file.displayName}. Open preview',
               excludeSemantics: true,
               child: Material(
-                color: BuyerTheme.canvas,
+                color: BuyerTheme.of(context).canvas,
                 borderRadius: BorderRadius.circular(12),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
@@ -565,12 +570,12 @@ class _ImageNotice extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: BuyerTheme.muted),
+        Icon(icon, color: BuyerTheme.of(context).muted),
         const SizedBox(height: 6),
         Text(
           text,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         ),
       ],
     ),
@@ -624,8 +629,8 @@ class _TypingIndicatorState extends State<TypingIndicator>
           child: Container(
             margin: const EdgeInsets.only(top: 6, bottom: 10),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: const BoxDecoration(
-              color: BuyerTheme.canvas,
+            decoration: BoxDecoration(
+              color: BuyerTheme.of(context).canvas,
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(16),
                 topRight: Radius.circular(16),
@@ -656,11 +661,11 @@ class _TypingIndicatorState extends State<TypingIndicator>
                                     )
                               : 0,
                         ),
-                        child: const SizedBox.square(
+                        child: SizedBox.square(
                           dimension: 8,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: BuyerTheme.muted,
+                              color: BuyerTheme.of(context).muted,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -714,11 +719,14 @@ class ConversationHeader extends StatelessWidget {
                       ),
                     ),
                     if (conversation.store.verified)
-                      const Text(
+                      Text(
                         '✓ Verified Vendor',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11, color: BuyerTheme.muted),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: BuyerTheme.of(context).muted,
+                        ),
                       ),
                   ],
                 ),
@@ -775,7 +783,7 @@ class QuotationVersionCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -808,12 +816,12 @@ class QuotationVersionCard extends StatelessWidget {
             version.state == 'VIEWED' && version.viewed
                 ? 'Viewed by Buyer'
                 : '${chatSentence(version.state)} · ${version.viewed ? 'Viewed by Buyer' : 'Not yet viewed'}',
-            style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
           ),
           const SizedBox(height: 20),
-          const Text(
+          Text(
             'Quotation total',
-            style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
           ),
           Text(
             chatMoney(c.commercial.commercialTotalCentavos),
@@ -826,11 +834,11 @@ class QuotationVersionCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             '${c.lines.length} material line${c.lines.length == 1 ? '' : 's'} · ${c.fulfillmentMethod == 'PICKUP' ? 'Self-Pickup' : 'Site Delivery'}',
-            style: const TextStyle(fontSize: 13, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 13, color: BuyerTheme.of(context).muted),
           ),
-          const Text(
+          Text(
             'Before any payment processing fee',
-            style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
           ),
           if (version.replacesOrderId != null)
             const Padding(
@@ -944,10 +952,12 @@ class QuotationSummaryTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Material(
-        color: active ? BuyerTheme.brandSoft : BuyerTheme.canvas,
+        color: active
+            ? BuyerTheme.of(context).brandSoft
+            : BuyerTheme.of(context).canvas,
         shape: RoundedRectangleBorder(
           side: BorderSide(
-            color: active ? BuyerTheme.action : BuyerTheme.border,
+            color: active ? BuyerTheme.action : BuyerTheme.of(context).border,
           ),
           borderRadius: BorderRadius.circular(12),
         ),
@@ -958,7 +968,10 @@ class QuotationSummaryTile extends StatelessWidget {
             vertical: 8,
           ),
           minVerticalPadding: 12,
-          leading: const Icon(LucideIcons.fileText, color: BuyerTheme.action),
+          leading: Icon(
+            LucideIcons.fileText,
+            color: BuyerTheme.of(context).action,
+          ),
           title: Text(
             'Requested quotation v${version.version}',
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
@@ -972,7 +985,9 @@ class QuotationSummaryTile extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                  color: active ? BuyerTheme.action : BuyerTheme.muted,
+                  color: active
+                      ? BuyerTheme.of(context).action
+                      : BuyerTheme.of(context).muted,
                 ),
               ),
               if (version.content.message?.trim().isNotEmpty == true) ...[
@@ -982,14 +997,17 @@ class QuotationSummaryTile extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 '${chatDate(version.publishedAt)} · ${chatTime(version.publishedAt)} Manila',
-                style: const TextStyle(fontSize: 11, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
             ],
           ),
-          trailing: const Icon(
+          trailing: Icon(
             LucideIcons.chevronRight,
             size: 20,
-            color: BuyerTheme.muted,
+            color: BuyerTheme.of(context).muted,
           ),
           onTap: onOpen,
         ),
@@ -1246,7 +1264,7 @@ class _QuotationChangeListState extends State<QuotationChangeList> {
         if (notes.isEmpty)
           Text(
             widget.emptyLabel,
-            style: const TextStyle(fontSize: 13, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 13, color: BuyerTheme.of(context).muted),
           ),
         for (final note in shown)
           Padding(
@@ -1280,15 +1298,17 @@ class _QuotationChangeListState extends State<QuotationChangeList> {
                           if (note.before != null)
                             TextSpan(
                               text: note.before,
-                              style: const TextStyle(
-                                color: BuyerTheme.muted,
+                              style: TextStyle(
+                                color: BuyerTheme.of(context).muted,
                                 decoration: TextDecoration.lineThrough,
                               ),
                             ),
                           if (note.before != null && note.after != null)
-                            const TextSpan(
+                            TextSpan(
                               text: '  →  ',
-                              style: TextStyle(color: BuyerTheme.muted),
+                              style: TextStyle(
+                                color: BuyerTheme.of(context).muted,
+                              ),
                             ),
                           if (note.after != null)
                             TextSpan(

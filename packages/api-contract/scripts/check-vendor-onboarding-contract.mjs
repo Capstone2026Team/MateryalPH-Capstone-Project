@@ -39,6 +39,8 @@ const phaseThreePaths = new Set([
   '/vendors/onboarding/store-email',
   '/vendors/onboarding/store-email/confirm',
   '/vendors/onboarding/documents',
+  '/vendors/onboarding/documents/{fileId}/extract-identity',
+  '/vendors/onboarding/documents/{fileId}/extract-business-evidence',
   '/vendors/onboarding/documents/pending/{requirementKey}',
   '/vendors/onboarding/media',
   '/vendors/onboarding/media/{mediaId}',
@@ -57,6 +59,15 @@ const phaseThreePaths = new Set([
   '/webhooks/xendit/account-verification',
 ])
 const expected = new Set()
+
+assert.deepEqual(spec.components.schemas.GovernmentIdType.enum, ['NATIONAL_ID', 'DRIVERS_LICENSE', 'PASSPORT', 'UMID'])
+assert.deepEqual(spec.components.schemas.VendorIdentityExtraction.properties.status.enum, ['EXTRACTED', 'FAILED', 'UNAVAILABLE', 'UNSUPPORTED'])
+assert.equal(spec.components.schemas.VendorIdentitySuggestions.additionalProperties, false)
+assert.ok(!('raw_text' in spec.components.schemas.VendorIdentitySuggestions.properties))
+assert.deepEqual(spec.paths['/vendors/onboarding/documents/{fileId}/extract-identity'].post.security, [{ accessCookie: [], webCsrf: [] }])
+assert.deepEqual(spec.paths['/vendors/onboarding/documents/{fileId}/extract-business-evidence'].post.security, [{ accessCookie: [], webCsrf: [] }])
+assert.deepEqual(spec.components.schemas.VendorBusinessEvidenceExtraction.properties.requirement_key.enum, ['bir_cor', 'business_registration', 'lgu_permit'])
+assert.equal(spec.components.schemas.VendorBusinessEvidenceSuggestions.additionalProperties, false)
 
 for (const [path, method] of [['/stores', 'get'], ['/stores/{storeId}/profile', 'get']]) {
   const operation = spec.paths[path]?.[method]

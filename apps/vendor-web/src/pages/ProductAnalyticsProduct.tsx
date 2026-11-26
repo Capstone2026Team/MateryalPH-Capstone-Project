@@ -29,7 +29,7 @@ export function ProductAnalyticsProduct({ product, context, error, refreshing, o
     {context ? <ProductImageGallery images={context.images} productName={product.name} onRetry={onRetry} refreshing={refreshing} />
       : !error ? <div className="grid aspect-square max-h-[420px] place-items-center rounded-surface bg-surface-canvas"><LoadingState label="Loading product photos and details…" /></div> : null}
     <header className="grid min-w-0 gap-2">
-      <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold uppercase tracking-wide text-action-primary">{product.category}</span>{listing && <ListingBadge status={listing.status} />}</div>
+      <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold uppercase tracking-wide text-text-action">{product.category}</span>{listing && <ListingBadge status={listing.status} />}</div>
       <h1 className="break-words text-xl font-semibold leading-tight text-text-strong">{product.name}</h1>
       {product.sku && <p className="break-words text-xs text-text-secondary">SKU {product.sku}</p>}
       <Link className="inline-flex min-h-11 w-fit items-center gap-2 rounded-control border border-border-default px-4 text-sm font-semibold hover:bg-surface-canvas" to={`/products/${product.listingId}`}><PencilLine size={16} aria-hidden="true" />Edit listing</Link>

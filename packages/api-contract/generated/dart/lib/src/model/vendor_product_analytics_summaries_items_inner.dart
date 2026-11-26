@@ -5,6 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:materyalph_api_client/src/model/dashboard_rate.dart';
+import 'package:materyalph_api_client/src/model/product_rating_summary.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -20,6 +21,7 @@ part 'vendor_product_analytics_summaries_items_inner.g.dart';
 /// * [viewers]
 /// * [orders]
 /// * [conversion]
+/// * [productRating] - All-time visible Product Quality average and count across variants, independent of the activity period and separate from store MQS. Null without reviews.view; an unrated product has a null average and zero count.
 /// * [dailyViews]
 @BuiltValue()
 abstract class VendorProductAnalyticsSummariesItemsInner implements Built<VendorProductAnalyticsSummariesItemsInner, VendorProductAnalyticsSummariesItemsInnerBuilder> {
@@ -43,6 +45,10 @@ abstract class VendorProductAnalyticsSummariesItemsInner implements Built<Vendor
 
   @BuiltValueField(wireName: r'conversion')
   DashboardRate get conversion;
+
+  /// All-time visible Product Quality average and count across variants, independent of the activity period and separate from store MQS. Null without reviews.view; an unrated product has a null average and zero count.
+  @BuiltValueField(wireName: r'product_rating')
+  ProductRatingSummary? get productRating;
 
   @BuiltValueField(wireName: r'daily_views')
   BuiltList<int> get dailyViews;
@@ -107,6 +113,13 @@ class _$VendorProductAnalyticsSummariesItemsInnerSerializer implements Primitive
       object.conversion,
       specifiedType: const FullType(DashboardRate),
     );
+    if (object.productRating != null) {
+      yield r'product_rating';
+      yield serializers.serialize(
+        object.productRating,
+        specifiedType: const FullType.nullable(ProductRatingSummary),
+      );
+    }
     yield r'daily_views';
     yield serializers.serialize(
       object.dailyViews,
@@ -184,6 +197,14 @@ class _$VendorProductAnalyticsSummariesItemsInnerSerializer implements Primitive
             specifiedType: const FullType(DashboardRate),
           ) as DashboardRate;
           result.conversion.replace(valueDes);
+          break;
+        case r'product_rating':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(ProductRatingSummary),
+          ) as ProductRatingSummary?;
+          if (valueDes == null) continue;
+          result.productRating.replace(valueDes);
           break;
         case r'daily_views':
           final valueDes = serializers.deserialize(

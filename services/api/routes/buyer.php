@@ -4,12 +4,14 @@ use App\Http\Controllers\Api\BuyerCartController;
 use App\Http\Controllers\Api\BuyerDiscoveryController;
 use App\Http\Controllers\Api\BuyerLocationController;
 use App\Http\Controllers\Api\BuyerProcurementController;
+use App\Http\Controllers\Api\BuyerStoreViewController;
 use Illuminate\Support\Facades\Route;
 
 // Buyer mobile only: native bearer transport and Buyer account access. Every resource is
 // scoped to the authenticated Buyer's own profile inside the domain services.
 Route::prefix('buyers')->middleware(['auth.transport:MOBILE', 'auth:api', 'account.access:BUYER'])->group(function (): void {
     Route::get('/onboarding', [BuyerLocationController::class, 'onboarding']);
+    Route::put('/stores/{storeId}/view', BuyerStoreViewController::class)->whereUuid('storeId');
     Route::put('/onboarding', [BuyerLocationController::class, 'saveOnboarding']);
     Route::put('/discovery/preferences', [BuyerLocationController::class, 'saveRadius']);
 

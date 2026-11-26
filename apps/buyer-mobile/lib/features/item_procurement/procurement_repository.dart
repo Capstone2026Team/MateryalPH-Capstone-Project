@@ -258,20 +258,11 @@ final class ApiProcurementRepository implements ProcurementRepository {
 
   ReadyMixedConcreteView? _readyMixed(api.ReadyMixedConcreteDetail? detail) {
     if (detail == null) return null;
-    final open = detail.siteInspection.openRequest;
     return ReadyMixedConcreteView(
       quantityLabel: detail.quantityLabel,
       strengthAttribute: detail.strengthAttribute,
       strengthLabel: detail.strengthLabel,
       notice: detail.notice,
-      siteInspectionAvailable: detail.siteInspection.available,
-      openInspection: open == null
-          ? null
-          : OpenSiteInspectionView(
-              id: open.id,
-              status: open.status.name,
-              conversationId: open.conversationId,
-            ),
     );
   }
 

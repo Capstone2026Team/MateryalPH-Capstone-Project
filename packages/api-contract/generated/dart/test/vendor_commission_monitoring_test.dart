@@ -28,6 +28,16 @@ void main() {
       // TODO
     });
 
+    // CommissionBillingMonth currentMonth
+    test('to test the property `currentMonth`', () async {
+      // TODO
+    });
+
+    // CommissionOrderTotals assessmentTotals
+    test('to test the property `assessmentTotals`', () async {
+      // TODO
+    });
+
     // CommissionPaymentPeriod annualPayments
     test('to test the property `annualPayments`', () async {
       // TODO
@@ -43,6 +53,7 @@ void main() {
       // TODO
     });
 
+    // Current Philippine calendar month only
     // BuiltList<VendorCommissionAssessment> assessments
     test('to test the property `assessments`', () async {
       // TODO

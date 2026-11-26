@@ -24,6 +24,10 @@ export interface VendorDashboardInsightsTrafficStoreVisits {
      */
     tracked: boolean;
     /**
+     * Store Profile visits in the selected Asia/Manila dates, once per Buyer per day. Null without orders.confirm; never includes visitor identities. Earlier visits before tracking began are unavailable.
+     */
+    count: number | null;
+    /**
      *
      */
     reason: string;
@@ -34,6 +38,7 @@ export interface VendorDashboardInsightsTrafficStoreVisits {
  */
 export function instanceOfVendorDashboardInsightsTrafficStoreVisits(value: object): value is VendorDashboardInsightsTrafficStoreVisits {
     if (!('tracked' in value) || value['tracked'] === undefined) return false;
+    if (!('count' in value) || value['count'] === undefined) return false;
     if (!('reason' in value) || value['reason'] === undefined) return false;
     return true;
 }
@@ -49,6 +54,7 @@ export function VendorDashboardInsightsTrafficStoreVisitsFromJSONTyped(json: any
     return {
 
         'tracked': json['tracked'],
+        'count': json['count'],
         'reason': json['reason'],
     };
 }
@@ -65,6 +71,7 @@ export function VendorDashboardInsightsTrafficStoreVisitsToJSONTyped(value?: Ven
     return {
 
         'tracked': value['tracked'],
+        'count': value['count'],
         'reason': value['reason'],
     };
 }

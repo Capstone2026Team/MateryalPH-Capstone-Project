@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  *   D = delivery (advisory estimate or pending), F = processing fee (pending until a channel is chosen)
  *
  * Prices are VAT-inclusive payable amounts, so VAT is never added on top. The versioned Vendor-paid commission and
- * merchant withholding are Vendor-side settlements and never appear in a Buyer total. Market averages are
+ * commission charges are Vendor-side expenses and never appear in a Buyer total. Market averages are
  * never an input: every amount comes from the listing's own current price version.
  */
 final class FinancialSnapshotService

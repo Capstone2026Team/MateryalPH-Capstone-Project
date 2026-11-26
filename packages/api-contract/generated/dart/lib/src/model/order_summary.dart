@@ -12,13 +12,14 @@ import 'package:materyalph_api_client/src/model/order_conversation_ref.dart';
 import 'package:materyalph_api_client/src/model/order_buyer_ref.dart';
 import 'package:materyalph_api_client/src/model/order_deadline.dart';
 import 'package:materyalph_api_client/src/model/order_state_row.dart';
+import 'package:materyalph_api_client/src/model/vendor_order_item_preview.dart';
 import 'package:materyalph_api_client/src/model/order_closure_reason.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
 part 'order_summary.g.dart';
 
-/// Buyer rows add next_action, payment_retryable and the My Orders card fields (fulfillment_conversation, card_actions, return_refund_due_at, dispute_case_id, payment_channel_name, closure_reason); Vendor rows add buyer, primary_action and nrpc_indicator.
+/// Buyer rows add next_action, payment_retryable and the My Orders card fields (fulfillment_conversation, card_actions, return_refund_due_at, dispute_case_id, payment_channel_name, closure_reason); Vendor rows add buyer, primary_action, nrpc_indicator and item_previews.
 ///
 /// Properties:
 /// * [id]
@@ -32,6 +33,7 @@ part 'order_summary.g.dart';
 /// * [paymentMethod]
 /// * [lineCount]
 /// * [firstLine]
+/// * [itemPreviews] - Vendor list only. Every ordered line in line-number order, with its saved item name and the current listing's first READY, PUBLIC, CLEAN image. Removed listings or unavailable current media have a null image; historical snapshot photos are never substituted. Commercial snapshots and Buyer order responses remain unchanged.
 /// * [materialsCentavos]
 /// * [deliveryCentavos]
 /// * [commercialTotalCentavos]
@@ -87,6 +89,10 @@ abstract class OrderSummary implements Built<OrderSummary, OrderSummaryBuilder> 
 
   @BuiltValueField(wireName: r'first_line')
   OrderFirstLine get firstLine;
+
+  /// Vendor list only. Every ordered line in line-number order, with its saved item name and the current listing's first READY, PUBLIC, CLEAN image. Removed listings or unavailable current media have a null image; historical snapshot photos are never substituted. Commercial snapshots and Buyer order responses remain unchanged.
+  @BuiltValueField(wireName: r'item_previews')
+  BuiltList<VendorOrderItemPreview>? get itemPreviews;
 
   @BuiltValueField(wireName: r'materials_centavos')
   int get materialsCentavos;
@@ -227,6 +233,13 @@ class _$OrderSummarySerializer implements PrimitiveSerializer<OrderSummary> {
       object.firstLine,
       specifiedType: const FullType(OrderFirstLine),
     );
+    if (object.itemPreviews != null) {
+      yield r'item_previews';
+      yield serializers.serialize(
+        object.itemPreviews,
+        specifiedType: const FullType(BuiltList, [FullType(VendorOrderItemPreview)]),
+      );
+    }
     yield r'materials_centavos';
     yield serializers.serialize(
       object.materialsCentavos,
@@ -435,6 +448,14 @@ class _$OrderSummarySerializer implements PrimitiveSerializer<OrderSummary> {
             specifiedType: const FullType(OrderFirstLine),
           ) as OrderFirstLine;
           result.firstLine.replace(valueDes);
+          break;
+        case r'item_previews':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltList, [FullType(VendorOrderItemPreview)]),
+          ) as BuiltList<VendorOrderItemPreview>?;
+          if (valueDes == null) continue;
+          result.itemPreviews.replace(valueDes);
           break;
         case r'materials_centavos':
           final valueDes = serializers.deserialize(

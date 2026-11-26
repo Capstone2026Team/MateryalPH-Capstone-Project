@@ -17,21 +17,6 @@ void main() {
       // TODO
     });
 
-    // BuiltMap<String, JsonObject> taxProfile
-    test('to test the property `taxProfile`', () async {
-      // TODO
-    });
-
-    // BuiltMap<String, JsonObject> withholdingArrangement
-    test('to test the property `withholdingArrangement`', () async {
-      // TODO
-    });
-
-    // WithholdingThresholdPanel threshold
-    test('to test the property `threshold`', () async {
-      // TODO
-    });
-
     // BuiltMap<String, JsonObject> commissionTerms
     test('to test the property `commissionTerms`', () async {
       // TODO

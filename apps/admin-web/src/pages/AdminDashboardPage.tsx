@@ -111,10 +111,10 @@ function QueueList({ queues = [], groups, title = 'Work queues', empty, compact 
   return <DashboardPanel divided={compact} density="compact" title={title} description={compact ? 'Reviews and cases waiting for your role.' : "Counts within your Admin permissions, with the age of the oldest pending item."}>
     {compact ? <DashboardQueueList empty={empty} items={visible.map(queue => ({ ...queue, detail: `${queue.group}${queue.count > 0 && age(queue.oldestAt) ? ` · ${age(queue.oldestAt)}` : ''}`, attention: queue.count > 0 }))} renderLink={(queue, content) => <Link to={queue.href}>{content}</Link>} /> : visible.length === 0 ? <p className="text-sm text-text-secondary">{empty}</p> : <ul className="grid gap-x-5 sm:grid-cols-2 xl:grid-cols-3">{visible.map(queue => <li key={queue.key} className="border-b border-border-default">
       <Link to={queue.href} className="group flex min-h-full items-start justify-between gap-3 rounded-control py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">
-        <span className="grid min-w-0 gap-1"><span className="text-sm font-semibold text-text-strong group-hover:text-action-primary">{queue.label}</span>
+        <span className="grid min-w-0 gap-1"><span className="text-sm font-semibold text-text-strong group-hover:text-text-action">{queue.label}</span>
           <span className="text-xs text-text-secondary">{queue.group}{queue.count > 0 && age(queue.oldestAt) ? ` · ${age(queue.oldestAt)}` : ''}</span>
           {!compact && <span className="text-xs leading-5 text-text-secondary">{queue.description}</span>}</span>
-        <span className={`shrink-0 rounded-control px-2 py-1 text-sm font-semibold tabular-nums ${queue.count > 0 ? 'bg-brand-orange-50 text-action-primary' : 'bg-surface-canvas text-text-secondary'}`}>{queue.count.toLocaleString('en-PH')}</span>
+        <span className={`shrink-0 rounded-control px-2 py-1 text-sm font-semibold tabular-nums ${queue.count > 0 ? 'bg-brand-orange-50 text-text-action' : 'bg-surface-canvas text-text-secondary'}`}>{queue.count.toLocaleString('en-PH')}</span>
       </Link>
     </li>)}</ul>}
   </DashboardPanel>
@@ -125,8 +125,8 @@ const loadAuditPreview = async () => (await api.listAdminDashboardAudit({ page: 
 function AdminActivityPreview() {
   const { data, error, pending, refresh } = usePortalResource('admin-dashboard-audit-preview', loadAuditPreview)
   useAutomaticRefresh(refresh, { enabled: !pending, intervalMs: error ? 120_000 : 30_000 })
-  return <DashboardPanel density="compact" title="Recent activity" action={<Link to="/audit" className="inline-flex min-h-11 items-center text-xs font-medium text-action-primary">View all<ArrowRight size={13} aria-hidden="true" /></Link>}>
-    {error ? <p className="text-xs text-text-secondary">Activity could not be loaded. <button type="button" onClick={() => void refresh()} className="min-h-11 font-medium text-action-primary">Retry</button></p> : !data ? <AsyncLoading compact label="Loading activity…" /> : data.length === 0 ? <p className="text-xs text-text-secondary">No recent platform activity.</p> : <DashboardActivityList label="Recent platform activity" items={data.slice(0, 5).map(item => ({
+  return <DashboardPanel density="compact" title="Recent activity" action={<Link to="/audit" className="inline-flex min-h-11 items-center text-xs font-medium text-text-action">View all<ArrowRight size={13} aria-hidden="true" /></Link>}>
+    {error ? <p className="text-xs text-text-secondary">Activity could not be loaded. <button type="button" onClick={() => void refresh()} className="min-h-11 font-medium text-text-action">Retry</button></p> : !data ? <AsyncLoading compact label="Loading activity…" /> : data.length === 0 ? <p className="text-xs text-text-secondary">No recent platform activity.</p> : <DashboardActivityList label="Recent platform activity" items={data.slice(0, 5).map(item => ({
       key: String(item.id), title: String(item.action ?? 'Platform event').replaceAll('_', ' ').replaceAll('.', ' ').toLowerCase().replace(/^./, letter => letter.toUpperCase()),
       eventType: String(item.action ?? ''), resourceType: String(item.resource_type ?? ''),
       detail: <><span className="mp-activity-highlight">{String(item.resource_type ?? 'System').replaceAll('_', ' ').toLowerCase()}</span> · <span className={item.succeeded ? undefined : 'text-status-error'}>{item.succeeded ? 'Succeeded' : 'Failed'}</span></>,

@@ -4,6 +4,10 @@
   "version": "0.0.0",
   "description": "OpenAPI 3.1 source and generated-client boundary for MateryalPH",
   "scripts": {
+    "test:commission-vat-contract": "node scripts/check-commission-vat-contract.mjs",
+    "test:commission-vat-dart": "dart --packages=generated/dart/.dart_tool/package_config.json scripts/check-commission-vat.dart",
+    "test:monthly-earnings-contract": "node scripts/check-monthly-earnings-contract.mjs",
+    "test:monthly-earnings-dart": "dart --packages=generated/dart/.dart_tool/package_config.json scripts/check-monthly-earnings.dart",
     "test:commission-periods-contract": "node scripts/check-commission-periods-contract.mjs",
     "test:tutorial-contract": "node scripts/check-tutorial-contract.mjs",
     "test:platform-monitoring-contract": "node scripts/check-platform-monitoring-contract.mjs",
@@ -29,6 +33,7 @@
     "test:geography-contract": "node scripts/check-geography-contract.mjs",
     "test:procurement-contract": "node scripts/check-procurement-contract.mjs",
     "test:orders-contract": "node scripts/check-orders-contract.mjs",
+    "test:vendor-order-previews-dart": "dart --packages=generated/dart/.dart_tool/package_config.json scripts/check-vendor-order-previews.dart",
     "test:order-vehicles-contract": "node scripts/check-order-vehicles-contract.mjs",
     "test:messaging-contract": "node scripts/check-messaging-contract.mjs",
     "test:quotation-discount-contract": "dart run scripts/check-quotation-discount.dart",
@@ -36,10 +41,7 @@
     "test:quotation-payment-contract": "dart run scripts/check-quotation-payment.dart",
     "test:projects-contract": "node scripts/check-projects-contract.mjs",
     "test:payments-contract": "node scripts/check-payments-contract.mjs",
-    "test:vendor-threshold-breakdown-contract": "node scripts/check-vendor-threshold-breakdown-contract.mjs",
-    "test:vendor-threshold-breakdown-dart": "dart run scripts/check-vendor-threshold-breakdown.dart",
     "test:admin-finance-contract": "node scripts/check-admin-finance-contract.mjs",
-    "test:withholding-register-dart": "dart --packages=generated/dart/.dart_tool/package_config.json scripts/check-withholding-register.dart",
     "test:commission-policy-contract": "dart run scripts/check-commission-policy.dart",
     "test:commission-notices-contract": "node scripts/check-commission-notices-contract.mjs",
     "test:fulfillment-contract": "node scripts/check-fulfillment-contract.mjs",
@@ -55,10 +57,12 @@
     "test:user-directory-contract": "node scripts/check-user-directory-contract.mjs",
     "test:dashboard-contract": "node scripts/check-dashboard-insights-contract.mjs",
     "test:product-analytics-contract": "node scripts/check-product-analytics-contract.mjs",
+    "test:product-analytics-all-dart": "dart --packages=generated/dart/.dart_tool/package_config.json scripts/check-product-analytics-all.dart",
     "test:product-quality-dart": "dart --packages=generated/dart/.dart_tool/package_config.json scripts/check-product-quality.dart",
     "test:portal-date-contract": "node scripts/check-portal-date-contract.mjs",
     "test:earnings-contract": "node scripts/check-earnings-trend-contract.mjs",
-    "test:threshold-payments-dart": "dart --packages=generated/dart/.dart_tool/package_config.json scripts/check-threshold-payments.dart"
+    "test:withholding-retirement-contract": "node scripts/check-withholding-retirement-contract.mjs",
+    "test:withholding-retirement-dart-contract": "dart --packages=generated/dart/.dart_tool/package_config.json scripts/check-withholding-retirement.dart"
   },
   "devDependencies": {
     "@openapitools/openapi-generator-cli": "^2.41.0",

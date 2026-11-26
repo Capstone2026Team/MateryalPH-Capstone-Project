@@ -33,11 +33,6 @@ void main() {
       // TODO
     });
 
-    // ReadyMixedConcreteSiteInspection siteInspection
-    test('to test the property `siteInspection`', () async {
-      // TODO
-    });
-
     // String notice
     test('to test the property `notice`', () async {
       // TODO

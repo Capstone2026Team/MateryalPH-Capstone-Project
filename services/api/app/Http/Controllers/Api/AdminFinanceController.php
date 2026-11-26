@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api;
 use App\Domain\Finance\AdminFinanceService;
 use App\Domain\Finance\CommissionEmails;
 use App\Domain\Finance\CommissionPolicyService;
-use App\Domain\Finance\WithholdingThresholdEngine;
+use App\Domain\Finance\FinanceReviewItems;
 use App\Http\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Finance\PublishCommissionPolicyRequest;
@@ -20,8 +20,6 @@ use Illuminate\Validation\Rule;
 /** Admin finance on the existing finance.* permissions; each action is authorized in AdminFinanceService. */
 final class AdminFinanceController extends Controller
 {
-    private const KINDS = ['RECONCILIATION_EXCEPTION', 'PAYMENT_MISMATCH', 'LATE_CAPTURE_COMPENSATION', 'OVERLAP_UNRESOLVED', 'THRESHOLD_ADJUSTMENT_REQUIRED', 'BASE_REVIEW_REQUIRED', 'FEE_OVERPAYMENT', 'STATEMENT_OVERDUE', 'FEE_CREDIT_PROPOSAL', 'PAID_FEE_CREDIT_PAYABLE'];
-
     public function __construct(private readonly AdminFinanceService $finance) {}
 
     public function commissionPolicies(Request $request, CommissionPolicyService $policies): JsonResponse
@@ -93,7 +91,7 @@ final class AdminFinanceController extends Controller
 
     public function reviewItems(Request $request): JsonResponse
     {
-        $filters = $request->validate(['state' => ['sometimes', Rule::in(['OPEN', 'RESOLVED'])], 'kind' => ['sometimes', Rule::in(self::KINDS)], 'page' => ['sometimes', 'integer', 'between:1,1000']] + PortalDateRange::rules($request));
+        $filters = $request->validate(['state' => ['sometimes', Rule::in(['OPEN', 'RESOLVED'])], 'kind' => ['sometimes', Rule::in(FinanceReviewItems::ACTIVE_KINDS)], 'page' => ['sometimes', 'integer', 'between:1,1000']] + PortalDateRange::rules($request));
 
         return $this->paged($this->finance->reviewItems($request, $filters));
     }
@@ -104,26 +102,6 @@ final class AdminFinanceController extends Controller
         $this->finance->resolveItem($request, $itemId, (string) $input['resolution']);
 
         return ApiResponse::success(['resolved' => true]);
-    }
-
-    public function accumulators(Request $request): JsonResponse
-    {
-        $filters = $request->validate(['status' => ['sometimes', Rule::in(WithholdingThresholdEngine::STATUSES)], 'taxable_year' => ['sometimes', 'integer', 'between:2000,2100'], 'page' => ['sometimes', 'integer', 'between:1,1000']]);
-
-        return $this->paged($this->finance->accumulators($request, $filters));
-    }
-
-    public function accumulator(Request $request, string $accumulatorId): JsonResponse
-    {
-        return ApiResponse::success($this->finance->accumulator($request, $accumulatorId));
-    }
-
-    public function resolveOverlap(Request $request, string $accumulatorId): JsonResponse
-    {
-        $input = $request->validate(['overlap_centavos' => ['required', 'integer', 'min:0'], 'lock_version' => ['required', 'integer', 'min:1'], 'reason' => ['required', 'string', 'min:10', 'max:2000']]);
-
-        /** @var array{overlap_centavos: int, lock_version: int, reason: string} $input */
-        return ApiResponse::success($this->finance->resolveOverlap($request, $accumulatorId, $input));
     }
 
     public function statements(Request $request): JsonResponse

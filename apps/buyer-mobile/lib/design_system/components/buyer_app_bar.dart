@@ -30,7 +30,7 @@ class BuyerHeaderIconButton extends StatelessWidget {
     onPressed: onPressed,
     style: IconButton.styleFrom(
       minimumSize: const Size(48, 48),
-      foregroundColor: BuyerTheme.ink,
+      foregroundColor: BuyerTheme.of(context).ink,
     ),
     icon: CountBadge(
       quantity: badgeQuantity ?? '$badgeCount',

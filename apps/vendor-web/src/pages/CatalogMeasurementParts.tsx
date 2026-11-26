@@ -10,11 +10,11 @@ import type { FleetVehicle } from '../lib/inventory-api'
 
 function CategoryBadge({ code }: { code: string | null | undefined }) {
   const Icon = categoryIcon(code)
-  return <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-orange-50 text-action-primary" aria-hidden="true"><Icon size={20} /></span>
+  return <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-orange-50 text-text-action" aria-hidden="true"><Icon size={20} /></span>
 }
 
 export function AdvisoryText({ children }: { children: ReactNode }) {
-  return <span className="inline-flex items-start gap-1.5 text-amber-900"><AlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden="true" /><span>{children}</span></span>
+  return <span className="inline-flex items-start gap-1.5 text-status-warning-text"><AlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden="true" /><span>{children}</span></span>
 }
 
 /**
@@ -38,14 +38,14 @@ export function CategorySection({ form, setForm, taxonomy, material, readOnly, e
         </div>
         {onEditMaterial && !readOnly && <Button variant="secondary" onClick={onEditMaterial}>Change material</Button>}
       </div>
-      {form.materialMatch === 'FUZZY_CONFIRMED' && material && <p className="flex items-start gap-2 rounded-control border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" /><span>This listing uses a close match. Buyer Work Packages and Project vendor searches match on the material <strong>{material.name}</strong>, not on the display name. If you sell a different material, change it in Material selection.</span></p>}
+      {form.materialMatch === 'FUZZY_CONFIRMED' && material && <p className="flex items-start gap-2 rounded-control border border-status-warning-border bg-status-warning-surface p-3 text-sm text-status-warning-text"><AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" /><span>This listing uses a close match. Buyer Work Packages and Project vendor searches match on the material <strong>{material.name}</strong>, not on the display name. If you sell a different material, change it in Material selection.</span></p>}
     </> : <fieldset className="grid min-w-0 gap-3" disabled={readOnly}>
       <legend className="sr-only">Buyer category</legend>
       {error && <p className="text-sm text-status-error" role="alert">{error}</p>}
       <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {taxonomy.categories.map(category => {
           const selected = category.id === form.categoryId
-          return <li key={category.id}><label className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-control border px-3 py-2 transition-colors motion-reduce:transition-none ${selected ? 'border-action-primary bg-brand-orange-50' : 'border-border-default bg-surface-primary hover:border-brand-orange-300'}`}>
+          return <li key={category.id}><label className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-control border px-3 py-2 transition-colors motion-reduce:transition-none ${selected ? 'border-text-action bg-brand-orange-50' : 'border-border-default bg-surface-primary hover:border-brand-orange-300'}`}>
             <input type="radio" name="buyer_category" className="h-5 w-5 shrink-0 accent-action-primary" checked={selected} onChange={() => setForm({ ...form, categoryId: category.id, technicalAttributes: {} })} />
             <CategoryBadge code={category.code} />
             <span className="min-w-0 text-sm font-semibold text-text-strong">{category.name}</span>
@@ -82,7 +82,7 @@ export function MeasurementFields({ row, index, unit, suggestion, guideTip, read
       {summary && <p className="rounded-pill border border-border-default bg-surface-canvas px-3 py-1 text-sm font-semibold tabular-nums text-text-strong"><span className="sr-only">Entered size: </span>{summary}</p>}
     </div>
     {suggestion && !applied && <div className="flex flex-wrap items-center gap-3 rounded-control border border-brand-orange-300 bg-brand-orange-50 p-3 text-sm" role="status">
-      <Lightbulb size={20} className="shrink-0 text-action-primary" aria-hidden="true" />
+      <Lightbulb size={20} className="shrink-0 text-text-action" aria-hidden="true" />
       <div className="min-w-0 flex-1 basis-64">
         <p className="font-semibold text-text-strong">Suggested from Technical details</p>
         <p className="tabular-nums text-text-strong">{MEASURE_FIELDS.filter(item => suggestion.values[item.key]).map(item => `${item.label.replace(/ \(.+\)$/, '')} ${valueText(item.key, suggestion.values[item.key]!)}`).join(' · ')}</p>
@@ -90,12 +90,12 @@ export function MeasurementFields({ row, index, unit, suggestion, guideTip, read
       </div>
       {!readOnly && <Button variant="outline" onClick={() => onChange(suggestion.values)}>Apply suggestion</Button>}
     </div>}
-    {applied && <p className="flex items-center gap-2 text-sm font-semibold text-status-success"><CheckCircle2 size={16} aria-hidden="true" />Matches the Technical details.</p>}
+    {applied && <p className="flex items-center gap-2 text-sm font-semibold text-success-strong"><CheckCircle2 size={16} aria-hidden="true" />Matches the Technical details.</p>}
     <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {MEASURE_FIELDS.map(item => <Field key={item.key} label={item.label} name={`variants.${index}.${item.field}`} value={row[item.key]} inputMode="decimal" disabled={readOnly} error={rowError(item.field)}
         hint={warnings[item.key] ? <AdvisoryText>{warnings[item.key]}</AdvisoryText> : undefined} onChange={event => onChange({ [item.key]: event.target.value })} />)}
     </div>
-    {density && <p className="flex items-start gap-2 rounded-control border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="status"><AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />{density}</p>}
+    {density && <p className="flex items-start gap-2 rounded-control border border-status-warning-border bg-status-warning-surface p-3 text-sm text-status-warning-text" role="status"><AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />{density}</p>}
     <MeasuringGuide unit={unitLabel} tip={guideTip} />
   </section>
 }
@@ -118,7 +118,7 @@ export function CustomTagField({ tags, readOnly, error, onChange }: { tags: stri
       <Button variant="secondary" className="sm:mt-7" disabled={!draft.trim()} onClick={add}>Add tag</Button>
     </div>}
     {readOnly && tags.length === 0 && <p className="text-sm text-text-secondary">No custom tags.</p>}
-    {tags.length > 0 && <ul className="flex flex-wrap gap-2" aria-label="Your own search tags">{tags.map(tag => <li key={tag} className="inline-flex min-h-11 items-center gap-1 rounded-pill border border-action-primary bg-brand-orange-50 pl-4 pr-1 text-sm font-semibold text-action-primary">
+    {tags.length > 0 && <ul className="flex flex-wrap gap-2" aria-label="Your own search tags">{tags.map(tag => <li key={tag} className="inline-flex min-h-11 items-center gap-1 rounded-pill border border-text-action bg-brand-orange-50 pl-4 pr-1 text-sm font-semibold text-text-action">
       {tag}
       {!readOnly && <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-pill hover:bg-brand-orange-100" aria-label={`Remove tag ${tag}`} onClick={() => onChange(tags.filter(item => item !== tag))}><X size={16} aria-hidden="true" /></button>}
     </li>)}</ul>}
@@ -134,7 +134,7 @@ export function MixerVolumeSuggestion({ fleet, row, readOnly, onUse }: { fleet: 
   const entered = Number(row.quantityOnHand)
   const current = row.quantityOnHand.trim() !== '' && Number.isFinite(entered) ? entered : null
   return <div className="grid gap-1 rounded-control bg-surface-canvas p-3 text-sm text-text-secondary">
-    <p className="flex items-start gap-2"><Lightbulb size={16} className="mt-0.5 shrink-0 text-action-primary" aria-hidden="true" /><span><strong className="font-semibold text-text-primary">Suggested from your {trucks === 1 ? 'mixer truck' : `${trucks} mixer trucks`}:</strong> {cubicMeterText(perRoundM3)} m³ per round of trips — {parts.join(' + ')}.</span></p>
+    <p className="flex items-start gap-2"><Lightbulb size={16} className="mt-0.5 shrink-0 text-text-action" aria-hidden="true" /><span><strong className="font-semibold text-text-primary">Suggested from your {trucks === 1 ? 'mixer truck' : `${trucks} mixer trucks`}:</strong> {cubicMeterText(perRoundM3)} m³ per round of trips — {parts.join(' + ')}.</span></p>
     {weightLimited && <p>A truck’s Maximum Weight Capacity limits its load at {row.weightKg} kg per m³, so it carries less than its full drum.</p>}
     {current !== null && current > 0 && current < largestLoadM3 &&<AdvisoryText>This is less than one full truck load, so every order would need a part-load.</AdvisoryText>}
     {!readOnly && current !== perRoundM3 && <Button variant="outline" className="w-fit" onClick={() => onUse(cubicMeterText(perRoundM3))}>Use {cubicMeterText(perRoundM3)} m³</Button>}
@@ -165,7 +165,7 @@ function MeasuringGuide({ unit, tip }: { unit: string; tip: string | null }) {
     ['Long products', 'For bars, pipes and lumber, length is the cut length; width and height are the thickness of one piece.'],
   ]
   return <details className="group rounded-control bg-surface-canvas">
-    <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-sm font-semibold text-action-primary"><Ruler size={16} aria-hidden="true" />How to measure one {unit}</summary>
+    <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-sm font-semibold text-text-action"><Ruler size={16} aria-hidden="true" />How to measure one {unit}</summary>
     <div className="grid gap-4 px-3 pb-4 text-sm">
       <ol className="grid gap-3 sm:grid-cols-2">
         {steps.map(([title, body], position) => <li key={title} className="flex gap-3">

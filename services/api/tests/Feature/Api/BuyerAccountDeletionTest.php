@@ -112,7 +112,7 @@ final class BuyerAccountDeletionTest extends TestCase
         $email = $buyer->email;
         $profileId = DB::table('buyer_profiles')->where('user_id', $buyer->id)->value('id');
         DB::table('external_identities')->insert(['id' => (string) Str::uuid7(), 'user_id' => $buyer->id,
-            'provider' => 'GOOGLE', 'provider_subject' => 'deleted-google-buyer', 'email_at_link' => $email,
+            'provider' => 'GOOGLE', 'account_type' => 'BUYER', 'provider_subject' => 'deleted-google-buyer', 'email_at_link' => $email,
             'linked_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
         $this->mock(OtpCodeGenerator::class)->shouldReceive('sixDigits')->andReturn('654321', '123456');
         $oldOtp = app(EmailOtpService::class)->issue($email, 'PASSWORD_RESET', $buyer);

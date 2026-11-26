@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Orders;
 
 use App\Domain\Catalog\CatalogAccess;
-use App\Domain\Finance\WithholdingThresholdService;
+use App\Domain\Finance\FinanceReviewItems;
 use App\Domain\Fulfillment\OrderEvidenceFiles;
 use App\Domain\Identity\AuditRecorder;
 use App\Domain\Identity\AuthenticationException;
@@ -84,7 +84,7 @@ final class CancellationService
         $retainable = $this->retainableNrpc($order);
 
         return ['full_refund' => $full, 'with_nrpc_retained' => $retainable > 0 ? $this->planner->plan($order, $cause, true) : null, 'nrpc_retainable_centavos' => $retainable,
-            'notice' => 'Calculated by MateryalPH from your original payment amounts and allocations. Vendor withholding tax, commission and provider deductions never reduce your refund.'];
+            'notice' => 'Calculated by MateryalPH from your original payment amounts and allocations. Vendor commission and provider deductions never reduce your refund.'];
     }
 
     /** @param array{reason_code?: ?string, reason?: ?string, lock_version: int} $input */
@@ -294,7 +294,7 @@ final class CancellationService
             $state === OrderStates::AWAITING_PAYMENT => ['CANCEL_BEFORE_PAYMENT', true, 'You can cancel before paying. The reserved stock is released and nothing is charged.', null],
             $state === OrderStates::CONFIRMED => ['CANCEL_NOW', true, 'The Vendor has not started preparing. Give a reason and the cancellation is final right away; every amount you paid is refunded to your original payment method.', null],
             $state === OrderStates::PROCESSING => ['REQUEST', true, 'The Vendor is preparing your order. Request cancellation with a reason; the Vendor has 24 hours to finalize it and cannot refuse. '
-                .($nrpc > 0 ? 'If they substantiate the preparation they may keep the accepted NRPC of ₱'.WithholdingThresholdService::pesos($nrpc).'; everything else is refunded.' : 'Everything you paid is refunded.'), null],
+                .($nrpc > 0 ? 'If they substantiate the preparation they may keep the accepted NRPC of ₱'.FinanceReviewItems::pesos($nrpc).'; everything else is refunded.' : 'Everything you paid is refunded.'), null],
             $state === OrderStates::CANCELLATION_REQUESTED => ['REQUEST_OPEN', false, 'Your cancellation request is with the Vendor until '.($open === null ? 'the deadline' : CarbonImmutable::parse((string) $open->response_due_at)->setTimezone('Asia/Manila')->format('M j, Y g:i A').' (Asia/Manila)')
                 .'. Without a response it is finalized automatically with a full refund. You can withdraw the request.', null],
             in_array($state, OrderStates::HANDOVER_STAGE, true) => ['UNAVAILABLE', false, 'Cancellation is no longer available because the order is '.($state === OrderStates::READY_FOR_PICKUP ? 'ready for pickup' : 'out for delivery')

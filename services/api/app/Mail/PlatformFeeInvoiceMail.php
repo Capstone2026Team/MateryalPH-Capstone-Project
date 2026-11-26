@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use App\Domain\Finance\CommissionPolicyService;
-use App\Domain\Finance\WithholdingThresholdService;
+use App\Domain\Finance\FinanceReviewItems;
 use Carbon\CarbonImmutable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
@@ -21,7 +21,7 @@ final class PlatformFeeInvoiceMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(subject: (($this->invoice['statement_version'] ?? 1) > 1 ? 'Corrected statement — ' : '').'Your MateryalPH commission statement for '
-            .CarbonImmutable::parse($this->invoice['period_start'])->format('F Y').' - P'.WithholdingThresholdService::pesos((int) $this->invoice['total_centavos'])
+            .CarbonImmutable::parse($this->invoice['period_start'])->format('F Y').' - P'.FinanceReviewItems::pesos((int) $this->invoice['total_centavos'])
             .' due '.CarbonImmutable::parse($this->invoice['due_on'])->format('M j, Y'));
     }
 

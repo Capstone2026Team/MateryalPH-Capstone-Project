@@ -192,7 +192,7 @@ describe('Vendor public portal', () => {
     renderApp()
 
     expect(screen.getByRole('heading', { name: 'Google sign-in could not continue' })).toBeVisible()
-    expect(screen.getByText(/belongs to a different MateryalPH account type/i)).toBeVisible()
+    expect(screen.getByText(/This Vendor account cannot sign in right now/i)).toBeVisible()
     expect(screen.getByRole('link', { name: 'Back to Vendor sign in' })).toHaveAttribute('href', '/login')
     expect(screen.queryByText('PORTAL_ACCESS_DENIED')).not.toBeInTheDocument()
   })

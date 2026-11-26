@@ -49,7 +49,7 @@ export function VendorStorePerformancePage() {
 export function VendorProductAnalyticsOverviewPage() {
   return <TrustShell activeHref="/analytics/products" permission="catalog.manage" deniedText="Product analytics is available to roles that manage products.">
     {permissions => <div className="mp-analytics space-y-3">
-      <PageHeader eyebrow="Analytics" title="Product Analytics" description="See which products Buyers view, order and convert on, with suggestions on what to do next." />
+      <PageHeader eyebrow="Analytics" title="Product Analytics" description="Monitor your listings, product demand and confirmed orders." />
       <ProductAnalyticsWorkspace canViewScores={permissions.includes('scores.view_store')} />
     </div>}
   </TrustShell>
@@ -164,7 +164,7 @@ function OrderReviewWorkspace({ orderId, canRate }: { orderId: string; canRate: 
   }
   return <section aria-labelledby={headingId} className="grid min-w-0 gap-5 mp-card mp-card-padded">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h2 id={headingId} className="flex items-center gap-2 text-lg font-semibold"><Star className="text-action-primary" size={20} aria-hidden="true" />Ratings</h2><p className="mt-1 text-sm text-text-secondary">Feedback for this completed purchase.</p></div>
+      <div><h2 id={headingId} className="flex items-center gap-2 text-lg font-semibold"><Star className="text-text-action" size={20} aria-hidden="true" />Ratings</h2><p className="mt-1 text-sm text-text-secondary">Feedback for this completed purchase.</p></div>
       {data && <StatusBadge label={data.state === 'OPEN' ? 'Rating window open' : data.state === 'CLOSED' ? 'Rating window closed' : 'Not yet eligible'} tone={data.state === 'OPEN' ? 'info' : 'neutral'} />}
     </div>
     {error ? <ErrorState message={error} onRetry={() => setAttempt(value => value + 1)} /> : !data ? <LoadingState label="Loading ratings…" /> : <>

@@ -14,9 +14,6 @@ Name | Type | Description | Notes
 **onlineRefundsCentavos** | **int** | Confirmed online refunds, including their refunded Buyer fees, attributed to the original payment date. Pending and failed refunds do not reduce collections. |
 **buyerProcessingFeesCentavos** | **int** |  |
 **physicalCollectionsCentavos** | **int** |  |
-**providerChargesCentavos** | **int** |  |
-**simulatedCwtCentavos** | **int** |  |
-**estimatedRemittanceCashCentavos** | **int** |  |
 **earnedCommissionCentavos** | **int** |  |
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

@@ -9,7 +9,6 @@ import '../../design_system/components/buyer_overlays.dart';
 import '../../design_system/components/fulfillment_components.dart';
 import '../../design_system/components/order_components.dart';
 import '../../design_system/components/procurement_components.dart';
-import '../../design_system/generated/color_tokens.dart';
 import '../../design_system/theme.dart';
 import '../item_procurement/procurement_models.dart' show formatPeso;
 import '../map_discovery/discovery_models.dart';
@@ -181,12 +180,19 @@ class OrderFulfillmentPanel extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(LucideIcons.info, size: 14, color: BuyerTheme.muted),
+              Icon(
+                LucideIcons.info,
+                size: 14,
+                color: BuyerTheme.of(context).muted,
+              ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   fulfillment.trackingNotice,
-                  style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
               ),
             ],
@@ -219,11 +225,14 @@ class OrderFulfillmentPanel extends StatelessWidget {
             onExpired: onReload,
             now: now,
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 4),
             child: Text(
               'If you do nothing, the order is confirmed automatically when this window ends.',
-              style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 12,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
           ),
         ],
@@ -260,7 +269,7 @@ class _Fact extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 16, color: BuyerTheme.muted),
+      Icon(icon, size: 16, color: BuyerTheme.of(context).muted),
       const SizedBox(width: 6),
       Flexible(child: Text(text, style: const TextStyle(fontSize: 13))),
     ],
@@ -286,9 +295,13 @@ class _IssueCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: open ? BuyerTheme.brandSoft : Colors.white,
+        color: open
+            ? BuyerTheme.of(context).brandSoft
+            : BuyerTheme.of(context).surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: open ? BuyerTheme.action : BuyerTheme.border),
+        border: Border.all(
+          color: open ? BuyerTheme.action : BuyerTheme.of(context).border,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -299,8 +312,8 @@ class _IssueCard extends StatelessWidget {
                 open ? LucideIcons.triangleAlert : LucideIcons.circleCheck,
                 size: 18,
                 color: open
-                    ? BuyerTheme.actionPressed
-                    : BuyerTheme.successStrong,
+                    ? BuyerTheme.of(context).actionPressed
+                    : BuyerTheme.of(context).successStrong,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -316,7 +329,10 @@ class _IssueCard extends StatelessWidget {
           if (issue.reportedAt != null)
             Text(
               'Reported ${formatManilaDateTime(issue.reportedAt!)}',
-              style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 12,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
           if (issue.vendorResponse != null) ...[
             const SizedBox(height: 6),
@@ -355,7 +371,7 @@ class FulfillmentThreadEntry extends StatelessWidget {
       return Text(
         thread.notice ??
             'Fulfillment Messages are not available for this order.',
-        style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+        style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
       );
     }
     return Column(
@@ -391,7 +407,10 @@ class FulfillmentThreadEntry extends StatelessWidget {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               thread.notice!,
-              style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 12,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
           ),
       ],
@@ -438,15 +457,18 @@ class _EvidencePhotoState extends State<EvidencePhoto> {
           excludeSemantics: true,
           child: InkWell(
             onTap: () => setState(() => _bytes = _read()),
-            child: const ColoredBox(
-              color: BuyerTheme.canvas,
-              child: Icon(LucideIcons.imageOff, color: BuyerTheme.muted),
+            child: ColoredBox(
+              color: BuyerTheme.of(context).canvas,
+              child: Icon(
+                LucideIcons.imageOff,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
           ),
         );
       }
       if (bytes == null) {
-        return const ColoredBox(color: BuyerTheme.canvas);
+        return ColoredBox(color: BuyerTheme.of(context).canvas);
       }
       return Semantics(
         button: true,
@@ -462,7 +484,7 @@ class _EvidencePhotoState extends State<EvidencePhoto> {
             bytes,
             fit: widget.fit,
             errorBuilder: (_, _, _) =>
-                const Icon(LucideIcons.imageOff, color: BuyerTheme.muted),
+                Icon(LucideIcons.imageOff, color: BuyerTheme.of(context).muted),
           ),
         ),
       );
@@ -512,9 +534,11 @@ class CancellationPanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BuyerTheme.of(context).surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: open ? BuyerTheme.action : BuyerTheme.border),
+        border: Border.all(
+          color: open ? BuyerTheme.action : BuyerTheme.of(context).border,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -529,7 +553,9 @@ class CancellationPanel extends StatelessWidget {
                     ? LucideIcons.circleX
                     : LucideIcons.lock,
                 size: 18,
-                color: open ? BuyerTheme.actionPressed : BuyerTheme.muted,
+                color: open
+                    ? BuyerTheme.of(context).actionPressed
+                    : BuyerTheme.of(context).muted,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -546,7 +572,10 @@ class CancellationPanel extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 6, left: 28),
                 child: Text(
                   'Your reason: ${cancellation.openRequestReason}',
-                  style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
               ),
             if (cancellation.responseDueAt != null) ...[
@@ -582,7 +611,7 @@ class CancellationPanel extends StatelessWidget {
             OutlinedButton(
               onPressed: busy ? null : onCancel,
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(MateryalColorTokens.statusError),
+                foregroundColor: BuyerTheme.of(context).token('status-error'),
               ),
               child: Text(cancelAction),
             ),
@@ -738,7 +767,10 @@ class _CancellationSheetState extends State<_CancellationSheet> {
               const SizedBox(height: 8),
               Text(
                 preview.notice,
-                style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
               if (availability.requiresReason) ...[
                 const SizedBox(height: 16),
@@ -784,8 +816,8 @@ class _CancellationSheetState extends State<_CancellationSheet> {
                     liveRegion: true,
                     child: Text(
                       _error!,
-                      style: const TextStyle(
-                        color: Color(MateryalColorTokens.statusError),
+                      style: TextStyle(
+                        color: BuyerTheme.of(context).token('status-error'),
                       ),
                     ),
                   ),
@@ -840,9 +872,9 @@ class _PlanCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: BuyerTheme.canvas,
+        color: BuyerTheme.of(context).canvas,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1029,8 +1061,8 @@ class _ProblemSheetState extends State<_ProblemSheet> {
                 liveRegion: true,
                 child: Text(
                   _error!,
-                  style: const TextStyle(
-                    color: Color(MateryalColorTokens.statusError),
+                  style: TextStyle(
+                    color: BuyerTheme.of(context).token('status-error'),
                   ),
                 ),
               ),

@@ -62,7 +62,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       body: SafeArea(
         child: Column(
           children: [
@@ -119,7 +119,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 textAlign: TextAlign.center,
                                 style: Theme.of(context).textTheme.bodyMedium
                                     ?.copyWith(
-                                      color: BuyerTheme.muted,
+                                      color: BuyerTheme.of(context).muted,
                                       height: 1.5,
                                     ),
                               ),
@@ -149,7 +149,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     decoration: BoxDecoration(
                       color: dot == _index
                           ? BuyerTheme.action
-                          : BuyerTheme.border,
+                          : BuyerTheme.of(context).border,
                       borderRadius: BorderRadius.circular(99),
                     ),
                   ),

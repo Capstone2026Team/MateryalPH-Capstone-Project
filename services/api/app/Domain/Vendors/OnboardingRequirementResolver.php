@@ -41,21 +41,18 @@ final class OnboardingRequirementResolver
                     'authority_to_act', 'representative_identity' => $representative || $businessType === null,
                     'identity_back_evidence' => $individual && ! in_array($configuration['identity_id_type'] ?? null, [null, '', 'PASSPORT'], true),
                     'representative_identity_back' => $representative && ($configuration['representative_id_type'] ?? 'PASSPORT') !== 'PASSPORT',
-                    'tax_relief_evidence' => ($configuration['declaration_claim'] ?? null) !== false,
                     'delivery_configuration' => ($configuration['fulfillment_method'] ?? null) !== 'SELF_PICKUP',
                     default => true,
                 };
                 $dependencies = match ($key) {
                     'supplier_classification' => [$configuration['supplier_type'] ?? null, $niches],
                     'delivery_configuration', 'fulfillment_method' => [$configuration['fulfillment_method'] ?? null],
-                    'tax_relief_evidence' => [$configuration['declaration_claim'] ?? null],
                     'authority_to_act', 'representative_identity', 'representative_identity_back' => [$businessType, $configuration['representative_version_id'] ?? null, $configuration['representative_role'] ?? null],
                     'business_type', 'business_registration', 'legal_identity', 'identity_evidence', 'identity_back_evidence', 'tax_profile', 'bir_cor' => [$businessType],
                     default => [],
                 };
                 $reason = $applies ? null : match ($key) {
                     'delivery_configuration' => 'Self-Pickup only; Vendor Delivery is not enabled.',
-                    'tax_relief_evidence' => 'No relief declaration is claimed; standard withholding applies.',
                     default => 'Not applicable to the selected Business Type, representative role or ID type.',
                 };
                 $result[$key] = $definition + ['section' => $section, 'applicable' => $applies, 'applicability_reason' => $reason, 'resolution_hash' => hash('sha256', json_encode([$applies, $dependencies], JSON_THROW_ON_ERROR)), 'document_type' => $key === 'business_registration' ? match ($businessType) {
@@ -92,12 +89,14 @@ final class OnboardingRequirementResolver
             'representative_version_id' => $representative['id'] ?? null,
             'supplier_type' => $classification?->supplier_type,
             'niches' => json_decode($classification->niches ?? '[]', true, flags: JSON_THROW_ON_ERROR),
-            'declaration_claim' => $details['tax_relief_claimed'] ?? null,
             'fulfillment_method' => DB::table('store_profiles')->where('vendor_organization_id', $organizationId)->value('fulfillment_method'),
         ];
         DB::table('vendor_onboarding_requirements')->where('vendor_organization_id', $organizationId)
             ->where('section', 'STORE_SETUP')->whereIn('requirement_key', ['store_media', 'team'])
             ->where('is_current', true)->update(['is_current' => false, 'updated_at' => now()]);
+        // Retire the former declaration requirement without deleting its reviewed evidence/history.
+        DB::table('vendor_onboarding_requirements')->where('vendor_organization_id', $organizationId)->where('requirement_key', 'tax_relief_evidence')->where('is_current', true)->update(['is_current' => false, 'blocking' => false, 'updated_at' => now()]);
+        DB::table('vendor_onboarding_steps')->where('vendor_organization_id', $organizationId)->where('requirement_key', 'tax_relief_evidence')->where('is_current', true)->update(['is_current' => false, 'updated_at' => now()]);
         foreach ($this->resolve($configuration) as $key => $definition) {
             $query = DB::table('vendor_onboarding_requirements')->where('vendor_organization_id', $organizationId)->where('requirement_key', $key)->where('is_current', true);
             $row = $query->first();

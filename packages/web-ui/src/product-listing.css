@@ -13,6 +13,8 @@
 .mp-product-listing-body { display: flex; flex: 1; flex-direction: column; gap: 12px; padding: 12px 16px; }
 .mp-product-listing-identity { display: grid; gap: 4px; overflow-wrap: anywhere; }
 .mp-product-listing-identity > h3 { display: -webkit-box; min-height: 40px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 14px; font-weight: 600; line-height: 20px; }
+.mp-product-listing-rating { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 20px; font-size: 12px; line-height: 20px; }
+.mp-product-listing-rating-count { color: var(--mp-color-text-secondary); font-variant-numeric: tabular-nums; }
 .mp-product-listing-identity > p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 18px; color: var(--mp-color-text-secondary); }
 .mp-product-listing-identity > .mp-product-listing-sku { display: flex; gap: 4px; }
 .mp-product-listing-sku > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--mp-color-text-strong); }

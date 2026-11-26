@@ -50,7 +50,7 @@ class MaterialSearchResults extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Column(
         children: [
@@ -71,10 +71,10 @@ class MaterialSearchResults extends StatelessWidget {
             title: matches.isEmpty
                 ? 'No match — use “$query”'
                 : 'Not listed — use “$query”',
-            trailing: const Icon(
+            trailing: Icon(
               LucideIcons.info,
               size: 18,
-              color: BuyerTheme.muted,
+              color: BuyerTheme.of(context).muted,
             ),
             note: unlisted ? _unlistedExplanation : null,
             noteLines: 2,
@@ -109,19 +109,19 @@ class SelectedMaterialRow extends StatelessWidget {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.fromLTRB(10, 0, 4, 8),
       decoration: BoxDecoration(
-        color: BuyerTheme.success.withValues(alpha: 0.08),
+        color: BuyerTheme.of(context).successStrong.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.radio_button_checked,
                 size: 20,
-                color: BuyerTheme.action,
+                color: BuyerTheme.of(context).action,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -196,9 +196,9 @@ class _MatchMeta extends StatelessWidget {
                 category,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
             ),
           ],
@@ -239,7 +239,9 @@ class _MatchTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Container(
-          color: selected ? BuyerTheme.success.withValues(alpha: 0.08) : null,
+          color: selected
+              ? BuyerTheme.of(context).successStrong.withValues(alpha: 0.08)
+              : null,
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
           child: Row(
@@ -250,7 +252,9 @@ class _MatchTile extends StatelessWidget {
                       ? Icons.radio_button_checked
                       : Icons.radio_button_off,
                   size: 20,
-                  color: selected ? BuyerTheme.action : BuyerTheme.muted,
+                  color: selected
+                      ? BuyerTheme.of(context).action
+                      : BuyerTheme.of(context).muted,
                 ),
               ),
               const SizedBox(width: 10),
@@ -274,7 +278,7 @@ class _MatchTile extends StatelessWidget {
                         maxLines: noteLines,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: BuyerTheme.muted,
+                          color: BuyerTheme.of(context).muted,
                         ),
                       ),
                     ],
@@ -305,8 +309,8 @@ class _MatchChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: BoxDecoration(
         color: exact
-            ? BuyerTheme.success.withValues(alpha: 0.12)
-            : BuyerTheme.brandSoft,
+            ? BuyerTheme.of(context).successStrong.withValues(alpha: 0.12)
+            : BuyerTheme.of(context).brandSoft,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -315,7 +319,9 @@ class _MatchChip extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
           fontWeight: FontWeight.w700,
-          color: exact ? BuyerTheme.successStrong : BuyerTheme.actionPressed,
+          color: exact
+              ? BuyerTheme.of(context).successStrong
+              : BuyerTheme.of(context).actionPressed,
         ),
       ),
     ),
@@ -332,15 +338,15 @@ class RegulatedBadge extends StatelessWidget {
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(999),
       border: Border.all(color: BuyerTheme.action.withValues(alpha: 0.5)),
-      color: BuyerTheme.brandSoft,
+      color: BuyerTheme.of(context).brandSoft,
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(
+        Icon(
           LucideIcons.shieldCheck,
           size: 12,
-          color: BuyerTheme.actionPressed,
+          color: BuyerTheme.of(context).actionPressed,
         ),
         const SizedBox(width: 4),
         Flexible(
@@ -349,7 +355,7 @@ class RegulatedBadge extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: BuyerTheme.actionPressed,
+              color: BuyerTheme.of(context).actionPressed,
               fontWeight: FontWeight.w700,
             ),
           ),

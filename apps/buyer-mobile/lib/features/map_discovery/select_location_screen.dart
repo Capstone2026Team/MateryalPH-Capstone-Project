@@ -358,13 +358,13 @@ class _SelectLocationScreenState extends State<SelectLocationScreen> {
                               focusNode: _searchFocus,
                               enabled: !_saving,
                               maxLength: 200,
-                              decoration: const InputDecoration(
+                              decoration: InputDecoration(
                                 hintText: 'Search location',
                                 border: InputBorder.none,
                                 enabledBorder: InputBorder.none,
                                 focusedBorder: UnderlineInputBorder(
                                   borderSide: BorderSide(
-                                    color: BuyerTheme.action,
+                                    color: BuyerTheme.of(context).action,
                                   ),
                                 ),
                                 filled: false,
@@ -506,8 +506,8 @@ class _SelectLocationScreenState extends State<SelectLocationScreen> {
 
   Widget _pinMap() {
     if (!widget.mapsAvailable) {
-      return const ColoredBox(
-        color: BuyerTheme.canvas,
+      return ColoredBox(
+        color: BuyerTheme.of(context).canvas,
         child: Center(
           child: Padding(
             padding: EdgeInsets.all(24),
@@ -583,14 +583,14 @@ class _SelectLocationScreenState extends State<SelectLocationScreen> {
           ),
         ),
         Positioned.fill(
-          child: const IgnorePointer(
+          child: IgnorePointer(
             child: Center(
               child: Padding(
                 padding: EdgeInsets.only(bottom: 48),
                 child: Icon(
                   Icons.location_pin,
                   size: 48,
-                  color: BuyerTheme.action,
+                  color: BuyerTheme.of(context).action,
                   semanticLabel: 'Selected location pin',
                 ),
               ),
@@ -609,13 +609,13 @@ class _SelectLocationScreenState extends State<SelectLocationScreen> {
       children: [
         Semantics(
           header: true,
-          child: const Text(
+          child: Text(
             'Location details',
             style: TextStyle(
               fontSize: 18,
               height: 26 / 18,
               fontWeight: FontWeight.w600,
-              color: BuyerTheme.ink,
+              color: BuyerTheme.of(context).ink,
             ),
           ),
         ),
@@ -628,11 +628,11 @@ class _SelectLocationScreenState extends State<SelectLocationScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 2),
                 child: Icon(
                   LucideIcons.mapPin,
-                  color: BuyerTheme.action,
+                  color: BuyerTheme.of(context).action,
                   size: 20,
                 ),
               ),
@@ -640,22 +640,22 @@ class _SelectLocationScreenState extends State<SelectLocationScreen> {
               Expanded(
                 child: Text(
                   _preview!.formattedAddress!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     height: 1.5,
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                   ),
                 ),
               ),
             ],
           )
         else if (_preview != null) ...[
-          const Text(
+          Text(
             'Address lookup is unavailable. Describe this pinned location.',
             style: TextStyle(
               fontSize: 14,
               height: 1.5,
-              color: BuyerTheme.muted,
+              color: BuyerTheme.of(context).muted,
             ),
           ),
           const SizedBox(height: 12),
@@ -674,10 +674,10 @@ class _SelectLocationScreenState extends State<SelectLocationScreen> {
                 : _busy
                 ? 'Resolving selected location…'
                 : 'Search a location or move the map to choose a pin.',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               height: 1.5,
-              color: BuyerTheme.muted,
+              color: BuyerTheme.of(context).muted,
             ),
           ),
         if (widget.requireSave && _preview != null) ...[
@@ -685,11 +685,11 @@ class _SelectLocationScreenState extends State<SelectLocationScreen> {
           DropdownButtonFormField<String>(
             initialValue: _kind,
             isExpanded: true,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 14,
               height: 1.5,
-              color: BuyerTheme.ink,
+              color: BuyerTheme.of(context).ink,
             ),
             decoration: const InputDecoration(labelText: 'Location type'),
             items: [
@@ -721,9 +721,9 @@ class _SelectLocationScreenState extends State<SelectLocationScreen> {
         ),
         if (!widget.requireSave) ...[
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Your choice will be saved for your next visit.',
-            style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
             textAlign: TextAlign.center,
           ),
         ],

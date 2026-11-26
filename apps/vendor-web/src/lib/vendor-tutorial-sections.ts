@@ -117,7 +117,8 @@ export async function prepareVendorGuideChapter(chapter: VendorGuideChapter, opt
   const { guide, tab } = chapter
   const desired = new URL(guide.href || options.route(), 'https://tutorial.local')
   const current = new URL(options.route(), 'https://tutorial.local')
-  if (desired.pathname !== current.pathname || (guide.id === 'remittance' && current.searchParams.get('section') !== 'threshold') || (guide.id === 'finance' && current.searchParams.get('section') === 'threshold')) options.navigate(guide.href)
+  const xenditSection = ['xendit', 'threshold'].includes(current.searchParams.get('section') ?? '')
+  if (desired.pathname !== current.pathname || (guide.id === 'remittance' && !xenditSection) || (['finance', 'transactions'].includes(guide.id) && xenditSection)) options.navigate(guide.href)
   const started = Date.now()
   let selected = !tab
   let stableSince = 0

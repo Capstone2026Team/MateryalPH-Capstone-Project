@@ -22,7 +22,7 @@ import {
 } from './VendorDashboardInsightsTrafficStoreVisits';
 
 /**
- * Storefront visits are not recorded by the platform, so no visit figure exists. Product views are reported by Vendor Product Analytics.
+ * Store viewership uses recorded daily Buyer Store Profile visits. Product views remain separate in Product Analytics.
  * @export
  * @interface VendorDashboardInsightsTraffic
  */

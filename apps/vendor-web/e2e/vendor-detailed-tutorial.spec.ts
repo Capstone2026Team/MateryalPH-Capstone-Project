@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { vendorInsights } from './fixtures/dashboard-insights'
-import { tutorialCommission, tutorialEarnings, tutorialFinance } from './fixtures/tutorial-finance'
+import { tutorialCommission, tutorialEarnings, tutorialFinance, tutorialWallet } from './fixtures/tutorial-finance'
 import { completedVendorTutorials } from './fixtures/tutorial-progress'
 
 async function mockPortal(page: Page, withTeamMember = false) {
@@ -29,6 +29,7 @@ async function mockPortal(page: Page, withTeamMember = false) {
     }
     else if (path.endsWith('/vendors/account/activity')) { data = []; meta = { current_page: 1, last_page: 1, total: 0, total_events: 0, succeeded_events: 0, failed_events: 0, categories: [] } }
     else if (path.endsWith('/vendor/finance/earnings')) data = tutorialEarnings
+    else if (path.endsWith('/vendor/finance/xendit-wallet')) data = tutorialWallet
     else if (path.endsWith('/vendor/finance/commissions')) data = tutorialCommission
     else if (path.endsWith('/vendor/finance')) data = tutorialFinance
     else if (/finance\/(transactions|statements)/.test(path)) { data = []; meta = { total: 0, has_more: false } }
@@ -138,7 +139,7 @@ test('help lists every workspace and tours every dashboard chapter, metric and g
     else throw new Error('The tour has no next control')
   }
   expect(finished).toBe(true)
-  for (const title of ['Dashboard · Overview', 'Earnings', 'Sales trend', 'Order activity', 'Dashboard · Traffic & Volume', 'Demand funnel', 'Order mix', 'Requests and confirmations per day', 'Dashboard · Disputes & Quality', 'Cases filed per day', 'Issue types', 'Open cases by status', 'Cancellation']) expect(seen.has(title), title).toBe(true)
+  for (const title of ['Dashboard · Overview', 'Earnings', 'Sales trend', 'Order activity', 'Dashboard · Traffic & Volume', 'Order mix', 'Requests and confirmations per day', 'Dashboard · Disputes & Quality', 'Cases filed per day', 'Issue types', 'Open cases by status', 'Cancellation']) expect(seen.has(title), title).toBe(true)
   expect(writes).toEqual([])
 })
 
@@ -156,7 +157,7 @@ test('Invoices is one continuous tour through all four views with a populated de
   expect(writes).toEqual([])
 })
 
-test('Finance continues from overview into commission, transactions and remittance without hidden graph tables', async ({ page }) => {
+test('Finance continues from overview into commission, transactions and cash revenue without hidden graph tables', async ({ page }) => {
   test.setTimeout(60_000)
   const writes = await mockPortal(page)
   await page.goto('/finance')
@@ -164,7 +165,7 @@ test('Finance continues from overview into commission, transactions and remittan
   const help = page.getByRole('dialog', { name: 'Help / tutorial', exact: true })
   await help.getByRole('searchbox').fill('finance')
   await help.getByRole('button', { name: 'Tour Finance overview', exact: true }).click()
-  await completeFeature(page, ['Finance overview', 'Deductions and commission', 'Product sales value', 'Online payment channels', 'Commission monitoring', 'Annual total commission payment', 'Monthly commission payment', 'Current commission balances', 'Transactions', 'Xendit cash revenue & remittance'])
+  await completeFeature(page, ['Finance overview', 'Product sales value', 'Commission monitoring', 'This month’s commission', 'Commission bills', 'Transactions', 'Xendit Wallet', 'Online payment channels'])
   expect(writes).toEqual([])
 })
 

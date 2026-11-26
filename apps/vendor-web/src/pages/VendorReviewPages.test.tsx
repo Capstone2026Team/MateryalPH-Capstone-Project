@@ -1,13 +1,10 @@
-import { dateFilterPreset } from '@materyalph/web-ui'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes } from 'react-router-dom'
 import { beforeEach, expect, test, vi } from 'vitest'
 import * as api from '../lib/trust-api'
 import { useOnboardingSnapshot } from '../lib/vendor-status'
 import { VendorReviewDetailPage, VendorReviewsPage } from './TrustPages'
 import { ProductReviewsSection } from './VendorReviewPages'
-
-const defaultDates = () => ({ from: dateFilterPreset(30).from, to: dateFilterPreset(30).to })
 
 vi.mock('../lib/trust-api', async original => ({ ...await original<typeof import('../lib/trust-api')>(), listReviews: vi.fn(), getReview: vi.fn(), reportReview: vi.fn() }))
 vi.mock('../lib/vendor-status', () => ({ useOnboardingSnapshot: vi.fn() }))
@@ -110,18 +107,33 @@ test('retrying the same review report reuses its idempotency key', async () => {
   expect(calls[1]?.[3]).toBe(calls[0]?.[3])
 })
 
-test('switching review types preserves the date scope and resets pagination', async () => {
+test('switching review types ignores legacy dates and resets pagination', async () => {
   render(<MemoryRouter initialEntries={['/reviews?tab=PRODUCT&page=2&from=2026-10-01&to=2026-11-05']}><VendorReviewsPage /></MemoryRouter>)
   await screen.findByRole('heading', { name: 'Review statistics' })
+  expect(api.listReviews).toHaveBeenLastCalledWith('PRODUCT', 2, {})
+  expect(screen.queryByRole('button', { name: /Review submission dates/ })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('tab', { name: 'Store ratings' }))
-  await waitFor(() => expect(api.listReviews).toHaveBeenLastCalledWith('VENDOR', 1, { from: '2026-10-01', to: '2026-11-05' }))
+  await waitFor(() => expect(api.listReviews).toHaveBeenLastCalledWith('VENDOR', 1, {}))
   expect(screen.queryByRole('tab', { name: 'Your Buyer ratings' })).not.toBeInTheDocument()
+})
+
+test('changing date parameters keeps all-time reviews loaded without another request', async () => {
+  const router = createMemoryRouter([{ path: '/reviews', element: <VendorReviewsPage /> }], { initialEntries: ['/reviews?tab=PRODUCT&page=2&from=2026-10-01&to=2026-11-05'] })
+  render(<RouterProvider router={router} />)
+  await screen.findByText('Rerolled steel bar')
+  expect(api.listReviews).toHaveBeenCalledExactlyOnceWith('PRODUCT', 2, {})
+  await act(async () => { await router.navigate('/reviews?tab=PRODUCT&page=2&from=2026-11-01&to=2026-11-19') })
+  expect(api.listReviews).toHaveBeenCalledTimes(1)
+  expect(screen.getByText('Rerolled steel bar')).toBeInTheDocument()
+  await act(async () => { await router.navigate('/reviews?tab=PRODUCT&page=2&date_scope=all') })
+  expect(api.listReviews).toHaveBeenCalledTimes(1)
+  expect(screen.getByText('Rerolled steel bar')).toBeInTheDocument()
 })
 
 test('a saved Buyer-ratings tab URL opens store feedback without requesting submitted Buyer ratings', async () => {
   render(<MemoryRouter initialEntries={['/reviews?tab=BUYER']}><VendorReviewsPage /></MemoryRouter>)
   await screen.findByRole('heading', { name: 'Review statistics' })
-  expect(api.listReviews).toHaveBeenCalledWith('VENDOR', 1, defaultDates())
+  expect(api.listReviews).toHaveBeenCalledWith('VENDOR', 1, {})
   expect(screen.queryByRole('tab', { name: 'Your Buyer ratings' })).not.toBeInTheDocument()
 })
 
@@ -129,7 +141,7 @@ test('empty and failed responses show their existing recovery actions without ra
   vi.mocked(api.listReviews).mockRejectedValueOnce(new Error('Reviews could not be loaded.')).mockResolvedValueOnce(list([], 0))
   render(<MemoryRouter initialEntries={['/reviews']}><VendorReviewsPage /></MemoryRouter>)
   fireEvent.click(await screen.findByRole('button', { name: /Try again/ }))
-  expect(await screen.findByText('No reviews in this date range. Try another range or view all dates.')).toBeInTheDocument()
+  expect(await screen.findByText('No published reviews yet.')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'View completed orders' })).toHaveAttribute('href', '/orders?group=CLOSED')
   expect(screen.queryByRole('heading', { name: 'Review statistics' })).not.toBeInTheDocument()
   expect(screen.queryByRole('meter')).not.toBeInTheDocument()

@@ -42,14 +42,14 @@ class RankingIndicator extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: BuyerTheme.brandSoft,
+          color: BuyerTheme.of(context).brandSoft,
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
           'TOP 1 — ${recommendation.label} for You',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: style?.copyWith(color: BuyerTheme.actionPressed),
+          style: style?.copyWith(color: BuyerTheme.of(context).actionPressed),
         ),
       );
     }
@@ -58,7 +58,7 @@ class RankingIndicator extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: BuyerTheme.brandSoft,
+          color: BuyerTheme.of(context).brandSoft,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Column(
@@ -66,7 +66,9 @@ class RankingIndicator extends StatelessWidget {
           children: [
             Text(
               'TOP 1 — ${recommendation.label} for You',
-              style: style?.copyWith(color: BuyerTheme.actionPressed),
+              style: style?.copyWith(
+                color: BuyerTheme.of(context).actionPressed,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
@@ -74,7 +76,7 @@ class RankingIndicator extends StatelessWidget {
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 fontSize: 11,
                 height: 1.35,
-                color: BuyerTheme.ink,
+                color: BuyerTheme.of(context).ink,
               ),
             ),
           ],
@@ -85,7 +87,7 @@ class RankingIndicator extends StatelessWidget {
       return Text(
         '#$position',
         semanticsLabel: 'Rank $position',
-        style: style?.copyWith(color: BuyerTheme.muted),
+        style: style?.copyWith(color: BuyerTheme.of(context).muted),
       );
     }
     return Container(
@@ -93,13 +95,15 @@ class RankingIndicator extends StatelessWidget {
       decoration: BoxDecoration(
         color: position == 2
             ? BuyerTheme.action.withValues(alpha: 0.08)
-            : BuyerTheme.canvas,
+            : BuyerTheme.of(context).canvas,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         'TOP $position',
         style: style?.copyWith(
-          color: position == 2 ? BuyerTheme.actionPressed : BuyerTheme.ink,
+          color: position == 2
+              ? BuyerTheme.of(context).actionPressed
+              : BuyerTheme.of(context).ink,
         ),
       ),
     );

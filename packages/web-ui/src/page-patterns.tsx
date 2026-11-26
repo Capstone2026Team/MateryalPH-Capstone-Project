@@ -11,7 +11,7 @@ export const PortalPagePatterns = createContext(false)
 /** `compact` tightens the header for pages whose controls sit directly beneath it. */
 export function PageHeader({ eyebrow, title, description, actions, status, compact = false }: { eyebrow: string; title: string; description?: string; actions?: ReactNode; status?: ReactNode; compact?: boolean }) {
   return <header className={`flex min-w-0 flex-col border-b border-border-default lg:flex-row lg:items-end lg:justify-between ${compact ? 'gap-3 pb-3' : 'gap-4 pb-6'}`}>
-    <div className="min-w-0 max-w-3xl"><p className="text-label uppercase tracking-widest text-action-primary">{eyebrow}</p><div className={`flex flex-wrap items-center gap-2 ${compact ? 'mt-1' : 'mt-2'}`}><h1 className="break-words text-h1 tracking-tight text-text-strong">{title}</h1>{status}</div>{description && <p className={`text-sm leading-6 text-text-secondary ${compact ? 'mt-0.5' : 'mt-2'}`}>{description}</p>}</div>
+    <div className="min-w-0 max-w-3xl"><p className="text-label uppercase tracking-widest text-text-action">{eyebrow}</p><div className={`flex flex-wrap items-center gap-2 ${compact ? 'mt-1' : 'mt-2'}`}><h1 className="break-words text-h1 tracking-tight text-text-strong">{title}</h1>{status}</div>{description && <p className={`text-sm leading-6 text-text-secondary ${compact ? 'mt-0.5' : 'mt-2'}`}>{description}</p>}</div>
     {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
   </header>
 }
@@ -43,7 +43,7 @@ export function FilterTabs({ label, chips, value, onChange, disabled = false, ap
       buttons?.[next]?.focus()
       const nextChip = chips[next]
       if (nextChip) onChange(nextChip.value)
-    }} className={`inline-flex min-h-11 items-center gap-2 px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-60 ${appearance === 'tabs' ? `border-b-2 ${chip.value === value ? 'border-action-primary text-action-primary' : 'border-transparent text-text-secondary hover:bg-surface-primary'}` : `rounded-full border ${chip.value === value ? 'border-action-primary bg-action-primary text-white' : 'border-border-default bg-surface-primary text-text-strong hover:bg-surface-canvas'}`}`}>
+    }} className={`inline-flex min-h-11 items-center gap-2 px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-60 ${appearance === 'tabs' ? `border-b-2 ${chip.value === value ? 'border-text-action text-text-action' : 'border-transparent text-text-secondary hover:bg-surface-primary'}` : `rounded-full border ${chip.value === value ? 'border-text-action bg-action-primary text-white' : 'border-border-default bg-surface-primary text-text-strong hover:bg-surface-canvas'}`}`}>
       {chip.icon}{chip.label}{chip.count !== undefined && <span className={`rounded-full px-2 text-[13px] tabular-nums ${chip.value === value && appearance !== 'tabs' ? 'bg-black/10' : 'bg-surface-canvas'}`}>{chip.count}</span>}
     </button>)}
   </div>
@@ -70,7 +70,7 @@ export function ControlBar({ tabs, actions }: { tabs: ReactNode; actions?: React
 export function InfoNote({ children, dismissible = false }: { children: ReactNode; dismissible?: boolean }) {
   const [dismissed, setDismissed] = useState(false)
   if (dismissed) return null
-  return <aside aria-label="Information" className="flex items-start gap-2 mp-card px-4 py-2 text-[13px] leading-5 text-text-secondary"><Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-action-primary" /><div className="min-w-0 flex-1">{children}</div>{dismissible && <button type="button" aria-label="Dismiss information" onClick={() => setDismissed(true)} className="-my-2 grid min-h-11 min-w-11 shrink-0 place-items-center rounded-control"><X size={16} aria-hidden="true" /></button>}</aside>
+  return <aside aria-label="Information" className="flex items-start gap-2 mp-card px-4 py-2 text-[13px] leading-5 text-text-secondary"><Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-text-action" /><div className="min-w-0 flex-1">{children}</div>{dismissible && <button type="button" aria-label="Dismiss information" onClick={() => setDismissed(true)} className="-my-2 grid min-h-11 min-w-11 shrink-0 place-items-center rounded-control"><X size={16} aria-hidden="true" /></button>}</aside>
 }
 
 export function EmptyState({ icon, message, action }: { icon?: ReactNode; message: string; action?: ReactNode }) {
@@ -79,7 +79,7 @@ export function EmptyState({ icon, message, action }: { icon?: ReactNode; messag
 
 export function ActiveFilters({ filters, onClear }: { filters: { key: string; label: string; onRemove: () => void }[]; onClear: () => void }) {
   if (!filters.length) return null
-  return <div aria-label="Active filters" className="flex flex-wrap items-center gap-2">{filters.map(filter => <button key={filter.key} type="button" onClick={filter.onRemove} aria-label={`Remove ${filter.label} filter`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-default bg-surface-primary px-3 text-[13px] text-text-strong">{filter.label}<X size={14} aria-hidden="true" /></button>)}<button type="button" onClick={onClear} className="min-h-11 px-2 text-sm font-semibold text-action-primary underline underline-offset-4">Clear all</button></div>
+  return <div aria-label="Active filters" className="flex flex-wrap items-center gap-2">{filters.map(filter => <button key={filter.key} type="button" onClick={filter.onRemove} aria-label={`Remove ${filter.label} filter`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-default bg-surface-primary px-3 text-[13px] text-text-strong">{filter.label}<X size={14} aria-hidden="true" /></button>)}<button type="button" onClick={onClear} className="min-h-11 px-2 text-sm font-semibold text-text-action underline underline-offset-4">Clear all</button></div>
 }
 
 export function RowActionMenu({ label, children }: { label: string; children: ReactNode }) {

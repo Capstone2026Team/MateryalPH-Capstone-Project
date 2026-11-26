@@ -125,7 +125,7 @@ export function StoreOperationSchedule({ days, onChange, errors = {}, showHeadin
         <fieldset className="min-w-0">
           <legend className="mb-2 text-sm font-semibold text-text-strong">Apply to</legend>
           <div className="flex flex-wrap gap-2">
-            {days.filter(day => day.dayOfWeek !== source).map(day => <label className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-control border bg-surface-primary px-3 text-sm focus-within:ring-2 focus-within:ring-focus-ring ${selected.includes(day.dayOfWeek) ? 'border-action-primary font-semibold text-text-strong' : 'border-border-default text-text-secondary hover:border-action-primary'}`} key={day.dayOfWeek}>
+            {days.filter(day => day.dayOfWeek !== source).map(day => <label className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-control border bg-surface-primary px-3 text-sm focus-within:ring-2 focus-within:ring-focus-ring ${selected.includes(day.dayOfWeek) ? 'border-text-action font-semibold text-text-strong' : 'border-border-default text-text-secondary hover:border-action-primary'}`} key={day.dayOfWeek}>
               <input className="h-4 w-4 shrink-0 accent-action-primary" type="checkbox" checked={selected.includes(day.dayOfWeek)} onChange={event => { setSelected(event.target.checked ? [...selected, day.dayOfWeek] : selected.filter(value => value !== day.dayOfWeek)); setNotice('') }} />{STORE_WEEKDAYS[day.dayOfWeek - 1]}
             </label>)}
           </div>

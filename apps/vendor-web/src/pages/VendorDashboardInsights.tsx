@@ -1,14 +1,14 @@
 import { AsyncLoading } from '@materyalph/web-ui'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardList, Clock, Percent, Scale, ShoppingCart, Undo2, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardList, Clock, Eye, Percent, Scale, ShoppingCart, Undo2, Wallet } from 'lucide-react'
 import {
-  AnalyticsChartCard, AnalyticsDashboardLayout, AnalyticsSummary, AssociationRuleList, BarList, Button, ChartDataTable, DashboardHeader, DashboardPanel, DashboardQueueList, DateFilter, EmptyState, ForecastNote, InfoNote, KpiCard, KpiBreakdown, RankedList, ScoreOverview, ScoreCalculationDetails, SectionWorkspace, StatusBadge,
+  AnalyticsChartCard, AnalyticsDashboardLayout, AnalyticsSummary, AssociationRuleList, Button, ChartDataTable, DashboardHeader, DashboardPanel, DashboardQueueList, DateFilter, EmptyState, InfoNote, KpiCard, KpiBreakdown, RankedList, ScoreOverview, ScoreCalculationDetails, SectionWorkspace, StatusBadge,
   SegmentScatter, ShareBar, StatusMessage, TrendLineChart, analyticsDay, disputeIssueLabel, disputeStateLabel, formatChartDay, formatCompactCentavos, formatCount, formatDurationSeconds,
-  formatManilaDateTime, formatPesoCentavos, formatDeductionCentavos, sumChartAmounts, useAutomaticRefresh, usePortalResource, type ForecastView, type TrendMarker, type VizColor,
+  formatManilaDateTime, formatPesoCentavos, formatDeductionCentavos, sumChartAmounts, useAutomaticRefresh, usePortalResource, type TrendMarker, type VizColor,
   VendorRecentActivity,
 } from '@materyalph/web-ui'
-import type { DashboardAction, DashboardForecast, DashboardRate, VendorDashboardOrders } from '@materyalph/api-client-ts'
+import type { DashboardAction, DashboardRate, VendorDashboardOrders } from '@materyalph/api-client-ts'
 import { getVendorDashboardInsights, type VendorDashboardInsights } from '../lib/dashboard-api'
 import { readableApiError } from '../lib/auth-api'
 import { listVendorTeamActivity, readableOnboardingError } from '../lib/onboarding-api'
@@ -16,16 +16,10 @@ import { dateRangeFromParams, dateRangePatch } from '../lib/date-filters'
 
 const SLOTS: VizColor[] = ['--mp-viz-series-1', '--mp-viz-series-2', '--mp-viz-series-3', '--mp-viz-series-4', '--mp-viz-series-5', '--mp-viz-series-6']
 const TYPE_LABELS: Record<string, string> = { ITEM_BASED: 'Item-Based', PROJECT_BASED: 'Project-Based', DELIVERY: 'Delivery', PICKUP: 'Self-Pickup', ONLINE: 'Online payment', CASH_ON_DELIVERY: 'Cash on Delivery', IN_STORE: 'In-Store Payment' }
-const CONVERTS_FROM: Record<string, string> = { CONFIRMED: 'ORDER_REQUESTS', COMPLETED: 'CONFIRMED' }
 const typeLabel = (key: string) => TYPE_LABELS[key] ?? key.toLowerCase().replaceAll('_', ' ')
 const rateText = (rate: DashboardRate) => (rate.percent === null || rate.percent === undefined ? '—' : `${rate.percent}%`)
 const rateHint = (rate: DashboardRate, noun: string) => (rate.denominator === 0 ? `No ${noun} in this period.` : `${formatCount(rate.numerator)} of ${formatCount(rate.denominator)} ${noun}.`)
 const day = (value: Date | string) => analyticsDay(value) ?? ''
-
-function forecastView(forecast: DashboardForecast): ForecastView {
-  return { state: forecast.state, direction: forecast.direction, changePercent: forecast.changePercent ?? null, expectedTotal: forecast.expectedTotal ?? null, points: forecast.points,
-    weekdayStrength: forecast.weekdayStrength ?? null, observedDays: forecast.observedDays }
-}
 
 /**
  * The live Vendor Dashboard: one request per period returns every section the member's fixed role may see. A section
@@ -76,14 +70,14 @@ function OverviewSection({ data, periodLabel, footer, aside, productAnalytics, r
       {aside}
       <StockPanel data={data} />
       <DashboardPanel divided density="compact" title="Priority actions" description="Work waiting for your role, most urgent first."><ActionList actions={data.actions} /></DashboardPanel>
-      {recentActivity && <VendorRecentActivity list={listVendorTeamActivity} explainError={readableOnboardingError} action={<Link to="/preview/tracking" className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-action-primary">View all<ArrowRight size={13} aria-hidden="true" /></Link>} />}
+      {recentActivity && <VendorRecentActivity list={listVendorTeamActivity} explainError={readableOnboardingError} action={<Link to="/preview/tracking" className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-text-action">View all<ArrowRight size={13} aria-hidden="true" /></Link>} />}
     </>}>
     <AnalyticsSummary density="compact" context={`${formatChartDay(day(data.period.from))} – ${formatChartDay(day(data.period.to))}`} featured={sales
       ? { label: 'Earnings', value: formatPesoCentavos(earnings?.value ?? null), hint: 'After cancellations and completed refunds, before commission and business costs.', icon: <Wallet size={17} />, changePercent: earnings?.changePercent, comparison: `vs ${periodLabel}`, comparisonUnavailable: earnings?.previous === 0 ? `No earnings in ${periodLabel}` : 'Previous period comparison unavailable', calculation: <><p><strong>Earnings</strong> = gross sales − completed refund deductions − remaining cancelled-order value. Completed online refunds and confirmed cash reimbursements are deducted once, up to the sale value.</p><p>Uses orders first confirmed in the selected period, not refund payout dates. This is before commission, other charges and business costs. The Sales trend calculation shows the amount breakdown.</p></> }
       : orders ? { label: 'Fulfillment rate', value: rateText(orders.kpis.fulfillmentRate), hint: rateHint(orders.kpis.fulfillmentRate, 'orders due'), calculation: <><p>Confirmed, non-cancelled orders due for fulfillment in the selected period that were completed by the period’s end ÷ all confirmed, non-cancelled orders due in that period × 100.</p><p>Uses the expected fulfillment date in Asia/Manila. With no orders due, the rate is unavailable.</p></> } : { label: 'Orders assigned to you', value: formatCount(assigned?.count ?? null) }} metrics={[
         ...(sales && orders ? [
           { label: 'Gross sales', value: formatPesoCentavos(sales.value), hint: 'Confirmed order value before cancellations, returns and refunds.', icon: <Wallet size={15} />, changePercent: sales.changePercent, comparison: `vs ${periodLabel}`, comparisonUnavailable: sales.previous === 0 ? `No sales in ${periodLabel}` : 'Previous period comparison unavailable', calculation: <><p>Adds the value of your store’s orders first confirmed in the selected period, including materials, NRPC and delivery, before cancellations, returns and refunds. E-wallet transaction fees are excluded.</p><p>Dates use Asia/Manila. The comparison uses the preceding period of the same length; a percentage is unavailable when the previous total is zero.</p></> },
-          { label: 'Average order value', value: formatPesoCentavos(orders.kpis.averageOrderValueCentavos?.value ?? null), hint: orders.kpis.averageOrderValueCentavos?.previous === 0 ? `Nothing to compare in ${periodLabel}.` : 'Gross sales divided by orders confirmed.', icon: <Wallet size={15} />, calculation: <><p><strong>Average order value</strong> = gross sales ÷ orders first confirmed in the selected period, rounded to the nearest centavo.</p><p>Uses the same confirmed orders as Gross sales, including orders later cancelled or refunded. With no confirmed orders, the average is unavailable.</p></> },
+          { label: 'Store viewership', value: formatCount(data.traffic.storeVisits.tracked ? data.traffic.storeVisits.count ?? null : null), hint: 'Buyer visits to your Store Profile.', hintPlacement: 'bottom' as const, icon: <Eye size={15} />, calculation: <><p>Counts signed-in Buyer visits to your Store Profile during the selected dates, once per Buyer per Asia/Manila day.</p><p>Repeat opens on the same day count once. The same Buyer returning on another day counts again. Counts start when tracking is enabled; earlier visits are unavailable.</p><p>Only totals are shown. Visitor identities and locations are never shared.</p></> },
         ] : [{ label: awaiting ? 'Awaiting your decision' : 'Assigned orders', value: formatCount(awaiting?.count ?? assigned?.count ?? null), icon: <ClipboardList size={15} />, hint: awaiting?.detail }]),
         { label: 'Orders confirmed', value: formatCount(orders?.kpis.orderVolume.value ?? null), icon: <ShoppingCart size={15} />, changePercent: orders?.kpis.orderVolume.changePercent, comparison: `vs ${periodLabel}`, ...(orders ? { comparisonUnavailable: orders.kpis.orderVolume.previous === 0 ? `No confirmed orders in ${periodLabel}` : 'Previous period comparison unavailable', calculation: <><p>Counts your store’s orders first confirmed during the selected dates in Asia/Manila. Each order counts once, even if it is later completed, cancelled or disputed.</p><p>The comparison uses the preceding period of the same length. A previous count of zero has no percentage comparison.</p></> } : {}) },
         ...(!sales ? [{ label: orders ? 'Median response' : 'Out of stock', value: orders ? formatDurationSeconds(orders.kpis.responseTime.medianSeconds) : formatCount(data.stock?.outOfStock ?? null), icon: <Clock size={15} />, hint: orders ? 'Time to first order decision' : 'Variants needing attention' }] : []),
@@ -93,13 +87,12 @@ function OverviewSection({ data, periodLabel, footer, aside, productAnalytics, r
           <SalesByCategoryPanel orders={orders} sales={data.access.salesValue} />
         </>}
         {data.performance && <DashboardPanel density="compact" title="Store performance" description="Published scores and progress toward eligibility."
-          action={<Link to="/performance" className="mp-analytics-page-link inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-action-primary">View performance<ArrowRight size={14} aria-hidden="true" /></Link>}
+          action={<Link to="/performance" className="mp-analytics-page-link inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-text-action">View performance<ArrowRight size={14} aria-hidden="true" /></Link>}
           calculation={<ScoreCalculationDetails scores={data.performance.scores} />}><ScoreOverview compact scores={data.performance.scores} /></DashboardPanel>}
         {orders && <TopProductsPanel orders={orders} sales={data.access.salesValue} productAnalytics={productAnalytics} period={data.period} />}
         {!orders && <DashboardPanel density="compact" title="Your workspace"><p className="text-xs leading-5 text-text-secondary">Store-wide order measures are available to the Owner, Store Manager, Store Staff and Customer Service. Your dashboard shows the work assigned to your role.</p></DashboardPanel>}
       </div>
       {orders && <ProductInsightsOverview orders={orders} sales={data.access.salesValue} />}
-      {orders && <IncomingOrdersPanel orders={orders} />}
       {footer}
     </AnalyticsDashboardLayout>
 }
@@ -117,7 +110,7 @@ function TopProductsPanel({ orders, sales, productAnalytics, period }: { orders:
   const leadingValue = sales ? top[0]?.valueCentavos ?? 0 : top[0]?.orders ?? 0
   const analyticsHref = `/analytics/products?${new URLSearchParams({ from: day(period.from), to: day(period.to) })}`
   return <DashboardPanel scrollBody density="compact" title="Top products" description={sales ? 'Top five by product sales value, matching Finance.' : 'Top five by orders with remaining sales.'}
-    action={productAnalytics ? <Link to={analyticsHref} className="mp-analytics-page-link inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-action-primary">Product analytics<ArrowRight size={14} aria-hidden="true" /></Link> : undefined}
+    action={productAnalytics ? <Link to={analyticsHref} className="mp-analytics-page-link inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-text-action">Product analytics<ArrowRight size={14} aria-hidden="true" /></Link> : undefined}
     calculation={<><p>Uses the same surviving confirmed orders and frozen material amounts as Finance and Product Analytics. Cancelled and fully refunded sales are excluded.</p><p>Product values include Vendor discounts and VAT, exclude delivery, and are before partial refunds. Finance shows how these values reconcile to Earnings.</p><p>Bars compare each product with the first-ranked product. Order and Buyer counts are distinct for each product and should not be added across products. The Product analytics link keeps these reporting dates.</p></>}>
     <RankedList compact label="Top products in this period" empty="No product sales in this period." items={top.map((product, index) => ({
       key: `${index}-${product.name}`, label: product.name, title: product.name,
@@ -158,14 +151,11 @@ function ProductInsightsOverview({ orders, sales }: { orders: VendorDashboardOrd
 
 function OrdersTrendPanel({ orders }: { orders: VendorDashboardOrders }) {
   const labels = orders.series.map(point => day(point.date))
-  const forecast = orders.forecast.orders
   const markers: TrendMarker[] = orders.unusualDays.days.map(item => ({ index: labels.indexOf(day(item.date)), label: 'Unusual day' })).filter(marker => marker.index >= 0)
-  return <AnalyticsChartCard title="Order activity" description="Requests received and orders confirmed each day." calculation={<><p><strong>Order requests</strong> counts requests received by your store each day. <strong>Orders confirmed</strong> counts Vendor child orders first confirmed on each day. Dates use Asia/Manila.</p><p>The two events can happen on different days, so the chart is an activity view rather than a same-day conversion rate.</p><p>When available, the forecast uses up to 90 days of history, a least-squares trend and a weekday pattern, with a 95% prediction range. It needs at least seven active days and is a planning estimate. Diamonds mark unusual days found by DBSCAN density clustering.</p>
-      <ForecastNote forecast={forecastView(forecast)} horizonDays={orders.forecast.horizonDays} unit="orders" formatValue={value => formatCount(Math.round(value))} />
+  return <AnalyticsChartCard title="Order activity" description="Requests received and orders confirmed each day." calculation={<><p><strong>Order requests</strong> counts requests received by your store each day. <strong>Orders confirmed</strong> counts Vendor child orders first confirmed on each day. Dates use Asia/Manila.</p><p>The two events can happen on different days, so the chart is an activity view rather than a same-day conversion rate.</p><p>Diamonds mark unusual days found by DBSCAN density clustering.</p>
     </>}>
       <TrendLineChart variant="bar" title="Orders confirmed per day" labels={labels} formatLabel={formatChartDay} formatValue={value => formatCount(Math.round(value * 10) / 10)} emptyReason="No orders in this period."
         series={[{ key: 'orders', label: 'Orders confirmed', colorVar: '--mp-viz-series-1', values: orders.series.map(point => point.orders), kind: 'bar' }, { key: 'requests', label: 'Order requests', colorVar: '--mp-viz-series-2', values: orders.series.map(point => point.orderRequests), kind: 'line' }]}
-        forecast={forecast.state === 'OK' ? { label: 'Forecast', labels: forecast.points.map(point => day(point.date)), values: forecast.points.map(point => point.value), lower: forecast.points.map(point => point.lower), upper: forecast.points.map(point => point.upper) } : null}
         markers={markers} />
   </AnalyticsChartCard>
 }
@@ -178,7 +168,7 @@ export function ActionList({ actions, empty = 'No action items apply to your rol
 function StockPanel({ data }: { data: VendorDashboardInsights }) {
   const stock = data.stock
   if (!stock) return null
-  return <DashboardPanel density="compact" title="Stock status" description="Current inventory." calculation={<><p><strong>Available to sell</strong> = quantity on hand − hard-reserved quantity. Counts active variants on listings that have not been removed, using current stock across all dates.</p><p><strong>Active</strong> counts variants on active listings. <strong>Not active</strong> includes variants on draft, inactive, temporarily hidden, pending and rejected listings. Stock availability is separate from listing status.</p><p><strong>Out of stock</strong> means no inventory record or available quantity at or below zero. <strong>Limited stock</strong> means positive available quantity at or below its configured reorder level. The remaining variants are In stock. Each variant belongs to one group.</p></>} action={<Link to="/products/inventory" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-action-primary">Inventory<ArrowRight size={14} aria-hidden="true" /></Link>}>
+  return <DashboardPanel density="compact" title="Stock status" description="Current inventory." calculation={<><p><strong>Available to sell</strong> = quantity on hand − hard-reserved quantity. Counts active variants on listings that have not been removed, using current stock across all dates.</p><p><strong>Active</strong> counts variants on active listings. <strong>Not active</strong> includes variants on draft, inactive, temporarily hidden, pending and rejected listings. Stock availability is separate from listing status.</p><p><strong>Out of stock</strong> means no inventory record or available quantity at or below zero. <strong>Limited stock</strong> means positive available quantity at or below its configured reorder level. The remaining variants are In stock. Each variant belongs to one group.</p></>} action={<Link to="/products/inventory" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-action">Inventory<ArrowRight size={14} aria-hidden="true" /></Link>}>
       <div className="grid gap-3">
         <dl aria-label="Inventory listing status" className="grid grid-cols-2 divide-x divide-border-default border-b border-border-default pb-3 text-sm">
           <div className="pr-3"><dt className="text-xs text-text-secondary">Active</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{formatCount(stock.active)}</dd></div>
@@ -188,20 +178,6 @@ function StockPanel({ data }: { data: VendorDashboardInsights }) {
 
       </div>
     </DashboardPanel>
-}
-
-function IncomingOrdersPanel({ orders }: { orders: VendorDashboardOrders }) {
-  return <DashboardPanel density="compact" title="Incoming order requests" action={<Link to="/orders" className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-action-primary">All orders<ArrowRight size={13} aria-hidden="true" /></Link>}>
-    {orders.incoming.length === 0 ? <p className="text-xs leading-5 text-text-secondary">No order requests are waiting for a decision. You’re all caught up.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[460px] text-left text-xs">
-      <thead className="border-b border-border-default text-[10px] text-text-secondary"><tr>{['Order', 'Type', 'Amount', 'Response deadline'].map(label => <th key={label} scope="col" className="px-2 py-2 font-medium first:pl-0 last:text-right">{label}</th>)}</tr></thead>
-      <tbody className="divide-y divide-border-default">{orders.incoming.map(order => <tr key={order.orderId}>
-        <td className="py-3 pr-2"><Link to={`/orders/${order.orderId}`} className="inline-flex min-h-11 items-center font-semibold text-text-strong hover:text-action-primary">{order.reference}</Link><span className="block text-[10px] text-text-secondary">{formatCount(order.lineCount)} items</span></td>
-        <td className="px-2 py-3 text-[10px] text-text-secondary">{typeLabel(order.procurementType)}<span className="block">{typeLabel(order.fulfillmentMethod)}</span></td>
-        <td className="px-2 py-3 whitespace-nowrap font-medium tabular-nums">{formatPesoCentavos(order.totalCentavos)}</td>
-        <td className="py-3 pl-2 text-right text-[10px] text-text-secondary">{order.dueAt ? formatManilaDateTime(order.dueAt) : '—'}</td>
-      </tr>)}</tbody>
-    </table></div>}
-  </DashboardPanel>
 }
 
 function SalesTrendPanel({ orders }: { orders: VendorDashboardOrders }) {
@@ -214,7 +190,7 @@ function SalesTrendPanel({ orders }: { orders: VendorDashboardOrders }) {
     { key: 'refunds', label: 'Refunds', amount: formatDeductionCentavos(refunds) },
     { key: 'cancellations', label: 'Cancelled sales', amount: formatDeductionCentavos(cancellations) },
     { key: 'earnings', label: 'Earnings', amount: formatPesoCentavos(earnings), total: true },
-  ]} /><p><strong>Earnings</strong> = gross sales − completed refunds − cancelled sales. E-wallet transaction fees are excluded. Earnings are before commission, other charges and business costs, not profit.</p><p><strong>Refunds</strong> includes completed online refund principal and confirmed cash reimbursements, limited to the sale value. Pending or failed refunds and late-capture compensation are excluded. The minus sign marks a deduction already reflected in Earnings.</p><p><strong>Cancelled sales</strong> removes cancelled order value that has not already been counted as refunded, so cancellation refunds are never deducted twice.</p><p>All headline amounts total the selected period. Bars and tooltips show individual days, grouped by the order’s first confirmation date in Asia/Manila rather than its refund payout date.</p><p>Internal operational view — not a tax invoice, accounting record or tax return. Platform commission charges and creditable withholding tax are shown in Finance.</p></>}>
+  ]} /><p><strong>Earnings</strong> = gross sales − completed refunds − cancelled sales. E-wallet transaction fees are excluded. Earnings are before commission, other charges and business costs, not profit.</p><p><strong>Refunds</strong> includes completed online refund principal and confirmed cash reimbursements, limited to the sale value. Pending or failed refunds and late-capture compensation are excluded. The minus sign marks a deduction already reflected in Earnings.</p><p><strong>Cancelled sales</strong> removes cancelled order value that has not already been counted as refunded, so cancellation refunds are never deducted twice.</p><p>All headline amounts total the selected period. Bars and tooltips show individual days, grouped by the order’s first confirmation date in Asia/Manila rather than its refund payout date.</p><p>Internal operational view — not a tax invoice, accounting record or tax return. Platform commission charges are shown in Finance.</p></>}>
       <TrendLineChart variant="bar" title="Earnings, refunds and cancelled sales per day" labels={labels} formatLabel={formatChartDay} formatValue={value => formatCompactCentavos(Math.round(value))} formatTooltipValue={value => formatPesoCentavos(Math.round(value))} emptyReason="No sales in this period."
         overview={{ label: 'Total gross sales', value: formatPesoCentavos(orders.kpis.grossSalesCentavos?.value ?? null), context: 'Selected period totals', seriesValues: [formatPesoCentavos(earnings), formatDeductionCentavos(refunds), formatDeductionCentavos(cancellations)] }}
         series={[{ key: 'net', label: 'Earnings', colorVar: '--mp-viz-series-1', values: orders.series.map(point => point.netSalesCentavos ?? null) }, { key: 'refunds', label: 'Refunds', colorVar: '--mp-viz-series-2', values: orders.series.map(point => point.refundsCentavos ?? null), formatValue: value => formatDeductionCentavos(Math.round(value)) }, { key: 'cancellations', label: 'Cancelled sales', colorVar: '--mp-viz-series-5', values: orders.series.map(point => point.cancellationDeductionsCentavos ?? null), formatValue: value => formatDeductionCentavos(Math.round(value)) }]} />
@@ -231,24 +207,14 @@ function SalesTrendPanel({ orders }: { orders: VendorDashboardOrders }) {
 function TrafficSection({ data, productAnalytics }: { data: VendorDashboardInsights; productAnalytics: boolean }) {
   const orders = data.orders
   return <div className="mp-analytics-detail">
-    <InfoNote>MateryalPH does not record storefront visits. Activity below uses recorded inquiries, quotations and orders.{productAnalytics && <> <Link className="font-semibold text-action-primary underline underline-offset-4" to="/analytics/products">Open product analytics</Link></>}</InfoNote>
+    <InfoNote>Store viewership counts Store Profile visits once per Buyer per Asia/Manila day. Activity below uses recorded order requests and confirmations.{productAnalytics && <> <Link className="font-semibold text-text-action underline underline-offset-4" to="/analytics/products">Open product analytics</Link></>}</InfoNote>
     {!orders ? <p className="text-sm text-text-secondary">Store-wide volume is available to the Owner, Store Manager, Store Staff and Customer Service.</p> : <>
-      <div className="mp-card-group mp-analytics-detail-grid">
-        <AnalyticsChartCard title="Demand funnel" description="Recorded activity in the selected period." calculation={<><p>Counts Buyer sales conversations opened, quotation publications and order requests submitted during the selected dates. Confirmed orders are grouped by their first confirmation date; completions are counted among those orders.</p><p><strong>Confirmation rate</strong> = orders confirmed ÷ order requests × 100. <strong>Completion rate</strong> = completed confirmed orders ÷ confirmed orders × 100. A rate is omitted when its denominator is zero.</p><p>Stages are counted separately and may belong to different journeys. An Item-Based order does not require an inquiry or quotation. These rates compare period totals, not a tracked same-day conversion journey. Dates use Asia/Manila.</p></>}>
-          <BarList label="Demand funnel" empty="No activity in this period." colorVar="--mp-viz-series-1" items={orders.funnel.map(stage => {
-            // Conversion is shown only where a stage is a subset of the one before it; Item-Based orders need no inquiry or quotation.
-            const before = orders.funnel.find(item => item.key === CONVERTS_FROM[stage.key])
-            return { key: stage.key, label: stage.label, value: stage.count, display: formatCount(stage.count), detail: before && before.count > 0 ? `${Math.round((stage.count / before.count) * 100)}% of ${before.label.toLowerCase()}` : null }
-          })} />
-          <p className="mt-3 text-xs text-text-secondary">Stages are counted separately; an order request does not always follow an inquiry.</p>
-        </AnalyticsChartCard>
-        <AnalyticsChartCard title="Order mix" description="How confirmed orders are distributed." calculation={<><p>Groups orders first confirmed in the selected period by procurement type, fulfillment method and payment method. Each order contributes once to each grouping, using its recorded commercial arrangement.</p><p><strong>Share</strong> = orders in that category ÷ confirmed orders in the grouping × 100. The three groupings describe the same orders, so their totals must not be added together.</p><p>These are order counts, not sales value or payment collections. Later cancellations and disputes do not erase the original confirmation.</p></>}>
-          <div className="mp-analytics-mix">{([['procurement', 'Procurement type'], ['fulfillment', 'Fulfillment method'], ['payment', 'Payment method']] as const).map(([key, title]) => <div key={key} className="mp-analytics-mix-section">
-            <h3>{title}</h3>
-            <ShareBar variant="donut" label={title} empty="No confirmed orders yet." segments={orders.mix[key].map((item, index) => ({ key: item.key, label: typeLabel(item.key), value: item.count, colorVar: SLOTS[index % SLOTS.length] ?? '--mp-viz-series-1' }))} />
-          </div>)}</div>
-        </AnalyticsChartCard>
-      </div>
+      <AnalyticsChartCard title="Order mix" description="How confirmed orders are distributed." calculation={<><p>Groups orders first confirmed in the selected period by procurement type, fulfillment method and payment method. Each order contributes once to each grouping, using its recorded commercial arrangement.</p><p><strong>Share</strong> = orders in that category ÷ confirmed orders in the grouping × 100. The three groupings describe the same orders, so their totals must not be added together.</p><p>These are order counts, not sales value or payment collections. Later cancellations and disputes do not erase the original confirmation.</p></>}>
+        <div className="mp-analytics-mix">{([['procurement', 'Procurement type'], ['fulfillment', 'Fulfillment method'], ['payment', 'Payment method']] as const).map(([key, title]) => <div key={key} className="mp-analytics-mix-section">
+          <h3>{title}</h3>
+          <ShareBar variant="donut" label={title} empty="No confirmed orders yet." segments={orders.mix[key].map((item, index) => ({ key: item.key, label: typeLabel(item.key), value: item.count, colorVar: SLOTS[index % SLOTS.length] ?? '--mp-viz-series-1' }))} />
+        </div>)}</div>
+      </AnalyticsChartCard>
       <AnalyticsChartCard title="Requests and confirmations per day" description="Daily order activity · Asia/Manila." calculation={<><p><strong>Order requests</strong> counts requests submitted to your store that day. <strong>Orders confirmed</strong> counts orders first confirmed that day.</p><p>An order can be requested on one day and confirmed on another. The two bars show activity, not a same-day conversion rate. Zero means no recorded activity; missing data remains unavailable.</p></>} details={<ChartDataTable caption="Requests and confirmations per day" rowHeader="Date" rows={orders.series.map(point => formatChartDay(day(point.date)))} columns={[
         { key: 'requests', header: 'Order requests', values: orders.series.map(point => formatCount(point.orderRequests)) },
         { key: 'orders', header: 'Orders confirmed', values: orders.series.map(point => formatCount(point.orders)) },

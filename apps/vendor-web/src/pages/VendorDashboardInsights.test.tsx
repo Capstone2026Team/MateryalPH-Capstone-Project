@@ -35,29 +35,30 @@ test('Recent activity follows Priority actions only when the viewer has activity
   expect(screen.queryByRole('region', { name: 'Recent activity' })).not.toBeInTheDocument()
 })
 
-test('the Owner overview shows live KPIs, the orders chart with its forecast, priority actions and incoming requests', async () => {
+test('the Owner overview shows live KPIs, recorded order activity and priority actions without incoming requests', async () => {
   open()
   expect(await screen.findByText('Gross sales', { selector: 'dt span' })).toBeVisible()
   const summary = within(screen.getByRole('region', { name: 'At a glance' }))
   expect(summary.getByText('₱72,000.00')).toBeVisible()
-  expect(summary.getAllByRole('term').map(term => term.textContent)).toEqual(['Earnings', 'Gross sales', 'Average order value', 'Orders confirmed'])
+  expect(summary.getAllByRole('term').map(term => term.textContent)).toEqual(['Earnings', 'Gross sales', 'Store viewership', 'Orders confirmed'])
   expect(summary.getByText('Gross sales').closest('dl')).not.toHaveClass('mp-metric-card-accent')
   expect(summary.getByText('Earnings').closest('dl')).toHaveClass('mp-metric-card-accent')
   expect(summary.getByText('₱70,000.00')).toBeVisible()
-  expect(summary.getByText('₱1,000.00')).toBeVisible()
+  expect(summary.getByText('142')).toBeVisible()
   const changes = screen.getAllByText('+20.0%')
   expect(changes).toHaveLength(2)
   changes.forEach(change => expect(change.closest('dd')).toHaveTextContent('+20.0% vs previous 30 days'))
   expect(screen.getByRole('img', { name: /Orders confirmed per day/ })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'How this is calculated: Order activity' }))
   const explanation = screen.getByRole('dialog', { name: 'Order activity' })
-  const outlook = within(explanation)
-  fireEvent.click(outlook.getByText('7-day outlook'))
-  expect(outlook.getByText(/Next 7 days: about/)).toBeVisible()
+  expect(within(explanation).getByText(/counts requests received by your store each day/)).toBeVisible()
+  expect(within(explanation).queryByText(/forecast|outlook|prediction/i)).not.toBeInTheDocument()
   fireEvent.keyDown(explanation, { key: 'Escape' })
-  expect(screen.getByRole('link', { name: /MP-ORD-1001/ })).toHaveAttribute('href', '/orders/0192f000-0000-7000-8000-000000000001')
+  expect(screen.queryByRole('region', { name: 'Incoming order requests' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /MP-ORD-1001/ })).not.toBeInTheDocument()
   const actions = screen.getByRole('region', { name: 'Priority actions' })
   expect(within(actions).getByText('Cases awaiting your response')).toBeVisible()
+  expect(within(actions).getByRole('link', { name: /Order requests awaiting your decision/ })).toHaveAttribute('href', '/orders')
   expect(screen.getByText('Store workspace footer')).toBeVisible()
   const inventory = within(screen.getByLabelText('Inventory listing status'))
   expect(inventory.getByText('Active').parentElement).toHaveTextContent('7')
@@ -67,6 +68,18 @@ test('the Owner overview shows live KPIs, the orders chart with its forecast, pr
   expect(summary.getByText('Sep 10 – Oct 9')).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Remove Last 30 days/ })).not.toBeInTheDocument()
+})
+
+test.each([0, null])('Store viewership renders the recorded count %s without a peso value', async count => {
+  const fixture = vendorInsightsFixture()
+  fixture.traffic.storeVisits.count = count
+  vi.mocked(api.getVendorDashboardInsights).mockResolvedValue(fixture)
+  open()
+  const summary = within(await screen.findByRole('region', { name: 'At a glance' }))
+  const card = summary.getByText('Store viewership').closest('dl')!
+  expect(within(card).getByText(count === null ? '—' : '0')).toBeVisible()
+  expect(card).not.toHaveTextContent('₱')
+  expect(summary.queryByText('Average order value')).not.toBeInTheDocument()
 })
 
 test('Overview shows ranked products, demand groups and associations with a permitted analytics link', async () => {
@@ -181,15 +194,20 @@ test('Priority actions keeps all six authorized queues visible when nothing is w
   })
 })
 
-test('Order activity stays keyboard-readable without a three-dot menu or table view', async () => {
+test('Order activity stays keyboard-readable without a forecast, three-dot menu or table view', async () => {
   open()
   const chart = await screen.findByRole('img', { name: /Orders confirmed per day/ })
   fireEvent.keyDown(chart, { key: 'Home' })
   expect(within(chart.closest('figure')!).getByRole('status')).toHaveTextContent(/Orders confirmed 2; Order requests 3/)
-  fireEvent.click(within(chart.closest('figure')!).getByRole('button', { name: 'Show forecast' }))
+  fireEvent.click(within(chart.closest('figure')!).getByRole('button', { name: 'Show unusual days' }))
+  fireEvent.keyDown(chart, { key: 'Home' })
+  for (let index = 0; index < 12; index += 1) fireEvent.keyDown(chart, { key: 'ArrowRight' })
+  expect(within(chart.closest('figure')!).getByRole('status')).toHaveTextContent('Unusual day')
   fireEvent.keyDown(chart, { key: 'End' })
-  expect(within(chart.closest('figure')!).getByRole('status')).toHaveTextContent(/Forecast 3 \(95% range 1 to 4\.5\)/)
+  expect(within(chart.closest('figure')!).getByRole('status')).toHaveTextContent(/Orders confirmed 4; Order requests 5/)
   const card = within(screen.getByRole('region', { name: 'Order activity' }))
+  expect(card.queryByRole('button', { name: /forecast/i })).not.toBeInTheDocument()
+  expect(card.queryByText(/Forecast/)).not.toBeInTheDocument()
   expect(card.queryByLabelText('Chart details for Order activity')).not.toBeInTheDocument()
   expect(card.queryByText('View as table')).not.toBeInTheDocument()
   expect(card.queryByRole('table', { hidden: true })).not.toBeInTheDocument()
@@ -266,7 +284,7 @@ test.each([0, 3487020])('Vendor summary keeps comparison badges when the previou
   expect(summary.getAllByText('No comparison')).toHaveLength(3)
   expect(summary.getByText('No sales in previous 33 days')).toBeVisible()
   expect(summary.getByText('No earnings in previous 33 days')).toBeVisible()
-  expect(summary.getByText('Nothing to compare in previous 33 days.')).toBeVisible()
+  expect(summary.getByText('Buyer visits to your Store Profile.')).toBeVisible()
   expect(summary.getByText('No confirmed orders in previous 33 days')).toBeVisible()
   expect(within(summary.getByText('Gross sales', { selector: 'dt span' }).closest('dl')!).getByText(value === 0 ? '₱0.00' : '₱34,870.20')).toBeVisible()
   expect(summary.queryByText(/%/)).not.toBeInTheDocument()
@@ -301,7 +319,7 @@ test('the dashboard keeps Overview, Traffic and Quality without Performance or S
   open()
   await screen.findByText('Gross sales', { selector: 'dt span' })
   expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Overview', 'Traffic & Volume', 'Disputes & Quality'])
-  expect(screen.getByText('Average order value')).toBeVisible()
+  expect(screen.getByText('Store viewership')).toBeVisible()
   expect(screen.getByRole('region', { name: 'Store performance' })).toBeVisible()
 })
 
@@ -315,7 +333,7 @@ test('a role without finance.view sees operational counts without sales values',
   expect(await screen.findByText('Fulfillment rate')).toBeVisible()
   expect(screen.queryByText('Gross sales')).not.toBeInTheDocument()
   expect(screen.queryByText('Earnings')).not.toBeInTheDocument()
-  expect(screen.queryByText('Average order value')).not.toBeInTheDocument()
+  expect(screen.queryByText('Store viewership')).not.toBeInTheDocument()
   const products = within(screen.getByRole('region', { name: 'Top products' }))
   expect(products.getByText('40 orders')).toBeVisible()
   expect(products.queryByText(/₱/)).not.toBeInTheDocument()
@@ -335,32 +353,31 @@ test('assigned-work roles get their own work and a reason instead of store-wide 
   expect(screen.queryByRole('tab', { name: 'Sales & Revenue' })).not.toBeInTheDocument()
 })
 
-test('traffic never invents store visits and quality shows case measures', async () => {
+test('traffic explains recorded store visits and quality shows case measures', async () => {
   open()
   await screen.findByText('Gross sales', { selector: 'dt span' })
   fireEvent.click(screen.getByRole('tab', { name: 'Traffic & Volume' }))
-  expect(await screen.findByText(/does not record storefront visits/)).toBeVisible()
-  expect(screen.getByText('90% of order requests')).toBeVisible()
-  expect(screen.queryByText(/of buyer inquiries|of quotations published/)).not.toBeInTheDocument()
+  expect(await screen.findByText(/Store viewership counts Store Profile visits once per Buyer/)).toBeVisible()
+  expect(screen.getByRole('region', { name: 'Order mix' })).toBeVisible()
   fireEvent.click(screen.getByRole('tab', { name: 'Disputes & Quality' }))
   expect(await screen.findByText('Open cases')).toBeVisible()
   expect(screen.getByText('1 awaiting your response.')).toBeVisible()
 })
 
-test('summary metrics explain the same confirmed-order cohort and earnings deductions', async () => {
+test('summary metrics explain recorded views, the confirmed-order cohort and earnings deductions', async () => {
   open()
   const summary = within(await screen.findByRole('region', { name: 'At a glance' }))
   for (const [title, definition] of [
     ['Gross sales', /including materials, NRPC and delivery/],
     ['Earnings', /gross sales − completed refund deductions − remaining cancelled-order value/],
-    ['Average order value', /rounded to the nearest centavo/],
+    ['Store viewership', /once per Buyer per Asia\/Manila day/],
     ['Orders confirmed', /Each order counts once/],
   ] as const) {
     const trigger = summary.getByRole('button', { name: `How this is calculated: ${title}` })
     expect(trigger.textContent).toBe('')
     expect(trigger.closest('dt')).toHaveClass('mp-kpi-label')
     expect(trigger.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
-    expect(trigger.closest('dt')!.querySelector('.mp-kpi-icon svg')).toHaveClass(title === 'Orders confirmed' ? 'lucide-shopping-cart' : 'lucide-wallet')
+    expect(trigger.closest('dt')!.querySelector('.mp-kpi-icon svg')).toHaveClass(title === 'Orders confirmed' ? 'lucide-shopping-cart' : title === 'Store viewership' ? 'lucide-eye' : 'lucide-wallet')
     fireEvent.click(trigger)
     const explanation = screen.getByRole('dialog', { name: title })
     expect(within(explanation).getByText(definition)).toBeVisible()
@@ -369,12 +386,11 @@ test('summary metrics explain the same confirmed-order cohort and earnings deduc
   }
 })
 
-test('traffic cards explain independent stages, shares and dates and expose daily values as a table', async () => {
+test('traffic cards explain shares and dates and expose daily values as a table', async () => {
   open()
   await screen.findByRole('region', { name: 'Sales trend' })
   fireEvent.click(screen.getByRole('tab', { name: 'Traffic & Volume' }))
   for (const [title, definition] of [
-    ['Demand funnel', /Stages are counted separately and may belong to different journeys/],
     ['Order mix', /their totals must not be added together/],
     ['Requests and confirmations per day', /requested on one day and confirmed on another/],
   ] as const) {

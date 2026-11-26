@@ -540,23 +540,16 @@ final class DemoVendorMarketplace
         $core = $this->coreTin($v['n']);
         $key = 'TEST|'.$core;
         $keyHash = hash_hmac('sha256', $key, (string) config('app.key'));
-        $details = ['vat_declared' => $v['vat'] === 'VAT', 'business_type' => $v['business_type'], 'registered_identity' => $v['store_name'], 'withholding_scenario' => 'DEMO_PLATFORM_WITHHOLDER', 'tax_relief_claimed' => false];
+        $details = ['vat_declared' => $v['vat'] === 'VAT', 'business_type' => $v['business_type'], 'registered_identity' => $v['store_name']];
         $content = json_encode(['key_hash' => $keyHash, 'tin' => $core.'000', 'details' => $details], JSON_THROW_ON_ERROR);
         $versionId = (string) Str::uuid7();
         DB::table('vendor_tax_profile_versions')->insert([
             'id' => $versionId, 'vendor_tax_profile_id' => $profileId, 'version' => 1, 'representative_version_id' => null, 'taxpayer_key_hash' => $keyHash, 'taxpayer_key_encrypted' => Crypt::encryptString($key),
             'entity_class' => 'INDIVIDUAL', 'registration_category' => 'OTHER', 'vat_category' => $v['vat'], 'tin_encrypted' => Crypt::encryptString($core.'000'), 'tin_hash' => hash_hmac('sha256', $core, (string) config('app.key')),
-            'declaration_claim' => false, 'taxable_year' => null, 'bir_cor_reference' => sprintf('DEMO-BIR-%04d', $v['n']), 'vat_verified_category' => $v['vat'], 'fiscal_year_start_month' => 1, 'effective_from' => now(),
+            'bir_cor_reference' => sprintf('DEMO-BIR-%04d', $v['n']), 'vat_verified_category' => $v['vat'], 'fiscal_year_start_month' => 1, 'effective_from' => now(),
             'submitted_by_user_id' => $owner->getKey(), 'approved_by_user_id' => $adminId, 'approved_at' => $adminId === null ? null : now(), 'content_hash' => hash('sha256', $content), 'taxpayer_key_last4' => substr($key, -4), 'tin_last4' => substr($core, -4),
             'tax_details' => json_encode($details, JSON_THROW_ON_ERROR), 'drafted_by_user_id' => $owner->getKey(), 'owner_attested_at' => now(), 'owner_attested_by_user_id' => $owner->getKey(), 'created_at' => now(), 'updated_at' => now(),
         ]);
-        $rule = DB::table('tax_rule_versions')->where('environment', 'DEMO')->where('code', 'DEMO_PLATFORM_WITHHOLDER')->where('version', 1)->first(['id', 'rules']);
-        if ($rule === null) {
-            throw new RuntimeException('The approved DEMO withholding fixture is unavailable.');
-        }
-        $rules = is_string($rule->rules) ? (json_decode($rule->rules, true) ?: []) : (array) $rule->rules;
-        DB::table('withholding_assignments')->insert(['id' => (string) Str::uuid7(), 'vendor_tax_profile_version_id' => $versionId, 'tax_rule_version_id' => $rule->id, 'atc_code' => null, 'rate_basis_points' => (int) ($rules['rate_basis_points'] ?? 50),
-            'effective_from' => now(), 'effective_until' => null, 'reason' => 'DEMO fixture selected for the demo Vendor; not evidence of LIVE withholding responsibility.', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('vendor_tax_profiles')->where('id', $profileId)->update(['current_version_id' => $versionId, 'status' => 'APPROVED', 'attested_at' => now(), 'attested_by_user_id' => $owner->getKey(), 'updated_at' => now()]);
     }
 

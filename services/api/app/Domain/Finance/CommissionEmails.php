@@ -42,7 +42,7 @@ final class CommissionEmails
         $this->record('STATEMENT', $statementId, (string) $statement->vendor_organization_id, 'STATEMENT_ISSUED',
             'Commission statement '.$statement->statement_reference.' issued',
             'Your commission statement for '.CarbonImmutable::parse($statement->period_start)->format('F Y').' is ready. '
-            .((int) $statement->balance_centavos === 0 ? 'No payment needed.' : 'P'.WithholdingThresholdService::pesos((int) $statement->balance_centavos).' due '.$statement->due_on.'.')
+            .((int) $statement->balance_centavos === 0 ? 'No payment needed.' : 'P'.FinanceReviewItems::pesos((int) $statement->balance_centavos).' due '.$statement->due_on.'.')
             .' TEST/DEMO — no automatic debit, real funds or BIR filing.', PlatformFeeInvoiceService::TEMPLATE);
     }
 

@@ -22,17 +22,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/**
- * Vendor Owner finance surface: separate Xendit connection, Vendor Tax Profile summary, withholding arrangement,
- * FIN-04A threshold panel, Commission Terms, online channels, physical payments and refund capability sections,
- * plus the read-only Transaction History tabs, statements and Earnings (FIN-11). No wallet, stored balance or
- * escrow exists: figures are records and DEMO projections, never a balance MateryalPH holds. Every simulated
- * figure carries a DEMO label. No provider ID or private document is ever returned, and the full TIN leaves only
- * through the audited Owner-only revealTin().
- */
+/** Owner-only collections, payment channels, commission statements and operational earnings. */
 final class VendorFinanceService
 {
-    public const TABS = ['PAYMENTS', 'PHYSICAL', 'REMITTANCES', 'STATEMENTS', 'REFUNDS', 'TAX_DOCUMENTS'];
+    public const TABS = ['PAYMENTS', 'PHYSICAL', 'STATEMENTS', 'REFUNDS'];
 
     public const STATEMENT_FILTERS = ['PAID', 'NOT_PAID'];
 
@@ -44,7 +37,7 @@ final class VendorFinanceService
 
     /** Earnings figures charted over time; each is bucketed by the same date column its total is filtered on. */
     public const TREND_FIGURES = ['commercial_sales_centavos', 'online_collections_centavos', 'online_refunds_centavos', 'buyer_processing_fees_centavos', 'physical_collections_centavos',
-        'provider_charges_centavos', 'simulated_cwt_centavos', 'estimated_remittance_cash_centavos', 'earned_commission_centavos'];
+        'earned_commission_centavos'];
 
     /** Earnings periods longer than this are charted by calendar month instead of by day. */
     public const TREND_DAILY_MAX_DAYS = 92;
@@ -72,12 +65,8 @@ final class VendorFinanceService
 
     private const TIMEZONE = 'Asia/Manila';
 
-    /** SQL prefix of a remittance figure that is zero once its whole payment was confirmed refunded (see earningsSources). */
-    private const KEPT_UNLESS_FULLY_REFUNDED = 'CASE WHEN pay.id IS NULL OR COALESCE(r.refunded_centavos, 0) < pay.total_centavos THEN ';
-
     public function __construct(
         private readonly FinanceAccess $access,
-        private readonly TaxpayerContext $taxpayers,
         private readonly PaymentChannelCatalog $channels,
         private readonly PaymentGateway $gateway,
         private readonly PaymentMethodPolicy $methods,
@@ -93,18 +82,13 @@ final class VendorFinanceService
         $account = DB::table('vendor_payment_accounts')->where('vendor_organization_id', $organizationId)->first();
         $descriptor = $this->gateway->descriptor();
         $connected = $account !== null && $account->connection_status === 'CONNECTED_TEST' && $account->provider_associated_at !== null && $account->environment === 'TEST';
-        $taxpayer = null;
-        try {
-            $taxpayer = $this->taxpayers->forOrganization($organizationId, CarbonImmutable::now());
-        } catch (AuthenticationException) {
-        }
         $settings = $this->methods->settings($organizationId);
         $channels = array_map(static fn (array $option): array => array_intersect_key($option, array_flip(['code', 'display_name', 'kind', 'available', 'unavailable_reason', 'refund_supported', 'rate_label', 'fee_version'])),
             $this->channels->options(100000));
         $outstanding = DB::table('fee_statements')->where('vendor_organization_id', $organizationId)->whereIn('state', ['ISSUED', 'PARTIALLY_PAID'])->get(['outstanding_centavos', 'due_on']);
 
         return [
-            'demo_label' => 'DEMO — simulated tax and settlement figures. Xendit TEST payments are not real charges; no tax was withheld or remitted and no BIR filing occurred.',
+            'demo_label' => 'DEMO — Xendit TEST payments are not real charges. No real funds or BIR filing.',
             'xendit_connection' => [
                 'status' => $connected ? 'CONNECTED_TEST' : ($account?->provider_associated_at !== null ? 'PENDING' : 'NOT_CONNECTED'),
                 'label' => $connected ? 'Connected — TEST' : ($account?->provider_associated_at !== null ? 'Connection pending reconciliation' : 'Not connected'),
@@ -113,18 +97,6 @@ final class VendorFinanceService
                 'last_reconciled_at' => self::iso($account?->last_reconciled_at), 'production_capability' => false,
                 'note' => 'The TEST sub-account was connected during Store Setup and is reused for every payment. A TEST status never proves live payment, KYC or tax readiness.',
             ],
-            'tax_profile' => $taxpayer === null ? ['available' => false] : [
-                'available' => true, 'tin_masked' => $taxpayer['tin_last4'] === null ? null : '•••-•••-'.substr((string) $taxpayer['tin_last4'], -3).' (masked)',
-                'vat_category' => $taxpayer['vat_category'], 'entity_class' => $taxpayer['entity_class'], 'fiscal_year_start_month' => $taxpayer['fiscal_year_start_month'],
-                'relief_claimed' => $taxpayer['relief_claimed'], 'declaration' => $this->declaration($organizationId),
-            ],
-            'withholding_arrangement' => [
-                'scenario' => $taxpayer['scenario'] ?? 'DEMO_PLATFORM_WITHHOLDER',
-                'label' => ($taxpayer['scenario'] ?? '') === 'DEMO_PROVIDER_WITHHOLDER' ? 'DEMO provider-withholder scenario (simulated)' : 'DEMO platform-withholder scenario (simulated)',
-                'production_assignment' => 'UNCONFIRMED', 'production_assignment_label' => 'Production assignment unconfirmed',
-                'rate_label' => '0.5% of qualifying gross remittance (RR No. 5-2025); never an extra Buyer charge',
-            ],
-            'threshold' => $taxpayer === null ? null : $this->threshold($taxpayer, $organizationId),
             'commission_terms' => $this->commissionTerms($organizationId, $scope['user_id']),
             'online_channels' => ['provider_ready' => $descriptor->configured && $connected, 'channels' => $channels,
                 'fee_note' => 'Buyers see the Payment Processing Fee before paying; it is the configured DEMO channel rate with no markup.'],
@@ -136,6 +108,7 @@ final class VendorFinanceService
             ],
             'statements' => ['outstanding_centavos' => (int) $outstanding->sum('outstanding_centavos'), 'next_due_on' => $outstanding->min('due_on')],
             'notices' => DB::table('notifications')->where('user_id', $scope['user_id'])->whereIn('category', [FinanceNotifier::MANDATORY, FinanceNotifier::ADVISORY])
+                ->where(static fn (Builder $query) => $query->whereNull('resource_type')->orWhereNotIn('resource_type', ['WITHHOLDING_ACCUMULATOR', 'TAX_REPORT_PACKAGE', 'REMITTANCE_ASSESSMENT', 'TAX_ADJUSTMENT', 'TAX_EVIDENCE']))
                 ->whereNotExists(static function (Builder $query) use ($organizationId): void {
                     $query->selectRaw('1')->from('fee_statements as statement')
                         ->where('notifications.resource_type', 'FEE_STATEMENT')->whereColumn('statement.id', 'notifications.resource_id')
@@ -194,159 +167,6 @@ final class VendorFinanceService
         });
 
         return $this->methods->settings($scope['organization_id']);
-    }
-
-    /**
-     * @param  array<string, mixed>  $taxpayer
-     * @return array<string, mixed>
-     */
-    private function threshold(array $taxpayer, string $organizationId): array
-    {
-        $accumulator = DB::table('vendor_withholding_accumulators')->where('environment', 'TEST')->where('taxpayer_key', $taxpayer['taxpayer_key'])->where('taxable_year', $taxpayer['taxable_year'])->first();
-        $threshold = (int) ($accumulator->threshold_centavos ?? WithholdingThresholdEngine::DEFAULT_THRESHOLD_CENTAVOS);
-        $effective = (int) ($accumulator->g_effective_centavos ?? $taxpayer['external_declared_centavos']);
-        $status = (string) ($accumulator->withholding_status ?? 'NOT_STARTED');
-        $crossed = $accumulator?->crossed_at === null ? null : CarbonImmutable::parse((string) $accumulator->crossed_at);
-        $calculation = $this->thresholdCalculation($accumulator);
-        if ($accumulator !== null && $calculation !== null) {
-            $calculation['withholding_breakdown'] = $this->withholdingBreakdown($accumulator, $organizationId, $calculation);
-        }
-
-        return [
-            'demo' => true, 'taxable_year' => (int) $taxpayer['taxable_year'], 'year_start_at' => $taxpayer['year_start_at']->toIso8601String(), 'year_end_at' => $taxpayer['year_end_at']->toIso8601String(),
-            'threshold_centavos' => $threshold, 'cumulative_gross_centavos' => $effective, 'remaining_allowance_centavos' => max(0, $threshold - $effective),
-            'local_gross_centavos' => (int) ($accumulator->g_accumulated_centavos ?? 0), 'external_declared_centavos' => (int) ($accumulator->g_external_declared_centavos ?? $taxpayer['external_declared_centavos']),
-            'external_overlap_centavos' => (int) ($accumulator->g_external_overlap_centavos ?? 0), 'external_overlap_state' => $accumulator->external_overlap_state ?? ($taxpayer['external_overlap_unresolved'] ? 'UNRESOLVED' : 'NONE'),
-            'percent_of_threshold' => (int) min(100, intdiv($effective * 100, $threshold)), 'advisory' => $effective >= intdiv($threshold * 80, 100) && $crossed === null,
-            'status' => $status, 'status_label' => self::statusLabel($status), 'status_icon' => self::statusIcon($status), 'reason_code' => $accumulator->status_reason_code ?? null,
-            'crossed_at' => $crossed?->toIso8601String(), 'crossed_at_manila' => $crossed?->setTimezone('Asia/Manila')->format('F j, Y g:i A').($crossed === null ? '' : ' (Asia/Manila)'),
-            'prior_year_total_centavos' => $accumulator?->prior_year_total_centavos === null ? null : (int) $accumulator->prior_year_total_centavos,
-            'calculation_breakdown' => $calculation,
-            'final_for_year_notice' => 'Crossing ₱500,000.00 is final for the taxable year: withholding then applies to the whole crossing remittance and every later remittance, and a refund or a newly uploaded declaration does not restore relief until the next taxable year.',
-            'events' => $accumulator === null ? [] : DB::table('vendor_withholding_status_events')->where('accumulator_id', $accumulator->id)->orderByDesc('occurred_at')->limit(10)->get()
-                ->map(static fn (object $event): array => ['from_status' => $event->from_status, 'to_status' => (string) $event->to_status, 'reason_code' => (string) $event->reason_code,
-                    'g_before_centavos' => (int) $event->g_before_centavos, 'g_after_centavos' => (int) $event->g_after_centavos, 'actor_type' => (string) $event->actor_type, 'occurred_at' => self::iso($event->occurred_at)])->all(),
-        ];
-    }
-
-    /**
-     * Explain the stored taxpayer-year counter using its posted assessments, including other stores belonging
-     * to that taxpayer. Voided assessments never contribute; post-assessment refunds must not rewrite this basis.
-     * Historical counters without matching assessment components have no reconstructable breakdown.
-     *
-     * @return array<string, int>|null
-     */
-    private function thresholdCalculation(?object $accumulator): ?array
-    {
-        if ($accumulator === null) {
-            return null;
-        }
-        $components = self::sums(DB::table('remittance_assessments')->where('accumulator_id', $accumulator->id)
-            ->where('environment', 'TEST')->where('obligation_type', RemittanceAssessmentService::OBLIGATION)->where('calculation_state', 'POSTED'), [
-                'assessed_payments' => '1', 'payment_principal_centavos' => 'principal_centavos',
-                'buyer_processing_fees_centavos' => 'collections_centavos - principal_centavos',
-                'collections_centavos' => 'collections_centavos', 'refunds_centavos' => 'refunds_centavos',
-                'delivery_centavos' => 'delivery_centavos', 'material_vat_centavos' => 'vat_centavos',
-                'provider_charges_centavos' => 'provider_charge_centavos', 'gross_basis_centavos' => 'gross_basis_centavos',
-                'withheld_centavos' => 'withheld_centavos', 'assessed_cash_centavos' => 'expected_vendor_cash_centavos',
-            ]);
-        $gross = $components['collections_centavos'] - $components['refunds_centavos'] - $components['delivery_centavos'] - $components['material_vat_centavos'] - $components['provider_charges_centavos'];
-        $cash = $components['collections_centavos'] - $components['refunds_centavos'] - $components['provider_charges_centavos'] - $components['withheld_centavos'];
-
-        return $gross === (int) $accumulator->g_accumulated_centavos && $gross === $components['gross_basis_centavos'] && $cash === $components['assessed_cash_centavos']
-            ? $components : null;
-    }
-
-    /**
-     * A bounded preview of this store's original tax calculations. All other assessments remain aggregate-only.
-     *
-     * @param  array<string, int>  $components
-     * @return array<string, mixed>|null
-     */
-    private function withholdingBreakdown(object $accumulator, string $organizationId, array $components): ?array
-    {
-        $payments = DB::table('remittance_assessments as a')->join('orders as o', 'o.id', '=', 'a.order_id')
-            ->where('a.accumulator_id', $accumulator->id)->where('a.environment', 'TEST')
-            ->where('a.obligation_type', RemittanceAssessmentService::OBLIGATION)->where('a.calculation_state', 'POSTED')
-            ->where('o.vendor_organization_id', $organizationId)->orderBy('a.created_at')->orderBy('a.id')->limit(5)
-            ->get(['a.id', 'o.reference as order_reference', 'a.gross_basis_centavos', 'a.effective_rate_basis_points', 'a.withheld_centavos'])
-            ->map(static fn (object $row): array => [
-                'id' => (string) $row->id, 'order_reference' => (string) $row->order_reference,
-                'gross_basis_centavos' => (int) $row->gross_basis_centavos, 'rate_basis_points' => (int) $row->effective_rate_basis_points,
-                'withheld_centavos' => (int) $row->withheld_centavos,
-            ])->all();
-        $remainingCount = $components['assessed_payments'] - count($payments);
-        $remainingBasis = $components['gross_basis_centavos'] - array_sum(array_column($payments, 'gross_basis_centavos'));
-        $remainingTax = $components['withheld_centavos'] - array_sum(array_column($payments, 'withheld_centavos'));
-        // A newly posted assessment can race this read; never present inconsistent components as a calculation.
-        if ($remainingCount < 0 || $remainingBasis < 0 || $remainingTax < 0
-            || ($remainingCount === 0 && ($remainingBasis !== 0 || $remainingTax !== 0))) {
-            return null;
-        }
-
-        return ['payments' => $payments, 'remaining_payments' => $remainingCount,
-            'remaining_basis_centavos' => $remainingBasis, 'remaining_withheld_centavos' => $remainingTax];
-    }
-
-    /** Current retained payments from the annual assessments, net of completed refunds. Posted tax stays unchanged.
-     * Other stores remain aggregate-only, including when their refunds affect the retained totals.
-     *
-     * @return array{data: array<string, mixed>, meta: array<string, mixed>}
-     */
-    public function thresholdPayments(Request $request, int $page): array
-    {
-        $scope = $this->access->owner($request);
-        $taxpayer = $this->taxpayers->forOrganization($scope['organization_id'], CarbonImmutable::now());
-        $accumulator = DB::table('vendor_withholding_accumulators')->where('environment', 'TEST')
-            ->where('taxpayer_key', $taxpayer['taxpayer_key'])->where('taxable_year', $taxpayer['taxable_year'])->first();
-        $calculation = $this->thresholdCalculation($accumulator);
-        if ($accumulator !== null && $calculation === null) {
-            throw new AuthenticationException('THRESHOLD_BREAKDOWN_UNAVAILABLE', 'The recorded annual total has no matching payment breakdown.', 409);
-        }
-        $principal = 'GREATEST(0, a.principal_centavos - COALESCE(r.principal_refunded_centavos, 0))';
-        $fees = 'GREATEST(0, a.collections_centavos - a.principal_centavos - COALESCE(r.fees_refunded_centavos, 0))';
-        $query = DB::table('remittance_assessments as a')->join('orders as o', 'o.id', '=', 'a.order_id')
-            ->leftJoinSub(RefundService::paymentTotals(), 'r', 'r.source_payment_id', '=', 'a.payment_id')
-            ->where('a.accumulator_id', $accumulator?->id)->where('a.environment', 'TEST')
-            ->where('a.obligation_type', RemittanceAssessmentService::OBLIGATION)->where('a.calculation_state', 'POSTED')
-            ->whereRaw($principal.' > 0');
-        if ($accumulator === null) {
-            $query->whereRaw('1 = 0');
-        }
-        $own = (clone $query)->where('o.vendor_organization_id', $scope['organization_id']);
-        $columns = ['assessed_payments' => '1', 'payment_principal_centavos' => $principal,
-            'buyer_processing_fees_centavos' => $fees, 'collections_centavos' => $principal.' + '.$fees, 'withheld_centavos' => 'a.withheld_centavos'];
-        $totals = self::sums(clone $query, $columns);
-        $other = self::sums((clone $query)->where('o.vendor_organization_id', '<>', $scope['organization_id']), $columns);
-        $total = (clone $own)->count();
-        $items = $own->orderBy('a.created_at')->orderBy('a.id')->forPage($page, self::PER_PAGE)
-            ->get(['a.id', 'o.reference as order_reference', DB::raw('COALESCE(a.posted_at, a.created_at) as assessed_at'),
-                'a.gross_basis_centavos', 'a.effective_rate_basis_points', 'a.withheld_centavos',
-                'a.collections_centavos', 'a.refunds_centavos', 'a.provider_charge_centavos', 'a.delivery_centavos', 'a.vat_centavos',
-                DB::raw($principal.' as retained_principal_centavos'), DB::raw($fees.' as retained_fees_centavos')])
-            ->map(static fn (object $row): array => ['id' => (string) $row->id, 'order_reference' => (string) $row->order_reference,
-                'assessed_at' => self::iso($row->assessed_at), 'payment_principal_centavos' => (int) $row->retained_principal_centavos,
-                'gross_basis_centavos' => (int) $row->gross_basis_centavos, 'rate_basis_points' => (int) $row->effective_rate_basis_points,
-                'withheld_centavos' => (int) $row->withheld_centavos,
-                'assessed_payment_centavos' => (int) $row->collections_centavos - (int) $row->refunds_centavos - (int) $row->provider_charge_centavos,
-                'delivery_centavos' => (int) $row->delivery_centavos, 'material_vat_centavos' => (int) $row->vat_centavos,
-                'buyer_processing_fees_centavos' => (int) $row->retained_fees_centavos,
-                'collections_centavos' => (int) $row->retained_principal_centavos + (int) $row->retained_fees_centavos])->all();
-
-        return ['data' => ['taxable_year' => (int) $taxpayer['taxable_year'], 'payments' => $items, 'totals' => $totals,
-            'other_store_totals' => $other['assessed_payments'] > 0 ? $other : null],
-            'meta' => ['page' => $page, 'per_page' => self::PER_PAGE, 'total' => $total, 'has_more' => $page * self::PER_PAGE < $total]];
-    }
-
-    /** @return array<string, mixed> */
-    private function declaration(string $organizationId): array
-    {
-        $evidence = DB::table('tax_evidence as e')->join('vendor_tax_profile_versions as v', 'v.id', '=', 'e.vendor_tax_profile_version_id')->join('vendor_tax_profiles as p', 'p.id', '=', 'v.vendor_tax_profile_id')
-            ->where('p.vendor_organization_id', $organizationId)->where('e.evidence_type', 'TAX_RELIEF_DECLARATION')->orderByDesc('e.created_at')->first(['e.review_state', 'e.valid_from', 'e.valid_until', 'e.created_at', 'v.taxable_year']);
-
-        return $evidence === null ? ['status' => 'NOT_SUBMITTED'] : ['status' => (string) $evidence->review_state, 'taxable_year' => $evidence->taxable_year === null ? null : (int) $evidence->taxable_year,
-            'valid_from' => $evidence->valid_from, 'valid_until' => $evidence->valid_until, 'submitted_at' => self::iso($evidence->created_at),
-            'note' => 'A declaration is a claim reviewed by MateryalPH; it is never automatic relief, and one recorded after a crossing does not change that taxable year.'];
     }
 
     /** @return array<string, mixed> */
@@ -438,13 +258,52 @@ final class VendorFinanceService
                     'unrecorded_centavos' => $unrecorded['unrecorded_centavos'], 'unrecorded_orders' => $unrecorded['unrecorded_orders']],
             ],
             'products' => $this->earningsProducts($organizationId, $filters),
-            'provider_charges_centavos' => $totals['provider_charges_centavos'], 'simulated_cwt_centavos' => $totals['simulated_cwt_centavos'],
-            'estimated_remittance_cash_centavos' => $totals['estimated_remittance_cash_centavos'],
-            'remittance_collections_centavos' => $totals['remittance_collections_centavos'], 'remittance_refunds_centavos' => $totals['remittance_refunds_centavos'],
             'earned_commission_centavos' => $totals['earned_commission_centavos'], 'estimated_commission_centavos' => $totals['estimated_commission_centavos'],
             'unpaid_statements_centavos' => (int) $statements->sum('outstanding_centavos'),
             'trend' => $this->earningsTrend($organizationId, $sources, $filters),
         ];
+    }
+
+    /** Calendar-year collections use the same sources and date bases as the Finance overview, without a provider call.
+     *
+     * @return array<string, mixed>
+     */
+    public function monthlyEarnings(Request $request, ?int $year): array
+    {
+        $organizationId = $this->access->owner($request)['organization_id'];
+        $currentYear = CarbonImmutable::now(self::TIMEZONE)->year;
+        $year ??= $currentYear;
+        $start = CarbonImmutable::create($year, 1, 1, 0, 0, 0, self::TIMEZONE);
+        $buckets = [];
+        $earliestYear = $currentYear;
+        foreach ($this->earningsSources($organizationId) as $source) {
+            $sums = array_intersect_key($source['sums'], array_flip(['online_collections_centavos', 'physical_collections_centavos', 'online_payment_count', 'physical_record_count']));
+            if ($sums === []) {
+                continue;
+            }
+            $query = $source['query']();
+            $earliest = (clone $query)->min(DB::raw($source['column']));
+            if ($earliest !== null) {
+                $earliestYear = min($earliestYear, CarbonImmutable::parse((string) $earliest)->setTimezone(self::TIMEZONE)->year);
+            }
+            $query->where(DB::raw($source['column']), '>=', $start->utc())->where(DB::raw($source['column']), '<', $start->addYear()->utc());
+            foreach (self::bucketSums($query, $source['column'], $sums, 'MONTH') as $month => $totals) {
+                $buckets[$month] = ($buckets[$month] ?? []) + $totals;
+            }
+        }
+        $months = [];
+        for ($month = 1; $month <= 12; $month++) {
+            $key = sprintf('%04d-%02d', $year, $month);
+            $totals = $buckets[$key.'-01'] ?? [];
+            $online = $totals['online_collections_centavos'] ?? 0;
+            $physical = $totals['physical_collections_centavos'] ?? 0;
+            $months[] = ['month' => $key, 'earnings_centavos' => $online + $physical,
+                'online_collections_centavos' => $online, 'physical_collections_centavos' => $physical,
+                'payment_count' => ($totals['online_payment_count'] ?? 0) + ($totals['physical_record_count'] ?? 0)];
+        }
+
+        return ['environment' => 'TEST', 'currency' => 'PHP', 'year' => $year, 'current_year' => $currentYear, 'earliest_year' => $earliestYear,
+            'annual_earnings_centavos' => array_sum(array_column($months, 'earnings_centavos')), 'months' => $months];
     }
 
     /**
@@ -473,18 +332,6 @@ final class VendorFinanceService
                 'column' => 'recorded_at', 'sums' => ['physical_collections_centavos' => 'amount_centavos',
                     'physical_in_store_centavos' => "CASE WHEN method = 'IN_STORE' THEN amount_centavos ELSE 0 END",
                     'physical_cod_centavos' => "CASE WHEN method = 'IN_STORE' THEN 0 ELSE amount_centavos END", 'physical_record_count' => '1']],
-            // Keep fully refunded collections visible on both sides of the breakdown, including VOIDED assessments.
-            // Their gross collection and refund cancel out; they still add no provider charge, CWT or net cash.
-            ['query' => fn (): Builder => DB::table('remittance_assessments as a')->join('orders as o', 'o.id', '=', 'a.order_id')->leftJoin('payments as pay', 'pay.id', '=', 'a.payment_id')
-                ->leftJoinSub($this->paymentRefunds($organizationId), 'r', 'r.source_payment_id', '=', 'a.payment_id')
-                ->where('o.vendor_organization_id', $organizationId)->where(fn (Builder $q) => $q->where('a.calculation_state', 'POSTED')
-                ->orWhere(fn (Builder $voided) => $voided->where('a.calculation_state', 'VOIDED')->where('pay.state', 'PAID')
-                    ->whereRaw('COALESCE(r.refunded_centavos, 0) >= pay.total_centavos'))),
-                'column' => 'a.created_at', 'sums' => ['provider_charges_centavos' => self::KEPT_UNLESS_FULLY_REFUNDED.'a.provider_charge_centavos ELSE 0 END',
-                    'simulated_cwt_centavos' => self::KEPT_UNLESS_FULLY_REFUNDED.'a.withheld_centavos ELSE 0 END',
-                    'remittance_collections_centavos' => 'a.collections_centavos',
-                    'remittance_refunds_centavos' => 'LEAST(a.collections_centavos, GREATEST(a.refunds_centavos, COALESCE(r.refunded_centavos, 0)))',
-                    'estimated_remittance_cash_centavos' => self::KEPT_UNLESS_FULLY_REFUNDED.'a.expected_vendor_cash_centavos - GREATEST(0, COALESCE(r.refunded_centavos, 0) - a.refunds_centavos) ELSE 0 END']],
             ['query' => static fn (): Builder => CommissionService::movements($organizationId),
                 'column' => 'occurred_at', 'sums' => ['earned_commission_centavos' => 'amount_centavos']],
             ['query' => static fn (): Builder => DB::table('fee_assessments')->where('vendor_organization_id', $organizationId)->where('state', 'ESTIMATED'),
@@ -504,8 +351,9 @@ final class VendorFinanceService
 
     /**
      * Sales value per product for the same orders and dates as commercial sales: each product's share of the latest
-     * snapshot's line amounts (after vendor discount, VAT included). Delivery belongs to no product, so the products
-     * plus delivery less completed partial refunds equal net sales. Largest first; a bounded list, never the whole catalog.
+     * snapshot's line amounts (after vendor discount, VAT included). For this report only, each order's delivery fee
+     * is split by product value with exact centavo allocation. Saved prices, snapshots and Earnings are unchanged.
+     * Largest product value first; a bounded list, never the whole catalog.
      *
      * @param  array<string, mixed>  $filters
      * @return array{items: list<array<string, mixed>>, total: int, truncated: bool}
@@ -519,10 +367,67 @@ final class VendorFinanceService
             COALESCE(SUM(fl.ordinary_payable_centavos), 0) AS value_centavos, COALESCE(SUM(fl.vat_centavos), 0) AS vat_centavos')
             ->orderByRaw('COALESCE(SUM(fl.ordinary_payable_centavos), 0) DESC')->orderByRaw('MAX(vl.display_name)')->limit(self::EARNINGS_PRODUCT_LIMIT)->get();
 
+        $delivery = $this->productDeliveryShares($organizationId, $filters, $rows->map(static fn (object $row): string => $row->listing_id ?? 'unlisted')->all());
+
         return ['total' => $total, 'truncated' => $total > self::EARNINGS_PRODUCT_LIMIT,
             'items' => $rows->map(static fn (object $row): array => ['listing_id' => $row->listing_id === null ? null : (string) $row->listing_id, 'name' => $row->name === null ? 'Unlisted material' : (string) $row->name,
                 'category' => $row->category === null ? 'Uncategorized' : (string) $row->category, 'sku' => $row->sku === null ? null : (string) $row->sku, 'orders' => (int) $row->orders,
-                'value_centavos' => (int) $row->value_centavos, 'vat_centavos' => (int) $row->vat_centavos])->all()];
+                'value_centavos' => (int) $row->value_centavos, 'vat_centavos' => (int) $row->vat_centavos,
+                'delivery_centavos' => $delivery[$row->listing_id ?? 'unlisted'], 'total_centavos' => (int) $row->value_centavos + $delivery[$row->listing_id ?? 'unlisted']])->all()];
+    }
+
+    /**
+     * Allocate across every product in each order before retaining the displayed products, so truncation cannot
+     * change a share. Group variants of one listing first; stream one order at a time in stable listing-ID order.
+     * Fully discounted orders use equal product weights when there is no positive sales value to divide by.
+     *
+     * @param  array<string, mixed>  $filters
+     * @param  list<string>  $listingIds
+     * @return array<string, int>
+     */
+    private function productDeliveryShares(string $organizationId, array $filters, array $listingIds): array
+    {
+        $shares = array_fill_keys($listingIds, 0);
+        if ($listingIds === []) {
+            return $shares;
+        }
+        $listing = SalesReporting::LISTING_ID;
+        $rows = PortalDateRange::apply(SalesReporting::productLines($organizationId), DB::raw(SalesReporting::CONFIRMED_AT), $filters)
+            ->where('s.delivery_centavos', '>', 0)->groupByRaw('s.id, s.delivery_centavos, '.$listing)
+            ->selectRaw('s.id AS snapshot_id, s.delivery_centavos, '.$listing.' AS listing_id, SUM(fl.ordinary_payable_centavos) AS value_centavos')
+            ->orderBy('s.id')->orderByRaw($listing.' ASC NULLS LAST')->cursor();
+        $snapshotId = null;
+        $delivery = 0;
+        $weights = [];
+        foreach ($rows as $row) {
+            if ($snapshotId !== $row->snapshot_id) {
+                self::addProductDeliveryShares($shares, $weights, $delivery);
+                $weights = [];
+                $snapshotId = $row->snapshot_id;
+                $delivery = (int) $row->delivery_centavos;
+            }
+            $weights[$row->listing_id ?? 'unlisted'] = (int) $row->value_centavos;
+        }
+        self::addProductDeliveryShares($shares, $weights, $delivery);
+
+        return $shares;
+    }
+
+    /**
+     * @param  array<string, int>  $shares
+     * @param  array<string, int>  $weights
+     */
+    private static function addProductDeliveryShares(array &$shares, array $weights, int $delivery): void
+    {
+        if ($weights === []) {
+            return;
+        }
+        $allocated = Money::allocate($delivery, array_sum($weights) > 0 ? $weights : array_fill_keys(array_keys($weights), 1));
+        foreach ($allocated as $id => $amount) {
+            if (array_key_exists($id, $shares)) {
+                $shares[$id] += $amount;
+            }
+        }
     }
 
     /**
@@ -628,15 +533,19 @@ final class VendorFinanceService
         if ($statement === null) {
             throw new AuthenticationException('STATEMENT_NOT_FOUND', 'This statement is unavailable.', 404);
         }
+        $payable = in_array($statement->state, ['ISSUED', 'PARTIALLY_PAID'], true) && (int) $statement->outstanding_centavos > 0
+            && CommissionBillingCalendar::isClosed((string) $statement->period_end);
 
         return self::statementView($statement) + [
+            'tax_breakdown' => CommissionStatementTax::forStatement($statement),
             'lines' => DB::table('fee_statement_lines as l')->leftJoin('fee_assessments as f', 'f.id', '=', 'l.fee_assessment_id')->leftJoin('orders as o', 'o.id', '=', 'f.order_id')
                 ->where('l.fee_statement_id', $statementId)->orderBy('l.created_at')->get(['l.line_type', 'l.amount_centavos', 'l.description', 'o.reference', 'f.commission_basis_centavos', 'f.commission_basis_points'])
                 ->map(static fn (object $line): array => ['type' => (string) $line->line_type, 'amount_centavos' => (int) $line->amount_centavos, 'description' => (string) $line->description,
                     'order_reference' => $line->reference, 'basis_centavos' => $line->commission_basis_centavos === null ? null : (int) $line->commission_basis_centavos,
                     'commission_basis_points' => $line->commission_basis_points === null ? null : (int) $line->commission_basis_points])->all(),
             'payments' => DB::table('payments')->where('fee_statement_id', $statementId)->orderByDesc('created_at')->get()->map(fn (object $payment): array => $this->presenter->attempt($payment, true))->all(),
-            'channels' => in_array($statement->state, ['ISSUED', 'PARTIALLY_PAID'], true) ? $this->channels->options(max(1, (int) $statement->outstanding_centavos), 'PLATFORM') : [],
+            'payable' => $payable,
+            'channels' => $payable ? $this->channels->options((int) $statement->outstanding_centavos, 'PLATFORM') : [],
         ];
     }
 
@@ -659,21 +568,16 @@ final class VendorFinanceService
             'PAYMENTS' => $this->paymentIndex($organizationId, isset($filters['status']) ? (string) $filters['status'] : null),
             'PHYSICAL' => DB::table('physical_payment_records as r')->join('orders as o', 'o.id', '=', 'r.order_id')->where('o.vendor_organization_id', $organizationId)->orderByDesc('r.recorded_at')
                 ->select(['r.*', 'o.reference as order_reference']),
-            'REMITTANCES' => DB::table('remittance_assessments as a')->join('orders as o', 'o.id', '=', 'a.order_id')->where('o.vendor_organization_id', $organizationId)->orderByDesc('a.created_at')
-                ->select(['a.*', 'o.reference as order_reference']),
             'STATEMENTS' => DB::table('fee_statements')->where('vendor_organization_id', $organizationId)->whereNot('state', 'DRAFT')->orderByDesc('period_start')->orderByDesc('id'),
             'REFUNDS' => DB::table('refunds as f')->leftJoin('orders as o', 'o.id', '=', 'f.order_id')->where(fn ($q) => $q->where('o.vendor_organization_id', $organizationId)
                 ->orWhereIn('f.fee_statement_id', DB::table('fee_statements')->where('vendor_organization_id', $organizationId)->select('id')))->orderByDesc('f.created_at')->select(['f.*', 'o.reference as order_reference']),
-            'TAX_DOCUMENTS' => DB::table('tax_certificates')->where('vendor_organization_id', $organizationId)->orderByDesc('period_end'),
             default => throw new AuthenticationException('VALIDATION_FAILED', 'Unknown Transaction History tab.', 422),
         };
         [$column, $calendarDate] = match ($tab) {
             'PAYMENTS' => ['x.at', false],
             'PHYSICAL' => ['r.recorded_at', false],
-            'REMITTANCES' => ['a.created_at', false],
             'STATEMENTS' => ['issued_on', true],
             'REFUNDS' => ['f.created_at', false],
-            default => ['period_end', true],
         };
         if ($tab === 'STATEMENTS' && isset($filters['statement_state'])) {
             $query->where('state', $filters['statement_state'] === 'PAID' ? '=' : '<>', 'PAID');
@@ -693,17 +597,13 @@ final class VendorFinanceService
             ->where('p.vendor_organization_id', $organizationId)->where('p.purpose', '<>', 'PLATFORM_FEE_PAYMENT')
             ->selectRaw("'ONLINE' AS row_kind, p.id AS row_id, COALESCE(p.paid_at, p.created_at) AS at");
         $physical = $this->physicalObligations($organizationId)->selectRaw("'PHYSICAL' AS row_kind, b.opened_id AS row_id, COALESCE(b.last_collected_at, b.opened_at) AS at");
-        $standalone = DB::table('remittance_assessments as a')->join('orders as o', 'o.id', '=', 'a.order_id')
-            ->where('o.vendor_organization_id', $organizationId)->where('a.obligation_type', RemittanceAssessmentService::OBLIGATION)
-            ->whereNull('a.payment_id')->selectRaw("'REMITTANCE' AS row_kind, a.id AS row_id, a.created_at AS at");
         if ($status !== null) {
             $isPhysical = in_array($status, self::PHYSICAL_PAYMENT_STATUSES, true);
             $isPhysical ? $online->whereRaw('false') : $this->applyPaymentStatus($online, $status);
             $isPhysical ? $physical->whereRaw(self::PHYSICAL_STATUS.' = ?', [$status]) : $physical->whereRaw('false');
-            $standalone->whereRaw('false');
         }
 
-        return DB::query()->fromSub($online->unionAll($physical)->unionAll($standalone), 'x')->orderByDesc('x.at')->orderByDesc('x.row_id');
+        return DB::query()->fromSub($online->unionAll($physical), 'x')->orderByDesc('x.at')->orderByDesc('x.row_id');
     }
 
     /**
@@ -750,24 +650,14 @@ final class VendorFinanceService
             ->get(['p.*', 'o.reference as order_reference', 'r.refunded_centavos', 'r.principal_refunded_centavos', 'r.pending_count', 'r.failed_count'])->keyBy(static fn (object $row): string => (string) $row->id);
         $physical = $this->physicalObligations($organizationId)->whereIn('b.opened_id', $ids('PHYSICAL'))
             ->get(['b.*', 'm.reimbursed_centavos', DB::raw(self::PHYSICAL_STATUS.' AS physical_status')])->keyBy(static fn (object $row): string => (string) $row->opened_id);
-        $assessments = DB::table('remittance_assessments as a')->join('orders as o', 'o.id', '=', 'a.order_id')
-            ->where('o.vendor_organization_id', $organizationId)->where('a.obligation_type', RemittanceAssessmentService::OBLIGATION)
-            ->where(fn (Builder $query) => $query->whereIn('a.payment_id', $ids('ONLINE'))->orWhereIn('a.id', $ids('REMITTANCE')))
-            ->get(['a.*', 'o.reference as order_reference']);
-        $byPayment = $assessments->whereNotNull('payment_id')->keyBy(static fn (object $row): string => (string) $row->payment_id);
-        $byAssessment = $assessments->keyBy(static fn (object $row): string => (string) $row->id);
 
-        return $rows->map(static function (object $row) use ($online, $physical, $byPayment, $byAssessment): ?object {
+        return $rows->map(static function (object $row) use ($online, $physical): ?object {
             $full = match ($row->row_kind) {
                 'ONLINE' => $online->get((string) $row->row_id),
                 'PHYSICAL' => $physical->get((string) $row->row_id),
-                default => $byAssessment->get((string) $row->row_id),
+                default => null,
             };
             if ($full !== null) {
-                if ($row->row_kind === 'ONLINE') {
-                    $assessment = $byPayment->get((string) $row->row_id);
-                    $full->assessment = $assessment !== null && $assessment->order_id === $full->order_id && $assessment->environment === $full->environment ? $assessment : null;
-                }
                 $full->row_kind = $row->row_kind;
                 $full->at = $row->at;
             }
@@ -801,43 +691,15 @@ final class VendorFinanceService
         $query->whereRaw($condition);
     }
 
-    /** @return array<string, int|string|null> Recorded values only; current refunds never rewrite an assessment. */
-    private static function paymentAssessment(?object $assessment): array
-    {
-        return [
-            'assessment_id' => $assessment === null ? null : (string) $assessment->id,
-            'assessment_collected_centavos' => $assessment === null ? null : (int) $assessment->collections_centavos,
-            'assessment_refunds_centavos' => $assessment === null ? null : (int) $assessment->refunds_centavos,
-            'assessment_delivery_centavos' => $assessment === null ? null : (int) $assessment->delivery_centavos,
-            'assessment_vat_centavos' => $assessment === null ? null : (int) $assessment->vat_centavos,
-            'assessment_rate_basis_points' => $assessment === null ? null : (int) $assessment->effective_rate_basis_points,
-            'provider_charge_centavos' => $assessment === null ? null : (int) $assessment->provider_charge_centavos,
-            'gross_basis_centavos' => $assessment === null ? null : (int) $assessment->gross_basis_centavos,
-            'withheld_centavos' => $assessment === null ? null : (int) $assessment->withheld_centavos,
-            'expected_cash_centavos' => $assessment?->expected_vendor_cash_centavos === null ? null : (int) $assessment->expected_vendor_cash_centavos,
-            'calculation_state' => $assessment?->calculation_state,
-            'threshold_status_after' => $assessment?->threshold_status_after,
-            'deduction_evidence_state' => $assessment?->deduction_evidence_state,
-            'reconciliation_state' => $assessment?->reconciliation_state,
-            'assessment_at' => $assessment === null ? null : self::iso($assessment->created_at),
-        ];
-    }
-
     /** @param array<string, mixed> $payment
      * @return array<string, mixed> One column order for mixed Payments JSON, CSV and PDF rows. */
-    private static function paymentRow(array $payment, ?object $assessment): array
+    private static function paymentRow(array $payment): array
     {
         $columns = ['id', 'kind', 'order_id', 'reference', 'purpose', 'status', 'refund_state', 'refunded_centavos', 'net_collected_centavos', 'gross_centavos', 'principal_centavos',
             'buyer_processing_fee_centavos', 'collected_centavos', 'online_credited_centavos',
-            'remaining_centavos', 'channel', 'environment', 'evidence_origin', 'at', 'order_after_refunds_centavos', 'net_remittance_centavos'];
+            'remaining_centavos', 'channel', 'environment', 'evidence_origin', 'at'];
 
-        if (($payment['kind'] ?? null) === 'ONLINE' && $assessment?->calculation_state === 'POSTED'
-            && isset($payment['order_after_refunds_centavos']) && $assessment->expected_vendor_cash_centavos !== null) {
-            $retained = (int) $payment['order_after_refunds_centavos'];
-            $payment['net_remittance_centavos'] = $retained === 0 ? 0 : $retained - (int) $assessment->withheld_centavos;
-        }
-
-        return array_replace(array_fill_keys($columns, null), $payment) + self::paymentAssessment($assessment);
+        return array_replace(array_fill_keys($columns, null), $payment);
     }
 
     /** @return array<string, mixed> */
@@ -854,14 +716,7 @@ final class VendorFinanceService
                 'refunded_centavos' => $reimbursed, 'net_collected_centavos' => max(0, (int) $row->cash_collected_centavos - $reimbursed),
                 'gross_centavos' => (int) $row->obligation_centavos, 'principal_centavos' => (int) $row->obligation_centavos, 'buyer_processing_fee_centavos' => 0,
                 'collected_centavos' => (int) $row->cash_collected_centavos, 'online_credited_centavos' => (int) $row->online_credited_centavos, 'remaining_centavos' => (int) $row->remaining_centavos,
-                'channel' => (string) $row->payment_method, 'environment' => 'TEST', 'evidence_origin' => 'VENDOR_RECORD', 'at' => self::iso($row->at)], null);
-        }
-        if ($tab === 'PAYMENTS' && $row->row_kind === 'REMITTANCE') {
-            return self::paymentRow(['id' => (string) $row->id, 'kind' => 'REMITTANCE', 'order_id' => (string) $row->order_id, 'reference' => (string) $row->order_reference,
-                'purpose' => 'REMITTANCE_ASSESSMENT', 'status' => 'ASSESSED', 'refund_state' => 'NOT_REQUESTED',
-                'gross_centavos' => (int) $row->principal_centavos, 'principal_centavos' => null, 'buyer_processing_fee_centavos' => null,
-                'refunded_centavos' => null, 'net_collected_centavos' => null, 'collected_centavos' => (int) $row->collections_centavos, 'remaining_centavos' => null,
-                'channel' => null, 'environment' => (string) $row->environment, 'evidence_origin' => 'SIMULATED', 'at' => self::iso($row->created_at)], $row);
+                'channel' => (string) $row->payment_method, 'environment' => 'TEST', 'evidence_origin' => 'VENDOR_RECORD', 'at' => self::iso($row->at)]);
         }
 
         return match ($tab) {
@@ -877,43 +732,14 @@ final class VendorFinanceService
                 'net_collected_centavos' => $row->state === 'PAID' ? max(0, (int) $row->principal_centavos - (int) ($row->principal_refunded_centavos ?? 0)) : 0,
                 'gross_centavos' => (int) $row->principal_centavos, 'principal_centavos' => (int) $row->principal_centavos, 'buyer_processing_fee_centavos' => (int) $row->processing_fee_centavos,
                 'collected_centavos' => $row->state === 'PAID' ? (int) $row->principal_centavos : 0, 'remaining_centavos' => 0,
-                'order_after_refunds_centavos' => $row->state === 'PAID'
-                    ? max(0, (int) ($row->assessment->principal_centavos ?? $row->principal_centavos) - (int) ($row->principal_refunded_centavos ?? 0)) : null,
-                'channel' => $row->channel_code, 'environment' => (string) $row->environment, 'evidence_origin' => (string) $row->evidence_origin, 'at' => self::iso($row->paid_at ?? $row->created_at)], $row->assessment ?? null),
+                'channel' => $row->channel_code, 'environment' => (string) $row->environment, 'evidence_origin' => (string) $row->evidence_origin, 'at' => self::iso($row->paid_at ?? $row->created_at)]),
             'PHYSICAL' => ['id' => (string) $row->id, 'reference' => (string) $row->order_reference, 'kind' => (string) $row->record_kind, 'method' => (string) $row->method,
                 'amount_centavos' => (int) $row->amount_centavos, 'remaining_centavos' => (int) $row->remaining_obligation_centavos, 'state' => (string) $row->state,
                 'evidence_origin' => $row->record_kind === 'ONLINE_BALANCE_CREDIT' ? 'VERIFIED_ONLINE_PAYMENT' : 'VENDOR_RECORD', 'buyer_acknowledged' => $row->buyer_acknowledged_at !== null, 'at' => self::iso($row->recorded_at)],
-            'REMITTANCES' => ['id' => (string) $row->id, 'order_id' => (string) $row->order_id, 'reference' => (string) $row->order_reference, 'collected_centavos' => (int) $row->collections_centavos, 'refunds_centavos' => (int) $row->refunds_centavos,
-                'delivery_centavos' => (int) $row->delivery_centavos, 'vat_centavos' => (int) $row->vat_centavos, 'provider_charge_centavos' => (int) $row->provider_charge_centavos,
-                'gross_basis_centavos' => (int) $row->gross_basis_centavos, 'withheld_centavos' => (int) $row->withheld_centavos, 'expected_cash_centavos' => $row->expected_vendor_cash_centavos === null ? null : (int) $row->expected_vendor_cash_centavos,
-                'commission_deducted_centavos' => 0, 'threshold_status_before' => $row->threshold_status_before, 'threshold_status_after' => $row->threshold_status_after,
-                'g_effective_after_centavos' => $row->g_effective_after_centavos === null ? null : (int) $row->g_effective_after_centavos, 'calculation_state' => (string) $row->calculation_state,                'deduction_evidence_state' => (string) $row->deduction_evidence_state, 'reconciliation_state' => (string) $row->reconciliation_state, 'scenario' => $row->withholding_scenario,
-                'evidence_origin' => 'SIMULATED', 'environment' => (string) $row->environment, 'at' => self::iso($row->created_at)],
             'STATEMENTS' => self::statementView($row),
             'REFUNDS' => ['id' => (string) $row->id, 'order_id' => $row->order_id === null ? null : (string) $row->order_id, 'reference' => (string) ($row->order_reference ?? ''), 'trigger' => (string) $row->trigger, 'target_type' => (string) $row->target_type,
                 'amount_centavos' => (int) $row->amount_centavos, 'state' => (string) $row->state, 'evidence_origin' => $row->evidence_origin, 'at' => self::iso($row->created_at)],
-            default => ['id' => (string) $row->id, 'certificate_type' => (string) $row->certificate_type, 'issuer' => (string) $row->issuer, 'period_start' => (string) $row->period_start,
-                'period_end' => (string) $row->period_end, 'tax_centavos' => (int) $row->tax_centavos, 'verification_state' => (string) $row->verification_state, 'origin' => (string) $row->document_origin],
-        };
-    }
-
-    public static function statusLabel(string $status): string
-    {
-        return match ($status) {
-            'RELIEF_ACTIVE' => 'Relief active — no withholding',
-            'SUBJECT_STANDARD' => 'Subject to withholding — standard',
-            'SUBJECT_THRESHOLD_BREACHED' => 'Subject to withholding — threshold crossed',
-            'SUBJECT_PRIOR_YEAR' => 'Subject to withholding — prior year above threshold',
-            'UNDER_REVIEW' => 'Under review — assessed at the standard rate',
-            default => 'No remittance assessed yet this taxable year',
-        };
-    }
-
-    public static function statusIcon(string $status): string
-    {
-        return match ($status) {
-            'RELIEF_ACTIVE' => 'shield-check', 'SUBJECT_THRESHOLD_BREACHED' => 'alert-octagon', 'SUBJECT_PRIOR_YEAR' => 'history',
-            'UNDER_REVIEW' => 'search', 'SUBJECT_STANDARD' => 'percent', default => 'circle-dashed',
+            default => throw new AuthenticationException('VALIDATION_FAILED', 'Unknown Transaction History tab.', 422),
         };
     }
 

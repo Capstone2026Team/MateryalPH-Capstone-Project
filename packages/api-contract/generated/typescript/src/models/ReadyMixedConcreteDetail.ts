@@ -13,14 +13,6 @@
  */
 
 import { mapValues } from '../runtime';
-import type { ReadyMixedConcreteSiteInspection } from './ReadyMixedConcreteSiteInspection';
-import {
-    ReadyMixedConcreteSiteInspectionFromJSON,
-    ReadyMixedConcreteSiteInspectionFromJSONTyped,
-    ReadyMixedConcreteSiteInspectionToJSON,
-    ReadyMixedConcreteSiteInspectionToJSONTyped,
-} from './ReadyMixedConcreteSiteInspection';
-
 /**
  * Ready-Mixed Concrete (owner decision 2026-10-16). Quantity is the order volume in m³, each variant is one Required PSI class, and delivery is Site Delivery by Concrete Mixer Truck / Transit Mixer only.
  * @export
@@ -50,10 +42,6 @@ export interface ReadyMixedConcreteDetail {
     /**
      *
      */
-    siteInspection: ReadyMixedConcreteSiteInspection;
-    /**
-     *
-     */
     notice: string;
 }
 
@@ -78,7 +66,6 @@ export function instanceOfReadyMixedConcreteDetail(value: object): value is Read
     if ((value as Record<string, any>)['deliveryVehicle'] !== 'CONCRETE_MIXER' && (value as Record<string, any>)['delivery_vehicle'] !== 'CONCRETE_MIXER') return false;
 
     if ((!('siteDeliveryOnly' in (value as Record<string, any>)) && !('site_delivery_only' in (value as Record<string, any>))) || ((value as Record<string, any>)['siteDeliveryOnly'] === undefined && (value as Record<string, any>)['site_delivery_only'] === undefined)) return false;
-    if ((!('siteInspection' in (value as Record<string, any>)) && !('site_inspection' in (value as Record<string, any>))) || ((value as Record<string, any>)['siteInspection'] === undefined && (value as Record<string, any>)['site_inspection'] === undefined)) return false;
     if (!('notice' in value) || value['notice'] === undefined) return false;
     return true;
 }
@@ -98,7 +85,6 @@ export function ReadyMixedConcreteDetailFromJSONTyped(json: any, ignoreDiscrimin
         'strengthLabel': json['strength_label'],
         'deliveryVehicle': json['delivery_vehicle'],
         'siteDeliveryOnly': json['site_delivery_only'],
-        'siteInspection': ReadyMixedConcreteSiteInspectionFromJSON(json['site_inspection']),
         'notice': json['notice'],
     };
 }
@@ -119,7 +105,6 @@ export function ReadyMixedConcreteDetailToJSONTyped(value?: ReadyMixedConcreteDe
         'strength_label': value['strengthLabel'],
         'delivery_vehicle': value['deliveryVehicle'],
         'site_delivery_only': value['siteDeliveryOnly'],
-        'site_inspection': ReadyMixedConcreteSiteInspectionToJSON(value['siteInspection']),
         'notice': value['notice'],
     };
 }

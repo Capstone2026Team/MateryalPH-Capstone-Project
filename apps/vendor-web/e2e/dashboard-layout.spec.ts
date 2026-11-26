@@ -83,6 +83,7 @@ async function mockDashboard(page: Page, portal: 'vendor' | 'admin', restricted 
         insights.orders.kpis.net_sales_centavos = { value: 3033725, previous: 0, change_percent: null }
       }
       if (empty === true) {
+        insights.traffic.store_visits.count = 0
         insights.orders.series = []
         insights.orders.pipeline = []
         insights.orders.incoming = []
@@ -332,8 +333,8 @@ test('Vendor secondary dashboard cards explain calculations without resizing or 
   const directory = resolve('../../.tmp/dashboard-secondary-cards')
   mkdirSync(directory, { recursive: true })
   for (const [tab, titles] of [
-    ['Overview', ['Earnings', 'Gross sales', 'Average order value', 'Orders confirmed']],
-    ['Traffic & Volume', ['Demand funnel', 'Order mix', 'Requests and confirmations per day']],
+    ['Overview', ['Earnings', 'Gross sales', 'Store viewership', 'Orders confirmed']],
+    ['Traffic & Volume', ['Order mix', 'Requests and confirmations per day']],
     ['Disputes & Quality', ['Open cases', 'Dispute rate', 'Validated returns', 'Fulfillment issues reported', 'Cases filed per day', 'Issue types', 'Open cases by status', 'Cancellation']],
   ] as const) {
     await page.getByRole('tab', { name: tab, exact: true }).click()
@@ -500,7 +501,8 @@ test('Vendor dashboard switches sections without stacking reports', async ({ pag
   await expect(page.getByRole('region', { name: 'Store workspace', exact: true })).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Priority actions', exact: true })).toBeVisible()
   await expect(page.getByRole('img', { name: /Orders confirmed per day/ })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Incoming order requests', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Incoming order requests', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Order activity', exact: true }).getByRole('button', { name: /forecast/i })).toHaveCount(0)
   const chartCards = ['Sales trend', 'Order activity', 'Sales by category', 'Store performance'].map(name => page.getByRole('region', { name, exact: true }))
   for (const card of chartCards) await expect(card).toBeVisible()
   const bounds = await Promise.all(chartCards.map(card => card.boundingBox()))
@@ -530,7 +532,7 @@ test('Vendor dashboard switches sections without stacking reports', async ({ pag
   await expect(tableTrigger).toBeFocused()
   const navigation = page.getByRole('tablist', { name: 'Workspace sections' })
   await expect(navigation.getByRole('tab')).toHaveText(['Overview', 'Traffic & Volume', 'Disputes & Quality'])
-  for (const [tab, region, name] of [['Traffic & Volume', 'Demand funnel', 'vendor-traffic'], ['Disputes & Quality', 'Issue types', 'vendor-quality']] as const) {
+  for (const [tab, region, name] of [['Traffic & Volume', 'Order mix', 'vendor-traffic'], ['Disputes & Quality', 'Issue types', 'vendor-quality']] as const) {
     await navigation.getByRole('tab', { name: tab, exact: true }).click()
     await expect(page.getByRole('region', { name: region, exact: true })).toBeVisible()
     await expectEqualCardRows(page)
@@ -540,10 +542,11 @@ test('Vendor dashboard switches sections without stacking reports', async ({ pag
   await page.clock.fastForward(30_000)
   await expect.poll(() => reads.vendor).toBe(2)
   await expect(page.getByRole('main').getByText('Updated Supply', { exact: true })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Demand funnel', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Order mix', exact: true })).toBeVisible()
   await navigation.getByRole('tab', { name: 'Overview', exact: true }).focus()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('region', { name: 'Incoming order requests', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Incoming order requests', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Order activity', exact: true })).toBeVisible()
 })
 
 test('Vendor dashboard uses shared compact activity rows and consistent distribution donuts', async ({ page }) => {
@@ -1001,7 +1004,19 @@ test('Vendor dashboard summary preserves API trend indicators', async ({ page })
   const summary = page.getByRole('region', { name: 'At a glance', exact: true })
   const sales = summary.getByRole('term').filter({ hasText: 'Gross sales' }).locator('..')
   const earnings = summary.getByRole('term').filter({ hasText: 'Earnings' }).locator('..')
-  await expect(summary.getByRole('term')).toHaveText(['Earnings', 'Gross sales', 'Average order value', 'Orders confirmed'])
+  await expect(summary.getByRole('term')).toHaveText(['Earnings', 'Gross sales', 'Store viewership', 'Orders confirmed'])
+  const viewership = summary.getByRole('term').filter({ hasText: 'Store viewership' }).locator('..')
+  await expect(viewership.getByText('842', { exact: true })).toBeVisible()
+  await expect(viewership).not.toContainText('₱')
+  const hintBottomGap = await viewership.evaluate(card => {
+    const hint = card.querySelector('.mp-analytics-metric-hint')!
+    const style = getComputedStyle(card)
+    return Math.abs(card.getBoundingClientRect().bottom - hint.getBoundingClientRect().bottom - parseFloat(style.paddingBottom) - parseFloat(style.borderBottomWidth))
+  })
+  expect(hintBottomGap).toBeLessThanOrEqual(1)
+  await viewership.getByRole('button', { name: 'How this is calculated: Store viewership' }).click()
+  await expect(page.getByRole('dialog', { name: 'Store viewership' })).toContainText('once per Buyer per Asia/Manila day')
+  await page.keyboard.press('Escape')
   await expect(summary.locator('.mp-metric-card-accent')).toHaveCount(1)
   await expect(sales).not.toHaveClass(/mp-metric-card-accent/)
   await expect(earnings).toHaveClass(/mp-metric-card-accent/)
@@ -1029,8 +1044,8 @@ test('Vendor summary retains indicators for the screenshot amounts with no previ
   const summary = page.getByRole('region', { name: 'At a glance', exact: true })
   await expect(summary.getByText('₱34,870.20', { exact: true })).toBeVisible()
   await expect(summary.getByText('₱30,622.75', { exact: true })).toBeVisible()
-  await expect(summary.getByText('₱4,358.78', { exact: true })).toBeVisible()
-  await expect(summary.getByRole('term')).toHaveText(['Earnings', 'Gross sales', 'Average order value', 'Orders confirmed'])
+  await expect(summary.getByText('842', { exact: true })).toBeVisible()
+  await expect(summary.getByRole('term')).toHaveText(['Earnings', 'Gross sales', 'Store viewership', 'Orders confirmed'])
   for (const [label, reason] of [['Gross sales', 'No sales in previous 33 days'], ['Earnings', 'No earnings in previous 33 days'], ['Orders confirmed', 'No confirmed orders in previous 33 days']] as const) {
     const card = summary.getByRole('term').filter({ hasText: label }).locator('..')
     await expect(card.getByText('No comparison', { exact: true })).toBeVisible()
@@ -1067,7 +1082,7 @@ test('empty analytics retain grey graph frames and the dashboard date filter', a
   await expect(page.getByRole('img', { name: 'Earnings, refunds and cancelled sales per day: No sales in this period.' })).toBeVisible()
   await expect(page.getByRole('img', { name: 'Orders confirmed per day: No orders in this period.' })).toBeVisible()
   await expect(page.getByRole('img', { name: 'Variants by stock status: No active variants yet.' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Incoming order requests', exact: true })).toContainText('No order requests are waiting for a decision.')
+  await expect(page.getByRole('region', { name: 'Incoming order requests', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Last 30 days', exact: true })).toBeVisible()
   await expectEqualCardRows(page)
   await capture(page, 'vendor-empty-overview')

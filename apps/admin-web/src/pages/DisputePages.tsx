@@ -33,7 +33,7 @@ export function AdminDisputeQueuePage() {
   const total = typeof meta?.total === 'number' ? meta.total : null
   const lastPage = Math.max(1, Math.ceil((total ?? 0) / (meta?.perPage ?? 25)), meta?.hasMore ? page + 1 : 1)
   const href = (id: string) => `/disputes/${id}${context}`
-  const identity = (row: DisputeSummary) => <span className="grid min-w-0 gap-0.5"><Link to={href(row.id)} className="inline-flex min-h-11 items-center font-semibold text-action-primary underline-offset-4 hover:underline">{row.reference}</Link><span className="text-xs text-text-secondary">Order {row.orderReference}</span><span className="text-xs text-text-secondary">{row.buyerName ?? 'Buyer'} v. {row.vendorName}</span></span>
+  const identity = (row: DisputeSummary) => <span className="grid min-w-0 gap-0.5"><Link to={href(row.id)} className="inline-flex min-h-11 items-center font-semibold text-text-action underline-offset-4 hover:underline">{row.reference}</Link><span className="text-xs text-text-secondary">Order {row.orderReference}</span><span className="text-xs text-text-secondary">{row.buyerName ?? 'Buyer'} v. {row.vendorName}</span></span>
   const columns: RecordColumn<DisputeSummary>[] = [
     { key: 'case', header: 'Case · parties', cell: identity },
     { key: 'issue', header: 'Issue · requested remedy', cell: row => <span className="grid gap-0.5"><span className="font-semibold">{disputeIssueLabel(row.issueType)}</span><span className="text-xs text-text-secondary">{disputeRemedyLabel(row.requestedRemedy)}{row.requestedAmountCentavos ? ` · ${formatPesoCentavos(row.requestedAmountCentavos)}` : ''}</span></span> },
@@ -101,7 +101,7 @@ function DisputeCase({ caseId }: { caseId: string }) {
     <DisputeDeadlines deadlines={detail.deadlines} onExpire={reload} />
     <section className="flex min-w-0 flex-wrap items-center justify-between gap-3 mp-card mp-card-padded" aria-label="Linked order">
       <div><h2 className="font-semibold">Order {detail.order.reference}</h2><p className="mt-1 text-sm text-text-secondary">Review all order items, recorded payments, fulfillment evidence, cancellation, refunds and status history before assessing this case.</p></div>
-      <Link className="inline-flex min-h-11 items-center rounded-control border border-border-default px-4 text-sm font-semibold text-action-primary hover:underline" to={`/audit/orders/${detail.order.id}?${new URLSearchParams({ ...Object.fromEntries(params), caseId: detail.id })}`}>View full order · read only</Link>
+      <Link className="inline-flex min-h-11 items-center rounded-control border border-border-default px-4 text-sm font-semibold text-text-action hover:underline" to={`/audit/orders/${detail.order.id}?${new URLSearchParams({ ...Object.fromEntries(params), caseId: detail.id })}`}>View full order · read only</Link>
     </section>
     <div className="mp-queue-detail-columns">
       <div className="mp-queue-detail-stack">

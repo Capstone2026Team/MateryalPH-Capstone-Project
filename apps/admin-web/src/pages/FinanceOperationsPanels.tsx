@@ -1,15 +1,12 @@
 import {
-  dateRangeFromParams, AnalyticsChartCard, AnalyticsSummary, Button, CalculationHelp, ChartDataTable, CommissionCreditsExplanation, DashboardPanel, DateFilter, DenseLedgerTable, Field, FilterChips, FinanceBreakdownPanel, FinanceQueueWorkspace, FinanceRecordFacts, FormDialog, PlatformEarningsBreakdown, MethodNote, PaymentChannelList, StatusBadge, StatusMessage, TrendLineChart,
-  analyticsDay, formatChartDay, formatChartMonth, formatCompactCentavos, formatManilaDateTime, formatPesoCentavos,
+  AnalyticsChartCard, AnalyticsSummary, CalculationHelp, ChartDataTable, CommissionCreditsExplanation, DashboardPanel, FinanceBreakdownPanel, PlatformEarningsBreakdown, MethodNote, PaymentChannelList, TrendLineChart,
+  analyticsDay, formatChartDay, formatChartMonth, formatCompactCentavos, formatPesoCentavos,
   type DateFilterRange,
 } from '@materyalph/web-ui'
-import { useId, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, } from 'react-router-dom'
 import { Landmark, Percent, Wallet } from 'lucide-react'
-import { Paged } from '../components/OperationsKit'
-import { approveRemittanceReconciliation, financeKpis, listChannelFees, remittanceQueue, type FinanceKpi, type FinanceKpis, type RemittanceQueueRow } from '../lib/finance-api'
-import { label as humanize, useLoad, usePaged, useProtectedAction } from '../lib/operations-hooks'
-import { problemText } from '../lib/operations-api'
+import { financeKpis, listChannelFees, type FinanceKpi, type FinanceKpis } from '../lib/finance-api'
+import { useLoad, } from '../lib/operations-hooks'
 import { ErrorState, LoadingState } from './PhaseThreeAdminPages'
 
 /**
@@ -90,18 +87,16 @@ function FinanceOverview({ data }: { data: FinanceKpis }) {
             column('Approved credits', points.map(point => point.creditsCentavos)), column('Commission refunds', points.map(point => point.refundedCentavos)),
           ]} />
         </AnalyticsChartCard>
-        <DashboardPanel density="compact" title="Deductions and tax records" description="Recorded charges and evidence. Vendor withholding is separate from platform earnings.">
+        <DashboardPanel density="compact" title="Deductions and tax records" description="Recorded charges and evidence. Fee VAT and processing costs are recorded separately.">
           <dl className="mp-finance-fee-totals">{[
             { key: 'processing_expense', label: 'Platform processing costs', hint: 'Provider charges on commission payments; absorbed by the platform.' },
             { key: 'fee_vat', label: 'Output VAT on fees', hint: 'The VAT portion of commission charges, under the recorded platform tax profile.' },
             { key: 'fee_credits', label: 'Approved commission credits', hint: 'Already deducted from platform commission charges.' },
-            { key: 'assessed_cwt', label: 'Creditable withholding tax', hint: 'Vendor tax credit records. Never platform revenue or a second platform deduction.' },
-            { key: 'reported_deductions', label: 'Provider-reported deductions', hint: 'Reconciliation evidence; not added to platform processing costs.' },
           ].map(item => <div key={item.key}><dt className="flex min-h-11 items-center justify-between gap-2 text-xs text-text-secondary"><span>{item.label}</span><CalculationHelp title={item.label}><p>{data.finance.find(figure => figure.key === item.key)?.definition ?? item.hint}</p></CalculationHelp></dt><dd className="text-base font-semibold tabular-nums">{formatPesoCentavos(finance(item.key))}</dd><dd className="mp-finance-caption">{item.hint}</dd></div>)}</dl>
         </DashboardPanel>
       </div>
       <DashboardPanel density="compact" title="Commission billing" description="Issued statements and current balances, filtered by statement issue date."
-        action={<Link className="inline-flex min-h-11 items-center text-xs font-semibold text-action-primary underline underline-offset-4" to="/finance?view=statements">Manage statements</Link>}>
+        action={<Link className="inline-flex min-h-11 items-center text-xs font-semibold text-text-action underline underline-offset-4" to="/finance?view=statements">Manage statements</Link>}>
         <div className="grid gap-4">
           <dl className="mp-finance-product-totals">{[
             ['Issued commission bills', finance('billed')], ['Outstanding receivables', receivables], ['Overdue receivables', overdue],
@@ -119,7 +114,7 @@ function FinanceOverview({ data }: { data: FinanceKpis }) {
     </section>
 
     <MethodNote label="What every figure means">
-      <p className="mb-2">{data.scenario}</p>
+      <p className="mb-2">Dates use Asia/Manila. Collections and earnings use their recorded event dates.</p>
       {points.length > 0 && <p className="mb-4">{`Charted by ${unit} · ${formatLabel(dates[0] ?? '')}${points.length > 1 ? ` – ${formatLabel(dates.at(-1) ?? '')}` : ''} (Asia/Manila)`}</p>}
       <div className="grid gap-4 md:grid-cols-2">{[['Platform figures', data.finance]].map(([title, items]) => <div key={String(title)} className="min-w-0">
         <p className="font-semibold text-text-strong">{String(title)}</p>
@@ -130,82 +125,13 @@ function FinanceOverview({ data }: { data: FinanceKpis }) {
 }
 
 /** The same channel grid used in Vendor Finance, with the platform's published TEST schedule. */
-function FinanceOverviewChannels() {
+export function FinanceOverviewChannels({ compact = false }: { compact?: boolean }) {
   const channels = useLoad(listChannelFees, [])
-  return <DashboardPanel density="compact" title="Online payment channels" description="Published TEST rates for commission payments. The platform absorbs these processing charges.">
-    {channels.error ? <ErrorState message={channels.error} onRetry={channels.retry} /> : !channels.data ? <LoadingState /> : <PaymentChannelList layout="grid" caption="Commission payment channels" channels={channels.data.map(channel => ({
+  return <DashboardPanel density="compact" title="Online payment channels" {...(!compact ? { description: 'Published TEST rates for commission payments. The platform absorbs these processing charges.' } : {})}>
+    {channels.error ? <ErrorState message={channels.error} onRetry={channels.retry} /> : !channels.data ? <LoadingState /> : <PaymentChannelList layout="grid" showLogos={compact} showRates={!compact} caption="Commission payment channels" channels={channels.data.map(channel => ({
       code: channel.code, displayName: channel.displayName, available: channel.enabled, refundSupported: channel.refundSupported,
       unavailableReason: channel.disabledReason,
       rateLabel: `${(channel.ratePpm / 10000).toFixed(2)}%${channel.fixedCentavos > 0 ? ` + ${formatPesoCentavos(channel.fixedCentavos)}` : ''} · ${channel.rateIncludesVat ? 'VAT included' : `${channel.feeVatBasisPoints / 100}% VAT on fee`}`,
     }))} />}
   </DashboardPanel>
-}
-
-export function RemittanceQueue() {
-  const [params] = useSearchParams()
-  const [state, setStateFilter] = useState(() => {
-    const requested = params.get('state')
-    return requested === 'PENDING' || requested === 'ALL' ? 'PENDING' : requested === 'RECONCILED' ? 'RECONCILED' : 'RECONCILIATION_EXCEPTION'
-  })
-  const [range, setRange] = useState(() => dateRangeFromParams(params))
-  const [approving, setApproving] = useState<RemittanceQueueRow | null>(null)
-  const [notice, setNotice] = useState('')
-  const paged = usePaged(page => remittanceQueue(page, state, range), [state, range.from, range.to])
-  return <FinanceQueueWorkspace title="Remittance reconciliation" description="Recorded tax amounts and FIN-04A threshold changes. Taxpayer identifiers are masked."
-    filters={<FilterChips label="Reconciliation state" chips={[{ value: 'RECONCILIATION_EXCEPTION', label: 'Exceptions' }, { value: 'PENDING', label: 'Pending' }, { value: 'RECONCILED', label: 'Reconciled' }]} value={state} onChange={setStateFilter} />}
-    dateFilter={<DateFilter title="Remittance dates" value={range} onChange={setRange} persistSelection={!params.has('from') && !params.has('to')} />}
-    note={state === 'PENDING' ? <p>Matching TEST remittances reconcile automatically. Missed records are retried every minute. Superadmin or Finance Admin can use backup approval after the same source checks. This does not confirm a BIR payment.</p> : <p>TEST reconciliation does not confirm a BIR payment. Resolve exceptions through the finance work queue.</p>}>
-    {notice && <div className="p-4"><StatusMessage tone="success">{notice}</StatusMessage></div>}
-    <Paged embedded state={paged} empty="No remittances in this state.">
-      {items => <div className="mp-finance-reconciliation-ledger"><DenseLedgerTable<RemittanceQueueRow> compact responsive caption="Remittance assessments" rows={items} rowKey={row => row.id} columns={[
-        { key: 'order', header: 'Order / Vendor', cell: row => <div className="grid gap-1"><p className="font-semibold">{row.orderReference}</p><p className="text-[13px] text-text-secondary">{row.vendorName}</p><p className="text-xs text-text-secondary">Taxpayer …{row.taxpayerKeySuffix}</p></div> },
-        { key: 'amounts', header: 'Recorded amounts', cell: row => <FinanceRecordFacts items={[
-          ['Tax basis', formatPesoCentavos(Number(row.components.gross_basis_centavos ?? 0))],
-          ['Withholding', formatPesoCentavos(Number(row.components.withheld_centavos ?? 0))],
-          ['Reported', row.components.reported_withheld_centavos === null || row.components.reported_withheld_centavos === undefined ? '—' : formatPesoCentavos(Number(row.components.reported_withheld_centavos))],
-        ]} /> },
-        { key: 'threshold', header: 'Withholding threshold', cell: row => <FinanceRecordFacts items={[
-          ['Before', humanize(row.thresholdStatusBefore ?? 'NONE')], ['After', humanize(row.thresholdStatusAfter ?? 'NONE')],
-          ...(row.gEffectiveAfterCentavos !== null && row.gEffectiveAfterCentavos !== undefined ? [['Recorded total', formatPesoCentavos(row.gEffectiveAfterCentavos)] as [string, string]] : []),
-        ]} /> },
-        { key: 'states', header: 'Reconciliation / review', cell: row => <div className="grid justify-items-start gap-2 text-[13px]">
-          <StatusBadge label={row.calculationState === 'VOIDED' ? 'Voided · History' : humanize(row.reconciliationState)} tone={row.calculationState === 'VOIDED' ? 'neutral' : row.reconciliationState === 'RECONCILED' ? 'success' : row.reconciliationState === 'PENDING' ? 'neutral' : 'error'} />
-          <div className="grid gap-1 text-text-secondary"><p>Calculation: {humanize(row.calculationState)}</p><p>Evidence: {humanize(row.deductionEvidenceState)}</p></div>
-          {row.reconciliationMethod && <p>{row.reconciliationMethod === 'AUTOMATIC' ? 'Automatic · Demo' : 'Backup approval · Demo'}{row.reconciliationActorRole && row.reconciliationActorRole !== 'SYSTEM' ? ` · ${row.reconciliationActorRole === 'ADMIN_SUPERADMIN' ? 'Superadmin' : 'Finance Admin'}` : ''}</p>}
-          {row.reconciledAt && <p className="text-xs text-text-secondary">{formatManilaDateTime(row.reconciledAt)}</p>}
-          {row.canApproveReconciliation && <Button variant="secondary" onClick={() => { setNotice(''); setApproving(row) }}>Backup approval</Button>}
-          {row.reviewItemId && <Link className="inline-flex min-h-11 items-center font-semibold text-action-primary underline-offset-4 hover:underline" to="/audit">Audit log</Link>}
-        </div> },
-      ]} /></div>}
-    </Paged>
-    {approving && <RemittanceApprovalDialog row={approving} onClose={() => setApproving(null)} onSaved={() => { setApproving(null); setNotice('Recorded TEST remittance reconciled through backup approval.'); paged.reload() }} />}
-  </FinanceQueueWorkspace>
-}
-
-function RemittanceApprovalDialog({ row, onClose, onSaved }: { row: RemittanceQueueRow; onClose: () => void; onSaved: () => void }) {
-  const formId = useId()
-  const [key] = useState(() => crypto.randomUUID())
-  const [reason, setReason] = useState('')
-  const [error, setError] = useState('')
-  const action = useProtectedAction()
-  async function save() {
-    if (action.busy) return
-    setError('')
-    if (reason.trim().length < 10) { setError('Describe the approval reason in at least 10 characters.'); return }
-    const result = await action.run('Approve recorded remittance reconciliation', () => approveRemittanceReconciliation(row.id, row.sourceVersion, reason.trim(), key))
-    if (result.ok) onSaved()
-    else setError(problemText(result.problem))
-  }
-  return <>
-    <FormDialog open size="compact" title="Backup remittance approval" description="Superadmin and Finance Admin only. The recorded collection, calculation and ledger must match. Approval cannot override a mismatch or record a BIR payment." busy={action.busy} onClose={onClose}
-      footer={<div className="flex justify-end gap-3"><Button variant="secondary" disabled={action.busy} onClick={onClose}>Cancel</Button><Button type="submit" form={formId} disabled={action.busy}>{action.busy ? 'Approving…' : 'Approve reconciliation'}</Button></div>}>
-      <form id={formId} onSubmit={event => { event.preventDefault(); void save() }}><fieldset className="grid gap-4" disabled={action.busy}>
-        <p className="text-sm"><strong>{row.orderReference}</strong> · {row.vendorName}</p>
-        <p className="text-sm">Recorded withholding: {formatPesoCentavos(Number(row.components.withheld_centavos ?? 0))} · TEST / Demo</p>
-        {error && <StatusMessage tone="error">{error}</StatusMessage>}
-        <Field label="Approval reason" required minLength={10} maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} hint="Explain why backup approval is needed and which recorded sources you checked." />
-      </fieldset></form>
-    </FormDialog>
-    {action.dialog}
-  </>
 }

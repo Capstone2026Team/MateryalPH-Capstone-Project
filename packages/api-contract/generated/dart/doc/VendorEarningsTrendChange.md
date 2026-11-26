@@ -13,9 +13,6 @@ Name | Type | Description | Notes
 **onlineRefundsCentavos** | **num** |  |
 **buyerProcessingFeesCentavos** | **num** |  |
 **physicalCollectionsCentavos** | **num** |  |
-**providerChargesCentavos** | **num** |  |
-**simulatedCwtCentavos** | **num** |  |
-**estimatedRemittanceCashCentavos** | **num** |  |
 **earnedCommissionCentavos** | **num** |  |
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

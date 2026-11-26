@@ -518,22 +518,6 @@ class VariantOfferView {
   bool get wholeUnits => quantityStep == '1';
 }
 
-/// The Buyer's open free site inspection with a store, if any.
-@immutable
-class OpenSiteInspectionView {
-  const OpenSiteInspectionView({
-    required this.id,
-    required this.status,
-    required this.conversationId,
-  });
-
-  final String id;
-
-  /// REQUESTED or SCHEDULED.
-  final String status;
-  final String conversationId;
-}
-
 /// Ready-Mixed Concrete (owner decision 2026-10-16): the quantity is the order
 /// volume in m³, each option is one Required PSI class, and delivery is Site
 /// Delivery by Concrete Mixer Truck / Transit Mixer only.
@@ -544,16 +528,12 @@ class ReadyMixedConcreteView {
     required this.strengthAttribute,
     required this.strengthLabel,
     required this.notice,
-    required this.siteInspectionAvailable,
-    this.openInspection,
   });
 
   final String quantityLabel;
   final String strengthAttribute;
   final String strengthLabel;
   final String notice;
-  final bool siteInspectionAvailable;
-  final OpenSiteInspectionView? openInspection;
 }
 
 @immutable

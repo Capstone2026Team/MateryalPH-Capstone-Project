@@ -18,11 +18,14 @@ final class EmailOtpMail extends Mailable
         public readonly string $code,
         public readonly string $purpose,
         public readonly int $expiresInMinutes,
+        public readonly ?string $accountType = null,
     ) {}
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Your MateryalPH verification code');
+        $role = in_array($this->accountType, ['BUYER', 'VENDOR', 'ADMIN'], true) ? ucfirst(strtolower($this->accountType)).' ' : '';
+
+        return new Envelope(subject: 'Your MateryalPH '.$role.'verification code');
     }
 
     public function content(): Content
@@ -33,6 +36,7 @@ final class EmailOtpMail extends Mailable
                 'code' => $this->code,
                 'purpose' => $this->purpose,
                 'expiresInMinutes' => $this->expiresInMinutes,
+                'accountType' => $this->accountType,
             ],
         );
     }

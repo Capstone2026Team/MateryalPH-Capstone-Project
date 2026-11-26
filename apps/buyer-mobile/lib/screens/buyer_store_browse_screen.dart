@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:materyalph_api_client/materyalph_api_client.dart';
@@ -45,7 +47,16 @@ class BuyerStoreRepository {
     );
     final profile = response.data?.data;
     if (profile == null) throw StateError('Store Profile is unavailable.');
+    unawaited(_recordView(id));
     return profile;
+  }
+
+  Future<void> _recordView(String id) async {
+    try {
+      await _client.getStoresApi().recordStoreView(storeId: id);
+    } catch (_) {
+      // Optional analytics must never delay or interrupt opening the Store Profile.
+    }
   }
 }
 
@@ -345,9 +356,9 @@ class _BuyerPublicStoreProfileScreenState
                         ? TabAlignment.start
                         : TabAlignment.fill,
                     labelPadding: const EdgeInsets.symmetric(horizontal: 8),
-                    labelColor: BuyerTheme.action,
-                    unselectedLabelColor: BuyerTheme.ink,
-                    indicatorColor: BuyerTheme.action,
+                    labelColor: BuyerTheme.of(context).action,
+                    unselectedLabelColor: BuyerTheme.of(context).ink,
+                    indicatorColor: BuyerTheme.of(context).action,
                     indicatorWeight: 3,
                     dividerColor: Colors.transparent,
                     labelStyle: const TextStyle(
@@ -437,7 +448,7 @@ class _TabBarDelegate extends SliverPersistentHeaderDelegate {
       children: [
         SizedBox(height: topInset),
         Expanded(child: tabBar),
-        const Divider(height: 1, color: BuyerTheme.border),
+        Divider(height: 1, color: BuyerTheme.of(context).border),
       ],
     ),
   );
@@ -528,8 +539,11 @@ class _StoreHeader extends StatelessWidget {
                 height: _logo,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white,
-                  border: Border.all(color: Colors.white, width: 3),
+                  color: BuyerTheme.of(context).surface,
+                  border: Border.all(
+                    color: BuyerTheme.of(context).surface,
+                    width: 3,
+                  ),
                   boxShadow: const [
                     BoxShadow(color: Color(0x33000000), blurRadius: 6),
                   ],
@@ -586,7 +600,9 @@ class _StoreHeader extends StatelessWidget {
                 _MetaItem(
                   icon: open ? LucideIcons.circleCheck : LucideIcons.clock,
                   label: open ? 'Open now' : 'Closed now',
-                  color: open ? BuyerTheme.successStrong : BuyerTheme.muted,
+                  color: open
+                      ? BuyerTheme.of(context).successStrong
+                      : BuyerTheme.of(context).muted,
                   strong: true,
                 ),
               if (distanceMeters != null)
@@ -631,20 +647,20 @@ class _MetaItem extends StatelessWidget {
   const _MetaItem({
     required this.icon,
     required this.label,
-    this.color = BuyerTheme.muted,
+    this.color,
     this.strong = false,
   });
 
   final IconData icon;
   final String label;
-  final Color color;
+  final Color? color;
   final bool strong;
 
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 16, color: color),
+      Icon(icon, size: 16, color: color ?? BuyerTheme.of(context).muted),
       const SizedBox(width: 6),
       Flexible(
         child: Text(
@@ -652,7 +668,9 @@ class _MetaItem extends StatelessWidget {
           style: TextStyle(
             fontSize: 13,
             fontWeight: strong ? FontWeight.w700 : FontWeight.w500,
-            color: strong ? color : BuyerTheme.ink,
+            color: strong
+                ? color ?? BuyerTheme.of(context).muted
+                : BuyerTheme.of(context).ink,
           ),
         ),
       ),
@@ -685,8 +703,10 @@ class _Media extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fallback = ColoredBox(
-      color: BuyerTheme.brandSoft,
-      child: Center(child: Icon(fallbackIcon, color: BuyerTheme.action)),
+      color: BuyerTheme.of(context).brandSoft,
+      child: Center(
+        child: Icon(fallbackIcon, color: BuyerTheme.of(context).action),
+      ),
     );
     if (url == null) return fallback;
     return Image.network(
@@ -713,14 +733,14 @@ class _Pill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     decoration: BoxDecoration(
-      color: BuyerTheme.canvas,
+      color: BuyerTheme.of(context).canvas,
       borderRadius: BorderRadius.circular(999),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: BuyerTheme.action),
+        Icon(icon, size: 14, color: BuyerTheme.of(context).action),
         const SizedBox(width: 6),
         Flexible(
           child: Text(
@@ -767,9 +787,9 @@ class _ProfileCard extends StatelessWidget {
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: BuyerTheme.of(context).surface,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -803,19 +823,19 @@ class _InlineNote extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     decoration: BoxDecoration(
-      color: BuyerTheme.canvas,
+      color: BuyerTheme.of(context).canvas,
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Row(
       children: [
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               height: 1.4,
-              color: BuyerTheme.muted,
+              color: BuyerTheme.of(context).muted,
             ),
           ),
         ),
@@ -912,15 +932,18 @@ class _StoreDetailsTab extends StatelessWidget {
             ),
             ListTile(
               minTileHeight: 52,
-              leading: const Icon(LucideIcons.phone, color: BuyerTheme.action),
+              leading: Icon(
+                LucideIcons.phone,
+                color: BuyerTheme.of(context).action,
+              ),
               title: const Text('Call'),
               onTap: () => Navigator.pop(sheet, 'tel'),
             ),
             ListTile(
               minTileHeight: 52,
-              leading: const Icon(
+              leading: Icon(
                 LucideIcons.messageSquareText,
-                color: BuyerTheme.action,
+                color: BuyerTheme.of(context).action,
               ),
               title: const Text('Send SMS'),
               onTap: () => Navigator.pop(sheet, 'sms'),
@@ -1014,15 +1037,19 @@ class _StoreDetailsTab extends StatelessWidget {
                           decoration: BoxDecoration(
                             border: index == rows.length - 1
                                 ? null
-                                : const Border(
+                                : Border(
                                     bottom: BorderSide(
-                                      color: BuyerTheme.border,
+                                      color: BuyerTheme.of(context).border,
                                     ),
                                   ),
                           ),
                           child: Row(
                             children: [
-                              Icon(icon, size: 20, color: BuyerTheme.action),
+                              Icon(
+                                icon,
+                                size: 20,
+                                color: BuyerTheme.of(context).action,
+                              ),
                               const SizedBox(width: 14),
                               Expanded(
                                 child: Column(
@@ -1030,9 +1057,9 @@ class _StoreDetailsTab extends StatelessWidget {
                                   children: [
                                     Text(
                                       label,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12,
-                                        color: BuyerTheme.muted,
+                                        color: BuyerTheme.of(context).muted,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
@@ -1044,8 +1071,10 @@ class _StoreDetailsTab extends StatelessWidget {
                                             ? FontWeight.w400
                                             : FontWeight.w700,
                                         color: onTap == null
-                                            ? BuyerTheme.ink
-                                            : BuyerTheme.actionPressed,
+                                            ? BuyerTheme.of(context).ink
+                                            : BuyerTheme.of(
+                                                context,
+                                              ).actionPressed,
                                       ),
                                     ),
                                   ],
@@ -1053,10 +1082,10 @@ class _StoreDetailsTab extends StatelessWidget {
                               ),
                               if (onTap != null) ...[
                                 const SizedBox(width: 8),
-                                const Icon(
+                                Icon(
                                   LucideIcons.phoneOutgoing,
                                   size: 18,
-                                  color: BuyerTheme.action,
+                                  color: BuyerTheme.of(context).action,
                                 ),
                               ],
                             ],
@@ -1113,19 +1142,19 @@ class _StoreRatingSection extends StatelessWidget {
               children: [
                 Text(
                   view.vcs ?? 'New',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 32,
                     height: 1.1,
                     fontWeight: FontWeight.w800,
-                    color: BuyerTheme.action,
+                    color: BuyerTheme.of(context).action,
                   ),
                 ),
                 if (view.vcs != null) ...[
                   const SizedBox(width: 4),
-                  const Icon(
+                  Icon(
                     LucideIcons.star,
                     size: 22,
-                    color: BuyerTheme.action,
+                    color: BuyerTheme.of(context).action,
                     fill: 1,
                   ),
                 ],
@@ -1144,9 +1173,9 @@ class _StoreRatingSection extends StatelessWidget {
                       ),
                       Text(
                         '$count verified store rating${count == 1 ? '' : 's'}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: BuyerTheme.muted,
+                          color: BuyerTheme.of(context).muted,
                         ),
                       ),
                     ],
@@ -1178,12 +1207,12 @@ class _StoreRatingSection extends StatelessWidget {
             VendorBadges(badges: view.badges),
           ],
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'From verified purchases only. Published scores use a rolling 90-day window and appear once enough eligible ratings exist.',
             style: TextStyle(
               fontSize: 12,
               height: 1.5,
-              color: BuyerTheme.muted,
+              color: BuyerTheme.of(context).muted,
             ),
           ),
         ],
@@ -1224,10 +1253,10 @@ class _ScoreBar extends StatelessWidget {
                 if (isVps && value != null)
                   VendorRatingValue(
                     score: value!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: BuyerTheme.action,
+                      color: BuyerTheme.of(context).action,
                     ),
                   )
                 else
@@ -1245,8 +1274,8 @@ class _ScoreBar extends StatelessWidget {
               value: number == null ? 0 : (number / 5).clamp(0, 1),
               minHeight: 6,
               borderRadius: BorderRadius.circular(4),
-              backgroundColor: BuyerTheme.brandSoft,
-              color: BuyerTheme.action,
+              backgroundColor: BuyerTheme.of(context).brandSoft,
+              color: BuyerTheme.of(context).action,
             ),
           ],
         ),
@@ -1371,7 +1400,7 @@ class StoreHoursSection extends StatelessWidget {
       const SizedBox(height: 8),
       Text(
         '${hours.notice} Philippine time (Asia/Manila) · as of ${formatManilaTimestamp(hours.asOf)}.',
-        style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+        style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
       ),
     ],
   );

@@ -103,14 +103,19 @@ test('catalog shows summary tiles, status chips and product cards, with a table 
 })
 
 test('My Products retains 30-day measures while the card opens Product analytics and Edit stays separate', async () => {
+  const owner = await onboarding.getVendorOnboarding()
+  vi.mocked(onboarding.getVendorOnboarding).mockResolvedValue({ ...owner, permissions: [...owner.permissions, 'reviews.view'] })
   const summary: CatalogListingSummary = { id: 'listing-1', displayName: 'Portland cement 40 kg', vendorSku: 'CEM-40', status: 'ACTIVE', complianceStatus: 'VERIFIED', regulated: true, lockVersion: 3, variantCount: 1, minPriceCentavos: 28550, maxPriceCentavos: 28550, publicAvailability: 'IN_STOCK', materialName: 'Portland cement', categoryName: 'Cement and Concrete', unitCode: 'BAG', availableQuantity: '480.0000', primaryImageUrl: null, deletable: false }
   const draft: CatalogListingSummary = { ...summary, id: 'listing-2', displayName: 'Unpublished draft', vendorSku: 'DRAFT-1', status: 'DRAFT', deletable: true }
   vi.mocked(catalog.listListings).mockResolvedValue({ items: [summary, draft], meta: { total: 2, lastPage: 1, statusCounts: { ACTIVE: 1, DRAFT: 1 }, activeOutOfStock: 0 } })
   vi.mocked(productAnalytics.getProductSummaries).mockResolvedValue({ period: { days: 30, from: new Date('2026-09-11'), to: new Date('2026-10-10'), timezone: 'Asia/Manila' },
-    items: [{ listingId: 'listing-1', views: 42, previousViews: 21, viewsChangePercent: 100, viewers: 30, orders: 6, conversion: { percent: '20.00', numerator: 6, denominator: 30 }, dailyViews: [1, 2, 3] }] })
+    items: [{ listingId: 'listing-1', views: 42, previousViews: 21, viewsChangePercent: 100, viewers: 30, orders: 6, conversion: { percent: '20.00', numerator: 6, denominator: 30 }, dailyViews: [1, 2, 3], productRating: { average: '4.75', count: 12, label: '4.75 of 5' } }] })
   open('/products')
   const cards = await screen.findByRole('list', { name: 'Store products' })
   expect(await within(cards).findByText('42')).toBeInTheDocument()
+  expect(within(cards).getByRole('img', { name: 'Product rating (all time): 4.75 out of 5' })).toBeVisible()
+  expect(within(cards).getByText('12 ratings')).toBeVisible()
+  expect(within(cards).getByText('No ratings yet')).toBeVisible()
   expect(productAnalytics.getProductSummaries).toHaveBeenCalledWith(['listing-1'], 30)
   expect(within(cards).getByText('20.00%')).toBeInTheDocument()
   expect(within(cards).queryByRole('link', { name: 'View product analytics' })).not.toBeInTheDocument()
@@ -120,6 +125,42 @@ test('My Products retains 30-day measures while the card opens Product analytics
   fireEvent.click(screen.getByRole('button', { name: 'Table' }))
   const table = await screen.findByRole('table', { name: 'Store products' })
   expect(within(table).getByText('Not published yet')).toBeInTheDocument()
+  expect(within(table).getByRole('img', { name: 'Product rating (all time): 4.75 out of 5' })).toBeVisible()
+  expect(within(table).getByText('12 ratings')).toBeVisible()
+})
+
+test('product ratings distinguish loading, request failure and an unrated listing, with retry', async () => {
+  const owner = await onboarding.getVendorOnboarding()
+  vi.mocked(onboarding.getVendorOnboarding).mockResolvedValue({ ...owner, permissions: [...owner.permissions, 'reviews.view'] })
+  vi.mocked(catalog.listListings).mockResolvedValue({ items: [{ id: 'listing-1', displayName: 'Cement', vendorSku: 'CEM', status: 'ACTIVE', complianceStatus: 'VERIFIED', regulated: true, lockVersion: 1, variantCount: 1, publicAvailability: 'IN_STOCK' }], meta: {} })
+  let rejectSummary: (error: Error) => void = () => {}
+  vi.mocked(productAnalytics.getProductSummaries).mockReturnValueOnce(new Promise((_, reject) => { rejectSummary = reject }))
+  open('/products')
+  expect(await screen.findByText('Loading rating…')).toBeVisible()
+  expect(screen.queryByText('No ratings yet')).not.toBeInTheDocument()
+  await waitFor(() => expect(productAnalytics.getProductSummaries).toHaveBeenCalled())
+  rejectSummary(new Error('Request failed'))
+  expect(await screen.findByText('Rating unavailable')).toBeVisible()
+  expect(screen.queryByText('No ratings yet')).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Edit Cement' })).toBeVisible()
+  vi.mocked(productAnalytics.getProductSummaries).mockResolvedValue({ period: { days: 30, from: new Date('2026-09-11'), to: new Date('2026-10-10'), timezone: 'Asia/Manila' },
+    items: [{ listingId: 'listing-1', views: 0, previousViews: 0, viewers: 0, orders: 0, conversion: { percent: null, numerator: 0, denominator: 0 }, dailyViews: [], productRating: { average: null, count: 0, label: 'New' } }] })
+  fireEvent.click(screen.getByRole('button', { name: 'Retry product ratings' }))
+  expect(await screen.findByText('No ratings yet')).toBeVisible()
+  expect(screen.queryByText('Rating unavailable')).not.toBeInTheDocument()
+})
+
+test('catalog members without reviews.view do not see product ratings', async () => {
+  vi.mocked(catalog.listListings).mockResolvedValue({ items: [{ id: 'listing-1', displayName: 'Cement', vendorSku: 'CEM', status: 'ACTIVE', complianceStatus: 'VERIFIED', regulated: true, lockVersion: 1, variantCount: 1, publicAvailability: 'IN_STOCK' }], meta: {} })
+  vi.mocked(productAnalytics.getProductSummaries).mockResolvedValue({ period: { days: 30, from: new Date('2026-09-11'), to: new Date('2026-10-10'), timezone: 'Asia/Manila' },
+    items: [{ listingId: 'listing-1', views: 0, previousViews: 0, viewers: 0, orders: 0, conversion: { percent: null, numerator: 0, denominator: 0 }, dailyViews: [], productRating: { average: '5.00', count: 1, label: '5.00 of 5' } }] })
+  open('/products')
+  await waitFor(() => expect(productAnalytics.getProductSummaries).toHaveBeenCalled())
+  expect(screen.queryByRole('img', { name: /Product rating/ })).not.toBeInTheDocument()
+  expect(screen.queryByText('1 rating')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Table' }))
+  await screen.findByRole('table', { name: 'Store products' })
+  expect(screen.queryByRole('img', { name: /Product rating/ })).not.toBeInTheDocument()
 })
 
 test('an empty catalog explains that activation does not need products and offers the next action', async () => {

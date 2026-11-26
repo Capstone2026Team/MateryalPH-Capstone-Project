@@ -139,7 +139,7 @@ export function OrderInvoicePanel({ orderId, workspace = false, recordId, refres
   const sendButton = data?.canOpenFiles && <Button disabled={!data.canSend || sending || !showDraft} onClick={() => void send()}>{data.records.length > 0 && !data.canUpload ? <Check size={15} aria-hidden="true" /> : <Send size={15} aria-hidden="true" />}{sending ? 'Sending…' : data.records.length > 0 && !data.canUpload ? 'Sent' : 'Send'}</Button>
   const pendingRequests = data?.requests.filter(request => request.state === 'REQUESTED' || request.state === 'RETURNED_FOR_CORRECTION') ?? []
   const preparation = data && (data.canUpload || pendingRequests.length > 0) && <div className="grid gap-3">
-    {pendingRequests.map(request => <div key={request.id} className="grid gap-2 rounded-control border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+    {pendingRequests.map(request => <div key={request.id} className="grid gap-2 rounded-control border border-status-warning-border bg-status-warning-surface p-3 text-sm text-status-warning-text">
       <p className="font-semibold">The Buyer requested an invoice {request.kind === 'CORRECTION' ? 'correction' : 'copy'} · {REQUEST_STATES[request.state] ?? request.state}</p>
       {request.details && <p className="whitespace-pre-line">{request.details}</p>}
       <DeadlineCountdown at={request.serviceTargetAt} label="Service target in" endedLabel="Past the service target" />
@@ -156,7 +156,7 @@ export function OrderInvoicePanel({ orderId, workspace = false, recordId, refres
       {data && <StatusBadge label={data.status === 'ISSUED' ? 'Copy uploaded' : data.status === 'NOT_YET_UPLOADED' ? 'No copy uploaded yet' : 'Not due yet'} tone={data.status === 'NOT_YET_UPLOADED' ? 'warning' : 'neutral'} />}
     </div>}
     {error ? <ErrorState message={error} onRetry={reload} /> : !data ? <AsyncLoading compact label="Loading invoices…" /> : <>
-      {workspace && <InvoiceDetailSummary data={data} showDraft={showDraft} {...(record ? { record } : {})} apiBasePath={disputeApiBasePath} preparation={preparation} actions={<div className="flex flex-wrap items-center gap-2">{sendButton}<Link to={`/orders/${orderId}#invoices`} className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-action-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">View order<ArrowUpRight size={14} aria-hidden="true" /></Link></div>} />}
+      {workspace && <InvoiceDetailSummary data={data} showDraft={showDraft} {...(record ? { record } : {})} apiBasePath={disputeApiBasePath} preparation={preparation} actions={<div className="flex flex-wrap items-center gap-2">{sendButton}<Link to={`/orders/${orderId}#invoices`} className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-text-action underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring">View order<ArrowUpRight size={14} aria-hidden="true" /></Link></div>} />}
       {!workspace && <>{sendButton}{preparation}</>}
       {sendError && <StatusMessage tone="error">{sendError}</StatusMessage>}
       {!workspace && <p className="max-w-3xl text-sm leading-6 text-text-secondary">{data.issuanceNotice}</p>}
@@ -260,7 +260,7 @@ function UploadForm({ data, onChanged, onReview }: { data: VendorOrderInvoices; 
     } finally { setBusy(false) }
   }
   return <>
-    <Button variant="secondary" className="w-fit" onClick={() => { onReview(); setOpen(true) }}>{unsent ? <Check size={17} className="text-status-success" aria-hidden="true" /> : <Upload size={16} aria-hidden="true" />}{correction ? unsent ? 'Review corrected invoice' : 'Prepare corrected invoice' : unsent ? 'Review uploaded copy' : 'Upload invoice copy'}</Button>
+    <Button variant="secondary" className="w-fit" onClick={() => { onReview(); setOpen(true) }}>{unsent ? <Check size={17} className="text-success-strong" aria-hidden="true" /> : <Upload size={16} aria-hidden="true" />}{correction ? unsent ? 'Review corrected invoice' : 'Prepare corrected invoice' : unsent ? 'Review uploaded copy' : 'Upload invoice copy'}</Button>
     <FormDialog open={open} title="Upload invoice copy" description="Prepare and review your copy here. The Buyer receives it only after you select Send." size="compact" busy={busy} onClose={() => setOpen(false)} footer={<div className="flex flex-wrap justify-end gap-3"><Button variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" form={formId} disabled={busy}>{busy ? 'Saving…' : unsent ? 'Save changes' : 'Upload copy'}</Button></div>}>
       <form id={formId} className="grid min-w-0 gap-5" noValidate aria-label="Upload invoice copy" onSubmit={event => { event.preventDefault(); void submit() }}>
         {message && <StatusMessage tone="error">{message}</StatusMessage>}
@@ -281,7 +281,7 @@ function UploadForm({ data, onChanged, onReview }: { data: VendorOrderInvoices; 
           </div>
           {data.lines.length > 1 && <fieldset className="grid gap-2"><legend className="text-sm font-semibold">Lines covered (leave unchecked for the whole order)</legend>{data.lines.map(line => <label key={line.orderLineId} className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="h-5 w-5 accent-action-primary" checked={lines.includes(line.orderLineId)} onChange={event => setLines(current => event.target.checked ? [...current, line.orderLineId] : current.filter(id => id !== line.orderLineId))} />{line.displayName}</label>)}</fieldset>}
         </fieldset>
-        {(draft || previous) && <p className="flex items-center gap-2 text-sm"><Check size={16} className="shrink-0 text-status-success" aria-hidden="true" />Current copy: {existingFile ?? 'Invoice document'}. Keep it for a details correction, or choose another file to replace it.</p>}
+        {(draft || previous) && <p className="flex items-center gap-2 text-sm"><Check size={16} className="shrink-0 text-success-strong" aria-hidden="true" />Current copy: {existingFile ?? 'Invoice document'}. Keep it for a details correction, or choose another file to replace it.</p>}
         <FileSelectionField label="Copy (PDF, JPG or PNG)" accept="application/pdf,image/png,image/jpeg" hint="Upload the issued invoice copy. It stays private until sent." file={file} disabled={busy} required={!draft && !previous} error={errors.file} onChange={setFile} />
         <p className="text-xs leading-5 text-text-secondary">TEST documents remain DEMO samples. Sending locks this version and never changes the Buyer’s accepted order amount.</p>
       </form>

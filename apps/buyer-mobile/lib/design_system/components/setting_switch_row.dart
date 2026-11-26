@@ -49,7 +49,7 @@ class SettingSwitchRow extends StatelessWidget {
                         states,
                         states.contains(WidgetState.selected)
                             ? Colors.white
-                            : BuyerTheme.muted,
+                            : BuyerTheme.of(context).muted,
                       ),
                     ),
                     trackColor: WidgetStateProperty.resolveWith(
@@ -57,13 +57,13 @@ class SettingSwitchRow extends StatelessWidget {
                         states,
                         states.contains(WidgetState.selected)
                             ? BuyerTheme.action
-                            : Colors.white,
+                            : BuyerTheme.of(context).surface,
                       ),
                     ),
                     trackOutlineColor: WidgetStateProperty.resolveWith(
                       (states) => states.contains(WidgetState.selected)
                           ? Colors.transparent
-                          : _fade(states, BuyerTheme.muted),
+                          : _fade(states, BuyerTheme.of(context).muted),
                     ),
                     trackOutlineWidth: const WidgetStatePropertyAll(2),
                   ),
@@ -75,7 +75,7 @@ class SettingSwitchRow extends StatelessWidget {
                   child: Text(
                     helper!,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
                 ),

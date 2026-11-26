@@ -70,12 +70,12 @@ class PasswordRequirements extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: requirement.met
-                                ? BuyerTheme.success
+                                ? BuyerTheme.successStrong
                                 : Colors.transparent,
                             border: Border.all(
                               color: requirement.met
-                                  ? BuyerTheme.success
-                                  : BuyerTheme.border,
+                                  ? BuyerTheme.successStrong
+                                  : BuyerTheme.of(context).border,
                               width: 1.5,
                             ),
                           ),
@@ -94,8 +94,8 @@ class PasswordRequirements extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 14,
                               color: requirement.met
-                                  ? BuyerTheme.ink
-                                  : BuyerTheme.muted,
+                                  ? BuyerTheme.of(context).ink
+                                  : BuyerTheme.of(context).muted,
                             ),
                           ),
                         ),

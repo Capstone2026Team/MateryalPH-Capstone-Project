@@ -24,11 +24,11 @@ export function MilestoneStepper({ steps, label = 'Fulfillment milestones', rend
     {steps.map((step, index) => {
       const last = index === steps.length - 1
       const Icon = step.status === 'COMPLETE' ? CheckCircle2 : step.status === 'CURRENT' ? CircleDot : Circle
-      const tone = step.status === 'COMPLETE' ? 'text-green-800' : step.status === 'CURRENT' ? 'text-action-primary' : 'text-text-secondary'
+      const tone = step.status === 'COMPLETE' ? 'text-status-success-text' : step.status === 'CURRENT' ? 'text-text-action' : 'text-text-secondary'
       return <li key={step.key} className="relative grid min-w-0 grid-cols-[1.5rem_minmax(0,1fr)] gap-x-3" aria-current={step.status === 'CURRENT' ? 'step' : undefined}>
         <span className="relative flex justify-center" aria-hidden="true">
           <Icon size={20} className={`relative z-10 mt-0.5 shrink-0 bg-surface-primary ${tone}`} />
-          {!last && <span className={`absolute bottom-0 top-6 w-px ${step.status === 'COMPLETE' ? 'bg-green-700' : 'bg-border-default'}`} />}
+          {!last && <span className={`absolute bottom-0 top-6 w-px ${step.status === 'COMPLETE' ? 'bg-action-success' : 'bg-border-default'}`} />}
         </span>
         <div className={`grid min-w-0 content-start gap-1.5 ${last ? '' : 'pb-5'}`}>
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
@@ -91,7 +91,7 @@ export function RefundTimeline({ timeline, audience, onRetry, retryingId, onAckn
   return <div className="grid gap-4">
     {timeline.decision && <CancellationDecisionSummary decision={timeline.decision} audience={audience} />}
     {timeline.refunds.length > 0 && <ul className="grid gap-3" aria-label="Refunds to the original payment method">
-      {timeline.refunds.map(refund => <li key={refund.id} className={`grid gap-2 border-l-4 pl-3 ${refund.displayState === 'PROCESSED' ? 'border-green-700' : refund.displayState === 'FAILED' ? 'border-red-700' : 'border-amber-500'}`}>
+      {timeline.refunds.map(refund => <li key={refund.id} className={`grid gap-2 border-l-4 pl-3 ${refund.displayState === 'PROCESSED' ? 'border-status-success-border' : refund.displayState === 'FAILED' ? 'border-status-error-border' : 'border-status-warning-border'}`}>
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <p className="font-semibold text-text-strong"><Undo2 size={15} className="mr-1.5 inline align-[-2px]" aria-hidden="true" />{triggerText[refund.trigger] ?? 'Refund'}</p>
           <span className="text-lg font-semibold tabular-nums text-text-strong">{formatPesoCentavos(refund.amountCentavos)}</span>
@@ -112,7 +112,7 @@ export function RefundTimeline({ timeline, audience, onRetry, retryingId, onAckn
           disabled={retryingId === refund.id} onClick={() => onRetry(refund)}>{retryingId === refund.id ? 'Retrying…' : 'Retry refund after funding is resolved'}</button>}
       </li>)}
     </ul>}
-    {timeline.reimbursements.map(row => <div key={row.id} className={`grid gap-2 border-l-4 pl-3 ${row.state === 'REIMBURSEMENT_CONFIRMED' ? 'border-green-700' : 'border-amber-500'}`}>
+    {timeline.reimbursements.map(row => <div key={row.id} className={`grid gap-2 border-l-4 pl-3 ${row.state === 'REIMBURSEMENT_CONFIRMED' ? 'border-status-success-border' : 'border-status-warning-border'}`}>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <p className="font-semibold text-text-strong"><Banknote size={15} className="mr-1.5 inline align-[-2px]" aria-hidden="true" />Cash reimbursement by the Vendor</p>
         <span className="text-lg font-semibold tabular-nums">{formatPesoCentavos(row.amountCentavos)}</span>
@@ -152,10 +152,10 @@ const remedyLabels: Record<string, string> = { REPORT_PROBLEM: 'Report a Problem
  */
 export function CancellationAvailability({ explanation, remedies = [], action }: { explanation: string; remedies?: CancellationRemedy[]; action?: ReactNode }) {
   return <div className="grid gap-3">
-    <p className="flex items-start gap-2 text-sm text-text-strong"><Info size={16} className="mt-0.5 shrink-0 text-blue-900" aria-hidden="true" />{explanation}</p>
+    <p className="flex items-start gap-2 text-sm text-text-strong"><Info size={16} className="mt-0.5 shrink-0 text-status-info-text" aria-hidden="true" />{explanation}</p>
     {remedies.length > 0 && <ul className="grid gap-2" aria-label="Remedies that remain available">
       {remedies.map(remedy => <li key={remedy.code} className="flex items-start gap-2 text-sm">
-        {remedy.available ? <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-green-800" aria-hidden="true" /> : <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-900" aria-hidden="true" />}
+        {remedy.available ? <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-status-success-text" aria-hidden="true" /> : <AlertTriangle size={16} className="mt-0.5 shrink-0 text-status-warning-text" aria-hidden="true" />}
         <span><strong>{remedyLabels[remedy.code] ?? remedy.code}.</strong> {remedy.note}</span>
       </li>)}
     </ul>}

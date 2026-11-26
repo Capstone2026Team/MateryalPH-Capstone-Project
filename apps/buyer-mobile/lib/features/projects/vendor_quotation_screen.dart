@@ -369,7 +369,7 @@ class _VendorQuotationScreenState extends State<VendorQuotationScreen> {
                         : 'Choose specifications for ${pending.length} items to continue.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: BuyerTheme.actionPressed,
+                      color: BuyerTheme.of(context).actionPressed,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -483,7 +483,7 @@ class _VendorQuotationScreenState extends State<VendorQuotationScreen> {
               Text(
                 'Includes VAT ${projectMoney(c.includedVatCentavos)}',
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
               ),
             ],
@@ -566,7 +566,7 @@ class _VendorQuotationScreenState extends State<VendorQuotationScreen> {
                     ? 'Your Work Package accepts either. This Vendor offers ${fulfillmentLabel(c.fulfillmentMethod).toLowerCase()} only.'
                     : 'Set in the activated Work Package. Change it with a new Work Package version.',
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
               ),
               if (projectText(c.fulfillmentMethod) == 'DELIVERY') ...[
@@ -587,7 +587,7 @@ class _VendorQuotationScreenState extends State<VendorQuotationScreen> {
                 Text(
                   'Fulfillment and delivery fees are shown per supplier. Ready-mixed concrete always uses Site delivery.',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -668,7 +668,7 @@ class _VendorQuotationScreenState extends State<VendorQuotationScreen> {
                           : 'Projected total from this Vendor',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                   ],
@@ -686,7 +686,7 @@ class _VendorQuotationScreenState extends State<VendorQuotationScreen> {
                         Text(
                           'Work Package budget',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: BuyerTheme.muted,
+                            color: BuyerTheme.of(context).muted,
                           ),
                         ),
                         Text(
@@ -749,7 +749,7 @@ class _Section extends StatelessWidget {
             Text(
               subtitle!,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: BuyerTheme.muted,
+                color: BuyerTheme.of(context).muted,
               ),
             ),
           ],
@@ -795,7 +795,7 @@ class _StoreHeader extends StatelessWidget {
       color: theme.colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: BuyerTheme.border),
+        side: BorderSide(color: BuyerTheme.of(context).border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -809,12 +809,12 @@ class _StoreHeader extends StatelessWidget {
                 height: 44,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: BuyerTheme.brandSoft,
+                  color: BuyerTheme.of(context).brandSoft,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   LucideIcons.store,
-                  color: BuyerTheme.actionPressed,
+                  color: BuyerTheme.of(context).actionPressed,
                 ),
               ),
               const SizedBox(width: 12),
@@ -834,13 +834,16 @@ class _StoreHeader extends StatelessWidget {
                       semanticsLabel:
                           '${kilometres(candidate.distanceMeters)} · ${candidate.scoreLabel} · ${fulfillmentLabel(candidate.fulfillmentMethod)}',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(LucideIcons.chevronRight, color: BuyerTheme.muted),
+              Icon(
+                LucideIcons.chevronRight,
+                color: BuyerTheme.of(context).muted,
+              ),
             ],
           ),
         ),
@@ -859,9 +862,12 @@ class _FulfillmentHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final f = candidateFulfillment(candidate);
     final (text, color) = switch (f.status.name) {
-      'COMPLETE' => ('Every material covered', BuyerTheme.successStrong),
-      'NONE' => ('Nothing covered yet', BuyerTheme.actionPressed),
-      _ => ('Partly covered', BuyerTheme.actionPressed),
+      'COMPLETE' => (
+        'Every material covered',
+        BuyerTheme.of(context).successStrong,
+      ),
+      'NONE' => ('Nothing covered yet', BuyerTheme.of(context).actionPressed),
+      _ => ('Partly covered', BuyerTheme.of(context).actionPressed),
     };
     return Semantics(
       container: true,
@@ -983,12 +989,12 @@ class _MissingItem extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 2),
               child: Icon(
                 LucideIcons.triangleAlert,
                 size: 18,
-                color: BuyerTheme.actionPressed,
+                color: BuyerTheme.of(context).actionPressed,
               ),
             ),
             const SizedBox(width: 8),
@@ -1007,7 +1013,7 @@ class _MissingItem extends StatelessWidget {
                       _missingReasons[line['reason']] ??
                           'Not supplied by this Vendor',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                 ],
@@ -1018,8 +1024,8 @@ class _MissingItem extends StatelessWidget {
               covered ? 'Covered' : remaining,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: covered
-                    ? BuyerTheme.successStrong
-                    : BuyerTheme.actionPressed,
+                    ? BuyerTheme.of(context).successStrong
+                    : BuyerTheme.of(context).actionPressed,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1046,25 +1052,29 @@ class _MissingItem extends StatelessWidget {
         else if (unlisted)
           Text(
             'Unlisted materials have no comparable listings. Buy it from any store, then record a waiver on the Work Package.',
-            style: theme.textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: BuyerTheme.of(context).muted,
+            ),
           )
         else if (offers!.status.name == 'COVERED')
           Text(
             'Covered by the current arrangement. Remove a draft item to change the supplier.',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: BuyerTheme.successStrong,
+              color: BuyerTheme.of(context).successStrong,
             ),
           )
         else if (items.isEmpty)
           Text(
             noAlternativeMessage(offers!, line),
-            style: theme.textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: BuyerTheme.of(context).muted,
+            ),
           )
         else ...[
           Text(
             'Recommended from other stores within $projectSearchRadiusKm km',
             style: theme.textTheme.labelLarge?.copyWith(
-              color: BuyerTheme.muted,
+              color: BuyerTheme.of(context).muted,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -1276,7 +1286,9 @@ class _OfferListSheetState extends State<_OfferListSheet> {
           ),
           Text(
             'Still needed: ${widget.remainingQuantity()} ${projectText(widget.line['unit_code'])} · within $projectSearchRadiusKm km · draft selections for this Work Package',
-            style: theme.textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: BuyerTheme.of(context).muted,
+            ),
           ),
           for (final item in widget.selectedItems())
             ProjectSupplementRow(
@@ -1356,14 +1368,16 @@ class _ModeToggle extends StatelessWidget {
             Icon(
               on && !_selectable ? LucideIcons.lock : icon,
               size: 16,
-              color: on ? Colors.white : BuyerTheme.muted,
+              color: on ? Colors.white : BuyerTheme.of(context).muted,
             ),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
                 label,
                 style: theme.textTheme.labelLarge?.copyWith(
-                  color: on ? Colors.white : BuyerTheme.muted,
+                  color: on
+                      ? BuyerTheme.of(context).surface
+                      : BuyerTheme.of(context).muted,
                   fontWeight: on ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
@@ -1390,9 +1404,9 @@ class _ModeToggle extends StatelessWidget {
     final toggle = Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: BuyerTheme.canvas,
+        color: BuyerTheme.of(context).canvas,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Row(
         children: [
@@ -1424,7 +1438,7 @@ class ProjectDeliveryConfiguration extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: BuyerTheme.brandSoft,
+        color: BuyerTheme.of(context).brandSoft,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -1434,7 +1448,7 @@ class ProjectDeliveryConfiguration extends StatelessWidget {
             'Delivery configuration',
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
-              color: BuyerTheme.actionPressed,
+              color: BuyerTheme.of(context).actionPressed,
             ),
           ),
           const SizedBox(height: 8),
@@ -1521,10 +1535,10 @@ class ProjectProcurementRules extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 LucideIcons.shieldCheck,
                 size: 18,
-                color: BuyerTheme.muted,
+                color: BuyerTheme.of(context).muted,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -1544,7 +1558,7 @@ class ProjectProcurementRules extends StatelessWidget {
               child: Text(
                 '• ${rules[i]}',
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
               ),
             ),

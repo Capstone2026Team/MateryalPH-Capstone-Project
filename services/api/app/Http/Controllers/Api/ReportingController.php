@@ -4,13 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Domain\Finance\FinanceAccess;
-use App\Domain\Identity\AuditRecorder;
-use App\Domain\Identity\AuthenticationException;
 use App\Domain\Reporting\DocumentExportService;
 use App\Domain\Reporting\OrderDocumentService;
-use App\Domain\Reporting\TaxCalendar;
-use App\Domain\Reporting\TaxPackageService;
 use App\Http\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Support\PortalDateRange;
@@ -71,52 +66,5 @@ final class ReportingController extends Controller
     public function downloadOrderDocument(Request $request, string $orderId, string $kind, OrderDocumentService $documents): StreamedResponse
     {
         return $documents->download($request, $orderId, $kind);
-    }
-
-    public function taxList(Request $request): JsonResponse
-    {
-        app(FinanceAccess::class)->admin($request, 'finance.view');
-        $input = $request->validate(['page' => ['sometimes', 'integer', 'min:1']] + PortalDateRange::rules($request));
-        $query = DB::table('tax_report_packages')->orderByDesc('id');
-        PortalDateRange::apply($query, 'created_at', $input);
-        $page = $query->paginate(25, ['id', 'package_type', 'state', 'submission_state', 'period_start', 'period_end', 'withholding_entity', 'nominal_due_date', 'actual_due_date', 'due_date_reviewer_id', 'lock_version'], 'page', $input['page'] ?? 1);
-
-        return ApiResponse::success($page->items(), ['has_more' => $page->hasMorePages()]);
-    }
-
-    public function prepareTax(Request $request, TaxPackageService $service): JsonResponse
-    {
-        $input = $request->validate(['form' => ['required', Rule::in(TaxCalendar::FORMS)], 'period_start' => ['required', 'date_format:Y-m-d'],
-            'withholding_entity' => ['required', Rule::in(['DEMO_PLATFORM_WITHHOLDER', 'DEMO_PROVIDER_WITHHOLDER'])], 'vendor_organization_id' => ['nullable', 'uuid']]);
-
-        return ApiResponse::success($service->prepare($request, $input), status: 201);
-    }
-
-    public function taxDetail(Request $request, string $packageId, TaxPackageService $service): JsonResponse
-    {
-        return ApiResponse::success($service->detail($request, $packageId));
-    }
-
-    public function reviewTax(Request $request, string $packageId, TaxPackageService $service): JsonResponse
-    {
-        $input = $request->validate(['lock_version' => ['required', 'integer', 'min:1'], 'actual_due_date' => ['required', 'date_format:Y-m-d'],
-            'due_date_source' => ['required', 'string', 'min:10', 'max:1000'], 'reason' => ['required', 'string', 'min:10', 'max:1000'], 'reconciled' => ['required', 'accepted']]);
-
-        return ApiResponse::success($service->review($request, $packageId, $input));
-    }
-
-    public function simulateTax(Request $request, string $packageId): JsonResponse
-    {
-        app(FinanceAccess::class)->admin($request, 'finance.record_external_evidence');
-        DB::transaction(function () use ($request, $packageId): void {
-            $package = DB::table('tax_report_packages')->where('id', $packageId)->lockForUpdate()->first();
-            if ($package === null || $package->state !== 'EXPORTED' || $package->environment !== 'TEST') {
-                throw new AuthenticationException('PACKAGE_NOT_EXPORTED', 'Export a reviewed demo package first.', 409);
-            }
-            DB::table('tax_report_packages')->where('id', $packageId)->update(['submission_state' => 'SIMULATED_SUBMISSION_RECORDED', 'updated_at' => now()]);
-            app(AuditRecorder::class)->account($request, 'SIMULATED_SUBMISSION_RECORDED', 'TAX_REPORT_PACKAGE', $packageId, after: ['authentic_evidence' => false, 'export_hash' => $package->export_hash]);
-        });
-
-        return ApiResponse::success(['submission_state' => 'SIMULATED_SUBMISSION_RECORDED', 'authentic_evidence' => false]);
     }
 }

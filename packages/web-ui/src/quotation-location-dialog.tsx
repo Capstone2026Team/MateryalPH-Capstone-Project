@@ -53,7 +53,7 @@ export function QuotationLocationDialog({ title, initialAddressId, initialLabel 
       {error && <StatusMessage tone="error">{error} Search again or choose another map pin.</StatusMessage>}
       <LocationPinMap browserKey={browserKey} latitude={point?.latitude} longitude={point?.longitude} label="Buyer delivery location map" instructions="Click the map or drag the pin. Address search above is also available without using the map." className="h-64 sm:h-80" onCoordinatesChange={coordinates => { void locate(coordinates) }} />
       <div aria-live="polite" className="flex min-w-0 items-start gap-3 rounded-control border border-border-default bg-surface-canvas p-3">
-        <MapPin size={18} className="mt-0.5 shrink-0 text-action-primary" aria-hidden="true" />
+        <MapPin size={18} className="mt-0.5 shrink-0 text-text-action" aria-hidden="true" />
         <div className="min-w-0"><p className="text-sm font-semibold">Selected location</p><p className="mt-1 break-words text-sm text-text-secondary">{loading ? 'Finding the address…' : selected?.formattedAddress ?? 'Search an address or choose a pin to continue.'}</p></div>
       </div>
       <p className="text-xs text-text-secondary">Address lookup by Google Maps. Confirm the delivery point with the Buyer before using it.</p>

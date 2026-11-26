@@ -30,7 +30,9 @@ class StarRatingDisplay extends StatelessWidget {
                 : value! < star
                 ? Icons.star_half_rounded
                 : Icons.star_rounded,
-            color: value == null ? BuyerTheme.muted : BuyerTheme.action,
+            color: value == null
+                ? BuyerTheme.of(context).muted
+                : BuyerTheme.of(context).action,
             size: 22,
           ),
         if (value != null)
@@ -84,8 +86,8 @@ class StarRatingField extends StatelessWidget {
                 icon: Icon(
                   LucideIcons.star,
                   color: value != null && star <= value!
-                      ? BuyerTheme.action
-                      : BuyerTheme.muted,
+                      ? BuyerTheme.of(context).action
+                      : BuyerTheme.of(context).muted,
                   fill: value != null && star <= value! ? 1 : 0,
                 ),
               ),
@@ -125,7 +127,7 @@ class StarRatingField extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                border: Border.all(color: BuyerTheme.border),
+                border: Border.all(color: BuyerTheme.of(context).border),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: content,
@@ -158,7 +160,7 @@ class StarRatingLine extends StatelessWidget {
         if (showLabel)
           Text(
             '$label ',
-            style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
           ),
         Row(
           mainAxisSize: MainAxisSize.min,
@@ -167,7 +169,9 @@ class StarRatingLine extends StatelessWidget {
               Icon(
                 LucideIcons.star,
                 size: 14,
-                color: star <= value ? BuyerTheme.action : BuyerTheme.border,
+                color: star <= value
+                    ? BuyerTheme.of(context).action
+                    : BuyerTheme.of(context).border,
                 fill: star <= value ? 1 : 0,
               ),
           ],

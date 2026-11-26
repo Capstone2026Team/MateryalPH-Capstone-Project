@@ -270,7 +270,7 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen>
             for (final topic in buyerTutorialTopics)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(topic.icon, color: BuyerTheme.action),
+                leading: Icon(topic.icon, color: BuyerTheme.of(context).action),
                 title: Text(topic.label),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
@@ -300,15 +300,17 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen>
       bottom: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-        decoration: const BoxDecoration(
-          color: BuyerTheme.canvas,
-          border: Border(bottom: BorderSide(color: BuyerTheme.border)),
+        decoration: BoxDecoration(
+          color: BuyerTheme.of(context).canvas,
+          border: Border(
+            bottom: BorderSide(color: BuyerTheme.of(context).border),
+          ),
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.menu_book_outlined,
-              color: BuyerTheme.action,
+              color: BuyerTheme.of(context).action,
               size: 20,
             ),
             const SizedBox(width: 10),
@@ -708,7 +710,9 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen>
         MaterialPageRoute<void>(
           builder: (_) => BuyerPublicStoreProfileScreen(
             storeId: storeId,
-            repository: BuyerStoreRepository(),
+            repository: BuyerStoreRepository(
+              client: widget.repository?.apiClient,
+            ),
             onMessage: _navigation == null
                 ? null
                 : () => _navigation.openMessage(context, storeId, null),
@@ -795,7 +799,7 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen>
     return BuyerTutorialScope(
       anchors: _tutorialAnchors,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: BuyerTheme.of(context).surface,
         body: Column(
           children: [
             _tutorialPrompt(),
@@ -1113,7 +1117,7 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen>
       );
     }
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       appBar: buyerAppBar(context, _labels[index]),
       body: SafeArea(
         child: BuyerUnavailableContent(
@@ -1132,9 +1136,9 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen>
       LucideIcons.user,
     ];
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: BuyerTheme.border)),
+      decoration: BoxDecoration(
+        color: BuyerTheme.of(context).surface,
+        border: Border(top: BorderSide(color: BuyerTheme.of(context).border)),
       ),
       child: SafeArea(
         top: false,
@@ -1177,8 +1181,8 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen>
                                 icons[index],
                                 size: 24,
                                 color: index == _destination
-                                    ? BuyerTheme.action
-                                    : BuyerTheme.muted,
+                                    ? BuyerTheme.of(context).action
+                                    : BuyerTheme.of(context).muted,
                               ),
                             ),
                             const SizedBox(height: 6),
@@ -1191,8 +1195,8 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen>
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: index == _destination
-                                      ? BuyerTheme.action
-                                      : BuyerTheme.muted,
+                                      ? BuyerTheme.of(context).action
+                                      : BuyerTheme.of(context).muted,
                                 ),
                               ),
                             ),

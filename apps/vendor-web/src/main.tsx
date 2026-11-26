@@ -7,6 +7,7 @@ import '@fontsource/inter/latin-700.css'
 import './index.css'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import App from './App'
+import { ThemeProvider } from '@materyalph/web-ui'
 
 const rootElement = document.getElementById('root')
 
@@ -17,6 +18,6 @@ if (!rootElement) {
 const router = createBrowserRouter([{ path: '*', element: <App /> }])
 createRoot(rootElement).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <ThemeProvider portal="vendor"><RouterProvider router={router} /></ThemeProvider>
   </StrictMode>,
 )

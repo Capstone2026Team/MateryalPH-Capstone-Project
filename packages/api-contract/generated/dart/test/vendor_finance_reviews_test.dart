@@ -17,16 +17,6 @@ void main() {
       // TODO
     });
 
-    // BuiltList<BuiltMap<String, JsonObject>> taxAdjustments
-    test('to test the property `taxAdjustments`', () async {
-      // TODO
-    });
-
-    // BuiltList<BuiltMap<String, JsonObject>> evidence
-    test('to test the property `evidence`', () async {
-      // TODO
-    });
-
     // BuiltList<VendorFinanceReviewsOpenReviewsInner> openReviews
     test('to test the property `openReviews`', () async {
       // TODO

@@ -20,6 +20,13 @@ import {
     VendorCommissionAssessmentToJSON,
     VendorCommissionAssessmentToJSONTyped,
 } from './VendorCommissionAssessment';
+import type { CommissionOrderTotals } from './CommissionOrderTotals';
+import {
+    CommissionOrderTotalsFromJSON,
+    CommissionOrderTotalsFromJSONTyped,
+    CommissionOrderTotalsToJSON,
+    CommissionOrderTotalsToJSONTyped,
+} from './CommissionOrderTotals';
 import type { CommissionPaymentPeriod } from './CommissionPaymentPeriod';
 import {
     CommissionPaymentPeriodFromJSON,
@@ -41,6 +48,13 @@ import {
     CommissionPaymentHistoryToJSON,
     CommissionPaymentHistoryToJSONTyped,
 } from './CommissionPaymentHistory';
+import type { CommissionBillingMonth } from './CommissionBillingMonth';
+import {
+    CommissionBillingMonthFromJSON,
+    CommissionBillingMonthFromJSONTyped,
+    CommissionBillingMonthToJSON,
+    CommissionBillingMonthToJSONTyped,
+} from './CommissionBillingMonth';
 import type { CommissionPolicy } from './CommissionPolicy';
 import {
     CommissionPolicyFromJSON,
@@ -74,6 +88,14 @@ export interface VendorCommissionMonitoring {
     /**
      *
      */
+    currentMonth: CommissionBillingMonth;
+    /**
+     *
+     */
+    assessmentTotals: CommissionOrderTotals;
+    /**
+     *
+     */
     annualPayments: CommissionPaymentPeriod;
     /**
      *
@@ -84,7 +106,7 @@ export interface VendorCommissionMonitoring {
      */
     paymentHistory: CommissionPaymentHistory;
     /**
-     *
+     * Current Philippine calendar month only
      */
     assessments: Array<VendorCommissionAssessment>;
 }
@@ -95,6 +117,8 @@ export interface VendorCommissionMonitoring {
 export function instanceOfVendorCommissionMonitoring(value: object): value is VendorCommissionMonitoring {
     if ((!('termsAccepted' in (value as Record<string, any>)) && !('terms_accepted' in (value as Record<string, any>))) || ((value as Record<string, any>)['termsAccepted'] === undefined && (value as Record<string, any>)['terms_accepted'] === undefined)) return false;
     if (!('summary' in value) || value['summary'] === undefined) return false;
+    if ((!('currentMonth' in (value as Record<string, any>)) && !('current_month' in (value as Record<string, any>))) || ((value as Record<string, any>)['currentMonth'] === undefined && (value as Record<string, any>)['current_month'] === undefined)) return false;
+    if ((!('assessmentTotals' in (value as Record<string, any>)) && !('assessment_totals' in (value as Record<string, any>))) || ((value as Record<string, any>)['assessmentTotals'] === undefined && (value as Record<string, any>)['assessment_totals'] === undefined)) return false;
     if ((!('annualPayments' in (value as Record<string, any>)) && !('annual_payments' in (value as Record<string, any>))) || ((value as Record<string, any>)['annualPayments'] === undefined && (value as Record<string, any>)['annual_payments'] === undefined)) return false;
     if ((!('monthlyPayments' in (value as Record<string, any>)) && !('monthly_payments' in (value as Record<string, any>))) || ((value as Record<string, any>)['monthlyPayments'] === undefined && (value as Record<string, any>)['monthly_payments'] === undefined)) return false;
     if ((!('paymentHistory' in (value as Record<string, any>)) && !('payment_history' in (value as Record<string, any>))) || ((value as Record<string, any>)['paymentHistory'] === undefined && (value as Record<string, any>)['payment_history'] === undefined)) return false;
@@ -116,6 +140,8 @@ export function VendorCommissionMonitoringFromJSONTyped(json: any, ignoreDiscrim
         'currentPolicy': json['current_policy'] === undefined ? undefined : json['current_policy'] === null ? null : CommissionPolicyFromJSON(json['current_policy']),
         'nextPolicy': json['next_policy'] === undefined ? undefined : json['next_policy'] === null ? null : CommissionPolicyFromJSON(json['next_policy']),
         'summary': VendorCommissionSummaryFromJSON(json['summary']),
+        'currentMonth': CommissionBillingMonthFromJSON(json['current_month']),
+        'assessmentTotals': CommissionOrderTotalsFromJSON(json['assessment_totals']),
         'annualPayments': CommissionPaymentPeriodFromJSON(json['annual_payments']),
         'monthlyPayments': CommissionPaymentPeriodFromJSON(json['monthly_payments']),
         'paymentHistory': CommissionPaymentHistoryFromJSON(json['payment_history']),
@@ -138,6 +164,8 @@ export function VendorCommissionMonitoringToJSONTyped(value?: VendorCommissionMo
         'current_policy': CommissionPolicyToJSON(value['currentPolicy']),
         'next_policy': CommissionPolicyToJSON(value['nextPolicy']),
         'summary': VendorCommissionSummaryToJSON(value['summary']),
+        'current_month': CommissionBillingMonthToJSON(value['currentMonth']),
+        'assessment_totals': CommissionOrderTotalsToJSON(value['assessmentTotals']),
         'annual_payments': CommissionPaymentPeriodToJSON(value['annualPayments']),
         'monthly_payments': CommissionPaymentPeriodToJSON(value['monthlyPayments']),
         'payment_history': CommissionPaymentHistoryToJSON(value['paymentHistory']),

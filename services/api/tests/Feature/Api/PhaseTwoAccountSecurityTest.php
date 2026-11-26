@@ -437,8 +437,24 @@ final class PhaseTwoAccountSecurityTest extends TestCase
         $user = User::factory()->create(['account_type' => 'ADMIN', 'account_status' => 'ACTIVE']);
         $role = DB::table('platform_roles')->where('code', 'ADMIN_SUPERADMIN')->value('id');
         DB::table('admin_memberships')->insert(['id' => (string) Str::uuid7(), 'user_id' => $user->getKey(), 'platform_role_id' => $role, 'status' => 'ACTIVE', 'created_at' => now(), 'updated_at' => now()]);
-        self::assertFalse(app(FinancePolicy::class)->review($user, 'finance.review_tax', $user->getKey()));
+        self::assertFalse(app(FinancePolicy::class)->review($user, 'finance.approve_statements', $user->getKey()));
         self::assertFalse(app(AccountAccess::class)->allows($user, 'audit.delete'));
+    }
+
+    public function test_buyer_can_change_email_to_a_vendor_mailbox_without_changing_vendor_credentials_or_sessions(): void
+    {
+        [$buyer, $session] = $this->buyer();
+        $vendor = User::factory()->create(['account_type' => 'VENDOR', 'account_status' => 'ACTIVE']);
+        $before = $vendor->refresh()->getRawOriginal();
+        $vendorSession = app(TokenSessionService::class)->start($vendor, 'WEB', null, null, null)->sessionId;
+        $this->mock(OtpCodeGenerator::class)->shouldReceive('sixDigits')->andReturn('123456');
+        $session->update(['reauthenticated_at' => now(), 'reauthentication_method' => 'PASSWORD']);
+        $id = $this->postJson('/api/v1/buyers/account/email', ['email' => strtoupper($vendor->email)])->assertOk()->json('data.id');
+        $this->postJson('/api/v1/buyers/account/email/confirm', ['id' => $id, 'code' => '123456'])->assertOk();
+        self::assertSame($vendor->email, $buyer->refresh()->email);
+        self::assertSame($before, $vendor->refresh()->getRawOriginal());
+        self::assertNotNull($session->refresh()->revoked_at);
+        self::assertNull(AuthSession::query()->findOrFail($vendorSession)->revoked_at);
     }
 
     /** @return array{User, AuthSession} */

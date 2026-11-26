@@ -30,7 +30,7 @@ class BuyerLoadingIndicator extends StatelessWidget {
         child: CircularProgressIndicator(
           value: BuyerMotion.reduced(context) ? 0.75 : null,
           strokeWidth: strokeWidth,
-          color: color ?? BuyerTheme.action,
+          color: color ?? BuyerTheme.of(context).action,
         ),
       ),
     ),
@@ -63,8 +63,8 @@ class BuyerLoadingProgress extends StatelessWidget {
       child: LinearProgressIndicator(
         value: BuyerMotion.reduced(context) ? 0.5 : null,
         minHeight: minHeight,
-        color: color ?? BuyerTheme.action,
-        backgroundColor: backgroundColor ?? BuyerTheme.canvas,
+        color: color ?? BuyerTheme.of(context).action,
+        backgroundColor: backgroundColor ?? BuyerTheme.of(context).canvas,
         borderRadius: borderRadius ?? BorderRadius.circular(2),
       ),
     ),
@@ -100,10 +100,10 @@ class BuyerLoadingState extends StatelessWidget {
               child: Text(
                 label,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   height: 1.5,
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
               ),
             ),
@@ -153,33 +153,33 @@ class BuyerRequestState extends StatelessWidget {
         padding: EdgeInsets.all(compact ? 16 : 24),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
-          border: Border.all(color: BuyerTheme.border),
+          border: Border.all(color: BuyerTheme.of(context).border),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 24, color: BuyerTheme.muted),
+            Icon(icon, size: 24, color: BuyerTheme.of(context).muted),
             const SizedBox(height: 16),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 height: 1.5,
                 fontWeight: FontWeight.w600,
-                color: BuyerTheme.ink,
+                color: BuyerTheme.of(context).ink,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 height: 1.5,
-                color: BuyerTheme.muted,
+                color: BuyerTheme.of(context).muted,
               ),
             ),
             if (actionLabel != null && onAction != null) ...[

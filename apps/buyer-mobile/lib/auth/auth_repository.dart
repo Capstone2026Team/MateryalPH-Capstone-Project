@@ -34,6 +34,8 @@ final class AuthRepository {
   final TokenStore _tokenStore;
   final MateryalphApiClient _client;
   AuthTokens? _tokens;
+  String? _accountId;
+  String? get accountId => _accountId;
   Future<bool>? _refreshing;
   Future<void> _tokenStorage = Future<void>.value();
 
@@ -147,6 +149,7 @@ final class AuthRepository {
   Future<void> clearAccountSession() async {
     _sessionEpoch++;
     _tokens = null;
+    _accountId = null;
     sessionOffline = false;
     _client.removeBearerAuth('passportBearer');
     try {
@@ -245,7 +248,11 @@ final class AuthRepository {
   /// Cached shell access is retained during provider/network failures; mutations still need the API.
   Future<bool> revalidateSession() async {
     try {
-      await _authentication.getBuyerMobileSession();
+      final response = await _authentication.getBuyerMobileSession();
+      final user = response.data?.data['user']?.value;
+      if (user is Map && user['id'] is String) {
+        _accountId = user['id'] as String;
+      }
       sessionOffline = false;
       return true;
     } on DioException catch (error) {
@@ -626,6 +633,10 @@ final class AuthRepository {
       await _tokenStore.write(tokens);
       if (epoch != _sessionEpoch) return;
       _tokens = tokens;
+      final user = data?['user']?.value;
+      if (user is Map && user['id'] is String) {
+        _accountId = user['id'] as String;
+      }
       sessionOffline = false;
       _client.setBearerAuth('passportBearer', accessToken);
     });
@@ -662,7 +673,7 @@ final class AuthRepository {
         if (google && first is Map) {
           const messages = {
             'PORTAL_ACCESS_DENIED':
-                'This Google account belongs to another MateryalPH account type. Use a different Google account for Buyer access.',
+                'This Buyer account cannot sign in right now. Check your account status or contact support.',
             'ACCOUNT_NOT_FOUND':
                 'No Buyer account is linked to this Google account. Create a Buyer account or choose a different Google account.',
             'OIDC_STATE_INVALID':

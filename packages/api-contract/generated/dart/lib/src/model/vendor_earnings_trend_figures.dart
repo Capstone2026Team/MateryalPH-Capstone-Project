@@ -16,9 +16,6 @@ part 'vendor_earnings_trend_figures.g.dart';
 /// * [onlineRefundsCentavos] - Confirmed online refunds, including their refunded Buyer fees, attributed to the original payment date. Pending and failed refunds do not reduce collections.
 /// * [buyerProcessingFeesCentavos]
 /// * [physicalCollectionsCentavos]
-/// * [providerChargesCentavos]
-/// * [simulatedCwtCentavos]
-/// * [estimatedRemittanceCashCentavos]
 /// * [earnedCommissionCentavos]
 @BuiltValue()
 abstract class VendorEarningsTrendFigures implements Built<VendorEarningsTrendFigures, VendorEarningsTrendFiguresBuilder> {
@@ -38,15 +35,6 @@ abstract class VendorEarningsTrendFigures implements Built<VendorEarningsTrendFi
 
   @BuiltValueField(wireName: r'physical_collections_centavos')
   int get physicalCollectionsCentavos;
-
-  @BuiltValueField(wireName: r'provider_charges_centavos')
-  int get providerChargesCentavos;
-
-  @BuiltValueField(wireName: r'simulated_cwt_centavos')
-  int get simulatedCwtCentavos;
-
-  @BuiltValueField(wireName: r'estimated_remittance_cash_centavos')
-  int get estimatedRemittanceCashCentavos;
 
   @BuiltValueField(wireName: r'earned_commission_centavos')
   int get earnedCommissionCentavos;
@@ -97,21 +85,6 @@ class _$VendorEarningsTrendFiguresSerializer implements PrimitiveSerializer<Vend
     yield r'physical_collections_centavos';
     yield serializers.serialize(
       object.physicalCollectionsCentavos,
-      specifiedType: const FullType(int),
-    );
-    yield r'provider_charges_centavos';
-    yield serializers.serialize(
-      object.providerChargesCentavos,
-      specifiedType: const FullType(int),
-    );
-    yield r'simulated_cwt_centavos';
-    yield serializers.serialize(
-      object.simulatedCwtCentavos,
-      specifiedType: const FullType(int),
-    );
-    yield r'estimated_remittance_cash_centavos';
-    yield serializers.serialize(
-      object.estimatedRemittanceCashCentavos,
       specifiedType: const FullType(int),
     );
     yield r'earned_commission_centavos';
@@ -176,27 +149,6 @@ class _$VendorEarningsTrendFiguresSerializer implements PrimitiveSerializer<Vend
             specifiedType: const FullType(int),
           ) as int;
           result.physicalCollectionsCentavos = valueDes;
-          break;
-        case r'provider_charges_centavos':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
-          result.providerChargesCentavos = valueDes;
-          break;
-        case r'simulated_cwt_centavos':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
-          result.simulatedCwtCentavos = valueDes;
-          break;
-        case r'estimated_remittance_cash_centavos':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
-          result.estimatedRemittanceCashCentavos = valueDes;
           break;
         case r'earned_commission_centavos':
           final valueDes = serializers.deserialize(

@@ -11,7 +11,7 @@
 .mp-moderation-detail-column { display: grid; min-width: 0; gap: 12px; }
 .mp-moderation-detail-nav { display: flex; flex-wrap: wrap; gap: 4px 16px; border-block: 1px solid var(--mp-color-border-default); }
 .mp-moderation-detail-nav a { display: inline-flex; min-height: 44px; align-items: center; border-radius: var(--mp-radius-control); color: var(--mp-color-text-secondary); font-size: 12px; font-weight: 500; }
-.mp-moderation-detail-nav a:hover { color: var(--mp-color-action-primary); }
+.mp-moderation-detail-nav a:hover { color: var(--mp-color-text-action); }
 .mp-moderation-detail-nav a:focus-visible { outline: 2px solid var(--mp-color-focus-ring); outline-offset: 2px; }
 .mp-moderation-workspace :is(section[id], form) { scroll-margin-top: 16px; }
 .mp-review-detail-compact > section { gap: 12px; padding: 16px; }

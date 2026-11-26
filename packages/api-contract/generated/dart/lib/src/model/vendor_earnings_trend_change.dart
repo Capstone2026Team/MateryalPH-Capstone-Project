@@ -16,9 +16,6 @@ part 'vendor_earnings_trend_change.g.dart';
 /// * [onlineRefundsCentavos]
 /// * [buyerProcessingFeesCentavos]
 /// * [physicalCollectionsCentavos]
-/// * [providerChargesCentavos]
-/// * [simulatedCwtCentavos]
-/// * [estimatedRemittanceCashCentavos]
 /// * [earnedCommissionCentavos]
 @BuiltValue()
 abstract class VendorEarningsTrendChange implements Built<VendorEarningsTrendChange, VendorEarningsTrendChangeBuilder> {
@@ -36,15 +33,6 @@ abstract class VendorEarningsTrendChange implements Built<VendorEarningsTrendCha
 
   @BuiltValueField(wireName: r'physical_collections_centavos')
   num? get physicalCollectionsCentavos;
-
-  @BuiltValueField(wireName: r'provider_charges_centavos')
-  num? get providerChargesCentavos;
-
-  @BuiltValueField(wireName: r'simulated_cwt_centavos')
-  num? get simulatedCwtCentavos;
-
-  @BuiltValueField(wireName: r'estimated_remittance_cash_centavos')
-  num? get estimatedRemittanceCashCentavos;
 
   @BuiltValueField(wireName: r'earned_commission_centavos')
   num? get earnedCommissionCentavos;
@@ -95,21 +83,6 @@ class _$VendorEarningsTrendChangeSerializer implements PrimitiveSerializer<Vendo
     yield r'physical_collections_centavos';
     yield object.physicalCollectionsCentavos == null ? null : serializers.serialize(
       object.physicalCollectionsCentavos,
-      specifiedType: const FullType.nullable(num),
-    );
-    yield r'provider_charges_centavos';
-    yield object.providerChargesCentavos == null ? null : serializers.serialize(
-      object.providerChargesCentavos,
-      specifiedType: const FullType.nullable(num),
-    );
-    yield r'simulated_cwt_centavos';
-    yield object.simulatedCwtCentavos == null ? null : serializers.serialize(
-      object.simulatedCwtCentavos,
-      specifiedType: const FullType.nullable(num),
-    );
-    yield r'estimated_remittance_cash_centavos';
-    yield object.estimatedRemittanceCashCentavos == null ? null : serializers.serialize(
-      object.estimatedRemittanceCashCentavos,
       specifiedType: const FullType.nullable(num),
     );
     yield r'earned_commission_centavos';
@@ -179,30 +152,6 @@ class _$VendorEarningsTrendChangeSerializer implements PrimitiveSerializer<Vendo
           ) as num?;
           if (valueDes == null) continue;
           result.physicalCollectionsCentavos = valueDes;
-          break;
-        case r'provider_charges_centavos':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
-          if (valueDes == null) continue;
-          result.providerChargesCentavos = valueDes;
-          break;
-        case r'simulated_cwt_centavos':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
-          if (valueDes == null) continue;
-          result.simulatedCwtCentavos = valueDes;
-          break;
-        case r'estimated_remittance_cash_centavos':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
-          if (valueDes == null) continue;
-          result.estimatedRemittanceCashCentavos = valueDes;
           break;
         case r'earned_commission_centavos':
           final valueDes = serializers.deserialize(

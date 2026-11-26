@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
 /**
  * FIN-10 physical obligations for Cash on Delivery and In-Store Payment. The obligation opens once when the order
  * is confirmed (M + D − N, the NRPC principal counted exactly once); each Vendor-recorded collection appends a
- * record with private evidence; an approved online balance payment appends an ONLINE_BALANCE_CREDIT linked to its
+ * record with optional private receipt evidence; an approved online balance payment appends an ONLINE_BALANCE_CREDIT linked to its
  * verified payment. Records are append-only, the outstanding amount never becomes negative, and a physical record
  * never marks an online payment PAID or fabricates a provider event.
  */
@@ -73,13 +73,13 @@ final class PhysicalPaymentService
     }
 
     /**
-     * Vendor records cash received with private evidence (Owner, Store Manager or Store Staff). Partial collection
+     * Vendor records cash received with optional private receipt evidence (Owner, Store Manager or Store Staff). Partial collection
      * leaves an outstanding obligation; an amount above the outstanding balance is rejected.
      *
      * @param  array{amount_centavos: int, received_at?: string, note?: ?string}  $input
      * @return array<string, mixed>
      */
-    public function record(Request $request, string $orderId, array $input, UploadedFile $evidence): array
+    public function record(Request $request, string $orderId, array $input, ?UploadedFile $evidence): array
     {
         $scope = $this->orders->vendorScope($request);
         $this->orders->require($scope, self::RECORD_PERMISSION, 'Recording physical payments is not available to your role.');
@@ -87,7 +87,7 @@ final class PhysicalPaymentService
         if ($this->keys->replayed($request, 'PHYSICAL_PAYMENT_RECORD', $key, $orderId)) {
             return $this->summary($this->orders->vendorOrder($scope, $orderId), true);
         }
-        $fileId = $this->storeEvidence($request, $scope, $evidence);
+        $fileId = $evidence === null ? null : $this->storeEvidence($request, $scope, $evidence);
         DB::transaction(function () use ($request, $scope, $orderId, $input, $fileId, $key): void {
             $order = $this->orders->vendorOrder($scope, $orderId, true);
             $remaining = $this->openBalance($order);
@@ -275,8 +275,8 @@ final class PhysicalPaymentService
         return $remaining;
     }
 
-    /** Appends one evidenced COLLECTION, audits it and asks the Buyer to acknowledge it. Runs inside the caller's transaction. */
-    private function collect(Request $request, object $order, int $remaining, int $amount, string $evidenceId, string $idempotencyKey, CarbonImmutable $receivedAt, string $role, ?string $note): void
+    /** Appends one COLLECTION, audits it and asks the Buyer to acknowledge it. Runs inside the caller's transaction. */
+    private function collect(Request $request, object $order, int $remaining, int $amount, ?string $evidenceId, string $idempotencyKey, CarbonImmutable $receivedAt, string $role, ?string $note): void
     {
         $id = (string) Str::uuid7();
         $after = $remaining - $amount;

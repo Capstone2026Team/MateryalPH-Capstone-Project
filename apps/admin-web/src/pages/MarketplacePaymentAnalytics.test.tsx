@@ -54,8 +54,12 @@ test('marketplace payments belong to Analytics and retain their nationwide finan
   expect(methods.getAllByRole('listitem').map(row => row.textContent)).toEqual([
     'GCash₱20,500.002 payments · 68.3%', 'Cash on Delivery₱6,000.001 cash record · 20.0%', 'In-Store Payment₱3,500.001 cash record · 11.7%',
   ])
-  expect(screen.getByRole('table', { name: 'Daily marketplace volume' })).toBeInTheDocument()
-  expect(screen.getByRole('img', { name: /Gross sales, Buyer payments and refunds per day/ })).toBeInTheDocument()
+  const volume = within(screen.getByRole('region', { name: 'Marketplace volume' }))
+  expect(volume.queryByText('View as table')).not.toBeInTheDocument()
+  expect(volume.queryByRole('table')).not.toBeInTheDocument()
+  const chart = volume.getByRole('img', { name: /Gross sales, Buyer payments and refunds per day/ })
+  fireEvent.keyDown(chart, { key: 'Home' })
+  expect(volume.getByRole('status')).toHaveTextContent('Oct 1: Gross sales ₱30,000.00; Buyer payments ₱20,000.00; Refunds to Buyers ₱0.00')
 })
 
 test('payment dates refresh the existing projection and preserve geographic query context for returning to its tabs', async () => {

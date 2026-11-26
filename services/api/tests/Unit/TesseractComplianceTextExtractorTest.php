@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Domain\Compliance\MarkingTextParser;
 use App\Infrastructure\Compliance\TesseractComplianceTextExtractor;
+use App\Infrastructure\Ocr\TesseractImageReader;
 use Illuminate\Config\Repository;
 use Illuminate\Process\Factory;
 use Illuminate\Process\PendingProcess;
@@ -143,7 +144,7 @@ final class TesseractComplianceTextExtractorTest extends TestCase
 
     private function extractor(Factory $processes): TesseractComplianceTextExtractor
     {
-        return new TesseractComplianceTextExtractor(new Repository(['materyalph' => ['compliance_ocr' => ['binary' => 'tesseract', 'timeout_seconds' => 15]]]), $processes, new MarkingTextParser);
+        return new TesseractComplianceTextExtractor(new TesseractImageReader(new Repository(['materyalph' => ['compliance_ocr' => ['binary' => 'tesseract', 'timeout_seconds' => 15]]]), $processes), new MarkingTextParser);
     }
 
     /** @param list<string> $lines */

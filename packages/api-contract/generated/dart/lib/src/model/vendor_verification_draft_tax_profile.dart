@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:materyalph_api_client/src/model/date.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -15,18 +14,11 @@ part 'vendor_verification_draft_tax_profile.g.dart';
 /// Properties:
 /// * [taxpayerKey]
 /// * [tin] - Combined 9-digit TIN and 3 to 5 digit branch code; use 000 when no branch code applies.
-/// * [declarationYear]
 /// * [birCorReference]
 /// * [entityClass]
 /// * [registrationCategory]
 /// * [vatCategory]
 /// * [fiscalYearStartMonth]
-/// * [declarationType]
-/// * [thresholdPosition]
-/// * [submissionDate]
-/// * [outsidePlatformAsOf]
-/// * [withholdingScenario]
-/// * [taxReliefClaimed]
 /// * [ownerAttested] - Legacy optional attestation. Store Verification submission, Admin document approval and Store Activation do not require it. Existing attestation history is retained.
 @BuiltValue()
 abstract class VendorVerificationDraftTaxProfile implements Built<VendorVerificationDraftTaxProfile, VendorVerificationDraftTaxProfileBuilder> {
@@ -36,9 +28,6 @@ abstract class VendorVerificationDraftTaxProfile implements Built<VendorVerifica
   /// Combined 9-digit TIN and 3 to 5 digit branch code; use 000 when no branch code applies.
   @BuiltValueField(wireName: r'tin')
   String? get tin;
-
-  @BuiltValueField(wireName: r'declaration_year')
-  int? get declarationYear;
 
   @BuiltValueField(wireName: r'bir_cor_reference')
   String? get birCorReference;
@@ -56,25 +45,6 @@ abstract class VendorVerificationDraftTaxProfile implements Built<VendorVerifica
 
   @BuiltValueField(wireName: r'fiscal_year_start_month')
   int? get fiscalYearStartMonth;
-
-  @BuiltValueField(wireName: r'declaration_type')
-  String? get declarationType;
-
-  @BuiltValueField(wireName: r'threshold_position')
-  String? get thresholdPosition;
-
-  @BuiltValueField(wireName: r'submission_date')
-  Date? get submissionDate;
-
-  @BuiltValueField(wireName: r'outside_platform_as_of')
-  Date? get outsidePlatformAsOf;
-
-  @BuiltValueField(wireName: r'withholding_scenario')
-  VendorVerificationDraftTaxProfileWithholdingScenarioEnum? get withholdingScenario;
-  // enum withholdingScenarioEnum {  DEMO_PLATFORM_WITHHOLDER,  DEMO_PROVIDER_WITHHOLDER,  };
-
-  @BuiltValueField(wireName: r'tax_relief_claimed')
-  bool? get taxReliefClaimed;
 
   /// Legacy optional attestation. Store Verification submission, Admin document approval and Store Activation do not require it. Existing attestation history is retained.
   @Deprecated('ownerAttested has been deprecated')
@@ -118,13 +88,6 @@ class _$VendorVerificationDraftTaxProfileSerializer implements PrimitiveSerializ
         specifiedType: const FullType(String),
       );
     }
-    if (object.declarationYear != null) {
-      yield r'declaration_year';
-      yield serializers.serialize(
-        object.declarationYear,
-        specifiedType: const FullType.nullable(int),
-      );
-    }
     if (object.birCorReference != null) {
       yield r'bir_cor_reference';
       yield serializers.serialize(
@@ -158,48 +121,6 @@ class _$VendorVerificationDraftTaxProfileSerializer implements PrimitiveSerializ
       yield serializers.serialize(
         object.fiscalYearStartMonth,
         specifiedType: const FullType(int),
-      );
-    }
-    if (object.declarationType != null) {
-      yield r'declaration_type';
-      yield serializers.serialize(
-        object.declarationType,
-        specifiedType: const FullType.nullable(String),
-      );
-    }
-    if (object.thresholdPosition != null) {
-      yield r'threshold_position';
-      yield serializers.serialize(
-        object.thresholdPosition,
-        specifiedType: const FullType.nullable(String),
-      );
-    }
-    if (object.submissionDate != null) {
-      yield r'submission_date';
-      yield serializers.serialize(
-        object.submissionDate,
-        specifiedType: const FullType.nullable(Date),
-      );
-    }
-    if (object.outsidePlatformAsOf != null) {
-      yield r'outside_platform_as_of';
-      yield serializers.serialize(
-        object.outsidePlatformAsOf,
-        specifiedType: const FullType.nullable(Date),
-      );
-    }
-    if (object.withholdingScenario != null) {
-      yield r'withholding_scenario';
-      yield serializers.serialize(
-        object.withholdingScenario,
-        specifiedType: const FullType.nullable(VendorVerificationDraftTaxProfileWithholdingScenarioEnum),
-      );
-    }
-    if (object.taxReliefClaimed != null) {
-      yield r'tax_relief_claimed';
-      yield serializers.serialize(
-        object.taxReliefClaimed,
-        specifiedType: const FullType(bool),
       );
     }
     if (object.ownerAttested != null) {
@@ -248,14 +169,6 @@ class _$VendorVerificationDraftTaxProfileSerializer implements PrimitiveSerializ
           if (valueDes == null) continue;
           result.tin = valueDes;
           break;
-        case r'declaration_year':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(int),
-          ) as int?;
-          if (valueDes == null) continue;
-          result.declarationYear = valueDes;
-          break;
         case r'bir_cor_reference':
           final valueDes = serializers.deserialize(
             value,
@@ -295,54 +208,6 @@ class _$VendorVerificationDraftTaxProfileSerializer implements PrimitiveSerializ
           ) as int?;
           if (valueDes == null) continue;
           result.fiscalYearStartMonth = valueDes;
-          break;
-        case r'declaration_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
-          if (valueDes == null) continue;
-          result.declarationType = valueDes;
-          break;
-        case r'threshold_position':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
-          if (valueDes == null) continue;
-          result.thresholdPosition = valueDes;
-          break;
-        case r'submission_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(Date),
-          ) as Date?;
-          if (valueDes == null) continue;
-          result.submissionDate = valueDes;
-          break;
-        case r'outside_platform_as_of':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(Date),
-          ) as Date?;
-          if (valueDes == null) continue;
-          result.outsidePlatformAsOf = valueDes;
-          break;
-        case r'withholding_scenario':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(VendorVerificationDraftTaxProfileWithholdingScenarioEnum),
-          ) as VendorVerificationDraftTaxProfileWithholdingScenarioEnum?;
-          if (valueDes == null) continue;
-          result.withholdingScenario = valueDes;
-          break;
-        case r'tax_relief_claimed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(bool),
-          ) as bool?;
-          if (valueDes == null) continue;
-          result.taxReliefClaimed = valueDes;
           break;
         case r'owner_attested':
           final valueDes = serializers.deserialize(
@@ -418,20 +283,5 @@ class VendorVerificationDraftTaxProfileVatCategoryEnum extends EnumClass {
 
   static BuiltSet<VendorVerificationDraftTaxProfileVatCategoryEnum> get values => _$vendorVerificationDraftTaxProfileVatCategoryEnumValues;
   static VendorVerificationDraftTaxProfileVatCategoryEnum valueOf(String name) => _$vendorVerificationDraftTaxProfileVatCategoryEnumValueOf(name);
-}
-
-class VendorVerificationDraftTaxProfileWithholdingScenarioEnum extends EnumClass {
-
-  @BuiltValueEnumConst(wireName: r'DEMO_PLATFORM_WITHHOLDER')
-  static const VendorVerificationDraftTaxProfileWithholdingScenarioEnum DEMO_PLATFORM_WITHHOLDER = _$vendorVerificationDraftTaxProfileWithholdingScenarioEnum_DEMO_PLATFORM_WITHHOLDER;
-  @BuiltValueEnumConst(wireName: r'DEMO_PROVIDER_WITHHOLDER')
-  static const VendorVerificationDraftTaxProfileWithholdingScenarioEnum DEMO_PROVIDER_WITHHOLDER = _$vendorVerificationDraftTaxProfileWithholdingScenarioEnum_DEMO_PROVIDER_WITHHOLDER;
-
-  static Serializer<VendorVerificationDraftTaxProfileWithholdingScenarioEnum> get serializer => _$vendorVerificationDraftTaxProfileWithholdingScenarioEnumSerializer;
-
-  const VendorVerificationDraftTaxProfileWithholdingScenarioEnum._(String name): super(name);
-
-  static BuiltSet<VendorVerificationDraftTaxProfileWithholdingScenarioEnum> get values => _$vendorVerificationDraftTaxProfileWithholdingScenarioEnumValues;
-  static VendorVerificationDraftTaxProfileWithholdingScenarioEnum valueOf(String name) => _$vendorVerificationDraftTaxProfileWithholdingScenarioEnumValueOf(name);
 }
 

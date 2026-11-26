@@ -9,11 +9,11 @@ const operations = new Map(Object.values(spec.paths).flatMap(path =>
 const datedReads = [
   'listVendorTeamActivity', 'listVendorOrders', 'getVendorDashboardInsights', 'getAdminDashboardInsights',
   'listEnforcementActions', 'listOperationFailures', 'listBudgetOverrides',
-  'listRemittanceQueue', 'listTaxEvidenceQueue', 'listTaxAdjustments', 'listVendorReviews', 'listAdminReviewModeration',
+  'listVendorReviews', 'listAdminReviewModeration',
   'listVendorDisputes', 'listAdminDisputes', 'listVendorInvoices', 'listAdminInvoiceLog', 'listAdminRefunds',
   'listVendorTransactions', 'exportVendorTransactions', 'getVendorEarnings', 'listAdminPayments',
   'listFinanceReviewItems', 'listFeeStatements', 'listProductComplianceQueue', 'listNotifications',
-  'listNotificationFailures', 'listAdminReimbursements', 'listAdminCancellationRequests', 'listTaxPackages',
+  'listNotificationFailures', 'listAdminReimbursements', 'listAdminCancellationRequests',
   'listDocumentExports', 'listVendorInventoryMovements', 'listVendorPriceHistory',
 ]
 for (const name of datedReads) {

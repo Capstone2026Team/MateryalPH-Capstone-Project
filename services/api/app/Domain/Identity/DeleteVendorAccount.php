@@ -7,6 +7,7 @@ namespace App\Domain\Identity;
 use App\Domain\Authorization\AccountAccess;
 use App\Domain\Authorization\RecentAuthentication;
 use App\Domain\Disputes\DisputeRules;
+use App\Domain\Finance\FinanceReviewItems;
 use App\Domain\Operations\OutboxPublisher;
 use App\Domain\Orders\OrderQueries;
 use App\Models\AuthSession;
@@ -91,7 +92,7 @@ final class DeleteVendorAccount
                 'profile_photo_key' => null, 'profile_photo_disk' => null, 'lock_version' => (int) $owner->lock_version + 1])->save();
             DB::table('user_profiles')->where('user_id', $owner->getKey())->update(['full_name' => 'Deleted Vendor', 'mobile_e164' => null, 'updated_at' => $deletedAt]);
             DB::table('external_identities')->where('user_id', $owner->getKey())->delete();
-            DB::table('email_otps')->where(fn ($q) => $q->where('user_id', $owner->getKey())->orWhere('normalized_email', $email))
+            DB::table('email_otps')->where('user_id', $owner->getKey())
                 ->update(['normalized_email' => $owner->email, 'invalidated_at' => $deletedAt, 'updated_at' => $deletedAt]);
             DB::table('account_email_changes')->where('user_id', $owner->getKey())->whereNull('completed_at')
                 ->update(['normalized_email' => $owner->email, 'invalidated_at' => $deletedAt, 'updated_at' => $deletedAt]);
@@ -157,7 +158,7 @@ final class DeleteVendorAccount
                 ->havingRaw("NOT BOOL_OR(p.record_kind = 'CANCELLATION_RELEASE') AND MIN(p.remaining_obligation_centavos) > 0")->select('p.order_id'), 'uncollected')->count(),
             'outstanding_statements' => DB::table('fee_statements')->where('vendor_organization_id', $organizationId)->whereIn('state', ['DRAFT', 'ISSUED', 'PARTIALLY_PAID'])->where('outstanding_centavos', '>', 0)->count(),
             'unbilled_commissions' => DB::table('fee_assessments')->where('vendor_organization_id', $organizationId)->where('state', 'EARNED')->whereNull('billed_at')->whereColumn('earned_centavos', '>', 'credited_centavos')->count(),
-            'finance_reviews' => DB::table('finance_review_items')->where('vendor_organization_id', $organizationId)->where('state', 'OPEN')->count(),
+            'finance_reviews' => DB::table('finance_review_items')->whereIn('kind', FinanceReviewItems::ACTIVE_KINDS)->where('vendor_organization_id', $organizationId)->where('state', 'OPEN')->count(),
         ];
     }
 }

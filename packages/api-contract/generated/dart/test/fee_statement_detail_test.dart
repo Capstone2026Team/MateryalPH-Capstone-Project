@@ -7,6 +7,17 @@ void main() {
   // TODO add properties to the builder and call build()
 
   group(FeeStatementDetail, () {
+    // CommissionStatementTaxBreakdown taxBreakdown
+    test('to test the property `taxBreakdown`', () async {
+      // TODO
+    });
+
+    // True only for an issued or partially paid bill with a positive outstanding amount after its period_end day ends in Asia/Manila.
+    // bool payable
+    test('to test the property `payable`', () async {
+      // TODO
+    });
+
     // String id
     test('to test the property `id`', () async {
       // TODO

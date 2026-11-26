@@ -40,8 +40,8 @@ class BuyerDeliveryVehicleCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: BuyerTheme.border),
+        color: BuyerTheme.of(context).surface,
+        border: Border.all(color: BuyerTheme.of(context).border),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -54,9 +54,12 @@ class BuyerDeliveryVehicleCard extends StatelessWidget {
               height: 76,
               child:
                   photo ??
-                  const ColoredBox(
-                    color: BuyerTheme.canvas,
-                    child: Icon(LucideIcons.truck, color: BuyerTheme.muted),
+                  ColoredBox(
+                    color: BuyerTheme.of(context).canvas,
+                    child: Icon(
+                      LucideIcons.truck,
+                      color: BuyerTheme.of(context).muted,
+                    ),
                   ),
             ),
           ),
@@ -74,9 +77,9 @@ class BuyerDeliveryVehicleCard extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       details.join(' · '),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                   ),
@@ -94,9 +97,12 @@ class BuyerDeliveryVehicleCard extends StatelessWidget {
                   ),
                 ),
                 if (vehicle.imageFileId == null)
-                  const Text(
+                  Text(
                     'Vehicle photo not recorded',
-                    style: TextStyle(fontSize: 11, color: BuyerTheme.muted),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: BuyerTheme.of(context).muted,
+                    ),
                   ),
               ],
             ),

@@ -12,6 +12,7 @@ use App\Models\User;
 use Database\Seeders\SystemFoundationSeeder;
 use Firebase\JWT\JWT;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -134,7 +135,7 @@ final class GoogleOidcValidationTest extends TestCase
         $this->get('/api/v1/auth/google/callback?'.http_build_query([
             'state' => $state,
             'code' => 'authorization-code',
-        ]))->assertRedirect('https://vendor.example.test/auth/callback?status=error&code=PORTAL_ACCESS_DENIED');
+        ]))->assertRedirect('https://vendor.example.test/auth/callback?status=error&code=ACCOUNT_NOT_FOUND');
 
         $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseCount('external_identities', 0);
@@ -266,18 +267,46 @@ final class GoogleOidcValidationTest extends TestCase
     {
         $buyer = User::factory()->create(['email' => $email, 'account_type' => 'BUYER', 'account_status' => 'DELETED', 'account_deleted_at' => now()]);
         if ($linked) {
-            ExternalIdentity::query()->create(['user_id' => $buyer->id, 'provider' => 'GOOGLE', 'provider_subject' => 'google-subject', 'email_at_link' => $email, 'linked_at' => now()]);
+            ExternalIdentity::query()->create(['user_id' => $buyer->id, 'provider' => 'GOOGLE', 'account_type' => 'BUYER', 'provider_subject' => 'google-subject', 'email_at_link' => $email, 'linked_at' => now()]);
         }
 
         return $buyer;
     }
 
+    /** @return array<string, array{string, string}> */
+    public static function sharedGoogleDirections(): array
+    {
+        return ['Buyer then Vendor' => ['BUYER', 'VENDOR'], 'Vendor then Buyer' => ['VENDOR', 'BUYER']];
+    }
+
+    #[DataProvider('sharedGoogleDirections')]
+    public function test_same_google_identity_registers_and_signs_into_separate_buyer_and_vendor_accounts(string $firstPortal, string $secondPortal): void
+    {
+        $this->seed(SystemFoundationSeeder::class);
+        $first = $this->completeGoogle('shared-google@example.test', 'SIGN_UP', $firstPortal)->user;
+        $second = $this->completeGoogle('shared-google@example.test', 'SIGN_UP', $secondPortal)->user;
+        self::assertNotSame($first->id, $second->id);
+        self::assertSame($firstPortal, $first->account_type);
+        self::assertSame($secondPortal, $second->account_type);
+        self::assertSame($first->id, $this->completeGoogle($first->email, 'SIGN_IN', $firstPortal)->user->id);
+        self::assertSame($second->id, $this->completeGoogle($second->email, 'SIGN_IN', $secondPortal)->user->id);
+        self::assertSame(2, DB::table('external_identities')->where('provider_subject', 'google-subject')->count());
+        self::assertSame(2, DB::table('agreement_acceptances')->where('user_id', $second->id)->count());
+        $this->assertDatabaseHas('buyer_profiles', ['user_id' => $firstPortal === 'BUYER' ? $first->id : $second->id]);
+        $this->assertDatabaseHas('vendor_memberships', ['user_id' => $firstPortal === 'VENDOR' ? $first->id : $second->id, 'role' => 'OWNER']);
+    }
+
     private function completeBuyerGoogle(string $email, string $mode): GoogleOidcResult
+    {
+        return $this->completeGoogle($email, $mode, 'BUYER');
+    }
+
+    private function completeGoogle(string $email, string $mode, string $portal): GoogleOidcResult
     {
         $this->configureOidc();
         config()->set('app.buyer_redirect_uri', 'materyalph://auth/callback');
-        $terms = $mode === 'SIGN_UP' ? collect($this->getJson('/api/v1/agreements/current')->json('data'))->firstWhere('code', 'TERMS_OF_SERVICE') : null;
-        $url = app(GoogleOidcService::class)->authorizationUrl('BUYER', 'MOBILE', true, true, $mode, '+639171234567', 'INDIVIDUAL', null, null, $terms['id'] ?? null, $terms['content_hash'] ?? null);
+        $terms = $portal === 'BUYER' && $mode === 'SIGN_UP' ? collect($this->getJson('/api/v1/agreements/current')->json('data'))->firstWhere('code', 'TERMS_OF_SERVICE') : null;
+        $url = app(GoogleOidcService::class)->authorizationUrl($portal, $portal === 'BUYER' ? 'MOBILE' : 'WEB', true, true, $mode, '+639171234567', 'INDIVIDUAL', null, null, $terms['id'] ?? null, $terms['content_hash'] ?? null);
         $flow = $this->flowFromAuthorizationUrl($url);
         parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
         $this->fakeGoogleIdentity($flow['nonce'], $email);
@@ -292,6 +321,8 @@ final class GoogleOidcValidationTest extends TestCase
 
     private function fakeGoogleIdentity(string $nonce, string $email, string $audience = 'expected-client-id'): void
     {
+        Cache::forget('google-oidc-jwks');
+        Http::swap(new Factory);
         $privateKey = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
         self::assertNotFalse($privateKey);
         self::assertTrue(openssl_pkey_export($privateKey, $privatePem));

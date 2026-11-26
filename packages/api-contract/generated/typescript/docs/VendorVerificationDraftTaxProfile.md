@@ -8,18 +8,11 @@ Name | Type
 ------------ | -------------
 `taxpayerKey` | string
 `tin` | string
-`declarationYear` | number
 `birCorReference` | string
 `entityClass` | string
 `registrationCategory` | string
 `vatCategory` | string
 `fiscalYearStartMonth` | number
-`declarationType` | string
-`thresholdPosition` | string
-`submissionDate` | Date
-`outsidePlatformAsOf` | Date
-`withholdingScenario` | string
-`taxReliefClaimed` | boolean
 `ownerAttested` | boolean
 
 ## Example
@@ -31,18 +24,11 @@ import type { VendorVerificationDraftTaxProfile } from '@materyalph/api-client-t
 const example = {
   "taxpayerKey": null,
   "tin": null,
-  "declarationYear": null,
   "birCorReference": null,
   "entityClass": null,
   "registrationCategory": null,
   "vatCategory": null,
   "fiscalYearStartMonth": null,
-  "declarationType": null,
-  "thresholdPosition": null,
-  "submissionDate": null,
-  "outsidePlatformAsOf": null,
-  "withholdingScenario": null,
-  "taxReliefClaimed": null,
   "ownerAttested": null,
 } satisfies VendorVerificationDraftTaxProfile
 

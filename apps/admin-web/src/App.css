@@ -9,7 +9,7 @@
 .admin-story small { z-index: 1; color: var(--mp-color-text-secondary); }
 .invite-page form { display: grid; gap: 1rem; margin-block-start: 2rem; }
 .admin-help { display: flex; min-height: 2.75rem; align-items: center; justify-content: space-between; gap: 1rem; color: var(--mp-color-text-secondary); font-size: .78rem; }
-.admin-help a, .admin-return { color: var(--mp-color-action-primary); font-weight: 700; text-underline-offset: .22em; }
+.admin-help a, .admin-return { color: var(--mp-color-text-action); font-weight: 700; text-underline-offset: .22em; }
 .admin-return--centered { min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
 .admin-footnote { margin-block-start: 1.5rem !important; font-size: .78rem; line-height: 1.6; }
 .invite-page { display: grid; min-height: 100svh; place-items: center; background: var(--mp-color-surface-canvas); padding: 2rem 1rem; }
@@ -25,7 +25,7 @@
 .workspace-empty h1 { font-size: clamp(2rem, 6vw, 3.5rem); letter-spacing: -.04em; }
 .workspace-empty p { color: var(--mp-color-text-secondary); line-height: 1.7; }
 .enrollment-secret { display: grid; gap: .75rem; border: 1px solid var(--mp-color-border-default); border-radius: var(--mp-radius-sheet); background: var(--mp-color-brand-orange-50); padding: 1rem; }
-.enrollment-secret > svg { color: var(--mp-color-action-primary); }
+.enrollment-secret > svg { color: var(--mp-color-text-action); }
 .enrollment-secret p { margin: 0; color: var(--mp-color-text-secondary); line-height: 1.55; }
 .enrollment-secret code, .recovery-codes code { overflow-wrap: anywhere; border-radius: var(--mp-radius-control); background: var(--mp-color-surface-primary); padding: .65rem; font-weight: 700; }
 .enrollment-secret details code { display: block; margin-block-start: .65rem; font-size: .8rem; font-weight: 500; }

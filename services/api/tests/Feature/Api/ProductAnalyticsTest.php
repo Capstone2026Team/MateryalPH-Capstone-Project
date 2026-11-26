@@ -107,6 +107,59 @@ final class ProductAnalyticsTest extends TestCase
         self::assertCount(30, $summary['items'][0]['daily_views']);
     }
 
+    public function test_all_time_includes_old_activity_and_preserves_store_scope_and_mining_windows(): void
+    {
+        [$store, $owner, $listing] = $this->pickupStore('All History Store', [['price' => 100000, 'qty' => '100']], 1000);
+        [$other, , $otherListing] = $this->pickupStore('Other History Store', [['price' => 90000, 'qty' => '100']], 1200);
+        $buyer = $this->buyer();
+        $today = now('Asia/Manila')->startOfDay();
+        $firstDay = $today->copy()->subDays(500)->toDateString();
+        DB::table('listing_view_days')->insert([
+            ['vendor_listing_id' => $listing, 'vendor_organization_id' => $store->id, 'buyer_profile_id' => $this->buyerProfileId($buyer), 'view_date' => $firstDay, 'first_viewed_at' => $today->copy()->subDays(500)->utc()],
+            ['vendor_listing_id' => $otherListing, 'vendor_organization_id' => $other->id, 'buyer_profile_id' => $this->buyerProfileId($buyer), 'view_date' => $today->copy()->subDays(700)->toDateString(), 'first_viewed_at' => $today->copy()->subDays(700)->utc()],
+        ]);
+        $this->viewDetails($listing);
+        $this->confirmedOrder($store, $owner, $listing, $buyer);
+        $this->signInStoreMember($owner);
+
+        $data = $this->getJson('/api/v1/vendor/product-analytics?all_time=true')->assertOk()->json('data');
+        self::assertSame($firstDay, $data['period']['from'], 'Another store cannot expand this store’s history.');
+        self::assertSame($today->toDateString(), $data['period']['to']);
+        self::assertSame(501, $data['period']['days']);
+        self::assertCount(501, $data['series']);
+        self::assertSame(2, $data['kpis']['views']['value']);
+        self::assertSame(1, $data['kpis']['orders']['value']);
+        self::assertNull($data['kpis']['views']['change_percent']);
+        self::assertSame(90, $data['basket_rules']['window_days']);
+        self::assertSame(2, $this->getJson('/api/v1/vendor/product-analytics?all_time=true&sort=orders&page=1')->assertOk()->json('data.kpis.views.value'));
+        $detail = $this->getJson('/api/v1/vendor/product-analytics/listings/'.$listing.'?all_time=true')->assertOk()->json('data');
+        self::assertSame($data['period'], $detail['period']);
+        self::assertSame(2, $detail['kpis']['views']['value']);
+        self::assertSame(1, $this->getJson('/api/v1/vendor/product-analytics?days=90')->assertOk()->json('data.kpis.views.value'));
+        $this->getJson('/api/v1/vendor/product-analytics/listings/'.$otherListing.'?all_time=true')->assertNotFound();
+    }
+
+    public function test_all_time_handles_empty_and_sales_only_history_and_rejects_conflicting_filters(): void
+    {
+        [$store, $owner, $listing] = $this->pickupStore('All Empty Store', [['price' => 100000, 'qty' => '100']], 1000);
+        $this->signInStoreMember($owner);
+        $today = now('Asia/Manila')->toDateString();
+        $this->getJson('/api/v1/vendor/product-analytics?all_time=true')->assertOk()
+            ->assertJsonPath('data.period.from', $today)->assertJsonPath('data.period.to', $today)
+            ->assertJsonPath('data.period.days', 1)->assertJsonPath('data.kpis.views.value', 0);
+        foreach (['days=30', 'from='.$today, 'to='.$today] as $conflict) {
+            foreach (['/api/v1/vendor/product-analytics', '/api/v1/vendor/product-analytics/listings/'.$listing] as $path) {
+                $this->getJson($path.'?all_time=true&'.$conflict)->assertStatus(422)->assertJsonPath('errors.0.code', 'ANALYTICS_DATE_RANGE_INVALID');
+            }
+        }
+        $this->getJson('/api/v1/vendor/product-analytics?all_time=invalid')->assertStatus(422);
+        $this->getJson('/api/v1/vendor/product-analytics?all_time=false')->assertOk()->assertJsonPath('data.period.days', 30);
+        $this->confirmedOrder($store, $owner, $listing);
+        $this->signInStoreMember($owner);
+        $this->getJson('/api/v1/vendor/product-analytics?all_time=true')->assertOk()
+            ->assertJsonPath('data.period.from', $today)->assertJsonPath('data.kpis.orders.value', 1);
+    }
+
     public function test_a_viewed_product_without_sellable_stock_produces_a_restock_suggestion(): void
     {
         [, $owner, $listing] = $this->pickupStore('Restock Store', [['price' => 100000, 'qty' => '100']], 1000);
@@ -182,11 +235,14 @@ final class ProductAnalyticsTest extends TestCase
             self::assertNull($data['series'][0]['value_centavos']);
             self::assertNull($data['top_selling'][0]['value_centavos']);
             self::assertNull($data['categories'][0]['value_centavos']);
+            $this->getJson('/api/v1/vendor/product-analytics?all_time=true')->assertOk()->assertJsonPath('data.kpis.value_centavos', null);
+            $this->getJson('/api/v1/vendor/product-analytics/listings/'.$listing.'?all_time=true')->assertOk()->assertJsonPath('data.kpis.value_centavos', null);
             self::assertSame('orders', $this->getJson('/api/v1/vendor/product-analytics?sort=value')->assertOk()->json('data.products.meta.sort'), 'Sorting by value falls back to orders.');
         }
         foreach (['CUSTOMER_SERVICE', 'FULFILLMENT'] as $role) {
             $this->signInStoreMember($this->storeMember($store, $role));
             $this->getJson('/api/v1/vendor/product-analytics')->assertForbidden()->assertJsonPath('errors.0.code', 'PRODUCT_ANALYTICS_DENIED');
+            $this->getJson('/api/v1/vendor/product-analytics?all_time=true')->assertForbidden()->assertJsonPath('errors.0.code', 'PRODUCT_ANALYTICS_DENIED');
             $this->getJson('/api/v1/vendor/product-analytics/summaries?listing_ids='.$listing)->assertForbidden();
         }
 
@@ -238,6 +294,31 @@ final class ProductAnalyticsTest extends TestCase
         $this->getJson($url)->assertOk()->assertJsonPath('data.top_rated', null);
     }
 
+    public function test_product_summaries_include_all_time_ratings_with_tenant_and_permission_gates(): void
+    {
+        [$store, $owner, $listing] = $this->pickupStore('Listing Ratings');
+        $unrated = $this->orderListing('UNRATED-SUMMARY');
+        [$other, , $foreign] = $this->pickupStore('Foreign Listing Ratings');
+        $buyer = $this->buyer();
+        $old = $this->ratedProduct($store, $buyer, $listing, 4);
+        DB::table('reviews')->where('id', $old)->update(['submitted_at' => now()->subDays(120), 'revealed_at' => now()->subDays(120)]);
+        $this->ratedProduct($store, $buyer, $listing, 5);
+        $this->ratedProduct($other, $buyer, $foreign, 1);
+        $this->signInStoreMember($owner);
+        $url = '/api/v1/vendor/product-analytics/summaries?listing_ids='.$listing.','.$unrated.','.$foreign;
+        $items = array_column($this->getJson($url.'&days=7')->assertOk()->json('data.items'), null, 'listing_id');
+        self::assertCount(2, $items);
+        self::assertArrayNotHasKey($foreign, $items);
+        self::assertSame(['average' => '4.50', 'count' => 2, 'label' => '4.50 of 5'], $items[$listing]['product_rating']);
+        self::assertSame(['average' => null, 'count' => 0, 'label' => 'New'], $items[$unrated]['product_rating']);
+        $longer = array_column($this->getJson($url.'&days=90')->assertOk()->json('data.items'), null, 'listing_id');
+        self::assertSame($items[$listing]['product_rating'], $longer[$listing]['product_rating']);
+        $this->signInStoreMember($this->storeMember($store, 'INVENTORY'));
+        foreach ($this->getJson($url)->assertOk()->json('data.items') as $item) {
+            self::assertNull($item['product_rating'], 'Inventory Staff retain no review access.');
+        }
+    }
+
     public function test_top_rated_products_withhold_blind_moderated_disputed_and_excluded_reviews(): void
     {
         [$store, $owner, $listing] = $this->pickupStore('Rating Eligibility');
@@ -246,22 +327,29 @@ final class ProductAnalyticsTest extends TestCase
         $order = (string) DB::table('reviews')->where('id', $review)->value('order_id');
         $this->signInStoreMember($owner);
         $url = '/api/v1/vendor/product-analytics';
+        $summaryUrl = $url.'/summaries?listing_ids='.$listing;
         $this->getJson($url)->assertOk()->assertJsonPath('data.top_rated.0.average', '5.00');
+        $this->getJson($summaryUrl)->assertOk()->assertJsonPath('data.items.0.product_rating.average', '5.00');
         DB::table('reviews')->where('id', $review)->update(['revealed_at' => null]);
         $this->getJson($url)->assertOk()->assertJsonPath('data.top_rated', []);
+        $this->getJson($summaryUrl)->assertOk()->assertJsonPath('data.items.0.product_rating.count', 0);
         DB::table('reviews')->where('id', $review)->update(['revealed_at' => now(), 'moderation_state' => 'REMOVED']);
         $this->getJson($url)->assertOk()->assertJsonPath('data.top_rated', []);
+        $this->getJson($summaryUrl)->assertOk()->assertJsonPath('data.items.0.product_rating.count', 0);
         DB::table('reviews')->where('id', $review)->update(['moderation_state' => 'NONE']);
         $case = (string) Str::uuid7();
         DB::table('dispute_cases')->insert(['id' => $case, 'reference' => 'CASE-ANALYTICS-RATING', 'order_id' => $order, 'vendor_organization_id' => $store->id,
             'status' => 'OPEN_AWAITING_RESPONSE', 'filed_by_party' => 'BUYER', 'responding_party' => 'VENDOR', 'description' => 'The materials were damaged on arrival.',
             'issue_type' => 'DEFECTIVE', 'requested_remedy' => 'REPLACEMENT', 'response_due_at' => now()->addDays(2), 'created_at' => now(), 'updated_at' => now()]);
         $this->getJson($url)->assertOk()->assertJsonPath('data.top_rated', []);
+        $this->getJson($summaryUrl)->assertOk()->assertJsonPath('data.items.0.product_rating.count', 0);
         DB::table('dispute_cases')->where('id', $case)->update(['status' => 'RESOLVED']);
+        $this->getJson($summaryUrl)->assertOk()->assertJsonPath('data.items.0.product_rating.count', 1);
         $this->getJson($url)->assertOk()->assertJsonPath('data.top_rated.0.count', 1);
         DB::table('score_exclusions')->insert(['id' => (string) Str::uuid7(), 'order_id' => $order, 'vendor_organization_id' => $store->id, 'reason_code' => 'TEST',
             'note' => 'Exclude this fixture from public score inputs.', 'created_by_user_id' => $owner->id, 'created_role' => 'ADMIN_SUPERADMIN', 'created_at' => now(), 'updated_at' => now()]);
         $this->getJson($url)->assertOk()->assertJsonPath('data.top_rated', []);
+        $this->getJson($summaryUrl)->assertOk()->assertJsonPath('data.items.0.product_rating.count', 0);
     }
 
     private function ratedProduct(VendorOrganization $store, User $buyer, string $listing, int $rating): string

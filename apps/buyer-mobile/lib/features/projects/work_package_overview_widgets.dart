@@ -2,11 +2,8 @@ import 'package:materyalph_api_client/materyalph_api_client.dart' as api;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../design_system/components/procurement_components.dart';
-import '../../design_system/generated/color_tokens.dart';
 import '../../design_system/theme.dart';
 import 'projects_repository.dart';
-
-const _info = Color(MateryalColorTokens.statusInfo);
 
 /// Work Package lifecycle status as a coloured pill.
 class WorkPackageStatusChip extends StatelessWidget {
@@ -17,11 +14,17 @@ class WorkPackageStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final error = Theme.of(context).colorScheme.error;
     final (Color fg, IconData icon) = switch (status) {
-      'DRAFT' => (BuyerTheme.muted, LucideIcons.pencilLine),
-      'ACTIVE' || 'QUOTATION_INQUIRY' => (_info, LucideIcons.search),
-      'COMPLETED' => (BuyerTheme.successStrong, LucideIcons.circleCheck),
+      'DRAFT' => (BuyerTheme.of(context).muted, LucideIcons.pencilLine),
+      'ACTIVE' || 'QUOTATION_INQUIRY' => (
+        BuyerTheme.of(context).token('status-info'),
+        LucideIcons.search,
+      ),
+      'COMPLETED' => (
+        BuyerTheme.of(context).successStrong,
+        LucideIcons.circleCheck,
+      ),
       'CANCELLED' => (error, LucideIcons.circleX),
-      _ => (BuyerTheme.actionPressed, LucideIcons.truck),
+      _ => (BuyerTheme.of(context).actionPressed, LucideIcons.truck),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -66,7 +69,7 @@ class WorkPackageCard extends StatelessWidget {
         color: theme.colorScheme.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: BuyerTheme.border),
+          side: BorderSide(color: BuyerTheme.of(context).border),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -80,13 +83,13 @@ class WorkPackageCard extends StatelessWidget {
                   height: 40,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: BuyerTheme.brandSoft,
+                    color: BuyerTheme.of(context).brandSoft,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     LucideIcons.layers,
                     size: 20,
-                    color: BuyerTheme.actionPressed,
+                    color: BuyerTheme.of(context).actionPressed,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -120,7 +123,10 @@ class WorkPackageCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(LucideIcons.chevronRight, color: BuyerTheme.muted),
+                Icon(
+                  LucideIcons.chevronRight,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ],
             ),
           ),
@@ -147,7 +153,7 @@ class AllocationSummary extends StatelessWidget {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -155,7 +161,7 @@ class AllocationSummary extends StatelessWidget {
           Text(
             'Available for new Work Packages',
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: BuyerTheme.muted,
+              color: BuyerTheme.of(context).muted,
             ),
           ),
           const SizedBox(height: 2),
@@ -173,14 +179,16 @@ class AllocationSummary extends StatelessWidget {
                 value: total <= 0 ? 0 : (allocated / total).clamp(0, 1),
                 minHeight: 8,
                 color: BuyerTheme.action,
-                backgroundColor: BuyerTheme.border,
+                backgroundColor: BuyerTheme.of(context).border,
               ),
             ),
           ),
           const SizedBox(height: 8),
           Text(
             '${projectMoney(allocated)} allocated of ${projectMoney(total)}',
-            style: theme.textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: BuyerTheme.of(context).muted,
+            ),
           ),
         ],
       ),

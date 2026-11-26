@@ -67,7 +67,7 @@ final class DashboardInsightsTest extends TestCase
         $paths = ['/api/v1/vendor/orders', '/api/v1/vendor/disputes', '/api/v1/vendor/reviews', '/api/v1/vendor/finance/earnings',
             '/api/v1/vendors/account/activity', '/api/v1/vendor/notifications', '/api/v1/vendor/reports',
             '/api/v1/vendor/inventory/items/'.$variant.'/movements', '/api/v1/vendor/inventory/items/'.$variant.'/prices'];
-        foreach (['PAYMENTS', 'PHYSICAL', 'REMITTANCES', 'STATEMENTS', 'REFUNDS', 'TAX_DOCUMENTS'] as $tab) {
+        foreach (['PAYMENTS', 'PHYSICAL', 'STATEMENTS', 'REFUNDS'] as $tab) {
             $paths[] = '/api/v1/vendor/finance/transactions?tab='.$tab;
             $paths[] = '/api/v1/vendor/finance/transactions/export?tab='.$tab;
         }
@@ -144,7 +144,8 @@ final class DashboardInsightsTest extends TestCase
         self::assertSame(1, $data['stock']['variants']);
         self::assertSame(1, $data['stock']['active']);
         self::assertSame(0, $data['stock']['inactive']);
-        self::assertFalse($data['traffic']['store_visits']['tracked'], 'The platform records no storefront visits, so none are shown.');
+        self::assertTrue($data['traffic']['store_visits']['tracked']);
+        self::assertSame(0, $data['traffic']['store_visits']['count']);
         self::assertStringNotContainsString('email', (string) $response->getContent());
     }
 
@@ -245,6 +246,7 @@ final class DashboardInsightsTest extends TestCase
                 self::assertSame($allowed, $data['access'][$section], $role.' '.$section);
             }
             self::assertSame($sections['orders'], $data['orders'] !== null, $role.' orders section');
+            self::assertSame($sections['orders'] ? 0 : null, $data['traffic']['store_visits']['count'], $role.' store viewership');
             self::assertSame($sections['performance'], $data['performance'] !== null, $role.' performance section');
             self::assertSame($sections['stock'], $data['stock'] !== null, $role.' stock section');
             self::assertSame($sections['disputes'], $data['disputes'] !== null, $role.' disputes section');

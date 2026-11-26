@@ -115,7 +115,7 @@ export function SignedFileButton({ url, label, apiBasePath, onExpired }: { url: 
   }
   return <span className="inline-flex min-w-0 flex-wrap items-center gap-2">
     <button type="button" disabled={busy} onClick={() => void open()}
-      className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-control px-1 text-sm font-semibold text-action-primary underline-offset-4 hover:underline disabled:opacity-50">
+      className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-control px-1 text-sm font-semibold text-text-action underline-offset-4 hover:underline disabled:opacity-50">
       <Paperclip size={15} aria-hidden="true" /><span className="truncate">{busy ? 'Opening…' : label}</span>
     </button>
     {error && <span role="alert" className="text-sm text-status-error">{error}</span>}
@@ -157,7 +157,7 @@ export function DisputeTimeline({ entries, apiBasePath, onLinkExpired, emptyText
       const details = detailText(entry)
       return <li key={entry.id} className="relative grid min-w-0 grid-cols-[2rem_minmax(0,1fr)] gap-x-3">
         <span className="relative flex justify-center" aria-hidden="true">
-          <span className={`relative z-10 mt-0.5 flex h-7 w-7 items-center justify-center rounded-full border ${entry.actor.party === 'ADMIN' || entry.actor.party === 'SYSTEM' ? 'border-blue-300 bg-blue-50 text-blue-900' : entry.actor.party === 'BUYER' ? 'border-border-default bg-surface-canvas text-text-strong' : 'border-brand-orange-200 bg-brand-orange-50 text-action-primary'}`}>
+          <span className={`relative z-10 mt-0.5 flex h-7 w-7 items-center justify-center rounded-full border ${entry.actor.party === 'ADMIN' || entry.actor.party === 'SYSTEM' ? 'border-status-info-border bg-status-info-surface text-status-info-text' : entry.actor.party === 'BUYER' ? 'border-border-default bg-surface-canvas text-text-strong' : 'border-brand-orange-200 bg-brand-orange-50 text-text-action'}`}>
             <Icon size={14} />
           </span>
           {!last && <span className="absolute bottom-0 top-8 w-px bg-border-default" />}
@@ -182,7 +182,7 @@ export function DisputeTimeline({ entries, apiBasePath, onLinkExpired, emptyText
 /** The masked original payment method, read-only. There is never a field for another refund destination. */
 export function OriginalPaymentMethodNotice({ label, notice }: { label: string; notice?: string }) {
   return <div className="flex items-start gap-2 rounded-control border border-border-default bg-surface-canvas px-3 py-2 text-sm" role="note">
-    <Info size={16} className="mt-0.5 shrink-0 text-blue-900" aria-hidden="true" />
+    <Info size={16} className="mt-0.5 shrink-0 text-status-info-text" aria-hidden="true" />
     <span><strong>{label}</strong><span className="block text-text-secondary">{notice ?? 'Any refund returns to this original payment method. MateryalPH never asks for another card, e-wallet or bank account.'}</span></span>
   </div>
 }

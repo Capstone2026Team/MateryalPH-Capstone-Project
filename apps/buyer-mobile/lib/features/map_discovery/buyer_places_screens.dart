@@ -118,7 +118,7 @@ class _SavedLocationsScreenState extends State<SavedLocationsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
+    backgroundColor: BuyerTheme.of(context).surface,
     appBar: buyerAppBar(context, 'Saved Locations'),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: _busy ? null : _add,
@@ -264,7 +264,7 @@ class _FavoriteSuppliersScreenState extends State<FavoriteSuppliersScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
+    backgroundColor: BuyerTheme.of(context).surface,
     appBar: buyerAppBar(context, 'Favorite Suppliers'),
     body: SafeArea(
       child: _favorites != null && _favorites!.isEmpty && _error == null
@@ -312,10 +312,10 @@ class _FavoriteSuppliersScreenState extends State<FavoriteSuppliersScreen> {
                       trailing:
                           widget.onOpenStore == null || !favorite.isVerified
                           ? null
-                          : const Icon(
+                          : Icon(
                               LucideIcons.chevronRight,
                               size: 20,
-                              color: BuyerTheme.muted,
+                              color: BuyerTheme.of(context).muted,
                             ),
                       onTap: widget.onOpenStore == null || !favorite.isVerified
                           ? null
@@ -350,7 +350,7 @@ class _FavoriteSuppliersScreenState extends State<FavoriteSuppliersScreen> {
                               'Remove ${favorite.name} from favorites',
                             ),
                             style: TextButton.styleFrom(
-                              foregroundColor: BuyerTheme.muted,
+                              foregroundColor: BuyerTheme.of(context).muted,
                             ),
                           ),
                         ],

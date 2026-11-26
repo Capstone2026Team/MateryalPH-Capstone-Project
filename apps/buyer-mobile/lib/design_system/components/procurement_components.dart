@@ -3,7 +3,6 @@ import 'count_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../generated/color_tokens.dart';
 import '../theme.dart';
 import 'async_state.dart';
 
@@ -58,23 +57,23 @@ class StatusBand extends StatelessWidget {
     final (IconData icon, Color foreground, Color background) = switch (tone) {
       BandTone.success => (
         LucideIcons.circleCheck,
-        const Color(MateryalColorTokens.statusSuccess),
-        const Color(MateryalColorTokens.surfaceCanvas),
+        BuyerTheme.of(context).token('status-success'),
+        BuyerTheme.of(context).token('surface-canvas'),
       ),
       BandTone.warning => (
         LucideIcons.triangleAlert,
-        const Color(MateryalColorTokens.actionPrimaryPressed),
-        const Color(MateryalColorTokens.brandOrange50),
+        BuyerTheme.of(context).actionPressed,
+        BuyerTheme.of(context).token('brand-orange-50'),
       ),
       BandTone.danger => (
         LucideIcons.octagonAlert,
-        const Color(MateryalColorTokens.statusError),
-        const Color(MateryalColorTokens.surfaceCanvas),
+        BuyerTheme.of(context).token('status-error'),
+        BuyerTheme.of(context).token('surface-canvas'),
       ),
       BandTone.info => (
         LucideIcons.info,
-        BuyerTheme.ink,
-        const Color(MateryalColorTokens.surfaceCanvas),
+        BuyerTheme.of(context).ink,
+        BuyerTheme.of(context).token('surface-canvas'),
       ),
     };
     return Semantics(
@@ -99,16 +98,16 @@ class StatusBand extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: BuyerTheme.ink,
+                      color: BuyerTheme.of(context).ink,
                     ),
                   ),
                   if (message != null) ...[
                     const SizedBox(height: 2),
                     Text(
                       message!,
-                      style: const TextStyle(color: BuyerTheme.ink),
+                      style: TextStyle(color: BuyerTheme.of(context).ink),
                     ),
                   ],
                   if (action != null) ...[const SizedBox(height: 8), action!],
@@ -135,14 +134,18 @@ class StockLabelText extends StatelessWidget {
       'IN_STOCK' => (
         'In Stock',
         LucideIcons.packageCheck,
-        BuyerTheme.successStrong,
+        BuyerTheme.of(context).successStrong,
       ),
       'LIMITED_STOCK' => (
         'Limited Stock',
         LucideIcons.packageMinus,
-        const Color(MateryalColorTokens.actionPrimaryPressed),
+        BuyerTheme.of(context).actionPressed,
       ),
-      _ => ('Not currently offered', LucideIcons.packageX, BuyerTheme.muted),
+      _ => (
+        'Not currently offered',
+        LucideIcons.packageX,
+        BuyerTheme.of(context).muted,
+      ),
     };
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -216,22 +219,22 @@ class ListingBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(MateryalColorTokens.brandOrange50),
+        color: BuyerTheme.of(context).token('brand-orange-50'),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: BuyerTheme.actionPressed),
+          Icon(icon, size: 14, color: BuyerTheme.of(context).actionPressed),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: BuyerTheme.actionPressed,
+                color: BuyerTheme.of(context).actionPressed,
               ),
             ),
           ),
@@ -254,7 +257,7 @@ class SkeletonBox extends StatelessWidget {
       height: height,
       width: width,
       decoration: BoxDecoration(
-        color: const Color(MateryalColorTokens.surfaceCanvas),
+        color: BuyerTheme.of(context).token('surface-canvas'),
         borderRadius: BorderRadius.circular(6),
       ),
     ),
@@ -287,24 +290,24 @@ class SummaryCountCard extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BuyerTheme.of(context).surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: BuyerTheme.action),
+              Icon(icon, size: 18, color: BuyerTheme.of(context).action),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                   ),
                 ),
               ),
@@ -316,16 +319,19 @@ class SummaryCountCard extends StatelessWidget {
           else
             Text(
               '$value',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 26,
                 fontWeight: FontWeight.w800,
-                color: BuyerTheme.ink,
+                color: BuyerTheme.of(context).ink,
               ),
             ),
           if (unit != null)
             Text(
               unit!,
-              style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 12,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
         ],
       ),
@@ -414,7 +420,7 @@ class StateMessage extends StatelessWidget {
           StateKind.error || StateKind.forbidden => null,
         };
     final textTheme = Theme.of(context).textTheme;
-    final fallback = Icon(icon, size: 40, color: BuyerTheme.muted);
+    final fallback = Icon(icon, size: 40, color: BuyerTheme.of(context).muted);
     return Semantics(
       container: true,
       liveRegion: kind != StateKind.empty,
@@ -452,7 +458,7 @@ class StateMessage extends StatelessWidget {
                   message,
                   textAlign: TextAlign.center,
                   style: textTheme.bodyMedium?.copyWith(
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                     height: 1.45,
                   ),
                 ),
@@ -633,7 +639,8 @@ class QuantityStepper extends StatelessWidget {
   /// Small square steppers for list rows; each keeps a 44 px touch target.
   final bool compact;
 
-  Widget _compactButton({
+  Widget _compactButton(
+    BuildContext context, {
     required String tooltip,
     required IconData icon,
     required VoidCallback? onPressed,
@@ -650,10 +657,14 @@ class QuantityStepper extends StatelessWidget {
       height: 28,
       decoration: BoxDecoration(
         color: filled
-            ? (onPressed == null ? BuyerTheme.border : BuyerTheme.action)
-            : Colors.white,
+            ? (onPressed == null
+                  ? BuyerTheme.of(context).border
+                  : BuyerTheme.action)
+            : BuyerTheme.of(context).surface,
         borderRadius: BorderRadius.circular(6),
-        border: filled ? null : Border.all(color: BuyerTheme.border),
+        border: filled
+            ? null
+            : Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Icon(
         icon,
@@ -661,8 +672,8 @@ class QuantityStepper extends StatelessWidget {
         color: filled
             ? Colors.white
             : onPressed == null
-            ? BuyerTheme.muted
-            : BuyerTheme.ink,
+            ? BuyerTheme.of(context).muted
+            : BuyerTheme.of(context).ink,
       ),
     ),
   );
@@ -677,6 +688,7 @@ class QuantityStepper extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               _compactButton(
+                context,
                 tooltip: 'Decrease quantity',
                 icon: LucideIcons.minus,
                 filled: false,
@@ -693,6 +705,7 @@ class QuantityStepper extends StatelessWidget {
                 ),
               ),
               _compactButton(
+                context,
                 tooltip: 'Increase quantity',
                 icon: LucideIcons.plus,
                 filled: true,
@@ -796,9 +809,9 @@ class PillSearchField extends StatelessWidget {
   final bool autofocus;
   final String hintText;
 
-  static final _shape = OutlineInputBorder(
+  OutlineInputBorder _shape(BuildContext context) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(999),
-    borderSide: const BorderSide(color: BuyerTheme.action, width: 1.5),
+    borderSide: BorderSide(color: BuyerTheme.of(context).action, width: 1.5),
   );
 
   @override
@@ -810,8 +823,8 @@ class PillSearchField extends StatelessWidget {
         label: hasText ? 'Search materials, current search $text' : hintText,
         excludeSemantics: true,
         child: Material(
-          color: Colors.white,
-          shape: const StadiumBorder(
+          color: BuyerTheme.of(context).surface,
+          shape: StadiumBorder(
             side: BorderSide(color: BuyerTheme.action, width: 1.5),
           ),
           clipBehavior: Clip.antiAlias,
@@ -833,15 +846,17 @@ class PillSearchField extends StatelessWidget {
                           fontWeight: hasText
                               ? FontWeight.w600
                               : FontWeight.w400,
-                          color: hasText ? BuyerTheme.ink : BuyerTheme.muted,
+                          color: hasText
+                              ? BuyerTheme.of(context).ink
+                              : BuyerTheme.of(context).muted,
                         ).merge(textStyle),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Icon(
+                    Icon(
                       LucideIcons.search,
                       size: 20,
-                      color: BuyerTheme.action,
+                      color: BuyerTheme.of(context).action,
                     ),
                   ],
                 ),
@@ -861,14 +876,17 @@ class PillSearchField extends StatelessWidget {
       style: textStyle ?? const TextStyle(fontWeight: FontWeight.w600),
       decoration: InputDecoration(
         hintText: hintText,
-        hintStyle: const TextStyle(color: BuyerTheme.muted),
+        hintStyle: TextStyle(color: BuyerTheme.of(context).muted),
         counterText: '',
         isDense: true,
         contentPadding: const EdgeInsets.fromLTRB(18, 12, 8, 12),
-        border: _shape,
-        enabledBorder: _shape,
-        focusedBorder: _shape.copyWith(
-          borderSide: const BorderSide(color: BuyerTheme.action, width: 2),
+        border: _shape(context),
+        enabledBorder: _shape(context),
+        focusedBorder: _shape(context).copyWith(
+          borderSide: BorderSide(
+            color: BuyerTheme.of(context).action,
+            width: 2,
+          ),
         ),
         suffixIcon: IconButton(
           iconSize: 20,
@@ -876,7 +894,7 @@ class PillSearchField extends StatelessWidget {
           onPressed: onClear ?? onSearch,
           icon: Icon(
             onClear == null ? LucideIcons.search : LucideIcons.x,
-            color: BuyerTheme.action,
+            color: BuyerTheme.of(context).action,
           ),
         ),
       ),
@@ -915,19 +933,23 @@ class SortTabBar extends StatelessWidget {
     container: true,
     label: 'Sort results',
     child: DecoratedBox(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: BuyerTheme.border)),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: BuyerTheme.of(context).border),
+        ),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Row(children: [for (final item in items) _tab(item)]),
+        child: Row(children: [for (final item in items) _tab(context, item)]),
       ),
     ),
   );
 
-  Widget _tab(SortTabItem item) {
-    final color = item.selected ? BuyerTheme.action : BuyerTheme.ink;
+  Widget _tab(BuildContext context, SortTabItem item) {
+    final color = item.selected
+        ? BuyerTheme.of(context).action
+        : BuyerTheme.of(context).ink;
     final IconData? icon = item.menu
         ? LucideIcons.chevronDown
         : !item.directional
@@ -1008,7 +1030,7 @@ class FilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = selected ? Colors.white : BuyerTheme.ink;
+    final foreground = selected ? Colors.white : BuyerTheme.of(context).ink;
     return Semantics(
       button: true,
       selected: selected,
@@ -1019,11 +1041,15 @@ class FilterPill extends StatelessWidget {
         child: Center(
           widthFactor: 1,
           child: Material(
-            color: selected ? BuyerTheme.action : Colors.white,
+            color: selected
+                ? BuyerTheme.action
+                : BuyerTheme.of(context).surface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
               side: BorderSide(
-                color: selected ? BuyerTheme.action : BuyerTheme.border,
+                color: selected
+                    ? BuyerTheme.action
+                    : BuyerTheme.of(context).border,
               ),
             ),
             clipBehavior: Clip.antiAlias,
@@ -1149,8 +1175,10 @@ class RoundIconButton extends StatelessWidget {
         height: 36,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: filled ? BuyerTheme.action : Colors.white,
-          border: filled ? null : Border.all(color: BuyerTheme.border),
+          color: filled ? BuyerTheme.action : BuyerTheme.of(context).surface,
+          border: filled
+              ? null
+              : Border.all(color: BuyerTheme.of(context).border),
           boxShadow: filled
               ? null
               : const [
@@ -1164,7 +1192,7 @@ class RoundIconButton extends StatelessWidget {
         child: Icon(
           icon,
           size: 20,
-          color: filled ? Colors.white : BuyerTheme.ink,
+          color: filled ? Colors.white : BuyerTheme.of(context).ink,
         ),
       ),
     ),
@@ -1198,9 +1226,9 @@ class SegmentedTabs extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(_gap),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: BuyerTheme.of(context).surface,
       borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: LayoutBuilder(
       builder: (context, constraints) {
@@ -1209,7 +1237,7 @@ class SegmentedTabs extends StatelessWidget {
           return Row(
             children: [
               for (var index = 0; index < labels.length; index++)
-                Expanded(child: _tab(index)),
+                Expanded(child: _tab(context, index)),
             ],
           );
         }
@@ -1221,7 +1249,7 @@ class SegmentedTabs extends StatelessWidget {
           runSpacing: _gap,
           children: [
             for (var index = 0; index < labels.length; index++)
-              SizedBox(width: width, child: _tab(index)),
+              SizedBox(width: width, child: _tab(context, index)),
           ],
         );
       },
@@ -1253,7 +1281,7 @@ class SegmentedTabs extends StatelessWidget {
       }
       for (final word in labels[index].split(' ')) {
         final painter = TextPainter(
-          text: TextSpan(text: word, style: base.merge(_style(true))),
+          text: TextSpan(text: word, style: base.merge(_style(context, true))),
           textScaler: scaler,
           textDirection: Directionality.of(context),
           maxLines: 1,
@@ -1272,13 +1300,13 @@ class SegmentedTabs extends StatelessWidget {
     return 1;
   }
 
-  TextStyle _style(bool active) => TextStyle(
+  TextStyle _style(BuildContext context, bool active) => TextStyle(
     fontSize: 13,
     fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-    color: active ? Colors.white : BuyerTheme.ink,
+    color: active ? Colors.white : BuyerTheme.of(context).ink,
   );
 
-  Widget _tab(int index) => Semantics(
+  Widget _tab(BuildContext context, int index) => Semantics(
     button: true,
     selected: index == selected,
     label: _count(index) > 0
@@ -1303,7 +1331,7 @@ class SegmentedTabs extends StatelessWidget {
                     child: Text(
                       labels[index],
                       textAlign: TextAlign.center,
-                      style: _style(index == selected),
+                      style: _style(context, index == selected),
                     ),
                   ),
                   if (_count(index) > 0) ...[
@@ -1346,7 +1374,9 @@ class SpecificationRow extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 13,
-              color: strong ? BuyerTheme.ink : BuyerTheme.muted,
+              color: strong
+                  ? BuyerTheme.of(context).ink
+                  : BuyerTheme.of(context).muted,
               fontWeight: strong ? FontWeight.w700 : FontWeight.w400,
             ),
           ),
@@ -1383,11 +1413,11 @@ class ProcurementReviewCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: Material(
-      color: Colors.white,
+      color: BuyerTheme.of(context).surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: BuyerTheme.border),
+        side: BorderSide(color: BuyerTheme.of(context).border),
       ),
       child: Padding(
         padding: padding,

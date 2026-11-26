@@ -86,9 +86,12 @@ class _GoogleSignupScreenState extends State<GoogleSignupScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Google provides your verified name and email. MateryalPH still needs your mobile number and Buyer type.',
-                  style: TextStyle(color: BuyerTheme.muted, height: 1.5),
+                  style: TextStyle(
+                    color: BuyerTheme.of(context).muted,
+                    height: 1.5,
+                  ),
                 ),
                 const SizedBox(height: 24),
                 PhoneNumberField(

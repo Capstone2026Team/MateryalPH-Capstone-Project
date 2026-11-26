@@ -62,7 +62,7 @@ final class RecoverWebPassword
                         $this->bots->verifyChallenge($request, $challengeId, $email, (string) $code, $portal);
                         $challenge->update(['consumed_at' => now()]);
                     } else {
-                        $this->otps->verify($email, 'PASSWORD_RESET', (string) $code);
+                        $this->otps->verify($email, 'PASSWORD_RESET', (string) $code, [$portal]);
                     }
                 } catch (AuthenticationException $exception) {
                     // Return the failure so OTP attempt accounting commits.

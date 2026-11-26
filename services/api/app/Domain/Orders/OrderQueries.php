@@ -24,6 +24,7 @@ use App\Domain\Vendors\DeliveryVehicleProfile;
 use App\Support\PortalDateRange;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +34,7 @@ use Illuminate\Support\Facades\DB;
  * dispute are always separate fields. Amounts come from the current commercial version; payment amounts from
  * the FIN-02 matrix, with the processing fee pending until a payment channel exists. Order map points are only
  * projected for authorized Vendor detail viewers, never lists or analytics. Exact inventory (outside authorized
- * Vendor roles), private files and commission/withholding never appear.
+ * Vendor roles), private files and commission never appear.
  */
 final class OrderQueries
 {
@@ -259,11 +260,50 @@ final class OrderQueries
                 ->join('user_profiles as up', 'up.user_id', '=', 'b.user_id')->whereColumn('b.id', 'o.buyer_profile_id')->whereRaw('lower(up.full_name) like ?', [$like])));
         }
 
-        return $this->page($query, (int) ($filters['page'] ?? 1), fn (object $order): array => $this->summary($order) + [
-            'buyer' => ['display_name' => $this->buyerName((string) $order->buyer_profile_id)],
+        $result = $this->page($query, (int) ($filters['page'] ?? 1), fn (object $order): array => $this->summary($order) + [
+            'buyer' => ['display_name' => $this->buyerName((string) $order->buyer_profile_id),
+                'profile_photo_path' => app(DeliveryBuyerContact::class)->orderPhotoPath($order)],
             'primary_action' => $this->vendorPrimaryAction($order, $scope['role'] === 'FULFILLMENT'),
             'nrpc_indicator' => (int) $order->nrpc_centavos > 0,
         ], ['group' => $group, 'counts' => $this->counts($base, self::VENDOR_GROUPS)]);
+
+        $previews = $this->vendorItemPreviews(array_column($result['items'], 'id'), $scope['organization_id']);
+        foreach ($result['items'] as $index => $item) {
+            $result['items'][$index]['item_previews'] = $previews[$item['id']] ?? [];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Current public photos are a separate Vendor display projection; commercial snapshots stay immutable.
+     * Both line and media reads are batched for this authorized page, including closed orders.
+     *
+     * @param  list<string>  $orderIds
+     * @return array<string, list<array{id: string, display_name: string, image: array{url: string, alt_text: ?string}|null}>>
+     */
+    private function vendorItemPreviews(array $orderIds, string $organizationId): array
+    {
+        if ($orderIds === []) {
+            return [];
+        }
+        $lines = DB::table('order_lines as ol')->join('orders as o', 'o.id', '=', 'ol.order_id')
+            ->leftJoin('vendor_listings as l', static fn (JoinClause $join) => $join->on('l.id', '=', 'ol.vendor_listing_id')
+                ->on('l.vendor_organization_id', '=', 'o.vendor_organization_id')->whereNull('l.removed_at'))
+            ->whereIn('o.id', $orderIds)->where('o.vendor_organization_id', $organizationId)->orderBy('ol.line_number')
+            ->get(['ol.id', 'ol.order_id', 'ol.snapshot', 'l.id as listing_id']);
+        $listingIds = $lines->pluck('listing_id')->filter()->map(static fn (mixed $id): string => (string) $id)->unique()->values()->all();
+        $images = app(ListingPublicFacts::class)->images($listingIds);
+        $previews = [];
+        foreach ($lines as $line) {
+            $snapshot = json_decode((string) $line->snapshot, true) ?: [];
+            $previews[(string) $line->order_id][] = [
+                'id' => (string) $line->id, 'display_name' => (string) ($snapshot['display_name'] ?? ''),
+                'image' => $images[(string) $line->listing_id][0] ?? null,
+            ];
+        }
+
+        return $previews;
     }
 
     public function activeBuyerCount(Request $request): int

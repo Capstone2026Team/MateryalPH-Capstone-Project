@@ -1,3 +1,4 @@
+import '../../design_system/theme.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -85,7 +86,7 @@ class MapUnavailablePanel extends StatelessWidget {
     label: message,
     excludeSemantics: true,
     child: ColoredBox(
-      color: const Color(MateryalColorTokens.surfaceCanvas),
+      color: BuyerTheme.of(context).token('surface-canvas'),
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -686,6 +687,9 @@ class _GoogleSupplierMapState extends State<GoogleSupplierMap>
           ? 'Map of ${props.items.length} suppliers within ${props.radiusKm} kilometres. The supplier list below has the same suppliers in the same order.'
           : 'Map showing only the selected supplier. Close the preview to show all ${props.items.length} suppliers again.',
       child: GoogleMap(
+        style: Theme.of(context).brightness == Brightness.dark
+            ? MateryalMapStyles.dark
+            : null,
         cameraTargetBounds: PhilippineMapView.cameraBounds,
         minMaxZoomPreference: PhilippineMapView.zoomRange,
         initialCameraPosition: CameraPosition(
@@ -749,7 +753,7 @@ class _GoogleSupplierMapState extends State<GoogleSupplierMap>
                 polylineId: PolylineId('vendor-route:${entry.key}'),
                 points: _latLngs(entry.value),
                 width: 4,
-                color: const Color(MateryalColorTokens.actionPrimary),
+                color: BuyerTheme.of(context).token('text-action'),
                 startCap: Cap.roundCap,
                 endCap: Cap.roundCap,
                 consumeTapEvents: true,
@@ -762,7 +766,7 @@ class _GoogleSupplierMapState extends State<GoogleSupplierMap>
                   ? _latLngs(path)
                   : _latLngs(path).sublist(0, visible),
               width: 5,
-              color: const Color(MateryalColorTokens.textStrong),
+              color: BuyerTheme.of(context).token('text-strong'),
               startCap: Cap.roundCap,
               endCap: Cap.roundCap,
               zIndex: 1,

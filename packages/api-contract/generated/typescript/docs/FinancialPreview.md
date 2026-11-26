@@ -1,7 +1,7 @@
 
 # FinancialPreview
 
-FIN-02 preview. M = Σ line payable amounts, V = included VAT, E = M − V; D estimate or pending; F pending until a payment channel. Never includes Vendor commission or merchant withholding.
+FIN-02 preview. M = Σ line payable amounts, V = included VAT, E = M − V; D estimate or pending; F pending until a payment channel. Never includes Vendor commission.
 
 ## Properties
 

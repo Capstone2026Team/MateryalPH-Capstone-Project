@@ -138,10 +138,10 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(
+                Icon(
                   Icons.mark_email_read_outlined,
                   size: 56,
-                  color: BuyerTheme.action,
+                  color: BuyerTheme.of(context).action,
                 ),
                 const SizedBox(height: 24),
                 Text(
@@ -155,7 +155,10 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                 Text(
                   'Enter the six-digit code sent to ${widget.email}. The code expires in 10 minutes and allows up to five attempts.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: BuyerTheme.muted, height: 1.5),
+                  style: TextStyle(
+                    color: BuyerTheme.of(context).muted,
+                    height: 1.5,
+                  ),
                 ),
                 const SizedBox(height: 28),
                 TextFormField(
@@ -189,7 +192,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                       style: TextStyle(
                         color: _messageIsError
                             ? Theme.of(context).colorScheme.error
-                            : BuyerTheme.success,
+                            : BuyerTheme.of(context).success,
                       ),
                     ),
                   ),

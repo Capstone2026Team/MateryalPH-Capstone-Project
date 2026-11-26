@@ -1,3 +1,4 @@
+import '../design_system/theme.dart';
 import '../features/tutorial/tutorial_scope.dart';
 import '../features/support/support_repository.dart';
 import '../features/notifications/notification_scope.dart';
@@ -15,6 +16,7 @@ import '../features/map_discovery/discovery_repository.dart';
 import '../design_system/components/procurement_components.dart';
 import '../design_system/components/request_notice.dart';
 import '../widgets/auth_content.dart';
+import '../design_system/theme_preferences.dart';
 import '../widgets/buyer_account_widgets.dart';
 import 'buyer_account_screen.dart';
 import 'buyer_delete_account_screen.dart';
@@ -247,7 +249,7 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
   }
 
   Widget _content(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
+    backgroundColor: BuyerTheme.of(context).surface,
     body: SafeArea(
       child: RefreshIndicator(
         onRefresh: _load,
@@ -606,7 +608,7 @@ class _BuyerSettingsScreenState extends State<BuyerSettingsScreen> {
   }
 
   Widget _content(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
+    backgroundColor: BuyerTheme.of(context).surface,
     appBar: buyerAccountBar(context, 'Account Setting'),
     body: SafeArea(
       child: RefreshIndicator(
@@ -632,6 +634,11 @@ class _BuyerSettingsScreenState extends State<BuyerSettingsScreen> {
                 onPressed: _refreshing || _uploading ? null : _refreshProfile,
                 child: const Text('Refresh profile'),
               ),
+            ],
+            if (ThemePreferencesScope.maybeOf(context) != null) ...[
+              const BuyerSectionLabel('Appearance'),
+              const BuyerThemeControl(),
+              const SizedBox(height: 16),
             ],
             const BuyerSectionLabel('Personal information'),
             BuyerMenuRow(

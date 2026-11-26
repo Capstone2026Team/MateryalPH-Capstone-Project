@@ -67,7 +67,7 @@ function AssignedDeliveries() {
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Assigned orders</h2><p role="status" className="text-sm tabular-nums text-text-secondary">{formatCount(result.meta.total)} {result.meta.total === 1 ? 'assignment' : 'assignments'}{status !== 'ALL' || q ? ' matching your filters' : ''}</p></div>
       <ul className="grid min-w-0 gap-4 lg:grid-cols-2" aria-label="Assigned deliveries">{result.data.map(order => {
         const href = `/fulfillment/${order.id}${params.size ? `?${params.toString()}` : ''}`
-        return <li key={order.id} className="min-w-0"><FulfillmentAssignmentCard order={order} reference={<Link to={href} className="inline-flex min-h-11 items-center hover:text-action-primary">{order.reference}</Link>} action={<Link to={href} className="inline-flex min-h-11 items-center gap-2 rounded-control border border-border-default px-4 text-sm font-semibold hover:bg-surface-canvas">View assignment<ArrowRight size={16} aria-hidden="true" /></Link>} /></li>
+        return <li key={order.id} className="min-w-0"><FulfillmentAssignmentCard order={order} reference={<Link to={href} className="inline-flex min-h-11 items-center hover:text-text-action">{order.reference}</Link>} action={<Link to={href} className="inline-flex min-h-11 items-center gap-2 rounded-control border border-border-default px-4 text-sm font-semibold hover:bg-surface-canvas">View assignment<ArrowRight size={16} aria-hidden="true" /></Link>} /></li>
       })}</ul>
       <Pagination page={page} hasMore={result.meta.hasMore} total={result.meta.total} onChange={value => filter('page', String(value))} />
     </>}
@@ -133,7 +133,7 @@ function DeliveryInformation({ order, busy, onMessage, onAcknowledge }: { order:
   const address = String(intended?.formattedAddress ?? intended?.label ?? destinationText(order))
   const buyer = order.buyer
   return <section aria-label="Delivery coordination" className="grid min-w-0 gap-5 mp-card mp-card-padded">
-    <header className="flex items-center gap-2"><UserRound size={20} className="shrink-0 text-action-primary" aria-hidden="true" /><h2 className="text-lg font-semibold">Delivery information</h2></header>
+    <header className="flex items-center gap-2"><UserRound size={20} className="shrink-0 text-text-action" aria-hidden="true" /><h2 className="text-lg font-semibold">Delivery information</h2></header>
     <div className="grid min-w-0 gap-3">
       <div className="flex min-w-0 items-center gap-3"><ChatAvatar name={buyer?.displayName ?? 'Buyer'} path={buyer?.avatarPath} load={readDeliveryBuyerPhoto} /><div className="min-w-0"><p className="text-xs font-semibold text-text-secondary">Buyer</p><p className="break-words text-lg font-semibold">{buyer?.displayName ?? 'Buyer'}</p></div></div>
       <div className="grid min-w-0 gap-1"><p className="text-xs font-semibold text-text-secondary">Phone number</p>{buyer?.mobileE164 ? <CopyableText value={buyer.mobileE164} copyLabel="Copy Buyer phone number" /> : <p className="text-sm text-text-secondary">Phone number unavailable. Use Message Buyer to coordinate.</p>}</div>
@@ -176,7 +176,7 @@ function DeliveryDirections({ orderId, fallbackDestination }: { orderId: string;
   }, [orderId, attempt])
   const navigation = route ? `https://www.google.com/maps/dir/?api=1&origin=${route.origin.latitude},${route.origin.longitude}&destination=${route.destination.latitude},${route.destination.longitude}&travelmode=driving` : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(fallbackDestination)}&travelmode=driving`
   return <section aria-label="Delivery directions" className="grid min-w-0 gap-5 mp-card mp-card-padded">
-    <header className="grid gap-2"><h2 className="flex items-center gap-2 text-lg font-semibold"><Navigation size={20} className="shrink-0 text-action-primary" aria-hidden="true" />Route and navigation</h2><p className="text-sm leading-6 text-text-secondary">Registered store to the confirmed drop-off. No live GPS tracking.</p></header>
+    <header className="grid gap-2"><h2 className="flex items-center gap-2 text-lg font-semibold"><Navigation size={20} className="shrink-0 text-text-action" aria-hidden="true" />Route and navigation</h2><p className="text-sm leading-6 text-text-secondary">Registered store to the confirmed drop-off. No live GPS tracking.</p></header>
     {route ? <>
       <dl className="grid min-w-0 grid-cols-2 gap-4 rounded-control bg-surface-canvas p-4 text-sm" aria-label="Driving estimate">
         <div className="grid gap-2"><dt className="flex items-center gap-2 text-text-secondary"><RouteIcon size={16} className="shrink-0" aria-hidden="true" />Distance</dt><dd className="text-lg font-semibold tabular-nums">{(route.distanceMeters / 1000).toFixed(1)} <span className="text-sm font-normal">km</span></dd></div>

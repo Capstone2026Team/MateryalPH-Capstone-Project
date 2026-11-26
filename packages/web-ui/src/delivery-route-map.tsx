@@ -77,7 +77,7 @@ export function DeliveryRouteMap({ origin, destination, encodedPolyline = '', br
     <div className="relative min-w-0">
       <div ref={container} role="region" aria-label={mapLabel} aria-busy={loading} hidden={Boolean(error)} className="h-56 w-full min-w-0 overflow-hidden rounded-control border border-border-default sm:h-72" />
       {loading && !error && <AsyncLoading label="Loading map…" className="absolute inset-0 bg-surface-canvas" />}
-      {error && <div className="grid gap-2"><p role="status" className="text-sm leading-6 text-text-secondary">{error}</p>{browserKey && (origin || destination) && <button type="button" className="min-h-11 w-fit text-sm font-semibold text-action-primary underline focus-visible:outline-2 focus-visible:outline-focus-ring" onClick={() => setAttempt(value => value + 1)}>Retry map</button>}</div>}
+      {error && <div className="grid gap-2"><p role="status" className="text-sm leading-6 text-text-secondary">{error}</p>{browserKey && (origin || destination) && <button type="button" className="min-h-11 w-fit text-sm font-semibold text-text-action underline focus-visible:outline-2 focus-visible:outline-focus-ring" onClick={() => setAttempt(value => value + 1)}>Retry map</button>}</div>}
     </div>
     <dl className={`grid min-w-0 gap-4 text-sm${stackAddresses ? '' : ' sm:grid-cols-2'}`} aria-label="Delivery route addresses">
       {origin && <div className="grid min-w-0 content-start gap-1.5"><dt className="flex items-center gap-2 font-semibold"><Store size={16} className="shrink-0 text-text-secondary" aria-hidden="true" />{originLabel}</dt><dd className="break-words leading-6 text-text-secondary">{origin.label}</dd></div>}

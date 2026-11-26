@@ -8,7 +8,6 @@ import '../../features/disputes/dispute_models.dart';
 import '../../features/item_procurement/procurement_models.dart'
     show formatPeso;
 import '../../features/orders/order_models.dart' show formatManilaDateTime;
-import '../generated/color_tokens.dart';
 import '../theme.dart';
 import 'order_components.dart' show DeadlineCountdown;
 
@@ -63,9 +62,9 @@ class _ComplaintField extends StatelessWidget {
     children: [
       Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.w600,
-          color: BuyerTheme.muted,
+          color: BuyerTheme.of(context).muted,
         ),
       ),
       const SizedBox(height: 4),
@@ -74,30 +73,34 @@ class _ComplaintField extends StatelessWidget {
   );
 }
 
-(IconData, Color, Color) _statusStyle(String status) => switch (status) {
-  'RESOLVED' => (
-    LucideIcons.circleCheck,
-    BuyerTheme.successStrong,
-    BuyerTheme.canvas,
-  ),
-  'CLOSED_INCONCLUSIVE' => (
-    LucideIcons.circleSlash,
-    BuyerTheme.muted,
-    BuyerTheme.canvas,
-  ),
-  'DECIDED' ||
-  'APPEAL_OPEN' => (LucideIcons.gavel, BuyerTheme.ink, BuyerTheme.canvas),
-  'ESCALATED_ADMIN_REVIEW' || 'AWAITING_CLARIFICATION' => (
-    LucideIcons.scale,
-    const Color(MateryalColorTokens.actionPrimaryPressed),
-    const Color(MateryalColorTokens.brandOrange50),
-  ),
-  _ => (
-    LucideIcons.messageSquareWarning,
-    const Color(MateryalColorTokens.actionPrimaryPressed),
-    const Color(MateryalColorTokens.brandOrange50),
-  ),
-};
+(IconData, Color, Color) _statusStyle(BuildContext context, String status) =>
+    switch (status) {
+      'RESOLVED' => (
+        LucideIcons.circleCheck,
+        BuyerTheme.of(context).successStrong,
+        BuyerTheme.of(context).canvas,
+      ),
+      'CLOSED_INCONCLUSIVE' => (
+        LucideIcons.circleSlash,
+        BuyerTheme.of(context).muted,
+        BuyerTheme.of(context).canvas,
+      ),
+      'DECIDED' || 'APPEAL_OPEN' => (
+        LucideIcons.gavel,
+        BuyerTheme.of(context).ink,
+        BuyerTheme.of(context).canvas,
+      ),
+      'ESCALATED_ADMIN_REVIEW' || 'AWAITING_CLARIFICATION' => (
+        LucideIcons.scale,
+        BuyerTheme.of(context).actionPressed,
+        BuyerTheme.of(context).token('brand-orange-50'),
+      ),
+      _ => (
+        LucideIcons.messageSquareWarning,
+        BuyerTheme.of(context).actionPressed,
+        BuyerTheme.of(context).token('brand-orange-50'),
+      ),
+    };
 
 class DisputeStatusChip extends StatelessWidget {
   const DisputeStatusChip({super.key, required this.status});
@@ -106,13 +109,13 @@ class DisputeStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icon, foreground, background) = _statusStyle(status);
+    final (icon, foreground, background) = _statusStyle(context, status);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -173,7 +176,7 @@ class DisputeDeadlines extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
           child: Text(
             _whoActs(deadline),
-            style: const TextStyle(fontSize: 13, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 13, color: BuyerTheme.of(context).muted),
           ),
         ),
       ],
@@ -199,14 +202,14 @@ class OriginalPaymentMethodCard extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: BuyerTheme.canvas,
+        color: BuyerTheme.of(context).canvas,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(LucideIcons.lock, size: 18, color: BuyerTheme.muted),
+          Icon(LucideIcons.lock, size: 18, color: BuyerTheme.of(context).muted),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -219,7 +222,10 @@ class OriginalPaymentMethodCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   notice,
-                  style: const TextStyle(fontSize: 13, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
               ],
             ),
@@ -319,12 +325,17 @@ class _TimelineEntry extends StatelessWidget {
                   height: 10,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: admin ? BuyerTheme.action : BuyerTheme.border,
+                    color: admin
+                        ? BuyerTheme.action
+                        : BuyerTheme.of(context).border,
                   ),
                 ),
                 if (!last)
                   Expanded(
-                    child: Container(width: 2, color: BuyerTheme.border),
+                    child: Container(
+                      width: 2,
+                      color: BuyerTheme.of(context).border,
+                    ),
                   ),
               ],
             ),
@@ -346,9 +357,9 @@ class _TimelineEntry extends StatelessWidget {
                       _actor(entry),
                       if (entry.at != null) formatManilaDateTime(entry.at!),
                     ].join(' · '),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
                   if (entry.body != null && entry.body!.isNotEmpty) ...[
@@ -407,7 +418,11 @@ class PlatformDocumentsNotice extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(LucideIcons.fileX, size: 18, color: BuyerTheme.muted),
+              Icon(
+                LucideIcons.fileX,
+                size: 18,
+                color: BuyerTheme.of(context).muted,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text.rich(
@@ -454,19 +469,19 @@ class InvoiceRecordTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BuyerTheme.of(context).surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 LucideIcons.receiptText,
                 size: 18,
-                color: BuyerTheme.muted,
+                color: BuyerTheme.of(context).muted,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -474,13 +489,16 @@ class InvoiceRecordTile extends StatelessWidget {
                   record.invoiceType == 'VENDOR_ADJUSTMENT_DOCUMENT'
                       ? 'Adjustment document'
                       : 'Sales invoice',
-                  style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
               ),
-              const Icon(
+              Icon(
                 LucideIcons.circleCheck,
                 size: 16,
-                color: BuyerTheme.action,
+                color: BuyerTheme.of(context).action,
               ),
             ],
           ),
@@ -510,10 +528,10 @@ class InvoiceRecordTile extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 12),
               child: Text(
                 summary!.billingAddress!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   height: 1.5,
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
               ),
             ),
@@ -554,7 +572,7 @@ class InvoiceRecordTile extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: BuyerTheme.canvas,
+              color: BuyerTheme.of(context).canvas,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
@@ -607,9 +625,9 @@ class InvoiceRecordTile extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             '${line.quantity.contains('.') ? line.quantity.replaceFirst(RegExp(r'\.?0+$'), '') : line.quantity} ${line.unit}${line.unitPriceCentavos == null ? '' : ' × ${formatPeso(line.unitPriceCentavos!)}'}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: BuyerTheme.muted,
+                              color: BuyerTheme.of(context).muted,
                             ),
                           ),
                         ],
@@ -667,25 +685,28 @@ class InvoiceRecordTile extends StatelessWidget {
               padding: const EdgeInsets.only(top: 10),
               child: Text(
                 'Store explanation: ${record.reconciliationNote}',
-                style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
             ),
           const SizedBox(height: 16),
           Text(
             record.originLabel,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: Color(MateryalColorTokens.actionPrimaryPressed),
+              color: BuyerTheme.of(context).actionPressed,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             record.complianceNote,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               height: 1.5,
-              color: BuyerTheme.muted,
+              color: BuyerTheme.of(context).muted,
             ),
           ),
         ],
@@ -708,7 +729,7 @@ class _InvoiceFact extends StatelessWidget {
           flex: 4,
           child: Text(
             label,
-            style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
           ),
         ),
         const SizedBox(width: 12),
@@ -773,8 +794,8 @@ class _InvoiceAttachmentPreviewState extends State<InvoiceAttachmentPreview> {
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      color: BuyerTheme.canvas,
-      border: Border.all(color: BuyerTheme.border),
+      color: BuyerTheme.of(context).canvas,
+      border: Border.all(color: BuyerTheme.of(context).border),
       borderRadius: BorderRadius.circular(10),
     ),
     padding: const EdgeInsets.all(14),
@@ -788,10 +809,10 @@ class _InvoiceAttachmentPreviewState extends State<InvoiceAttachmentPreview> {
               if (snapshot.hasError) {
                 return Column(
                   children: [
-                    const Icon(
+                    Icon(
                       LucideIcons.imageOff,
                       size: 30,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                     const SizedBox(height: 8),
                     const Text(
@@ -837,10 +858,10 @@ class _InvoiceAttachmentPreviewState extends State<InvoiceAttachmentPreview> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(
+            Icon(
               LucideIcons.fileText,
               size: 30,
-              color: BuyerTheme.action,
+              color: BuyerTheme.of(context).action,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -861,9 +882,9 @@ class _InvoiceAttachmentPreviewState extends State<InvoiceAttachmentPreview> {
                         : widget.record.contentType?.startsWith('image/') == true
                         ? 'Image copy'
                         : 'Uploaded copy'}${widget.record.fileSizeBytes == null ? '' : ' · ${(widget.record.fileSizeBytes! / 1024).ceil()} KB'}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
                 ],

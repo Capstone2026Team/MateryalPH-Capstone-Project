@@ -21,5 +21,12 @@ void main() {
       // TODO
     });
 
+    // Records a signed-in Buyer's successful Store Profile visit once per Buyer, store and Asia/Manila calendar day. Repeated calls are naturally idempotent through the unique daily key. The Buyer identity and date come from the authenticated session and server clock; neither can be supplied. Only currently public, discoverable Tier 2 stores qualify. No location, IP, device or session data is stored. Vendors receive aggregate counts only.
+    //
+    //Future<SuccessEnvelope> recordStoreView(String storeId) async
+    test('test recordStoreView', () async {
+      // TODO
+    });
+
   });
 }

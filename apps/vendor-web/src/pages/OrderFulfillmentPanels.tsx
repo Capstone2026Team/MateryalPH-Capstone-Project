@@ -44,10 +44,10 @@ export function EvidenceLink({ path, label }: { path: string; label: string }) {
     } catch { tab?.close(); setState('error') }
   }
   return <span className="inline-flex flex-wrap items-center gap-2">
-    <button type="button" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-action-primary underline-offset-4 hover:underline disabled:opacity-50" disabled={state === 'busy'} onClick={() => void open()}>
+    <button type="button" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-text-action underline-offset-4 hover:underline disabled:opacity-50" disabled={state === 'busy'} onClick={() => void open()}>
       <Camera size={15} aria-hidden="true" />{state === 'busy' ? 'Opening…' : label}
     </button>
-    {fileUrl && <a href={fileUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold text-action-primary underline">Open file</a>}
+    {fileUrl && <a href={fileUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold text-text-action underline">Open file</a>}
     {state === 'error' && <span role="alert" className="text-sm text-status-error">Could not open the file. Try again.</span>}
   </span>
 }
@@ -144,7 +144,7 @@ function DeliveryAssignmentStep({ order, onChanged, onReload }: { order: OrderDe
 
 function ReceiptStatus({ order, onReload }: { order: OrderDetail; onReload: () => void }) {
   const receipt = order.fulfillment!.receipt
-  if (receipt.paused) return <p className="flex items-start gap-2 rounded-control border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950"><PauseCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+  if (receipt.paused) return <p className="flex items-start gap-2 rounded-control border border-status-warning-border bg-status-warning-surface px-3 py-2 text-sm text-status-warning-text"><PauseCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
     Automatic receipt confirmation is paused while the Buyer's problem report is open. It resumes with the remaining time when the Buyer resolves it.</p>
   return receipt.dueAt ? <DeadlineCountdown at={receipt.dueAt} label="Receipt confirms automatically in" endedLabel="Confirming receipt" onExpire={onReload} /> : null
 }
@@ -212,7 +212,7 @@ function MilestoneAction({ order, onChanged, onReload }: { order: OrderDetail; o
 
   return <form className={deliveryProof ? 'mt-3 grid w-full min-w-0 max-w-5xl gap-5 rounded-control border border-border-default bg-surface-canvas p-4 sm:p-5' : 'mt-2 grid gap-4 rounded-control border border-action-primary/40 bg-brand-orange-50/40 p-4'} onSubmit={event => void submit(event)} noValidate aria-label={label}>
     {deliveryProof && <header className="flex items-start gap-3">
-      <Camera size={20} className="mt-0.5 shrink-0 text-action-primary" aria-hidden="true" />
+      <Camera size={20} className="mt-0.5 shrink-0 text-text-action" aria-hidden="true" />
       <div className="min-w-0"><h3 className="text-lg font-semibold">Delivery proof</h3><p className="mt-1 text-sm leading-6 text-text-secondary">Enter who received the order and add a clear delivery photo.</p></div>
     </header>}
     {message && <StatusMessage tone="error">{message}</StatusMessage>}
@@ -422,7 +422,7 @@ export function CancellationPanel({ order, onChanged }: { order: OrderDetail; on
   const plan = dialog === 'cancel' ? preview?.vendorCancellation : retain ? preview?.withNrpcRetained ?? preview?.fullRefund : preview?.fullRefund
   return <section aria-labelledby="cancellation-heading" className="grid gap-3 mp-card mp-card-padded">
     <h2 id="cancellation-heading" className="text-base font-semibold">Cancellation</h2>
-    {open && <div className="grid gap-2 rounded-control border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+    {open && <div className="grid gap-2 rounded-control border border-status-warning-border bg-status-warning-surface p-3 text-sm text-status-warning-text">
       <p className="font-semibold">The Buyer asked to cancel ({open.reasonCode.toLowerCase().replaceAll('_', ' ')}).</p>
       {open.reason && <p>“{open.reason}”</p>}
       {open.responseDueAt && <DeadlineCountdown at={open.responseDueAt} label="Finalize within" endedLabel="Finalizing automatically" />}
@@ -455,7 +455,7 @@ function PlanSummary({ plan }: { plan: NonNullable<VendorCancellationPreview['fu
     {plan.nrpcRetainedCentavos > 0 && <div className="flex justify-between gap-3"><dt>NRPC retained</dt><dd className="font-semibold tabular-nums">{formatPesoCentavos(plan.nrpcRetainedCentavos)}</dd></div>}
     {plan.cashReimbursementCentavos > 0 && <div className="flex justify-between gap-3"><dt>Cash you must reimburse</dt><dd className="font-semibold tabular-nums">{formatPesoCentavos(plan.cashReimbursementCentavos)}</dd></div>}
     {plan.releasedUnpaidCentavos > 0 && <div className="flex justify-between gap-3"><dt>Unpaid balance, no longer due</dt><dd className="font-semibold tabular-nums">{formatPesoCentavos(plan.releasedUnpaidCentavos)}</dd></div>}
-    <dd className="pt-1 text-xs text-text-secondary">Your withholding tax, commission and provider charges never reduce the Buyer's refund.</dd>
+    <dd className="pt-1 text-xs text-text-secondary">Your commission and provider charges never reduce the Buyer's refund.</dd>
   </dl>
 }
 

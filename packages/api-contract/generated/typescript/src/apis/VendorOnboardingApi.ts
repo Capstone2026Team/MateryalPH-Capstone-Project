@@ -54,6 +54,11 @@ import {
     VendorAddressSelectionToJSON,
 } from '../models/VendorAddressSelection';
 import {
+    type VendorBusinessEvidenceExtractionEnvelope,
+    VendorBusinessEvidenceExtractionEnvelopeFromJSON,
+    VendorBusinessEvidenceExtractionEnvelopeToJSON,
+} from '../models/VendorBusinessEvidenceExtractionEnvelope';
+import {
     type VendorCommissionAcceptance,
     VendorCommissionAcceptanceFromJSON,
     VendorCommissionAcceptanceToJSON,
@@ -68,6 +73,16 @@ import {
     VendorFileEnvelopeFromJSON,
     VendorFileEnvelopeToJSON,
 } from '../models/VendorFileEnvelope';
+import {
+    type VendorIdentityExtractionEnvelope,
+    VendorIdentityExtractionEnvelopeFromJSON,
+    VendorIdentityExtractionEnvelopeToJSON,
+} from '../models/VendorIdentityExtractionEnvelope';
+import {
+    type VendorIdentityExtractionInput,
+    VendorIdentityExtractionInputFromJSON,
+    VendorIdentityExtractionInputToJSON,
+} from '../models/VendorIdentityExtractionInput';
 import {
     type VendorInvitationEnvelope,
     VendorInvitationEnvelopeFromJSON,
@@ -214,6 +229,24 @@ export interface DownloadVendorOnboardingFileRequest {
      *
      */
     fileId: string;
+}
+
+export interface ExtractVendorBusinessEvidenceRequest {
+    /**
+     *
+     */
+    fileId: string;
+}
+
+export interface ExtractVendorIdentityRequest {
+    /**
+     *
+     */
+    fileId: string;
+    /**
+     *
+     */
+    vendorIdentityExtractionInput: VendorIdentityExtractionInput;
 }
 
 export interface GetVendorPrivateFileUrlRequest {
@@ -851,6 +884,114 @@ export class VendorOnboardingApi extends runtime.BaseAPI {
      */
     async downloadVendorOnboardingFile(requestParameters: DownloadVendorOnboardingFileRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Blob> {
         const response = await this.downloadVendorOnboardingFileRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for extractVendorBusinessEvidence without sending the request
+     */
+    async extractVendorBusinessEvidenceRequestOpts(requestParameters: ExtractVendorBusinessEvidenceRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['fileId'] == null) {
+            throw new runtime.RequiredError(
+                'fileId',
+                'Required parameter "fileId" was null or undefined when calling extractVendorBusinessEvidence().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["X-CSRF-Token"] = await this.configuration.apiKey("X-CSRF-Token"); // webCsrf authentication
+        }
+
+
+        let urlPath = `/vendors/onboarding/documents/{fileId}/extract-business-evidence`;
+        urlPath = urlPath.replace('{fileId}', encodeURIComponent(String(requestParameters['fileId'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Reads owned, content-validated, malware-scanned pending BIR, registration, or permit evidence locally from an image or the first page of a PDF. Requires onboarding manage and private-document permissions. Returns transient editable suggestions without changing verification status. Responses are private and no-store.
+     */
+    async extractVendorBusinessEvidenceRaw(requestParameters: ExtractVendorBusinessEvidenceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<VendorBusinessEvidenceExtractionEnvelope>> {
+        const requestOptions = await this.extractVendorBusinessEvidenceRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => VendorBusinessEvidenceExtractionEnvelopeFromJSON(jsonValue));
+    }
+
+    /**
+     * Reads owned, content-validated, malware-scanned pending BIR, registration, or permit evidence locally from an image or the first page of a PDF. Requires onboarding manage and private-document permissions. Returns transient editable suggestions without changing verification status. Responses are private and no-store.
+     */
+    async extractVendorBusinessEvidence(requestParameters: ExtractVendorBusinessEvidenceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<VendorBusinessEvidenceExtractionEnvelope> {
+        const response = await this.extractVendorBusinessEvidenceRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for extractVendorIdentity without sending the request
+     */
+    async extractVendorIdentityRequestOpts(requestParameters: ExtractVendorIdentityRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['fileId'] == null) {
+            throw new runtime.RequiredError(
+                'fileId',
+                'Required parameter "fileId" was null or undefined when calling extractVendorIdentity().'
+            );
+        }
+
+        if (requestParameters['vendorIdentityExtractionInput'] == null) {
+            throw new runtime.RequiredError(
+                'vendorIdentityExtractionInput',
+                'Required parameter "vendorIdentityExtractionInput" was null or undefined when calling extractVendorIdentity().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["X-CSRF-Token"] = await this.configuration.apiKey("X-CSRF-Token"); // webCsrf authentication
+        }
+
+
+        let urlPath = `/vendors/onboarding/documents/{fileId}/extract-identity`;
+        urlPath = urlPath.replace('{fileId}', encodeURIComponent(String(requestParameters['fileId'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: VendorIdentityExtractionInputToJSON(requestParameters['vendorIdentityExtractionInput']),
+        };
+    }
+
+    /**
+     * Reads an owned, content-validated, malware-scanned pending ID image or the first page of a PDF locally. Requires onboarding manage and private-document permissions. Returns labelled editable suggestions only, never raw text or an approval. Suggestions are encrypted in a separate immutable record; audit logs contain no ID values. Successful extraction is reused for the same file and ID type. Failed attempts can be retried. Responses are private and no-store.
+     */
+    async extractVendorIdentityRaw(requestParameters: ExtractVendorIdentityRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<VendorIdentityExtractionEnvelope>> {
+        const requestOptions = await this.extractVendorIdentityRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => VendorIdentityExtractionEnvelopeFromJSON(jsonValue));
+    }
+
+    /**
+     * Reads an owned, content-validated, malware-scanned pending ID image or the first page of a PDF locally. Requires onboarding manage and private-document permissions. Returns labelled editable suggestions only, never raw text or an approval. Suggestions are encrypted in a separate immutable record; audit logs contain no ID values. Successful extraction is reused for the same file and ID type. Failed attempts can be retried. Responses are private and no-store.
+     */
+    async extractVendorIdentity(requestParameters: ExtractVendorIdentityRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<VendorIdentityExtractionEnvelope> {
+        const response = await this.extractVendorIdentityRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -2118,7 +2259,6 @@ export const UploadVendorVerificationDocumentRequirementKeyEnum = {
     RepresentativeIdentity: 'representative_identity',
     RepresentativeIdentityBack: 'representative_identity_back',
     AuthorityToAct: 'authority_to_act',
-    TaxReliefEvidence: 'tax_relief_evidence',
     OptionalCertification: 'optional_certification',
 } as const;
 export type UploadVendorVerificationDocumentRequirementKeyEnum = typeof UploadVendorVerificationDocumentRequirementKeyEnum[keyof typeof UploadVendorVerificationDocumentRequirementKeyEnum];

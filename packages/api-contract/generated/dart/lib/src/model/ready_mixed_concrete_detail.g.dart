@@ -73,8 +73,6 @@ class _$ReadyMixedConcreteDetail extends ReadyMixedConcreteDetail {
   @override
   final bool siteDeliveryOnly;
   @override
-  final ReadyMixedConcreteSiteInspection siteInspection;
-  @override
   final String notice;
 
   factory _$ReadyMixedConcreteDetail(
@@ -87,7 +85,6 @@ class _$ReadyMixedConcreteDetail extends ReadyMixedConcreteDetail {
       required this.strengthLabel,
       required this.deliveryVehicle,
       required this.siteDeliveryOnly,
-      required this.siteInspection,
       required this.notice})
       : super._();
   @override
@@ -108,7 +105,6 @@ class _$ReadyMixedConcreteDetail extends ReadyMixedConcreteDetail {
         strengthLabel == other.strengthLabel &&
         deliveryVehicle == other.deliveryVehicle &&
         siteDeliveryOnly == other.siteDeliveryOnly &&
-        siteInspection == other.siteInspection &&
         notice == other.notice;
   }
 
@@ -120,7 +116,6 @@ class _$ReadyMixedConcreteDetail extends ReadyMixedConcreteDetail {
     _$hash = $jc(_$hash, strengthLabel.hashCode);
     _$hash = $jc(_$hash, deliveryVehicle.hashCode);
     _$hash = $jc(_$hash, siteDeliveryOnly.hashCode);
-    _$hash = $jc(_$hash, siteInspection.hashCode);
     _$hash = $jc(_$hash, notice.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -134,7 +129,6 @@ class _$ReadyMixedConcreteDetail extends ReadyMixedConcreteDetail {
           ..add('strengthLabel', strengthLabel)
           ..add('deliveryVehicle', deliveryVehicle)
           ..add('siteDeliveryOnly', siteDeliveryOnly)
-          ..add('siteInspection', siteInspection)
           ..add('notice', notice))
         .toString();
   }
@@ -172,12 +166,6 @@ class ReadyMixedConcreteDetailBuilder
   set siteDeliveryOnly(bool? siteDeliveryOnly) =>
       _$this._siteDeliveryOnly = siteDeliveryOnly;
 
-  ReadyMixedConcreteSiteInspectionBuilder? _siteInspection;
-  ReadyMixedConcreteSiteInspectionBuilder get siteInspection =>
-      _$this._siteInspection ??= ReadyMixedConcreteSiteInspectionBuilder();
-  set siteInspection(ReadyMixedConcreteSiteInspectionBuilder? siteInspection) =>
-      _$this._siteInspection = siteInspection;
-
   String? _notice;
   String? get notice => _$this._notice;
   set notice(String? notice) => _$this._notice = notice;
@@ -194,7 +182,6 @@ class ReadyMixedConcreteDetailBuilder
       _strengthLabel = $v.strengthLabel;
       _deliveryVehicle = $v.deliveryVehicle;
       _siteDeliveryOnly = $v.siteDeliveryOnly;
-      _siteInspection = $v.siteInspection.toBuilder();
       _notice = $v.notice;
       _$v = null;
     }
@@ -215,41 +202,25 @@ class ReadyMixedConcreteDetailBuilder
   ReadyMixedConcreteDetail build() => _build();
 
   _$ReadyMixedConcreteDetail _build() {
-    _$ReadyMixedConcreteDetail _$result;
-    try {
-      _$result = _$v ??
-          _$ReadyMixedConcreteDetail._(
-            quantityLabel: BuiltValueNullFieldError.checkNotNull(
-                quantityLabel, r'ReadyMixedConcreteDetail', 'quantityLabel'),
-            strengthAttribute: BuiltValueNullFieldError.checkNotNull(
-                strengthAttribute,
-                r'ReadyMixedConcreteDetail',
-                'strengthAttribute'),
-            strengthLabel: BuiltValueNullFieldError.checkNotNull(
-                strengthLabel, r'ReadyMixedConcreteDetail', 'strengthLabel'),
-            deliveryVehicle: BuiltValueNullFieldError.checkNotNull(
-                deliveryVehicle,
-                r'ReadyMixedConcreteDetail',
-                'deliveryVehicle'),
-            siteDeliveryOnly: BuiltValueNullFieldError.checkNotNull(
-                siteDeliveryOnly,
-                r'ReadyMixedConcreteDetail',
-                'siteDeliveryOnly'),
-            siteInspection: siteInspection.build(),
-            notice: BuiltValueNullFieldError.checkNotNull(
-                notice, r'ReadyMixedConcreteDetail', 'notice'),
-          );
-    } catch (_) {
-      late String _$failedField;
-      try {
-        _$failedField = 'siteInspection';
-        siteInspection.build();
-      } catch (e) {
-        throw BuiltValueNestedFieldError(
-            r'ReadyMixedConcreteDetail', _$failedField, e.toString());
-      }
-      rethrow;
-    }
+    final _$result = _$v ??
+        _$ReadyMixedConcreteDetail._(
+          quantityLabel: BuiltValueNullFieldError.checkNotNull(
+              quantityLabel, r'ReadyMixedConcreteDetail', 'quantityLabel'),
+          strengthAttribute: BuiltValueNullFieldError.checkNotNull(
+              strengthAttribute,
+              r'ReadyMixedConcreteDetail',
+              'strengthAttribute'),
+          strengthLabel: BuiltValueNullFieldError.checkNotNull(
+              strengthLabel, r'ReadyMixedConcreteDetail', 'strengthLabel'),
+          deliveryVehicle: BuiltValueNullFieldError.checkNotNull(
+              deliveryVehicle, r'ReadyMixedConcreteDetail', 'deliveryVehicle'),
+          siteDeliveryOnly: BuiltValueNullFieldError.checkNotNull(
+              siteDeliveryOnly,
+              r'ReadyMixedConcreteDetail',
+              'siteDeliveryOnly'),
+          notice: BuiltValueNullFieldError.checkNotNull(
+              notice, r'ReadyMixedConcreteDetail', 'notice'),
+        );
     replace(_$result);
     return _$result;
   }

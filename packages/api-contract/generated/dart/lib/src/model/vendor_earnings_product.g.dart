@@ -21,6 +21,10 @@ class _$VendorEarningsProduct extends VendorEarningsProduct {
   final int valueCentavos;
   @override
   final int vatCentavos;
+  @override
+  final int deliveryCentavos;
+  @override
+  final int totalCentavos;
 
   factory _$VendorEarningsProduct(
           [void Function(VendorEarningsProductBuilder)? updates]) =>
@@ -33,7 +37,9 @@ class _$VendorEarningsProduct extends VendorEarningsProduct {
       this.sku,
       required this.orders,
       required this.valueCentavos,
-      required this.vatCentavos})
+      required this.vatCentavos,
+      required this.deliveryCentavos,
+      required this.totalCentavos})
       : super._();
   @override
   VendorEarningsProduct rebuild(
@@ -54,7 +60,9 @@ class _$VendorEarningsProduct extends VendorEarningsProduct {
         sku == other.sku &&
         orders == other.orders &&
         valueCentavos == other.valueCentavos &&
-        vatCentavos == other.vatCentavos;
+        vatCentavos == other.vatCentavos &&
+        deliveryCentavos == other.deliveryCentavos &&
+        totalCentavos == other.totalCentavos;
   }
 
   @override
@@ -67,6 +75,8 @@ class _$VendorEarningsProduct extends VendorEarningsProduct {
     _$hash = $jc(_$hash, orders.hashCode);
     _$hash = $jc(_$hash, valueCentavos.hashCode);
     _$hash = $jc(_$hash, vatCentavos.hashCode);
+    _$hash = $jc(_$hash, deliveryCentavos.hashCode);
+    _$hash = $jc(_$hash, totalCentavos.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -80,7 +90,9 @@ class _$VendorEarningsProduct extends VendorEarningsProduct {
           ..add('sku', sku)
           ..add('orders', orders)
           ..add('valueCentavos', valueCentavos)
-          ..add('vatCentavos', vatCentavos))
+          ..add('vatCentavos', vatCentavos)
+          ..add('deliveryCentavos', deliveryCentavos)
+          ..add('totalCentavos', totalCentavos))
         .toString();
   }
 }
@@ -118,6 +130,16 @@ class VendorEarningsProductBuilder
   int? get vatCentavos => _$this._vatCentavos;
   set vatCentavos(int? vatCentavos) => _$this._vatCentavos = vatCentavos;
 
+  int? _deliveryCentavos;
+  int? get deliveryCentavos => _$this._deliveryCentavos;
+  set deliveryCentavos(int? deliveryCentavos) =>
+      _$this._deliveryCentavos = deliveryCentavos;
+
+  int? _totalCentavos;
+  int? get totalCentavos => _$this._totalCentavos;
+  set totalCentavos(int? totalCentavos) =>
+      _$this._totalCentavos = totalCentavos;
+
   VendorEarningsProductBuilder() {
     VendorEarningsProduct._defaults(this);
   }
@@ -132,6 +154,8 @@ class VendorEarningsProductBuilder
       _orders = $v.orders;
       _valueCentavos = $v.valueCentavos;
       _vatCentavos = $v.vatCentavos;
+      _deliveryCentavos = $v.deliveryCentavos;
+      _totalCentavos = $v.totalCentavos;
       _$v = null;
     }
     return this;
@@ -165,6 +189,10 @@ class VendorEarningsProductBuilder
               valueCentavos, r'VendorEarningsProduct', 'valueCentavos'),
           vatCentavos: BuiltValueNullFieldError.checkNotNull(
               vatCentavos, r'VendorEarningsProduct', 'vatCentavos'),
+          deliveryCentavos: BuiltValueNullFieldError.checkNotNull(
+              deliveryCentavos, r'VendorEarningsProduct', 'deliveryCentavos'),
+          totalCentavos: BuiltValueNullFieldError.checkNotNull(
+              totalCentavos, r'VendorEarningsProduct', 'totalCentavos'),
         );
     replace(_$result);
     return _$result;

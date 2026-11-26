@@ -131,13 +131,13 @@ Future<T?> showBuyerBottomSheet<T>({
     top: false,
     child: Theme(
       data: Theme.of(context).copyWith(
-        listTileTheme: const ListTileThemeData(
+        listTileTheme: ListTileThemeData(
           contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 4),
           minTileHeight: 48,
-          iconColor: BuyerTheme.muted,
-          textColor: BuyerTheme.ink,
+          iconColor: BuyerTheme.of(context).muted,
+          textColor: BuyerTheme.of(context).ink,
           selectedColor: BuyerTheme.action,
-          selectedTileColor: BuyerTheme.brandSoft,
+          selectedTileColor: BuyerTheme.of(context).brandSoft,
           titleTextStyle: TextStyle(
             fontFamily: 'Inter',
             fontSize: 14,
@@ -148,7 +148,7 @@ Future<T?> showBuyerBottomSheet<T>({
             fontFamily: 'Inter',
             fontSize: 12,
             height: 1.5,
-            color: BuyerTheme.muted,
+            color: BuyerTheme.of(context).muted,
           ),
         ),
       ),
@@ -197,7 +197,7 @@ class BuyerImageDialog extends StatelessWidget {
         ),
         Flexible(
           child: ColoredBox(
-            color: BuyerTheme.canvas,
+            color: BuyerTheme.of(context).canvas,
             child: InteractiveViewer(
               child: Image.memory(
                 bytes,
@@ -211,12 +211,12 @@ class BuyerImageDialog extends StatelessWidget {
             ),
           ),
         ),
-        const Padding(
+        Padding(
           padding: EdgeInsets.all(16),
           child: Text(
             'Pinch to zoom',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
           ),
         ),
       ],

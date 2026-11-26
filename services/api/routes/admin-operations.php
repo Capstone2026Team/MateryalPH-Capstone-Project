@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 
 // Phase 16 Admin operations and geographic analytics. The prefix fixes the audience and transport; each domain
 // service authorizes the specific Admin permission again. There is no route that edits or deletes an audit entry,
-// reveals a secret, shows a balance, withdraws funds or marks a provider connection ready.
+// reveals a secret, withdraws funds or changes a provider connection. Finance can read the TEST platform balance.
 $web = fn (string $audience): array => ['auth.transport:WEB', 'auth.cookie', VerifyAccountCsrf::class, 'auth:api', 'account.access:'.$audience];
 
 Route::prefix('admin')->middleware($web('ADMIN'))->group(function (): void {
@@ -60,16 +60,7 @@ Route::prefix('admin')->middleware($web('ADMIN'))->group(function (): void {
     Route::get('/geo-analytics/boundaries', [G::class, 'boundaries']);
 
     Route::get('/finance/kpis', [F::class, 'kpis']);
-    Route::get('/finance/withholding-register', [F::class, 'withholding']);
-    Route::get('/finance/tax-issues', [F::class, 'taxIssues']);
-    Route::get('/finance/withholding-register/{vendorId}', [F::class, 'withholdingVendor'])->whereUuid('vendorId');
-    Route::get('/finance/remittances', [F::class, 'remittances']);
-    Route::post('/finance/remittances/{assessmentId}/approve-reconciliation', [F::class, 'approveRemittanceReconciliation'])->whereUuid('assessmentId');
-    Route::get('/finance/evidence', [F::class, 'evidence']);
-    Route::get('/finance/tax-adjustments', [F::class, 'taxAdjustments']);
-    Route::post('/finance/tax-adjustments/{adjustmentId}/prepare', [F::class, 'prepareTaxAdjustment'])->whereUuid('adjustmentId');
-    Route::post('/finance/tax-adjustments/{adjustmentId}/review', [F::class, 'reviewTaxAdjustment'])->whereUuid('adjustmentId');
-    Route::post('/finance/tax-adjustments/{adjustmentId}/post', [F::class, 'postTaxAdjustment'])->whereUuid('adjustmentId');
+    Route::get('/finance/xendit-wallet', [F::class, 'wallet']);
 });
 
 Route::get('/vendor/finance/reviews', [VendorFinanceController::class, 'reviews'])->middleware($web('VENDOR'));

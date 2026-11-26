@@ -39,7 +39,6 @@ import 'conversation_quotation_dialog.dart';
 import 'conversation_timeline.dart';
 import '../orders/orders_repository.dart';
 import '../orders/order_details_screen.dart';
-import 'site_inspection_card.dart';
 
 class MessagingScreen extends StatefulWidget {
   const MessagingScreen({
@@ -1320,11 +1319,14 @@ class _MessagingScreenState extends State<MessagingScreen>
             ),
           ),
           if (_inbox?.hasMore == true || _page > 1)
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(20, 4, 20, 0),
               child: Text(
                 'Search applies to this page.',
-                style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
             ),
           const SizedBox(height: 8),
@@ -1389,7 +1391,10 @@ class _MessagingScreenState extends State<MessagingScreen>
                 ),
                 Text(
                   'Page $_page',
-                  style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
                 TextButton(
                   onPressed: _inbox?.hasMore != true || _refreshing
@@ -1475,15 +1480,15 @@ class _MessagingScreenState extends State<MessagingScreen>
                     children: [
                       CircleAvatar(
                         radius: 16,
-                        backgroundColor: BuyerTheme.canvas,
+                        backgroundColor: BuyerTheme.of(context).canvas,
                         backgroundImage: _avatar == null
                             ? null
                             : MemoryImage(_avatar!),
                         child: _avatar == null
-                            ? const Icon(
+                            ? Icon(
                                 Icons.person_outline,
                                 size: 18,
-                                color: BuyerTheme.muted,
+                                color: BuyerTheme.of(context).muted,
                               )
                             : null,
                       ),
@@ -1491,34 +1496,22 @@ class _MessagingScreenState extends State<MessagingScreen>
                       Expanded(
                         child: Text(
                           'Handled by ${d.conversation.handler!.displayName} · ${chatRole(d.conversation.handler!.role)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: BuyerTheme.muted,
+                            color: BuyerTheme.of(context).muted,
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
-              if (d.siteInspections?.firstOrNull case final inspection?)
-                SiteInspectionCard(
-                  inspection: inspection,
-                  busy: _busy,
-                  onCancel: () => _mutate(
-                    () => widget.repository.cancelSiteInspection(
-                      d.conversation.id,
-                      inspection.id,
-                      inspection.lockVersion,
-                    ),
-                  ),
-                ),
               if (timeline.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 48, horizontal: 24),
                   child: Text(
                     'Start the conversation. Ask about materials, specifications or a quotation.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: BuyerTheme.muted),
+                    style: TextStyle(color: BuyerTheme.of(context).muted),
                   ),
                 ),
               if (d.messages.hasMore)
@@ -1554,10 +1547,10 @@ class _MessagingScreenState extends State<MessagingScreen>
                     child: Text(
                       chatDate(timeline[index].timestamp),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                   ),
@@ -1595,8 +1588,8 @@ class _MessagingScreenState extends State<MessagingScreen>
                             horizontal: 14,
                             vertical: 12,
                           ),
-                          decoration: const BoxDecoration(
-                            color: BuyerTheme.brandSoft,
+                          decoration: BoxDecoration(
+                            color: BuyerTheme.of(context).brandSoft,
                             borderRadius: BorderRadius.only(
                               topLeft: Radius.circular(16),
                               topRight: Radius.circular(16),
@@ -1627,13 +1620,13 @@ class _MessagingScreenState extends State<MessagingScreen>
                             child: const Text('Failed to send · Retry'),
                           )
                         else
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.fromLTRB(4, 4, 4, 8),
                             child: Text(
                               'Sending…',
                               style: TextStyle(
                                 fontSize: 11,
-                                color: BuyerTheme.muted,
+                                color: BuyerTheme.of(context).muted,
                               ),
                             ),
                           ),
@@ -1726,13 +1719,18 @@ class _MessagingScreenState extends State<MessagingScreen>
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
-                decoration: const BoxDecoration(
-                  color: BuyerTheme.canvas,
-                  border: Border(top: BorderSide(color: BuyerTheme.border)),
+                decoration: BoxDecoration(
+                  color: BuyerTheme.of(context).canvas,
+                  border: Border(
+                    top: BorderSide(color: BuyerTheme.of(context).border),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.lock_outline, color: BuyerTheme.muted),
+                    Icon(
+                      Icons.lock_outline,
+                      color: BuyerTheme.of(context).muted,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(switch (d.conversation.readOnlyReason) {
@@ -1742,7 +1740,7 @@ class _MessagingScreenState extends State<MessagingScreen>
                           'This order was cancelled. The conversation history stays available, but new messages are closed.',
                         _ =>
                           'New messages are closed for this conversation. The history stays available.',
-                      }, style: const TextStyle(color: BuyerTheme.muted)),
+                      }, style: TextStyle(color: BuyerTheme.of(context).muted)),
                     ),
                   ],
                 ),
@@ -1754,8 +1752,10 @@ class _MessagingScreenState extends State<MessagingScreen>
             top: false,
             child: Container(
               padding: const EdgeInsets.all(12),
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: BuyerTheme.border)),
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: BuyerTheme.of(context).border),
+                ),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -1766,7 +1766,7 @@ class _MessagingScreenState extends State<MessagingScreen>
                         setState(() => _actionsOpen = !_actionsOpen),
                     icon: Icon(
                       _actionsOpen ? Icons.close : Icons.add,
-                      color: BuyerTheme.action,
+                      color: BuyerTheme.of(context).action,
                     ),
                   ),
                   Expanded(
@@ -1777,10 +1777,10 @@ class _MessagingScreenState extends State<MessagingScreen>
                       maxLines: 5,
                       maxLength: 5000,
                       onChanged: (_) => _edited(),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'Write a message…',
                         counterText: '',
-                        fillColor: BuyerTheme.canvas,
+                        fillColor: BuyerTheme.of(context).canvas,
                         contentPadding: EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 12,

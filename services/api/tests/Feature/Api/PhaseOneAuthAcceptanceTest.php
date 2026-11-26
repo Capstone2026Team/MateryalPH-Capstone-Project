@@ -26,7 +26,7 @@ final class PhaseOneAuthAcceptanceTest extends TestCase
         $this->seed(SystemFoundationSeeder::class);
     }
 
-    public function test_one_email_cannot_register_a_second_account_type(): void
+    public function test_buyer_email_can_register_a_separate_vendor_account(): void
     {
         User::factory()->create(['email' => 'one-identity@example.test', 'account_type' => 'BUYER']);
 
@@ -39,10 +39,11 @@ final class PhaseOneAuthAcceptanceTest extends TestCase
             'business_name' => 'Duplicate Hardware',
             'terms_accepted' => true,
             'privacy_accepted' => true,
-        ])->assertStatus(409)
-            ->assertJsonPath('errors.0.code', 'ACCOUNT_ALREADY_EXISTS');
+        ])->assertCreated()
+            ->assertJsonPath('data.account_type', 'VENDOR')
+            ->assertJsonPath('data.verification_required', true);
 
-        self::assertSame(1, User::query()->whereRaw('LOWER(email) = ?', ['one-identity@example.test'])->count());
+        self::assertSame(2, User::query()->whereRaw('LOWER(email) = ?', ['one-identity@example.test'])->count());
     }
 
     public function test_vendor_registration_does_not_require_a_store_name(): void

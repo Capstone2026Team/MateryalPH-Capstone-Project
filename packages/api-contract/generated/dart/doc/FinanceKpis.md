@@ -9,7 +9,6 @@ import 'package:materyalph_api_client/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **label** | **String** |  |
-**scenario** | **String** |  |
 **period** | [**FinanceKpisPeriod**](FinanceKpisPeriod.md) |  |
 **commerce** | [**BuiltList&lt;FinanceKpi&gt;**](FinanceKpi.md) |  |
 **finance** | [**BuiltList&lt;FinanceKpi&gt;**](FinanceKpi.md) |  |

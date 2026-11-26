@@ -26,13 +26,16 @@ Route::prefix('vendor')->middleware([
     'auth.transport:WEB', 'auth.cookie', VerifyAccountCsrf::class, 'auth:api', 'account.access:VENDOR',
 ])->group(function (): void {
     Route::get('/finance', [VendorFinanceController::class, 'overview']);
-    Route::get('/finance/threshold-payments', [VendorFinanceController::class, 'thresholdPayments']);
     Route::get('/finance/commissions', [VendorFinanceController::class, 'commissions']);
     Route::post('/tax-profile/tin/reveal', [VendorFinanceController::class, 'revealTin']);
     Route::put('/finance/physical-payments', [VendorFinanceController::class, 'updatePhysicalPayments']);
     Route::get('/finance/transactions', [VendorFinanceController::class, 'transactions']);
     Route::get('/finance/transactions/export', [VendorFinanceController::class, 'export']);
     Route::get('/finance/earnings', [VendorFinanceController::class, 'earnings']);
+    Route::get('/finance/monthly-earnings', [VendorFinanceController::class, 'monthlyEarnings']);
+    Route::get('/finance/xendit-wallet', [VendorFinanceController::class, 'wallet']);
+    Route::post('/finance/xendit-account/verify', [VendorFinanceController::class, 'verifyXenditAccount'])->middleware('throttle:6,1');
+    Route::put('/finance/xendit-account', [VendorFinanceController::class, 'changeXenditAccount'])->middleware('throttle:6,1');
     Route::get('/finance/statements/{statementId}', [VendorFinanceController::class, 'statement'])->whereUuid('statementId');
     Route::post('/finance/statements/{statementId}/payments', [VendorFinanceController::class, 'payStatement'])->whereUuid('statementId');
     Route::get('/finance/payments/{paymentId}', [VendorFinanceController::class, 'payment'])->whereUuid('paymentId');
@@ -54,9 +57,6 @@ Route::prefix('admin/finance')->middleware([
     Route::get('/commission-transactions', [AdminFinanceController::class, 'commissionTransactions']);
     Route::get('/review-items', [AdminFinanceController::class, 'reviewItems']);
     Route::post('/review-items/{itemId}/resolve', [AdminFinanceController::class, 'resolveItem'])->whereUuid('itemId');
-    Route::get('/withholding-accumulators', [AdminFinanceController::class, 'accumulators']);
-    Route::get('/withholding-accumulators/{accumulatorId}', [AdminFinanceController::class, 'accumulator'])->whereUuid('accumulatorId');
-    Route::post('/withholding-accumulators/{accumulatorId}/overlap', [AdminFinanceController::class, 'resolveOverlap'])->whereUuid('accumulatorId');
     Route::get('/statements', [AdminFinanceController::class, 'statements']);
     Route::post('/statements/draft', [AdminFinanceController::class, 'draftStatements']);
     Route::get('/statements/{statementId}', [AdminFinanceController::class, 'statement'])->whereUuid('statementId');

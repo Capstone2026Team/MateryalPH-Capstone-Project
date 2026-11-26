@@ -40,21 +40,6 @@ abstract interface class MessagingRepository {
     String key,
   );
 
-  /// Free site inspection for ready-mixed concrete; returns the store
-  /// conversation it was posted in. [key] also identifies the request on retry.
-  Future<String> requestSiteInspection({
-    required String listingId,
-    required String locationId,
-    required DateTime preferredDate,
-    required String key,
-    String? variantId,
-    String? notes,
-  });
-  Future<void> cancelSiteInspection(
-    String id,
-    String inspectionId,
-    int version,
-  );
   Future<api.ChatProductPage> products(
     String id, {
     String? query,
@@ -256,53 +241,6 @@ final class ApiMessagingRepository implements MessagingRepository {
           ),
         );
       });
-  @override
-  Future<String> requestSiteInspection({
-    required String listingId,
-    required String locationId,
-    required DateTime preferredDate,
-    required String key,
-    String? variantId,
-    String? notes,
-  }) => _guard(
-    () async => _guard
-        .required(
-          (await _api.requestSiteInspection(
-            messagingPortal: 'buyers',
-            idempotencyKey: key,
-            siteInspectionCreate: api.SiteInspectionCreate(
-              (b) => b
-                ..listingId = listingId
-                ..listingVariantId = variantId
-                ..locationId = locationId
-                ..preferredDate = api.Date(
-                  preferredDate.year,
-                  preferredDate.month,
-                  preferredDate.day,
-                )
-                ..notes = notes,
-            ),
-          )).data?.data,
-        )
-        .conversationId,
-  );
-
-  @override
-  Future<void> cancelSiteInspection(
-    String id,
-    String inspectionId,
-    int version,
-  ) => _guard(() async {
-    await _api.cancelSiteInspection(
-      messagingPortal: 'buyers',
-      conversationId: id,
-      inspectionId: inspectionId,
-      siteInspectionVersion: api.SiteInspectionVersion(
-        (b) => b..lockVersion = version,
-      ),
-    );
-  });
-
   @override
   Future<api.ChatProductPage> products(
     String id, {

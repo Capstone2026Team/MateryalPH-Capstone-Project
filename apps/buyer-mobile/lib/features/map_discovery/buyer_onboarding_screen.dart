@@ -86,7 +86,7 @@ class _BuyerOnboardingScreenState extends State<BuyerOnboardingScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
+    backgroundColor: BuyerTheme.of(context).surface,
     appBar: buyerAppBar(context, 'About your work'),
     body: SafeArea(
       child: AuthContent(
@@ -95,9 +95,9 @@ class _BuyerOnboardingScreenState extends State<BuyerOnboardingScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'All fields are optional. Company details are not required for independent or DIY builders.',
-                style: TextStyle(color: BuyerTheme.muted),
+                style: TextStyle(color: BuyerTheme.of(context).muted),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),

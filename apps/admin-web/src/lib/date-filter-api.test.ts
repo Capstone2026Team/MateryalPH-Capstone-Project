@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseDate } from '@materyalph/api-client-ts'
 import { clearWebSessionTransport } from '@materyalph/web-ui'
-import { listPayments, remittanceQueue } from './finance-api'
+import { listPayments } from './finance-api'
 import { listInvoiceLog, listQueue } from './disputes-api'
 import { listCancellationRequests, listReimbursements } from './order-operations-api'
 import { listAdminAnalytics, listModeration } from './trust-api'
@@ -28,7 +28,6 @@ test('Admin generated requests retain calendar date filters and credentialed tra
   const range = { from: '2026-10-01', to: '2026-10-09' }
   for (const query of [
     () => listPayments(2, 'PAID', range),
-    () => remittanceQueue(2, 'RECONCILED', range),
     () => listQueue('NEEDS_ADMIN', 2, range),
     () => listInvoiceLog('RECORDS', 2, range),
     () => listModeration('NEEDS_ACTION', 2, range),

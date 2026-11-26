@@ -154,6 +154,69 @@ Widget _explore(_Harness h) => ExploreScreen(
 
 void main() {
   testWidgets(
+    'concrete keeps volume entry and mixer delivery without inspection controls',
+    (tester) async {
+      final repository = FakeProcurementRepository(
+        detail: listingDetail(
+          displayName: 'Ready-mixed concrete',
+          pickupAvailable: false,
+          readyMixed: const ReadyMixedConcreteView(
+            quantityLabel: 'Order volume (m³)',
+            strengthAttribute: 'compressive_strength_psi',
+            strengthLabel: 'Required PSI (compressive strength)',
+            notice:
+                'The store confirms mixer trucks, trips and the fee before you pay.',
+          ),
+          variants: const [
+            VariantOfferView(
+              variantId: 'concrete-3000',
+              label: '3,000 PSI',
+              unitName: 'cubic meter',
+              quantityStep: '0.001',
+              available: true,
+              volumeTiers: [],
+              bestPrice: true,
+              stockLabel: 'IN_STOCK',
+              priceVersionId: 'concrete-price',
+              unitPriceCentavos: 520000,
+              vatLabel: 'VAT inclusive',
+              attributes: {'compressive_strength_psi': '3000'},
+            ),
+          ],
+        ),
+      );
+      final h = await _harness(repository);
+      await _pump(
+        tester,
+        ProductDetailsScreen(
+          listingId: 'listing-1',
+          repository: repository,
+          explore: h.explore,
+          cart: h.cart,
+          navigation: h.navigation,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Order volume (m³)'), findsOneWidget);
+      expect(
+        find.text('Delivered by Concrete Mixer Truck / Transit Mixer'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('free site inspection'), findsNothing);
+      expect(find.textContaining('Not sure?'), findsNothing);
+      final quantity = find.descendant(
+        of: find.byType(DecimalQuantityField),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(quantity, '7.5');
+      await tester.pump();
+      expect(find.text('7.5'), findsOneWidget);
+      expect(find.text('Site Delivery'), findsWidgets);
+      expect(find.text('Self-Pickup'), findsNothing);
+    },
+  );
+
+  testWidgets(
     'product purchase labels use distinct Buyers rather than unit quantities',
     (tester) async {
       final repository = FakeProcurementRepository(

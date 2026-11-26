@@ -21,7 +21,7 @@ class VendorRatingValue extends StatelessWidget {
         Icon(
           Icons.star_rounded,
           size: 17,
-          color: style?.color ?? BuyerTheme.action,
+          color: style?.color ?? BuyerTheme.of(context).action,
         ),
         const SizedBox(width: 3),
         Text(
@@ -58,7 +58,7 @@ class VendorBadges extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(5, 3, 9, 3),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,
-                  border: Border.all(color: BuyerTheme.border),
+                  border: Border.all(color: BuyerTheme.of(context).border),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(
@@ -92,7 +92,7 @@ class VendorBadges extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surface,
-                border: Border.all(color: BuyerTheme.border),
+                border: Border.all(color: BuyerTheme.of(context).border),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
@@ -119,7 +119,7 @@ class VendorBadges extends StatelessWidget {
                             Icon(
                               LucideIcons.circleCheck,
                               size: 12,
-                              color: BuyerTheme.successStrong,
+                              color: BuyerTheme.of(context).successStrong,
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -127,7 +127,7 @@ class VendorBadges extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: BuyerTheme.successStrong,
+                                color: BuyerTheme.of(context).successStrong,
                               ),
                             ),
                           ],
@@ -135,10 +135,10 @@ class VendorBadges extends StatelessWidget {
                         const SizedBox(height: 5),
                         Text(
                           badge.description,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             height: 1.4,
-                            color: BuyerTheme.muted,
+                            color: BuyerTheme.of(context).muted,
                           ),
                         ),
                       ],
@@ -165,7 +165,7 @@ class VendorBadgeEmblem extends StatelessWidget {
       width: size,
       height: size * 76 / 64,
       child: CustomPaint(
-        painter: const _MedalPainter(),
+        painter: _MedalPainter(BuyerTheme.of(context)),
         child: Align(
           alignment: const Alignment(0, -0.22),
           child: Icon(
@@ -179,7 +179,7 @@ class VendorBadgeEmblem extends StatelessWidget {
               _ => LucideIcons.award,
             },
             size: size * 0.38,
-            color: BuyerTheme.actionPressed,
+            color: BuyerTheme.of(context).actionPressed,
           ),
         ),
       ),
@@ -188,7 +188,8 @@ class VendorBadgeEmblem extends StatelessWidget {
 }
 
 class _MedalPainter extends CustomPainter {
-  const _MedalPainter();
+  const _MedalPainter(this.colors);
+  final BuyerPalette colors;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -200,9 +201,9 @@ class _MedalPainter extends CustomPainter {
       ..lineTo(49, 71)
       ..lineTo(46, 46)
       ..close();
-    canvas.drawPath(ribbon, Paint()..color = BuyerTheme.brandSoft);
+    canvas.drawPath(ribbon, Paint()..color = colors.brandSoft);
     final outline = Paint()
-      ..color = BuyerTheme.action
+      ..color = colors.action
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5
       ..strokeJoin = StrokeJoin.round;
@@ -230,16 +231,21 @@ class _MedalPainter extends CustomPainter {
       seal.lineTo(point.dx, point.dy);
     }
     seal.close();
-    canvas.drawPath(seal, Paint()..color = BuyerTheme.brandSoft);
+    canvas.drawPath(seal, Paint()..color = colors.brandSoft);
     canvas.drawPath(seal, outline);
-    canvas.drawCircle(const Offset(32, 30), 18, Paint()..color = Colors.white);
     canvas.drawCircle(
       const Offset(32, 30),
       18,
-      outline..color = BuyerTheme.action.withValues(alpha: 0.35),
+      Paint()..color = colors.surface,
+    );
+    canvas.drawCircle(
+      const Offset(32, 30),
+      18,
+      outline..color = colors.action.withValues(alpha: 0.35),
     );
   }
 
   @override
-  bool shouldRepaint(_MedalPainter oldDelegate) => false;
+  bool shouldRepaint(_MedalPainter oldDelegate) =>
+      oldDelegate.colors.isDark != colors.isDark;
 }

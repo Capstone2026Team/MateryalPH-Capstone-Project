@@ -17,7 +17,7 @@ const reasonText: Record<string, string> = {
 
 /** Eligibility for future proposals, as text plus icon. */
 function Eligibility({ vehicle }: { vehicle: FleetVehicle }) {
-  if (vehicle.eligibility.eligible) return <p className="flex items-center gap-2 text-sm font-semibold text-status-success"><CheckCircle2 size={16} aria-hidden="true" />Eligible for delivery proposals (configuration v{vehicle.configurationVersion}{vehicle.rateVersion ? `, rates v${vehicle.rateVersion}` : ''})</p>
+  if (vehicle.eligibility.eligible) return <p className="flex items-center gap-2 text-sm font-semibold text-success-strong"><CheckCircle2 size={16} aria-hidden="true" />Eligible for delivery proposals (configuration v{vehicle.configurationVersion}{vehicle.rateVersion ? `, rates v${vehicle.rateVersion}` : ''})</p>
   return <p className="flex items-start gap-2 text-sm font-semibold text-status-warning"><AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />Not offered for new deliveries: {vehicle.eligibility.reasons.map(reason => reasonText[reason] ?? reason).join('; ')}</p>
 }
 
@@ -231,8 +231,8 @@ export function VendorFleetPage() {
             {requestedListing && !canReadCatalog && <StatusMessage>Your role cannot read this listing. Enter the actual vehicle capacity manually.</StatusMessage>}
             {requestedListing && canReadCatalog && <Link className="inline-flex min-h-11 items-center text-sm font-semibold underline" to={`/products/${encodeURIComponent(requestedListing)}?step=1`}>Return to the ready-mix listing</Link>}
             {canManage && <VendorDeliverySetup hideWhenReady method={meta?.delivery?.fulfillmentMethod ?? ''} state={meta?.deliverySetup}
-              staffAction={<Link to="/team" className="inline-flex min-h-11 items-center text-action-primary underline">Manage Fulfillment Staff</Link>}
-              activationAction={<Link to="/store-profile" className="inline-flex min-h-11 items-center text-action-primary underline">Open Fulfillment Configuration</Link>} />}
+              staffAction={<Link to="/team" className="inline-flex min-h-11 items-center text-text-action underline">Manage Fulfillment Staff</Link>}
+              activationAction={<Link to="/store-profile" className="inline-flex min-h-11 items-center text-text-action underline">Open Fulfillment Configuration</Link>} />}
             {!canManage && <StatusMessage>You can view vehicles. Only the Owner or Store Manager can change vehicle configuration, fees or capacity.</StatusMessage>}
             <DeliveryVehicles resetEditorRevision={editorRevision} onEditorChange={setEditing} initialEditorKey={initialEditorKey} editorActions={actions} editorFeedback={feedback} capacitySources={capacitySources} operational disabled={!canManage || busy} vehicles={drafts} errors={errors} notices={notices} coverageKm={meta?.delivery?.serviceRadiusKm ?? 50}
               onChange={next => { currentEdit.current.dirty = true; setDrafts(next); setDirty(true) }}

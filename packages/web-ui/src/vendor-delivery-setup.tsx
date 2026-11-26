@@ -37,11 +37,11 @@ export function VendorDeliverySetup({ method, state, staffAction, vehicleAction,
   return <section aria-label="Vendor Delivery Setup" className={`space-y-2.5 ${divider ? 'border-t border-border-default pt-3' : ''}`}>
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
       <h3 className="flex items-center gap-2 text-base font-semibold text-text-strong"><Truck size={18} aria-hidden="true" />Vendor Delivery Setup</h3>
-      {state && <p role="status" className={`inline-flex items-center gap-1.5 text-sm font-semibold ${state.ready ? 'text-status-success' : 'text-status-warning'}`}>{state.ready ? <CheckCircle2 size={16} aria-hidden="true" /> : <Circle size={16} aria-hidden="true" />}{state.ready ? 'Vendor Delivery Ready' : 'Vendor Delivery Setup incomplete'}</p>}
+      {state && <p role="status" className={`inline-flex items-center gap-1.5 text-sm font-semibold ${state.ready ? 'text-success-strong' : 'text-status-warning'}`}>{state.ready ? <CheckCircle2 size={16} aria-hidden="true" /> : <Circle size={16} aria-hidden="true" />}{state.ready ? 'Vendor Delivery Ready' : 'Vendor Delivery Setup incomplete'}</p>}
     </div>
     {!state ? <p role="status" className="text-sm text-text-secondary">Refresh to check your saved delivery setup. Delivery cannot be activated until eligibility is confirmed.</p> : <>
       <ul className="grid gap-x-8 gap-y-1 sm:grid-cols-2">{rows.map(([complete, label]) => <li key={label} className="flex items-center gap-2 text-sm text-text-strong">
-        {complete ? <CheckCircle2 size={16} className="shrink-0 text-status-success" aria-hidden="true" /> : <Circle size={16} className="shrink-0 text-text-secondary" aria-hidden="true" />}
+        {complete ? <CheckCircle2 size={16} className="shrink-0 text-success-strong" aria-hidden="true" /> : <Circle size={16} className="shrink-0 text-text-secondary" aria-hidden="true" />}
         <span><span className="sr-only">{complete ? 'Complete: ' : 'Required: '}</span>{label}</span>
       </li>)}</ul>
       {!state.staffReady && <div className="space-y-1"><h4 className="text-sm font-semibold">Fulfillment Staff Required</h4><p className="text-sm text-text-secondary">To enable vendor-managed delivery, you must first create at least one active Fulfillment Staff account. This staff member will be responsible for managing assigned deliveries, updating delivery statuses, and submitting proof of delivery.</p>{staffAction}</div>}

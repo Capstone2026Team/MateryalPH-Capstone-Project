@@ -3,7 +3,7 @@ import 'package:materyalph_api_client/materyalph_api_client.dart';
 
 // tests for GenericDataEnvelope
 void main() {
-  final instance = GenericDataEnvelopeBuilder();
+  //final instance = GenericDataEnvelopeBuilder();
   // TODO add properties to the builder and call build()
 
   group(GenericDataEnvelope, () {

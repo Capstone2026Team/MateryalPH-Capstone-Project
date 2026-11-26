@@ -11,13 +11,11 @@ import 'package:built_value/serializer.dart';
 
 part 'vendor_finance_reviews.g.dart';
 
-/// Owner only. Statement approval and payment status, tax adjustments, evidence review state and open finance reviews; no reviewer notes or taxpayer identifiers.
+/// Owner only. Statement approval and payment status and current payment, refund and commission reviews; no reviewer notes or taxpayer identifiers.
 ///
 /// Properties:
 /// * [label]
 /// * [statements]
-/// * [taxAdjustments]
-/// * [evidence]
 /// * [openReviews]
 @BuiltValue()
 abstract class VendorFinanceReviews implements Built<VendorFinanceReviews, VendorFinanceReviewsBuilder> {
@@ -26,12 +24,6 @@ abstract class VendorFinanceReviews implements Built<VendorFinanceReviews, Vendo
 
   @BuiltValueField(wireName: r'statements')
   BuiltList<BuiltMap<String, JsonObject?>> get statements;
-
-  @BuiltValueField(wireName: r'tax_adjustments')
-  BuiltList<BuiltMap<String, JsonObject?>> get taxAdjustments;
-
-  @BuiltValueField(wireName: r'evidence')
-  BuiltList<BuiltMap<String, JsonObject?>> get evidence;
 
   @BuiltValueField(wireName: r'open_reviews')
   BuiltList<VendorFinanceReviewsOpenReviewsInner> get openReviews;
@@ -67,16 +59,6 @@ class _$VendorFinanceReviewsSerializer implements PrimitiveSerializer<VendorFina
     yield r'statements';
     yield serializers.serialize(
       object.statements,
-      specifiedType: const FullType(BuiltList, [FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)])]),
-    );
-    yield r'tax_adjustments';
-    yield serializers.serialize(
-      object.taxAdjustments,
-      specifiedType: const FullType(BuiltList, [FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)])]),
-    );
-    yield r'evidence';
-    yield serializers.serialize(
-      object.evidence,
       specifiedType: const FullType(BuiltList, [FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)])]),
     );
     yield r'open_reviews';
@@ -120,20 +102,6 @@ class _$VendorFinanceReviewsSerializer implements PrimitiveSerializer<VendorFina
             specifiedType: const FullType(BuiltList, [FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)])]),
           ) as BuiltList<BuiltMap<String, JsonObject?>>;
           result.statements.replace(valueDes);
-          break;
-        case r'tax_adjustments':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)])]),
-          ) as BuiltList<BuiltMap<String, JsonObject?>>;
-          result.taxAdjustments.replace(valueDes);
-          break;
-        case r'evidence':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)])]),
-          ) as BuiltList<BuiltMap<String, JsonObject?>>;
-          result.evidence.replace(valueDes);
           break;
         case r'open_reviews':
           final valueDes = serializers.deserialize(

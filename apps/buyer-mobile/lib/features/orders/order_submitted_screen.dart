@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../design_system/components/order_components.dart';
-import '../../design_system/generated/color_tokens.dart';
 import '../../design_system/theme.dart';
 import '../item_procurement/procurement_models.dart' show formatPeso;
 import 'order_details_screen.dart';
@@ -52,7 +51,7 @@ class OrderSubmittedScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final count = checkout.orders.length;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
@@ -85,15 +84,15 @@ class OrderSubmittedScreen extends StatelessWidget {
               child: Container(
                 width: 112,
                 height: 112,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Color(MateryalColorTokens.brandOrange50),
+                  color: BuyerTheme.of(context).token('brand-orange-50'),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(
+                child: Icon(
                   LucideIcons.circleCheck,
                   size: 56,
-                  color: BuyerTheme.action,
+                  color: BuyerTheme.of(context).action,
                 ),
               ),
             ),
@@ -115,19 +114,22 @@ class OrderSubmittedScreen extends StatelessWidget {
             Text(
               checkout.notice,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: BuyerTheme.muted),
+              style: TextStyle(color: BuyerTheme.of(context).muted),
             ),
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: BuyerTheme.canvas,
+                color: BuyerTheme.of(context).canvas,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: BuyerTheme.border),
+                border: Border.all(color: BuyerTheme.of(context).border),
               ),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.receiptText, color: BuyerTheme.action),
+                  Icon(
+                    LucideIcons.receiptText,
+                    color: BuyerTheme.of(context).action,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -139,9 +141,9 @@ class OrderSubmittedScreen extends StatelessWidget {
                         ),
                         Text(
                           'Submitted ${formatManilaDateTime(checkout.submittedAt)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: BuyerTheme.muted,
+                            color: BuyerTheme.of(context).muted,
                           ),
                         ),
                       ],
@@ -182,10 +184,10 @@ class _ChildOrderCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: Material(
-      color: Colors.white,
+      color: BuyerTheme.of(context).surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: BuyerTheme.border),
+        side: BorderSide(color: BuyerTheme.of(context).border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -210,7 +212,10 @@ class _ChildOrderCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 '${order.reference} · ${order.fulfillmentMethod == 'DELIVERY' ? 'Site Delivery' : 'Self-Pickup'} · ${formatPeso(order.commercialTotalCentavos)}${order.deliveryPending ? ' + delivery' : ''}',
-                style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
               const SizedBox(height: 8),
               if (order.paymentExpiresAt != null)

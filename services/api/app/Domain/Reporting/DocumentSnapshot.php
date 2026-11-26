@@ -10,6 +10,7 @@ use App\Domain\Analytics\AnalyticsWindow;
 use App\Domain\Analytics\Geo\GeoAnalyticsService;
 use App\Domain\Analytics\MaterialsAnalyticsAssembler;
 use App\Domain\Finance\AdminFinanceService;
+use App\Domain\Finance\CommissionStatementTax;
 use App\Domain\Finance\VendorFinanceService;
 use App\Domain\Geography\GeographyScopeResolver;
 use App\Domain\Identity\AuthenticationException;
@@ -55,13 +56,11 @@ final class DocumentSnapshot
             foreach (DB::table('fee_statement_lines')->where('fee_statement_id', $id)->orderBy('id')->get() as $line) {
                 $rows[] = ['Statement line', $line->id, $line->description, self::money((int) $line->amount_centavos)];
             }
-        } elseif ($type === 'TAX_PACKAGE') {
-            $package = DB::table('tax_report_packages')->where('id', $id)->first();
-            $data = json_decode((string) $package->snapshot, true, flags: JSON_THROW_ON_ERROR);
-            $rows = $data['rows'];
-            $rows[] = ['Nominal due date', $package->nominal_due_date, 'Actual due date', $package->actual_due_date ?? $package->nominal_due_date];
-            $rows[] = ['Due-date source', $package->due_date_source, 'Reviewer', (string) $package->due_date_reviewer_id];
-            $versions = ['package' => $id, 'version' => $package->lock_version, 'hash' => $package->content_hash, 'calendar' => $package->filing_calendar_version_id, 'sources' => $data['versions']];
+            $tax = CommissionStatementTax::forStatement($statement);
+            $rows[] = ['Commission excluding VAT', $tax === null ? 'Not available' : self::money($tax['commission_exclusive_centavos'])];
+            $rows[] = ['VAT on commission (12%)', $tax === null ? 'Not available' : self::money($tax['vat_centavos'])];
+            $rows[] = ['Total commission after credits', self::money(max(0, (int) $statement->charges_centavos - (int) $statement->credits_centavos))];
+            $rows[] = ['12% VAT is included in commission where applicable. VAT follows the recorded fee and credit postings.'];
         } elseif ($type === 'TRANSACTION_HISTORY' && $request->user()->account_type === 'ADMIN') {
             if (array_diff(array_keys($filters), ['from', 'to', 'status', 'statuses', 'search', 'view', 'states', 'overdue']) !== []) {
                 throw new AuthenticationException('EXPORT_FILTER_UNSUPPORTED', 'Choose supported commission reporting filters.', 422);
@@ -234,8 +233,6 @@ final class DocumentSnapshot
         return match ($name) {
             'commercial_sales_centavos' => 'Net sales PHP',
             'earned_commission_centavos' => 'Platform commission charges PHP',
-            'simulated_cwt_centavos', 'withheld_centavos' => 'Creditable withholding tax PHP',
-            'estimated_remittance_cash_centavos' => 'Expected online payout PHP',
             default => ucfirst(str_replace('_', ' ', str_replace('_centavos', ' PHP', $name))),
         };
     }

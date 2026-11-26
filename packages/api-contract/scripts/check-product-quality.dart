@@ -58,5 +58,23 @@ void main() {
       check(row['average'] == rated['average'] && row['count'] == rated['count'], 'Rating facts round trip');
     }
   }
-  print('Dart Product Analytics quality contract passed: ranked, empty, null and omitted products, decimal averages and counts.');
+  final summary = <String, Object?>{
+    'listing_id': rated['listing_id'], 'views': 0, 'previous_views': 0,
+    'viewers': 0, 'orders': 0, 'daily_views': <int>[],
+    'conversion': {'percent': null, 'numerator': 0, 'denominator': 0},
+  };
+  for (final rating in <Map<String, Object?>?>[
+    {'average': '4.80', 'count': 12, 'label': '4.80 of 5'},
+    {'average': null, 'count': 0, 'label': 'New'},
+    null,
+  ]) {
+    final value = standardSerializers.deserializeWith(VendorProductAnalyticsSummariesItemsInner.serializer, {...summary, 'product_rating': rating})!;
+    check(value.productRating?.average == rating?['average'], 'Listing average preserves decimal precision and unrated null');
+    check(value.productRating?.count == rating?['count'], 'Listing rating count survives');
+    final output = standardSerializers.serializeWith(VendorProductAnalyticsSummariesItemsInner.serializer, value) as Map<String, Object?>;
+    if (rating != null) check((output['product_rating'] as Map<String, Object?>)['count'] == rating['count'], 'Listing rating count round trips');
+  }
+  final omitted = standardSerializers.deserializeWith(VendorProductAnalyticsSummariesItemsInner.serializer, summary)!;
+  check(omitted.productRating == null, 'Older summaries without ratings remain compatible');
+  print('Dart Product Analytics quality contract passed: rankings and listing summaries, decimal averages, counts, unrated, null and omitted ratings.');
 }

@@ -19,6 +19,7 @@ Name | Type | Description | Notes
 **paymentMethod** | **String** |  |
 **lineCount** | **int** |  |
 **firstLine** | [**OrderFirstLine**](OrderFirstLine.md) |  |
+**itemPreviews** | [**BuiltList&lt;VendorOrderItemPreview&gt;**](VendorOrderItemPreview.md) | Vendor list only. Every ordered line in line-number order, with its saved item name and the current listing's first READY, PUBLIC, CLEAN image. Removed listings or unavailable current media have a null image; historical snapshot photos are never substituted. Commercial snapshots and Buyer order responses remain unchanged. | [optional]
 **materialsCentavos** | **int** |  |
 **deliveryCentavos** | **int** |  |
 **commercialTotalCentavos** | **int** |  |

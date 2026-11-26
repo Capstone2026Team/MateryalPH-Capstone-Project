@@ -79,10 +79,10 @@ import {
     GenericDataEnvelopeToJSON,
 } from '../models/GenericDataEnvelope';
 import {
-    type OverlapResolveRequest,
-    OverlapResolveRequestFromJSON,
-    OverlapResolveRequestToJSON,
-} from '../models/OverlapResolveRequest';
+    type GetAdminCommissionStatement200Response,
+    GetAdminCommissionStatement200ResponseFromJSON,
+    GetAdminCommissionStatement200ResponseToJSON,
+} from '../models/GetAdminCommissionStatement200Response';
 import {
     type ReviewResolveRequest,
     ReviewResolveRequestFromJSON,
@@ -98,16 +98,6 @@ import {
     StatementInvoiceUpdateRequestFromJSON,
     StatementInvoiceUpdateRequestToJSON,
 } from '../models/StatementInvoiceUpdateRequest';
-import {
-    type WithholdingAccumulatorDetailEnvelope,
-    WithholdingAccumulatorDetailEnvelopeFromJSON,
-    WithholdingAccumulatorDetailEnvelopeToJSON,
-} from '../models/WithholdingAccumulatorDetailEnvelope';
-import {
-    type WithholdingAccumulatorListEnvelope,
-    WithholdingAccumulatorListEnvelopeFromJSON,
-    WithholdingAccumulatorListEnvelopeToJSON,
-} from '../models/WithholdingAccumulatorListEnvelope';
 
 export interface ApproveFeeCreditRequest {
     /**
@@ -140,13 +130,6 @@ export interface GetAdminCommissionStatementRequest {
      *
      */
     paymentsPage?: number;
-}
-
-export interface GetWithholdingAccumulatorRequest {
-    /**
-     *
-     */
-    accumulatorId: string;
 }
 
 export interface ListAdminPaymentsRequest {
@@ -257,7 +240,7 @@ export interface ListFinanceReviewItemsRequest {
     /**
      *
      */
-    kind?: string;
+    kind?: ListFinanceReviewItemsKindEnum;
     /**
      * Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. Review item created_at.
      */
@@ -266,21 +249,6 @@ export interface ListFinanceReviewItemsRequest {
      * Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. Review item created_at.
      */
     to?: Date;
-}
-
-export interface ListWithholdingAccumulatorsRequest {
-    /**
-     *
-     */
-    page?: number;
-    /**
-     *
-     */
-    status?: ListWithholdingAccumulatorsStatusEnum;
-    /**
-     *
-     */
-    taxableYear?: number;
 }
 
 export interface PreviewCommissionPolicyRequest {
@@ -339,17 +307,6 @@ export interface ResolveFinanceReviewItemRequest {
      *
      */
     reviewResolveRequest: ReviewResolveRequest;
-}
-
-export interface ResolveWithholdingOverlapRequest {
-    /**
-     *
-     */
-    accumulatorId: string;
-    /**
-     *
-     */
-    overlapResolveRequest: OverlapResolveRequest;
 }
 
 export interface UpdateFeeStatementInvoiceRequest {
@@ -563,67 +520,18 @@ export class AdminFinanceApi extends runtime.BaseAPI {
     /**
      * finance.view. Read-only statement detail, all-rate aggregate breakdown, separately paginated lines and payments (25 per page), and Owner email delivery activity without recipient contacts. Includes can_resend and can_export permissions.
      */
-    async getAdminCommissionStatementRaw(requestParameters: GetAdminCommissionStatementRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GenericDataEnvelope>> {
+    async getAdminCommissionStatementRaw(requestParameters: GetAdminCommissionStatementRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetAdminCommissionStatement200Response>> {
         const requestOptions = await this.getAdminCommissionStatementRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
-        return new runtime.JSONApiResponse(response, (jsonValue) => GenericDataEnvelopeFromJSON(jsonValue));
+        return new runtime.JSONApiResponse(response, (jsonValue) => GetAdminCommissionStatement200ResponseFromJSON(jsonValue));
     }
 
     /**
      * finance.view. Read-only statement detail, all-rate aggregate breakdown, separately paginated lines and payments (25 per page), and Owner email delivery activity without recipient contacts. Includes can_resend and can_export permissions.
      */
-    async getAdminCommissionStatement(requestParameters: GetAdminCommissionStatementRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<GenericDataEnvelope> {
+    async getAdminCommissionStatement(requestParameters: GetAdminCommissionStatementRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<GetAdminCommissionStatement200Response> {
         const response = await this.getAdminCommissionStatementRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for getWithholdingAccumulator without sending the request
-     */
-    async getWithholdingAccumulatorRequestOpts(requestParameters: GetWithholdingAccumulatorRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['accumulatorId'] == null) {
-            throw new runtime.RequiredError(
-                'accumulatorId',
-                'Required parameter "accumulatorId" was null or undefined when calling getWithholdingAccumulator().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (this.configuration && this.configuration.apiKey) {
-            headerParameters["X-CSRF-Token"] = await this.configuration.apiKey("X-CSRF-Token"); // webCsrf authentication
-        }
-
-
-        let urlPath = `/admin/finance/withholding-accumulators/{accumulatorId}`;
-        urlPath = urlPath.replace('{accumulatorId}', encodeURIComponent(String(requestParameters['accumulatorId'])));
-
-        return {
-            path: urlPath,
-            method: 'GET',
-            headers: headerParameters,
-            query: queryParameters,
-        };
-    }
-
-    /**
-     * finance.view. Figures, prior-year position, declaration year, overlap, breach, reason code and status-event history. Raw TIN never returned.
-     */
-    async getWithholdingAccumulatorRaw(requestParameters: GetWithholdingAccumulatorRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<WithholdingAccumulatorDetailEnvelope>> {
-        const requestOptions = await this.getWithholdingAccumulatorRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => WithholdingAccumulatorDetailEnvelopeFromJSON(jsonValue));
-    }
-
-    /**
-     * finance.view. Figures, prior-year position, declaration year, overlap, breach, reason code and status-event history. Raw TIN never returned.
-     */
-    async getWithholdingAccumulator(requestParameters: GetWithholdingAccumulatorRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<WithholdingAccumulatorDetailEnvelope> {
-        const response = await this.getWithholdingAccumulatorRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -960,7 +868,7 @@ export class AdminFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * finance.view. Reconciliation exceptions, payment mismatches, late captures, unresolved overlap, threshold adjustments, base reviews, overdue statements and manual fee-credit proposals. Executed dispute awards create automatic credits without review items.
+     * finance.view. Current payment, refund and commission exceptions only. Retired tax work items remain historical and are excluded. Executed dispute awards create automatic credits without review items.
      */
     async listFinanceReviewItemsRaw(requestParameters: ListFinanceReviewItemsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<FinanceReviewItemListEnvelope>> {
         const requestOptions = await this.listFinanceReviewItemsRequestOpts(requestParameters);
@@ -970,63 +878,10 @@ export class AdminFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * finance.view. Reconciliation exceptions, payment mismatches, late captures, unresolved overlap, threshold adjustments, base reviews, overdue statements and manual fee-credit proposals. Executed dispute awards create automatic credits without review items.
+     * finance.view. Current payment, refund and commission exceptions only. Retired tax work items remain historical and are excluded. Executed dispute awards create automatic credits without review items.
      */
     async listFinanceReviewItems(requestParameters: ListFinanceReviewItemsRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FinanceReviewItemListEnvelope> {
         const response = await this.listFinanceReviewItemsRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for listWithholdingAccumulators without sending the request
-     */
-    async listWithholdingAccumulatorsRequestOpts(requestParameters: ListWithholdingAccumulatorsRequest): Promise<runtime.RequestOpts> {
-        const queryParameters: any = {};
-
-        if (requestParameters['page'] != null) {
-            queryParameters['page'] = requestParameters['page'];
-        }
-
-        if (requestParameters['status'] != null) {
-            queryParameters['status'] = requestParameters['status'];
-        }
-
-        if (requestParameters['taxableYear'] != null) {
-            queryParameters['taxable_year'] = requestParameters['taxableYear'];
-        }
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        if (this.configuration && this.configuration.apiKey) {
-            headerParameters["X-CSRF-Token"] = await this.configuration.apiKey("X-CSRF-Token"); // webCsrf authentication
-        }
-
-
-        let urlPath = `/admin/finance/withholding-accumulators`;
-
-        return {
-            path: urlPath,
-            method: 'GET',
-            headers: headerParameters,
-            query: queryParameters,
-        };
-    }
-
-    /**
-     * finance.view. FIN-04A accumulators.
-     */
-    async listWithholdingAccumulatorsRaw(requestParameters: ListWithholdingAccumulatorsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<WithholdingAccumulatorListEnvelope>> {
-        const requestOptions = await this.listWithholdingAccumulatorsRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => WithholdingAccumulatorListEnvelopeFromJSON(jsonValue));
-    }
-
-    /**
-     * finance.view. FIN-04A accumulators.
-     */
-    async listWithholdingAccumulators(requestParameters: ListWithholdingAccumulatorsRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<WithholdingAccumulatorListEnvelope> {
-        const response = await this.listWithholdingAccumulatorsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -1115,7 +970,7 @@ export class AdminFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * finance.review_tax. Prepare a manual FIN-03 correction from returned exclusive value after completion. Executed dispute awards are credited automatically.
+     * finance.propose_fee_credits. Prepare a manual FIN-03 correction from returned exclusive value after completion. Executed dispute awards are credited automatically.
      */
     async proposeFeeCreditRaw(requestParameters: ProposeFeeCreditRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<FinanceActionResultEnvelope>> {
         const requestOptions = await this.proposeFeeCreditRequestOpts(requestParameters);
@@ -1125,7 +980,7 @@ export class AdminFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * finance.review_tax. Prepare a manual FIN-03 correction from returned exclusive value after completion. Executed dispute awards are credited automatically.
+     * finance.propose_fee_credits. Prepare a manual FIN-03 correction from returned exclusive value after completion. Executed dispute awards are credited automatically.
      */
     async proposeFeeCredit(requestParameters: ProposeFeeCreditRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FinanceActionResultEnvelope> {
         const response = await this.proposeFeeCreditRaw(requestParameters, initOverrides);
@@ -1374,65 +1229,6 @@ export class AdminFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * Creates request options for resolveWithholdingOverlap without sending the request
-     */
-    async resolveWithholdingOverlapRequestOpts(requestParameters: ResolveWithholdingOverlapRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['accumulatorId'] == null) {
-            throw new runtime.RequiredError(
-                'accumulatorId',
-                'Required parameter "accumulatorId" was null or undefined when calling resolveWithholdingOverlap().'
-            );
-        }
-
-        if (requestParameters['overlapResolveRequest'] == null) {
-            throw new runtime.RequiredError(
-                'overlapResolveRequest',
-                'Required parameter "overlapResolveRequest" was null or undefined when calling resolveWithholdingOverlap().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (this.configuration && this.configuration.apiKey) {
-            headerParameters["X-CSRF-Token"] = await this.configuration.apiKey("X-CSRF-Token"); // webCsrf authentication
-        }
-
-
-        let urlPath = `/admin/finance/withholding-accumulators/{accumulatorId}/overlap`;
-        urlPath = urlPath.replace('{accumulatorId}', encodeURIComponent(String(requestParameters['accumulatorId'])));
-
-        return {
-            path: urlPath,
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-            body: OverlapResolveRequestToJSON(requestParameters['overlapResolveRequest']),
-        };
-    }
-
-    /**
-     * finance.review_tax. Record the outside-platform overlap of an UNDER_REVIEW accumulator; a total above the limit breaches.
-     */
-    async resolveWithholdingOverlapRaw(requestParameters: ResolveWithholdingOverlapRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<WithholdingAccumulatorDetailEnvelope>> {
-        const requestOptions = await this.resolveWithholdingOverlapRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => WithholdingAccumulatorDetailEnvelopeFromJSON(jsonValue));
-    }
-
-    /**
-     * finance.review_tax. Record the outside-platform overlap of an UNDER_REVIEW accumulator; a total above the limit breaches.
-     */
-    async resolveWithholdingOverlap(requestParameters: ResolveWithholdingOverlapRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<WithholdingAccumulatorDetailEnvelope> {
-        const response = await this.resolveWithholdingOverlapRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
      * Creates request options for runPaymentReconciliation without sending the request
      */
     async runPaymentReconciliationRequestOpts(): Promise<runtime.RequestOpts> {
@@ -1619,11 +1415,14 @@ export type ListFinanceReviewItemsStateEnum = typeof ListFinanceReviewItemsState
 /**
  * @export
  */
-export const ListWithholdingAccumulatorsStatusEnum = {
-    ReliefActive: 'RELIEF_ACTIVE',
-    SubjectStandard: 'SUBJECT_STANDARD',
-    SubjectThresholdBreached: 'SUBJECT_THRESHOLD_BREACHED',
-    SubjectPriorYear: 'SUBJECT_PRIOR_YEAR',
-    UnderReview: 'UNDER_REVIEW',
+export const ListFinanceReviewItemsKindEnum = {
+    FeeOverpayment: 'FEE_OVERPAYMENT',
+    LateCaptureCompensation: 'LATE_CAPTURE_COMPENSATION',
+    PaymentMismatch: 'PAYMENT_MISMATCH',
+    RefundMismatch: 'REFUND_MISMATCH',
+    RefundException: 'REFUND_EXCEPTION',
+    PaidFeeCreditPayable: 'PAID_FEE_CREDIT_PAYABLE',
+    StatementOverdue: 'STATEMENT_OVERDUE',
+    FeeCreditProposal: 'FEE_CREDIT_PROPOSAL',
 } as const;
-export type ListWithholdingAccumulatorsStatusEnum = typeof ListWithholdingAccumulatorsStatusEnum[keyof typeof ListWithholdingAccumulatorsStatusEnum];
+export type ListFinanceReviewItemsKindEnum = typeof ListFinanceReviewItemsKindEnum[keyof typeof ListFinanceReviewItemsKindEnum];

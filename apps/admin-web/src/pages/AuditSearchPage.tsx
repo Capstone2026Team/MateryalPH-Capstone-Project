@@ -97,7 +97,7 @@ function AuditEvents() {
         <tbody className="divide-y divide-border-default">{items.map(item => <tr key={item.id} className="align-top">
           <td className="px-3 py-3 whitespace-nowrap">{manilaDateTime(item.createdAt)}</td>
           <td className="px-3 py-3">{item.actor}{item.actorRole && <p className="text-[13px] text-text-secondary">{item.actorRole}</p>}</td>
-          <th scope="row" className="px-3 py-3 text-left font-normal">{flags.canViewDetail && item.hasDetail ? <button type="button" onClick={() => setSelected(item)} className="min-h-11 text-left font-semibold text-action-primary underline underline-offset-4">{item.action}</button> : <span className="font-semibold">{item.action}</span>}</th>
+          <th scope="row" className="px-3 py-3 text-left font-normal">{flags.canViewDetail && item.hasDetail ? <button type="button" onClick={() => setSelected(item)} className="min-h-11 text-left font-semibold text-text-action underline underline-offset-4">{item.action}</button> : <span className="font-semibold">{item.action}</span>}</th>
           <td className="px-3 py-3">{item.resourceType}{item.organization && <p className="text-[13px] text-text-secondary">{item.organization}</p>}{item.resourceId && <p className="break-all text-[13px] text-text-secondary">{item.resourceId}</p>}</td>
           <td className="px-3 py-3"><StatusBadge label={item.succeeded ? 'Succeeded' : 'Failed'} tone={item.succeeded ? 'success' : 'error'} /></td>
           <td className="max-w-64 px-3 py-3 break-words">{item.reason ?? '—'}</td>

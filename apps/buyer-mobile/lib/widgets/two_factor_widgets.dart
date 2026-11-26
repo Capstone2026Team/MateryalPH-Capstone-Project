@@ -63,9 +63,9 @@ class RecoveryCodesPanel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: BuyerTheme.canvas,
+      color: BuyerTheme.of(context).canvas,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -83,18 +83,18 @@ class RecoveryCodesPanel extends StatelessWidget {
                   width: 132,
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: BuyerTheme.of(context).surface,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: BuyerTheme.border),
+                    border: Border.all(color: BuyerTheme.of(context).border),
                   ),
                   child: SelectableText(
                     code,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'monospace',
                       fontWeight: FontWeight.w600,
                       letterSpacing: 1,
-                      color: BuyerTheme.ink,
+                      color: BuyerTheme.of(context).ink,
                     ),
                   ),
                 ),
@@ -135,14 +135,14 @@ class TwoFactorStep extends StatelessWidget {
             width: 28,
             height: 28,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: BuyerTheme.brandSoft,
+            decoration: BoxDecoration(
+              color: BuyerTheme.of(context).brandSoft,
               shape: BoxShape.circle,
             ),
             child: Text(
               '$number',
-              style: const TextStyle(
-                color: BuyerTheme.action,
+              style: TextStyle(
+                color: BuyerTheme.of(context).action,
                 fontWeight: FontWeight.w700,
               ),
             ),

@@ -132,7 +132,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
         .where((channel) => channel.code == _channel && channel.available)
         .firstOrNull;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       appBar: buyerAppBar(context, 'Pay for order'),
       bottomNavigationBar: options == null || !options.paymentDue
           ? null
@@ -211,7 +211,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
         const SizedBox(height: 4),
         Text(
           'Order ${options.orderReference} · ${formatPeso(options.principalCentavos ?? 0)} before the processing fee',
-          style: const TextStyle(color: BuyerTheme.muted),
+          style: TextStyle(color: BuyerTheme.of(context).muted),
         ),
         if (options.payBy != null) ...[
           const SizedBox(height: 12),
@@ -245,9 +245,9 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
           ),
         ],
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'The fee is the provider’s charge for the channel you choose, shown before you pay. Your order is confirmed only after the payment provider verifies the payment.',
-          style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         ),
       ],
     );
@@ -263,18 +263,22 @@ class _TestBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: BuyerTheme.brandSoft,
+      color: BuyerTheme.of(context).brandSoft,
       borderRadius: BorderRadius.circular(10),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(LucideIcons.flaskConical, size: 18, color: BuyerTheme.ink),
+        Icon(
+          LucideIcons.flaskConical,
+          size: 18,
+          color: BuyerTheme.of(context).ink,
+        ),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             notice,
-            style: const TextStyle(fontSize: 13, color: BuyerTheme.ink),
+            style: TextStyle(fontSize: 13, color: BuyerTheme.of(context).ink),
           ),
         ),
       ],
@@ -309,13 +313,15 @@ class _ChannelTile extends StatelessWidget {
           : '${channel.displayName}. $detail',
       excludeSemantics: true,
       child: Material(
-        color: selected && available ? BuyerTheme.brandSoft : Colors.white,
+        color: selected && available
+            ? BuyerTheme.of(context).brandSoft
+            : BuyerTheme.of(context).surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
             color: selected && available
                 ? BuyerTheme.action
-                : BuyerTheme.border,
+                : BuyerTheme.of(context).border,
             width: selected && available ? 1.5 : 1,
           ),
         ),
@@ -335,7 +341,9 @@ class _ChannelTile extends StatelessWidget {
                         ? LucideIcons.creditCard
                         : LucideIcons.wallet,
                     size: 20,
-                    color: available ? BuyerTheme.ink : BuyerTheme.muted,
+                    color: available
+                        ? BuyerTheme.of(context).ink
+                        : BuyerTheme.of(context).muted,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -347,15 +355,15 @@ class _ChannelTile extends StatelessWidget {
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             color: available
-                                ? BuyerTheme.ink
-                                : BuyerTheme.muted,
+                                ? BuyerTheme.of(context).ink
+                                : BuyerTheme.of(context).muted,
                           ),
                         ),
                         Text(
                           detail,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: BuyerTheme.muted,
+                            color: BuyerTheme.of(context).muted,
                           ),
                         ),
                       ],
@@ -372,9 +380,9 @@ class _ChannelTile extends StatelessWidget {
                           ),
                           Text(
                             '+${formatPeso(channel.feeCentavos ?? 0)} fee',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: BuyerTheme.muted,
+                              color: BuyerTheme.of(context).muted,
                             ),
                           ),
                         ],
@@ -500,7 +508,7 @@ class _PaymentPendingScreenState extends State<PaymentPendingScreen>
         _order?.actions.contains('PAY') == true &&
         (_order?.state('ORDER') == 'AWAITING_PAYMENT' || payingBalance);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       appBar: buyerAppBar(context, 'Payment status'),
       body: SafeArea(
         child: attempt == null
@@ -660,7 +668,7 @@ class _StatusHero extends StatelessWidget {
         tone: tone,
         title: title,
         message: attempt.message,
-        action: Icon(icon, size: 22, color: BuyerTheme.ink),
+        action: Icon(icon, size: 22, color: BuyerTheme.of(context).ink),
       ),
     );
   }
@@ -675,7 +683,7 @@ class _AmountCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: BuyerTheme.canvas,
+      color: BuyerTheme.of(context).canvas,
       borderRadius: BorderRadius.circular(12),
     ),
     child: Column(
@@ -695,7 +703,7 @@ class _AmountCard extends StatelessWidget {
           attempt.evidenceOrigin == 'SIMULATED'
               ? 'SIMULATED payment — no provider call and no real charge.'
               : 'Xendit TEST payment — no real charge.',
-          style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         ),
       ],
     ),

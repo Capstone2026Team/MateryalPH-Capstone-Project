@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -40,7 +41,8 @@ abstract class VendorVerificationDraftLegalIdentity implements Built<VendorVerif
   String? get companyRegisteredName;
 
   @BuiltValueField(wireName: r'id_type')
-  String? get idType;
+  VendorVerificationDraftLegalIdentityIdTypeEnum? get idType;
+  // enum idTypeEnum {  NATIONAL_ID,  DRIVERS_LICENSE,  PASSPORT,  UMID,  ,  };
 
   @BuiltValueField(wireName: r'id_number')
   String? get idNumber;
@@ -114,7 +116,7 @@ class _$VendorVerificationDraftLegalIdentitySerializer implements PrimitiveSeria
       yield r'id_type';
       yield serializers.serialize(
         object.idType,
-        specifiedType: const FullType.nullable(String),
+        specifiedType: const FullType.nullable(VendorVerificationDraftLegalIdentityIdTypeEnum),
       );
     }
     if (object.idNumber != null) {
@@ -198,8 +200,8 @@ class _$VendorVerificationDraftLegalIdentitySerializer implements PrimitiveSeria
         case r'id_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(VendorVerificationDraftLegalIdentityIdTypeEnum),
+          ) as VendorVerificationDraftLegalIdentityIdTypeEnum?;
           if (valueDes == null) continue;
           result.idType = valueDes;
           break;
@@ -240,4 +242,23 @@ class _$VendorVerificationDraftLegalIdentitySerializer implements PrimitiveSeria
   }
 }
 
+
+class VendorVerificationDraftLegalIdentityIdTypeEnum extends EnumClass {
+
+  @BuiltValueEnumConst(wireName: r'NATIONAL_ID')
+  static const VendorVerificationDraftLegalIdentityIdTypeEnum NATIONAL_ID = _$vendorVerificationDraftLegalIdentityIdTypeEnum_NATIONAL_ID;
+  @BuiltValueEnumConst(wireName: r'DRIVERS_LICENSE')
+  static const VendorVerificationDraftLegalIdentityIdTypeEnum DRIVERS_LICENSE = _$vendorVerificationDraftLegalIdentityIdTypeEnum_DRIVERS_LICENSE;
+  @BuiltValueEnumConst(wireName: r'PASSPORT')
+  static const VendorVerificationDraftLegalIdentityIdTypeEnum PASSPORT = _$vendorVerificationDraftLegalIdentityIdTypeEnum_PASSPORT;
+  @BuiltValueEnumConst(wireName: r'UMID')
+  static const VendorVerificationDraftLegalIdentityIdTypeEnum UMID = _$vendorVerificationDraftLegalIdentityIdTypeEnum_UMID;
+
+  static Serializer<VendorVerificationDraftLegalIdentityIdTypeEnum> get serializer => _$vendorVerificationDraftLegalIdentityIdTypeEnumSerializer;
+
+  const VendorVerificationDraftLegalIdentityIdTypeEnum._(String name): super(name);
+
+  static BuiltSet<VendorVerificationDraftLegalIdentityIdTypeEnum> get values => _$vendorVerificationDraftLegalIdentityIdTypeEnumValues;
+  static VendorVerificationDraftLegalIdentityIdTypeEnum valueOf(String name) => _$vendorVerificationDraftLegalIdentityIdTypeEnumValueOf(name);
+}
 

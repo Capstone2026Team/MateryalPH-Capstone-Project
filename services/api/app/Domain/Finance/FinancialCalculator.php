@@ -17,7 +17,7 @@ use App\Domain\Identity\AuthenticationException;
  *   N         = NRPC, 0 < N ≤ Σ L of its affected lines, allocated as explicit per-line principals summing to N;
  *               the NRPC share of each line's VAT is money(V_i × principal_i / L_i), the rest stays with the balance
  *
- * NRPC is part of M, never added on top. Commission and merchant withholding are Vendor-side and never appear
+ * NRPC is part of M, never added on top. Commission is Vendor-side and never appears
  * in a Buyer amount. There is no platform NRPC cap beyond the prepared-material integrity limit.
  */
 final class FinancialCalculator

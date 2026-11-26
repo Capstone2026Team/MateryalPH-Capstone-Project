@@ -101,6 +101,17 @@ final class ConfiguredXenditAccountVerificationGateway implements XenditAccountV
             throw new XenditProviderUnavailable('The TEST provider account could not be verified.');
         }
 
-        return ['provider_account_id' => $providerAccountId, 'status' => $payload['status'], 'capabilities' => []];
+        $name = data_get($payload, 'public_profile.business_name');
+        $email = $payload['email'] ?? null;
+        $created = $payload['created'] ?? null;
+
+        // Return only account metadata. Never expose the raw provider response or configuration.
+        return ['provider_account_id' => $providerAccountId, 'status' => $payload['status'], 'capabilities' => [], 'profile' => [
+            'business_name' => is_string($name) && mb_strlen($name) <= 255 && trim($name) !== '' ? trim($name) : null,
+            'email' => is_string($email) && strlen($email) <= 254 && filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : null,
+            'type' => $payload['type'],
+            'country' => ($payload['country'] ?? null) === 'PH' ? 'PH' : null,
+            'created_at' => is_string($created) && strlen($created) <= 64 && strtotime($created) !== false ? $created : null,
+        ]];
     }
 }

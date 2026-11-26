@@ -174,8 +174,8 @@ class _RankingPreferencesEditorState extends State<RankingPreferencesEditor> {
     return Material(
       color: Theme.of(context).colorScheme.surface,
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: BuyerTheme.border)),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: BuyerTheme.of(context).border)),
         ),
         child: SafeArea(
           top: false,
@@ -199,8 +199,8 @@ class _RankingPreferencesEditorState extends State<RankingPreferencesEditor> {
                                 : LucideIcons.circleCheck,
                             size: 16,
                             color: allZero
-                                ? BuyerTheme.actionPressed
-                                : BuyerTheme.successStrong,
+                                ? BuyerTheme.of(context).actionPressed
+                                : BuyerTheme.of(context).successStrong,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -281,7 +281,7 @@ class _RankingPreferencesEditorState extends State<RankingPreferencesEditor> {
           saved.personalized
               ? 'Personalized ranking is active'
               : 'Using the platform default weights',
-          style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         ),
         const SizedBox(height: 8),
         Row(
@@ -308,14 +308,16 @@ class _RankingPreferencesEditorState extends State<RankingPreferencesEditor> {
                     : null,
                 icon: const Icon(LucideIcons.rotateCcw, size: 16),
                 label: const Text('Reset'),
-                style: TextButton.styleFrom(foregroundColor: BuyerTheme.muted),
+                style: TextButton.styleFrom(
+                  foregroundColor: BuyerTheme.of(context).muted,
+                ),
               ),
             ),
           ],
         ),
-        const Text(
+        Text(
           'Weights do not need to total 100%. Set a factor to 0 to turn it off.',
-          style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         ),
         const SizedBox(height: 12),
         for (final (key, label, help) in widget.factors) ...[
@@ -331,7 +333,7 @@ class _RankingPreferencesEditorState extends State<RankingPreferencesEditor> {
         ],
         Text(
           widget.description,
-          style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         ),
       ],
     );

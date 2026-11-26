@@ -68,8 +68,6 @@ class _$FinanceKpis extends FinanceKpis {
   @override
   final String label;
   @override
-  final String scenario;
-  @override
   final FinanceKpisPeriod period;
   @override
   final BuiltList<FinanceKpi> commerce;
@@ -89,7 +87,6 @@ class _$FinanceKpis extends FinanceKpis {
 
   _$FinanceKpis._(
       {required this.label,
-      required this.scenario,
       required this.period,
       required this.commerce,
       required this.finance,
@@ -110,7 +107,6 @@ class _$FinanceKpis extends FinanceKpis {
     if (identical(other, this)) return true;
     return other is FinanceKpis &&
         label == other.label &&
-        scenario == other.scenario &&
         period == other.period &&
         commerce == other.commerce &&
         finance == other.finance &&
@@ -124,7 +120,6 @@ class _$FinanceKpis extends FinanceKpis {
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, label.hashCode);
-    _$hash = $jc(_$hash, scenario.hashCode);
     _$hash = $jc(_$hash, period.hashCode);
     _$hash = $jc(_$hash, commerce.hashCode);
     _$hash = $jc(_$hash, finance.hashCode);
@@ -140,7 +135,6 @@ class _$FinanceKpis extends FinanceKpis {
   String toString() {
     return (newBuiltValueToStringHelper(r'FinanceKpis')
           ..add('label', label)
-          ..add('scenario', scenario)
           ..add('period', period)
           ..add('commerce', commerce)
           ..add('finance', finance)
@@ -158,10 +152,6 @@ class FinanceKpisBuilder implements Builder<FinanceKpis, FinanceKpisBuilder> {
   String? _label;
   String? get label => _$this._label;
   set label(String? label) => _$this._label = label;
-
-  String? _scenario;
-  String? get scenario => _$this._scenario;
-  set scenario(String? scenario) => _$this._scenario = scenario;
 
   FinanceKpisPeriodBuilder? _period;
   FinanceKpisPeriodBuilder get period =>
@@ -209,7 +199,6 @@ class FinanceKpisBuilder implements Builder<FinanceKpis, FinanceKpisBuilder> {
     final $v = _$v;
     if ($v != null) {
       _label = $v.label;
-      _scenario = $v.scenario;
       _period = $v.period.toBuilder();
       _commerce = $v.commerce.toBuilder();
       _finance = $v.finance.toBuilder();
@@ -242,8 +231,6 @@ class FinanceKpisBuilder implements Builder<FinanceKpis, FinanceKpisBuilder> {
           _$FinanceKpis._(
             label: BuiltValueNullFieldError.checkNotNull(
                 label, r'FinanceKpis', 'label'),
-            scenario: BuiltValueNullFieldError.checkNotNull(
-                scenario, r'FinanceKpis', 'scenario'),
             period: period.build(),
             commerce: commerce.build(),
             finance: finance.build(),

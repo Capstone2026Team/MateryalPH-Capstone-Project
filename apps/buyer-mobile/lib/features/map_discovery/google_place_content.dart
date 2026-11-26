@@ -23,16 +23,17 @@ class GooglePlacePhotoCredit extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      _credit('Google Maps', photo.googleMapsUri),
+      _credit(context, 'Google Maps', photo.googleMapsUri),
       for (final author in [...photo.authors, ...providerAttributions])
-        _credit(author.name, author.uri),
+        _credit(context, author.name, author.uri),
     ],
   );
 
-  Widget _credit(String name, String? uri) => uri == null || onOpenLink == null
+  Widget _credit(BuildContext context, String name, String? uri) =>
+      uri == null || onOpenLink == null
       ? Text(
           name,
-          style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         )
       : TextButton(
           style: TextButton.styleFrom(
@@ -85,16 +86,16 @@ class _GooglePlacePhotosState extends State<GooglePlacePhotos> {
   @override
   Widget build(BuildContext context) {
     if (widget.photos.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(vertical: 20),
         child: Row(
           children: [
-            Icon(LucideIcons.image, color: BuyerTheme.muted),
+            Icon(LucideIcons.image, color: BuyerTheme.of(context).muted),
             SizedBox(width: 8),
             Expanded(
               child: Text(
                 'No business photos available.',
-                style: TextStyle(color: BuyerTheme.muted),
+                style: TextStyle(color: BuyerTheme.of(context).muted),
               ),
             ),
           ],
@@ -107,7 +108,7 @@ class _GooglePlacePhotosState extends State<GooglePlacePhotos> {
     // Attribution sits in the footer, never over the photo.
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
         borderRadius: BorderRadius.circular(12),
       ),
       child: ClipRRect(
@@ -193,7 +194,7 @@ class _PlacePhotoImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: BuyerTheme.canvas,
+    color: BuyerTheme.of(context).canvas,
     child: Image.network(
       uri,
       fit: BoxFit.cover,
@@ -213,15 +214,18 @@ class _PlacePhotoImage extends StatelessWidget {
                 child: BuyerLoadingIndicator(strokeWidth: 2.5),
               ),
             ),
-      errorBuilder: (_, _, _) => const Center(
+      errorBuilder: (_, _, _) => Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.imageOff, color: BuyerTheme.muted),
+            Icon(LucideIcons.imageOff, color: BuyerTheme.of(context).muted),
             SizedBox(height: 6),
             Text(
               'Photo unavailable',
-              style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 12,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
           ],
         ),
@@ -274,8 +278,8 @@ class _PhotoStepButton extends StatelessWidget {
     constraints: const BoxConstraints.tightFor(width: 44, height: 44),
     padding: EdgeInsets.zero,
     style: IconButton.styleFrom(
-      backgroundColor: Colors.white.withValues(alpha: 0.9),
-      foregroundColor: BuyerTheme.ink,
+      backgroundColor: BuyerTheme.of(context).surface.withValues(alpha: 0.9),
+      foregroundColor: BuyerTheme.of(context).ink,
       shadowColor: Colors.black26,
       elevation: 2,
     ),
@@ -302,24 +306,24 @@ class _PlacePhotoCredit extends StatelessWidget {
           child: SizedBox.square(
             dimension: 32,
             child: avatar == null
-                ? const ColoredBox(
-                    color: BuyerTheme.canvas,
+                ? ColoredBox(
+                    color: BuyerTheme.of(context).canvas,
                     child: Icon(
                       LucideIcons.user,
                       size: 18,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   )
                 : Image.network(
                     avatar,
                     fit: BoxFit.cover,
                     excludeFromSemantics: true,
-                    errorBuilder: (_, _, _) => const ColoredBox(
-                      color: BuyerTheme.canvas,
+                    errorBuilder: (_, _, _) => ColoredBox(
+                      color: BuyerTheme.of(context).canvas,
                       child: Icon(
                         LucideIcons.user,
                         size: 18,
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                   ),
@@ -369,9 +373,12 @@ class _PlacePhotoCredit extends StatelessWidget {
                   4,
                   photo.authors.isEmpty ? 12 : 6,
                 ),
-                child: const Text(
+                child: Text(
                   'Google Maps',
-                  style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
               ),
             ],
@@ -380,7 +387,7 @@ class _PlacePhotoCredit extends StatelessWidget {
         if (photo.googleMapsUri != null)
           IconButton(
             tooltip: 'View photo on Google Maps',
-            color: BuyerTheme.action,
+            color: BuyerTheme.of(context).action,
             onPressed: () => onOpenLink(Uri.parse(photo.googleMapsUri!)),
             icon: const Icon(LucideIcons.externalLink, size: 20),
           ),
@@ -445,9 +452,9 @@ class GooglePlaceReviews extends StatelessWidget {
         'Google reviews',
         style: TextStyle(fontWeight: FontWeight.w700),
       ),
-      const Text(
+      Text(
         'Reviews provided by Google Maps, sorted by relevance.',
-        style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+        style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
       ),
       if (reviews.isEmpty)
         const Padding(

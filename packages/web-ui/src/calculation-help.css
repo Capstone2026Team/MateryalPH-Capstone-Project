@@ -18,12 +18,12 @@
   cursor: pointer;
 }
 .mp-calculation-trigger > svg { flex-shrink: 0; color: var(--mp-color-text-secondary); }
-.mp-calculation-trigger-labelled { width: auto; padding-inline: 4px; color: var(--mp-color-action-primary); }
+.mp-calculation-trigger-labelled { width: auto; padding-inline: 4px; color: var(--mp-color-text-action); }
 .mp-calculation-trigger-labelled > svg { color: inherit; }
 .mp-metric-heading-actions { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .mp-metric-card-accent .mp-metric-heading-actions > .mp-calculation-trigger { color: inherit; }
 .mp-metric-card-accent .mp-metric-heading-actions > .mp-calculation-trigger > svg { color: inherit; }
-.mp-calculation-trigger:hover { color: var(--mp-color-action-primary); }
+.mp-calculation-trigger:hover { color: var(--mp-color-text-action); }
 .mp-calculation-trigger:focus-visible { outline: 2px solid var(--mp-color-focus-ring); outline-offset: 4px; }
 .mp-calculation-popover {
   position: fixed;

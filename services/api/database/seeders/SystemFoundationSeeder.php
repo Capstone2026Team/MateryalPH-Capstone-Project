@@ -14,7 +14,7 @@ use RuntimeException;
 final class SystemFoundationSeeder extends Seeder
 {
     /**
-     * Fixed start of the version-1 commission and DEMO tax rules. A seed-time date would move with every reseed,
+     * Fixed start of the version-1 commission rules. A seed-time date would move with every reseed,
      * rewriting when an approved version took effect; existing versions are therefore never updated here.
      */
     private const FOUNDATION_EFFECTIVE_FROM = '2026-01-01 00:00:00+08:00';
@@ -25,7 +25,6 @@ final class SystemFoundationSeeder extends Seeder
         $this->roles();
         $this->financePolicies();
         app(CommissionTermsTemplate::class)->backfill();
-        $this->taxRules();
         $this->passportClient();
     }
 
@@ -129,30 +128,6 @@ final class SystemFoundationSeeder extends Seeder
         );
         if (! $hasPersonalClient) {
             app(ClientRepository::class)->createPersonalAccessGrantClient('MateryalPH first-party clients', 'users');
-        }
-    }
-
-    private function taxRules(): void
-    {
-        foreach ([
-            ['DEMO_PLATFORM_WITHHOLDER', ['responsibility' => 'PLATFORM', 'rate_basis_points' => 50, 'label' => 'DEMO platform withholding scenario']],
-            ['DEMO_PROVIDER_WITHHOLDER', ['responsibility' => 'PROVIDER', 'rate_basis_points' => 50, 'label' => 'DEMO provider withholding scenario']],
-        ] as [$code, $rules]) {
-            if (DB::table('tax_rule_versions')->where('environment', 'DEMO')->where('code', $code)->where('version', 1)->exists()) {
-                continue;
-            }
-            DB::table('tax_rule_versions')->insert([
-                'id' => (string) Str::uuid7(),
-                'environment' => 'DEMO',
-                'code' => $code,
-                'version' => 1,
-                'source_type' => 'APPROVED_FIXTURE',
-                'source_reference' => 'MateryalPH Phase 3 DEMO fixture',
-                'rules' => json_encode($rules, JSON_THROW_ON_ERROR),
-                'effective_from' => self::FOUNDATION_EFFECTIVE_FROM,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
         }
     }
 }

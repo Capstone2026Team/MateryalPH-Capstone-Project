@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import type { ConversationView } from '@materyalph/api-client-ts'
+import { ResponseError, type ConversationView } from '@materyalph/api-client-ts'
 import { AutomatedResponseSettingsDialog, Button, ConversationInbox, StatusMessage, TooltipButton, useNavigationRefresh } from '@materyalph/web-ui'
 import { chatApi, loadChatAvatar, readableChatError, watchConversation } from '../lib/messaging-api'
 import { useOnboardingSnapshot } from '../lib/vendor-status'
@@ -27,30 +27,58 @@ export function MessagingWorkspace({ role, canConfigureBot = false }: { role: st
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [rows, setRows] = useState<ConversationView[]>([])
-  const [page, setPage] = useState(1)
   const [more, setMore] = useState(false)
   const [inboxLoading, setInboxLoading] = useState(true)
   const [inboxError, setInboxError] = useState<string | null>(null)
-  const [inboxRefresh, setInboxRefresh] = useState(0)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
   const autoSelected = useRef(false)
   const refreshInbox = useRef<() => void>(() => {})
+  const loadMoreInbox = useRef<() => void>(() => {})
   useNavigationRefresh(() => refreshInbox.current())
   useEffect(() => {
     let active = true
     let fetching = false
     let pendingFetch = false
+    let loadedPages = 1
+    let hasMore = false
     setInboxLoading(true); setInboxError(null)
-    async function fetchInbox() {
-      if (!active) return
-      if (fetching) { pendingFetch = true; return }
+    async function fetchInbox(append = false) {
+      if (!active || (append && !hasMore)) return
+      if (fetching) { if (!append) pendingFetch = true; return }
       fetching = true
+      if (append) { setLoadingMore(true); setLoadMoreError(null) }
       try {
-        const result = await chatApi.list(page)
-        if (active) { setRows(result.items); setMore(result.hasMore); setInboxError(null) }
-      } catch (e) { const message = await readableChatError(e); if (active) setInboxError(message) }
-      finally { fetching = false; if (active) { setInboxLoading(false); if (pendingFetch) { pendingFetch = false; void fetchInbox() } } }
+        const items: ConversationView[] = []
+        let nextPage = append ? loadedPages + 1 : 1
+        let lastPage = nextPage
+        let nextHasMore = false
+        // Refresh the loaded range together so realtime updates do not discard older rows.
+        do {
+          const result = await chatApi.list(nextPage)
+          if (!active) return
+          items.push(...result.items)
+          nextHasMore = result.hasMore
+          lastPage = nextPage++
+        } while (!append && nextHasMore && nextPage <= loadedPages)
+        loadedPages = lastPage
+        hasMore = nextHasMore
+        setRows(current => [...new Map([...(append ? current : []), ...items].map(row => [row.id, row])).values()])
+        setMore(hasMore); setInboxError(null); setLoadMoreError(null)
+      } catch (e) {
+        const message = await readableChatError(e)
+        if (active) {
+          if (e instanceof ResponseError && [401, 403, 404].includes(e.response.status)) {
+            setRows([]); setMore(false); hasMore = false; loadedPages = 1
+            setLoadMoreError(null); setInboxError(message)
+          } else if (append) setLoadMoreError(message)
+          else setInboxError(message)
+        }
+      }
+      finally { fetching = false; if (active) { setInboxLoading(false); setLoadingMore(false); if (pendingFetch) { pendingFetch = false; void fetchInbox() } } }
     }
     refreshInbox.current = () => void fetchInbox()
+    loadMoreInbox.current = () => void fetchInbox(true)
     void fetchInbox()
     let stop: (() => void) | undefined
     let live = false
@@ -61,12 +89,14 @@ export function MessagingWorkspace({ role, canConfigureBot = false }: { role: st
     const clearSession = () => {
       active = false
       refreshInbox.current = () => {}
+      loadMoreInbox.current = () => {}
       stop?.(); window.clearInterval(timer)
       setRows([]); setMore(false); setSettingsOpen(false); setFulfillmentInquiryId(null)
+      setInboxLoading(false); setLoadingMore(false); setInboxError(null); setLoadMoreError(null)
     }
     window.addEventListener('materyalph:session-cleared', clearSession)
-    return () => { active = false; refreshInbox.current = () => {}; stop?.(); window.clearInterval(timer); window.removeEventListener('materyalph:session-cleared', clearSession) }
-  }, [page, inboxRefresh])
+    return () => { active = false; refreshInbox.current = () => {}; loadMoreInbox.current = () => {}; stop?.(); window.clearInterval(timer); window.removeEventListener('materyalph:session-cleared', clearSession) }
+  }, [])
 
   useEffect(() => {
     if (selected) { autoSelected.current = true; return }
@@ -86,15 +116,13 @@ export function MessagingWorkspace({ role, canConfigureBot = false }: { role: st
     <h1 className="sr-only">Messages</h1>
     <div className={`chat-layout ${selected ? 'has-selection' : ''}`}>
       <aside className="chat-sidebar" aria-label="Conversation inbox">
-        <div className="chat-sidebar-heading"><h2>Inbox</h2><div className="flex items-center gap-2"><span>Page {page}</span>{canConfigureBot && <TooltipButton variant="quiet" label="Automated Response Settings" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}><Bot size={20} aria-hidden="true" /></TooltipButton>}</div></div>
-        <div className="chat-sidebar-scroll">
-          {inboxLoading ? <LoadingState label="Loading inbox…" /> : inboxError ? <div className="p-4"><StatusMessage tone="error">{inboxError}</StatusMessage><Button variant="quiet" onClick={() => setInboxRefresh(value => value + 1)}>Retry inbox</Button></div> : <ConversationInbox loadAvatar={loadChatAvatar} rows={rows} selected={selected} selectedBuyerThreadId={selectedBuyerThreadId} disabled={busy} onSelect={id => { setSelectedBuyerThreadId(rows.find(row => row.id === id)?.buyerThreadId); setParams({ conversation: id }) }} />}
-        </div>
-        <div className="chat-pagination"><Button variant="quiet" disabled={page === 1 || inboxLoading} onClick={() => setPage(value => value - 1)}>Previous</Button><Button variant="quiet" disabled={!more || inboxLoading} onClick={() => setPage(value => value + 1)}>Next</Button></div>
+        <div className="chat-sidebar-heading"><h2>Inbox</h2>{canConfigureBot && <TooltipButton variant="quiet" label="Automated Response Settings" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}><Bot size={20} aria-hidden="true" /></TooltipButton>}</div>
+        {inboxError && <div className="p-4"><StatusMessage tone="error">{inboxError}</StatusMessage><Button variant="quiet" onClick={() => refreshInbox.current()}>Retry inbox</Button></div>}
+        {inboxLoading ? <div className="chat-sidebar-scroll"><LoadingState label="Loading inbox…" /></div> : (!inboxError || rows.length > 0) && <ConversationInbox loadAvatar={loadChatAvatar} rows={rows} selected={selected} selectedBuyerThreadId={selectedBuyerThreadId} disabled={busy} hasMore={more} loadingMore={loadingMore} loadMoreError={loadMoreError} onLoadMore={() => loadMoreInbox.current()} onSelect={id => { setSelectedBuyerThreadId(rows.find(row => row.id === id)?.buyerThreadId); setParams({ conversation: id }) }} />}
       </aside>
       <ConversationThread combined={role !== 'FULFILLMENT'} selected={selected} role={role} onBuyerThread={setSelectedBuyerThreadId} onBack={() => { setSelectedBuyerThreadId(undefined); setParams({}) }} obscured={Boolean(fulfillmentInquiryId) || settingsOpen} onBusyChange={setBusy}
         onRead={() => refreshInbox.current()}
-        onMessage={() => setInboxRefresh(value => value + 1)} onFulfillmentList={setFulfillmentInquiryId} />
+        onMessage={() => refreshInbox.current()} onFulfillmentList={setFulfillmentInquiryId} />
     </div>
     {fulfillmentInquiryId && <FulfillmentConversationDialog inquiryId={fulfillmentInquiryId} onClose={() => setFulfillmentInquiryId(null)} />}
     {settingsOpen && <AutomatedResponseSettingsDialog load={loadBotSettings} save={saveBotSettings} onClose={() => setSettingsOpen(false)} />}

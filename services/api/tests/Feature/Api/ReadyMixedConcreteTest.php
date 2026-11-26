@@ -9,7 +9,6 @@ use App\Domain\Geography\RouteProvider;
 use App\Domain\Vendors\AddressGeocoder;
 use App\Domain\Vendors\VendorFileScanner;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use Database\Seeders\SystemFoundationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -25,7 +24,7 @@ use Tests\TestCase;
 
 /**
  * Ready-Mixed Concrete (owner decisions 2026-10-16): mixer-only Site Delivery, volume against Mixer Capacity,
- * one variant per Required PSI, Vendor-chosen mobilization basis, and the free site inspection request.
+ * one variant per Required PSI and Vendor-chosen mobilization basis.
  */
 final class ReadyMixedConcreteTest extends TestCase
 {
@@ -126,8 +125,9 @@ final class ReadyMixedConcreteTest extends TestCase
 
         $details = $this->postJson('/api/v1/buyers/listings/'.$listing.'/details', $this->origin())->assertOk()->json('data');
         self::assertFalse($details['fulfillment']['pickup_available']);
-        self::assertSame(['Order volume (m³)', 'compressive_strength_psi', 'CONCRETE_MIXER', true, true], [$details['ready_mixed_concrete']['quantity_label'], $details['ready_mixed_concrete']['strength_attribute'],
-            $details['ready_mixed_concrete']['delivery_vehicle'], $details['ready_mixed_concrete']['site_delivery_only'], $details['ready_mixed_concrete']['site_inspection']['available']]);
+        self::assertArrayNotHasKey('site_inspection', $details['ready_mixed_concrete']);
+        self::assertSame(['Order volume (m³)', 'compressive_strength_psi', 'CONCRETE_MIXER', true], [$details['ready_mixed_concrete']['quantity_label'], $details['ready_mixed_concrete']['strength_attribute'],
+            $details['ready_mixed_concrete']['delivery_vehicle'], $details['ready_mixed_concrete']['site_delivery_only']]);
 
         $this->cartAdd($listing, '7.5', 'PICKUP')->assertUnprocessable()->assertJsonPath('errors.0.code', 'SITE_DELIVERY_REQUIRED');
         $cart = $this->cartAdd($listing, '7.5')->assertOk()->json('data');
@@ -160,81 +160,39 @@ final class ReadyMixedConcreteTest extends TestCase
         $this->postJson('/api/v1/buyers/listings/'.$listing.'/details', $this->origin())->assertNotFound()->assertJsonPath('errors.0.code', 'LISTING_UNAVAILABLE');
     }
 
-    public function test_free_site_inspection_flows_through_the_store_conversation_and_ends_in_a_measured_volume(): void
+    public function test_retired_site_inspections_are_unavailable_and_history_is_retained_without_actions(): void
     {
-        [$store, $owner] = $this->activeStore('Inspect Plant', false, true);
+        [$store, $owner] = $this->activeStore('Concrete Plant', false, true);
         $this->signInStoreMember($owner);
         $this->placeStore($store->id, 1000);
         $this->mixer($store->id);
-        $listing = $this->publishedConcrete('RMC-S');
-        $variant = (string) DB::table('listing_variants')->where('vendor_listing_id', $listing)->orderBy('sort_order')->value('id');
+        $listing = $this->publishedConcrete('RMC-H');
         $buyer = $this->buyer();
-        $site = $this->savedLocation($buyer, 'Warehouse slab', 0);
-        $date = CarbonImmutable::now('Asia/Manila')->addDays(2)->toDateString();
-        $payload = ['listing_id' => $listing, 'listing_variant_id' => $variant, 'location_id' => $site, 'preferred_date' => $date, 'notes' => 'Gate code 4417; slab is 12 m by 20 m.'];
+        $site = $this->savedLocation($buyer, 'Concrete slab', 0);
+        $conversation = $this->postJson('/api/v1/buyers/conversations', ['vendor_id' => $store->id], ['Idempotency-Key' => (string) Str::uuid7()])
+            ->assertCreated()->json('data.id');
+        $inspection = (string) Str::uuid7();
+        $record = ['id' => $inspection, 'conversation_id' => $conversation, 'buyer_profile_id' => $this->buyerProfileId($buyer),
+            'vendor_organization_id' => $store->id, 'vendor_listing_id' => $listing, 'buyer_location_id' => $site,
+            'site' => json_encode(['location_id' => $site, 'label' => 'Concrete slab'], JSON_THROW_ON_ERROR),
+            'preferred_date' => now()->addDay()->toDateString(), 'status' => 'REQUESTED', 'requested_by_user_id' => $buyer->id,
+            'requested_at' => now(), 'created_at' => now(), 'updated_at' => now()];
+        DB::table('site_inspection_requests')->insert($record);
+        $history = DB::table('site_inspection_requests')->where('id', $inspection)->first();
 
-        $this->postJson('/api/v1/buyers/site-inspections', array_replace($payload, ['preferred_date' => CarbonImmutable::now('Asia/Manila')->subDay()->toDateString()]), ['Idempotency-Key' => (string) Str::uuid7()])->assertUnprocessable();
-        $key = (string) Str::uuid7();
-        $created = $this->postJson('/api/v1/buyers/site-inspections', $payload, ['Idempotency-Key' => $key])->assertCreated()->json('data');
-        self::assertSame($created, $this->postJson('/api/v1/buyers/site-inspections', $payload, ['Idempotency-Key' => $key])->assertCreated()->json('data'), 'A retried request returns the same inspection.');
-        $this->postJson('/api/v1/buyers/site-inspections', $payload, ['Idempotency-Key' => (string) Str::uuid7()])->assertConflict()->assertJsonPath('errors.0.code', 'SITE_INSPECTION_ALREADY_OPEN');
-        $conversation = $created['conversation_id'];
-        self::assertSame($site, json_decode((string) DB::table('conversations')->where('id', $conversation)->value('locked_reference'), true)['destination']['intended']['location_id'], 'The inspected site is the quotation destination.');
-        self::assertStringNotContainsString('4417', (string) DB::table('site_inspection_requests')->where('id', $created['id'])->value('buyer_notes_encrypted'), 'Notes are stored encrypted.');
-        self::assertSame(0, DB::table('orders')->count(), 'An inspection request creates no order.');
-
-        // Another Buyer cannot see or cancel it.
-        $other = $this->buyer();
-        $this->getJson('/api/v1/buyers/conversations/'.$conversation)->assertStatus(404);
-        $this->signInBuyer($buyer);
-        $view = $this->getJson('/api/v1/buyers/conversations/'.$conversation)->assertOk()->json('data.site_inspections.0');
-        self::assertSame(['REQUESTED', true, false, 'Gate code 4417; slab is 12 m by 20 m.'], [$view['status'], $view['actions']['cancel'], $view['actions']['schedule'], $view['buyer_notes']]);
+        $this->postJson('/api/v1/buyers/site-inspections', ['listing_id' => $listing, 'location_id' => $site, 'preferred_date' => $record['preferred_date']],
+            ['Idempotency-Key' => (string) Str::uuid7()])->assertNotFound();
+        $this->postJson('/api/v1/buyers/conversations/'.$conversation.'/site-inspections/'.$inspection.'/cancel', ['lock_version' => 1])->assertNotFound();
+        $this->getJson('/api/v1/buyers/conversations/'.$conversation)->assertOk()->assertJsonMissingPath('data.site_inspections');
 
         $this->signInStoreMember($owner);
-        $inspection = $this->getJson('/api/v1/vendor/conversations/'.$conversation)->assertOk()->json('data.site_inspections.0');
-        self::assertSame([true, true, false], [$inspection['actions']['schedule'], $inspection['actions']['decline'], $inspection['actions']['complete']]);
-        $base = '/api/v1/vendor/conversations/'.$conversation.'/site-inspections/'.$created['id'];
-        $this->postJson($base.'/complete', ['lock_version' => 1, 'measured_volume_m3' => '7.5'])->assertConflict()->assertJsonPath('errors.0.code', 'SITE_INSPECTION_CLOSED');
-        $this->postJson($base.'/schedule', ['lock_version' => 1, 'scheduled_for' => now()->subHour()->toIso8601String()])->assertUnprocessable();
-        $this->postJson($base.'/schedule', ['lock_version' => 1, 'scheduled_for' => now()->addDays(2)->toIso8601String(), 'note' => 'Our engineer will call ahead.'])->assertOk()
-            ->assertJsonPath('data.site_inspections.0.status', 'SCHEDULED');
-        $this->postJson($base.'/schedule', ['lock_version' => 1, 'scheduled_for' => now()->addDays(3)->toIso8601String()])->assertConflict()->assertJsonPath('errors.0.code', 'SITE_INSPECTION_VERSION_CONFLICT');
-        $this->postJson($base.'/complete', ['lock_version' => 2, 'measured_volume_m3' => '0'])->assertUnprocessable();
-        $done = $this->postJson($base.'/complete', ['lock_version' => 2, 'measured_volume_m3' => '7.5', 'note' => 'Slab 12 × 20 m at 0.3 m plus waste.'])->assertOk()->json('data.site_inspections.0');
-        self::assertSame(['COMPLETED', '7.500'], [$done['status'], $done['measured_volume_m3']]);
-        self::assertStringContainsString('Estimated volume: 7.5 m³', (string) DB::table('messages')->where('conversation_id', $conversation)->orderByDesc('id')->value('body'));
-        self::assertGreaterThanOrEqual(2, DB::table('notifications')->where('user_id', $buyer->id)->where('category', 'MESSAGES')->where('title', 'Site inspection update')->count(), 'Scheduled and completed both notify the Buyer.');
-        self::assertGreaterThanOrEqual(1, DB::table('notifications')->where('user_id', $owner->id)->where('title', 'Site inspection requested')->count());
-
-        // The Buyer may request again and cancel; a closed request accepts no further action.
-        $this->signInBuyer($buyer);
-        $second = $this->postJson('/api/v1/buyers/site-inspections', $payload, ['Idempotency-Key' => (string) Str::uuid7()])->assertCreated()->json('data.id');
-        $this->postJson('/api/v1/buyers/conversations/'.$conversation.'/site-inspections/'.$second.'/cancel', ['lock_version' => 1])->assertOk()->assertJsonPath('data.site_inspections.0.status', 'CANCELLED');
-        $this->postJson('/api/v1/buyers/conversations/'.$conversation.'/site-inspections/'.$second.'/cancel', ['lock_version' => 2])->assertConflict()->assertJsonPath('errors.0.code', 'SITE_INSPECTION_CLOSED');
-        unset($other);
-    }
-
-    public function test_site_inspection_is_only_for_ready_mixed_concrete_and_fulfillment_staff_cannot_decide(): void
-    {
-        [$store, $owner] = $this->activeStore('Mixed Yard', false, true);
-        $this->signInStoreMember($owner);
-        $this->placeStore($store->id, 1000);
-        $this->mixer($store->id);
-        $concrete = $this->publishedConcrete('RMC-F');
-        $blocks = $this->publishableListing('CHB-F');
-        $this->publish($blocks)->assertOk();
-        $buyer = $this->buyer();
-        $site = $this->savedLocation($buyer, 'Site', 0);
-        $date = CarbonImmutable::now('Asia/Manila')->addDay()->toDateString();
-        $this->postJson('/api/v1/buyers/site-inspections', ['listing_id' => $blocks, 'location_id' => $site, 'preferred_date' => $date], ['Idempotency-Key' => (string) Str::uuid7()])
-            ->assertUnprocessable()->assertJsonPath('errors.0.code', 'SITE_INSPECTION_UNAVAILABLE');
-        $created = $this->postJson('/api/v1/buyers/site-inspections', ['listing_id' => $concrete, 'location_id' => $site, 'preferred_date' => $date], ['Idempotency-Key' => (string) Str::uuid7()])->assertCreated()->json('data');
-        $staff = User::query()->findOrFail((int) DB::table('vendor_memberships')->where('vendor_organization_id', $store->id)->where('role', 'FULFILLMENT')->value('user_id'));
-        $this->signInStoreMember($staff);
-        // Fulfillment Staff are not part of the sales conversation, so its existence is not disclosed.
-        $this->postJson('/api/v1/vendor/conversations/'.$created['conversation_id'].'/site-inspections/'.$created['id'].'/decline', ['lock_version' => 1, 'reason' => 'Outside our batching schedule.'])
-            ->assertNotFound();
-        self::assertSame('REQUESTED', DB::table('site_inspection_requests')->where('id', $created['id'])->value('status'));
+        foreach (['schedule', 'decline', 'complete'] as $action) {
+            $this->postJson('/api/v1/vendor/conversations/'.$conversation.'/site-inspections/'.$inspection.'/'.$action, ['lock_version' => 1])->assertNotFound();
+        }
+        $this->getJson('/api/v1/vendor/conversations/'.$conversation)->assertOk()->assertJsonMissingPath('data.site_inspections');
+        $this->getJson('/api/v1/vendor/conversations/'.$conversation.'/buyer-thread')->assertOk()->assertJsonMissingPath('data.site_inspections');
+        self::assertEquals($history, DB::table('site_inspection_requests')->where('id', $inspection)->first());
+        self::assertSame(0, DB::table('orders')->count());
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────────────────────────────

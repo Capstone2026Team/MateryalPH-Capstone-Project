@@ -148,12 +148,94 @@ async function capture(page: Page, name: string) {
   mkdirSync(directory, { recursive: true })
   // The portal scrolls inside its shell, so the evidence grows the viewport to the content height for one capture.
   const viewport = page.viewportSize()!
+  await page.locator('.mp-product-analytics [data-scroll-body] .mp-dashboard-panel-body').evaluateAll(elements => { for (const element of elements) element.scrollTo({ top: 0, behavior: 'instant' }) })
+  if (name.startsWith('product-analytics')) await page.screenshot({ path: resolve(directory, `${viewport.width}-${name}-viewport.png`) })
   const height = await page.evaluate(() => Math.max(...[...document.querySelectorAll('*')].map(element => element.scrollHeight)))
   await page.setViewportSize({ width: viewport.width, height: Math.min(9000, Math.max(viewport.height, height)) })
-  await page.locator('.mp-product-analytics-trend [data-scroll-body] .mp-dashboard-panel-body').evaluateAll(elements => { for (const element of elements) element.scrollTop = 0 })
+  await page.locator('.mp-product-analytics [data-scroll-body] .mp-dashboard-panel-body').evaluateAll(elements => { for (const element of elements) element.scrollTo({ top: 0, behavior: 'instant' }) })
   await page.screenshot({ path: resolve(directory, `${viewport.width}-${name}.png`), fullPage: true })
   await page.setViewportSize(viewport)
 }
+
+test('Category share keeps totals readable and category values aligned in both themes', async ({ page }, testInfo) => {
+  const viewport = page.viewportSize()!
+  await page.setViewportSize({ ...viewport, height: Math.max(viewport.height, 800) })
+  await mock(page)
+  const categories = [
+    { category: 'Steel and Reinforcement', views: 248, orders: 74, value_centavos: 9507150 },
+    { category: 'Ready-Mixed Concrete', views: 218, orders: 30, value_centavos: 1800000 },
+    { category: 'Cement and Concrete', views: 122, orders: 41, value_centavos: 1155000 },
+    { category: 'Fasteners and Hardware', views: 0, orders: 0, value_centavos: 0 },
+  ]
+  await page.route(url => url.pathname.endsWith('/vendor/product-analytics'), route => route.fulfill({ json: { data: { ...overview, categories }, meta: {}, errors: [] } }))
+  await page.goto('/analytics/products')
+  const panel = page.getByRole('region', { name: 'Category share', exact: true })
+  const figure = panel.locator('figure[data-chart-variant="donut"]')
+  await expect(figure.getByRole('img', { name: 'Category share, total sales value ₱124,621.50' })).toBeVisible()
+  await expect(figure.getByText('₱124,621.50', { exact: true })).toHaveCSS('font-size', '18px')
+  await expect(figure.getByRole('listitem').last()).toContainText('₱0.00')
+  await expect(figure.getByRole('listitem').last()).toContainText('0.0%')
+  const rows = await figure.getByRole('listitem').evaluateAll(elements => elements.map(element => {
+    const value = element.querySelector('strong')!.getBoundingClientRect()
+    return { right: value.right, overflow: element.scrollWidth - element.clientWidth }
+  }))
+  for (const row of rows) {
+    expect(Math.abs(row.right - rows[0]!.right), 'category amounts share one right edge').toBeLessThan(2)
+    expect(row.overflow, 'long category names fit inside the card').toBeLessThanOrEqual(1)
+  }
+  const categoryViews = page.getByRole('region', { name: 'Views by category', exact: true })
+  await expect(panel.getByRole('group', { name: 'Measure', exact: true })).toHaveCount(0)
+  await expect(categoryViews.getByText('248 views', { exact: true })).toBeVisible()
+  await expect(categoryViews.getByText(/₱/)).toHaveCount(0)
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+    await panel.screenshot({ path: testInfo.outputPath(`category-share-${colorScheme}.png`) })
+    await categoryViews.screenshot({ path: testInfo.outputPath(`category-views-${colorScheme}.png`) })
+  }
+  await expect(page.locator('body')).toHaveJSProperty('scrollWidth', page.viewportSize()!.width)
+})
+
+test('listing counts stay independent of performance dates and open the correct catalog status', async ({ page }) => {
+  await mock(page)
+  let listingRequests = 0
+  await page.route(url => url.pathname.endsWith('/vendor/catalog/listings'), route => {
+    listingRequests += 1
+    return route.fulfill({ json: { data: listings, meta: { total: 63, last_page: 4, status_counts: { ACTIVE: 40, TEMPORARILY_HIDDEN_STOCK_NOT_CONFIRMED: 6, DRAFT: 9, INACTIVE: 3, PENDING_COMPLIANCE: 2, PENDING_ADMIN_REVIEW: 2, REJECTED: 1 } }, errors: [] } })
+  })
+  await page.goto('/analytics/products')
+  const glance = page.getByRole('region', { name: 'At a glance', exact: true })
+  const summary = glance.getByRole('region', { name: 'Product listings', exact: true })
+  await expect(summary.getByRole('definition')).toHaveText(['63', '40', '6', '9'])
+  await expect(page.locator('.mp-product-analytics > .mp-product-listing-overview')).toHaveCount(0)
+  await expect(summary.getByRole('link', { name: /Inactive 3/ })).toHaveAttribute('href', '/products?status=INACTIVE')
+  await page.getByText('7 days', { exact: true }).click()
+  await expect(page.getByRole('radio', { name: '7 days', exact: true })).toBeChecked()
+  await expect(summary.getByRole('definition')).toHaveText(['63', '40', '6', '9'])
+  expect(listingRequests).toBe(1)
+  for (const theme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+    if (theme === 'light') await capture(page, `product-analytics-listings-${theme}`)
+    else {
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'dark theme has no horizontal page scroll').toBe(true)
+      await summary.screenshot({ path: resolve('../../.tmp/analytics-review/products', `${page.viewportSize()!.width}-product-analytics-listings-dark.png`) })
+    }
+    const cards = await summary.locator('.mp-metric-card').all()
+    const glanceBounds = (await glance.boundingBox())!
+    const listingBounds = (await summary.boundingBox())!
+    const metricBounds = (await glance.locator(':scope > .mp-metric-card').last().boundingBox())!
+    expect(listingBounds.y).toBeGreaterThanOrEqual(metricBounds.y + metricBounds.height)
+    expect(listingBounds.x).toBeGreaterThan(glanceBounds.x)
+    expect(listingBounds.x + listingBounds.width).toBeLessThan(glanceBounds.x + glanceBounds.width)
+    const boxes = await Promise.all(cards.map(card => card.boundingBox()))
+    for (const box of boxes) expect(box!.height).toBeGreaterThanOrEqual(44)
+    for (let index = 1; index < boxes.length; index += 1) {
+      if (boxes[index]!.y === boxes[index - 1]!.y) expect(boxes[index]!.height).toBeCloseTo(boxes[index - 1]!.height, 0)
+    }
+  }
+  await summary.getByRole('button', { name: 'Filter: Hidden', exact: true }).click()
+  await expect(page).toHaveURL(/\/products\?status=TEMPORARILY_HIDDEN_STOCK_NOT_CONFIRMED$/)
+})
 
 test('product sorting keeps the page mounted and preserves scroll when returning to most viewed', async ({ page }) => {
   await mock(page)
@@ -196,6 +278,102 @@ test('product sorting keeps the page mounted and preserves scroll when returning
   await page.screenshot({ path: test.info().outputPath('product-sort-return.png') })
 })
 
+test('All product history persists through sorting, pagination, product details and returning', async ({ page }) => {
+  await mock(page)
+  const allDays = Array.from({ length: 501 }, (_, index) => new Date(Date.UTC(2026, 9, 10) - (500 - index) * 86_400_000).toISOString().slice(0, 10))
+  const allPeriod = { ...period, days: 501, from: allDays[0], to: allDays.at(-1) }
+  const requests: URL[] = []
+  await page.route(url => url.pathname.includes('/vendor/product-analytics'), async route => {
+    const url = new URL(route.request().url())
+    requests.push(url)
+    const all = url.searchParams.get('all_time') === 'true'
+    const selectedPeriod = all ? allPeriod : period
+    const data = url.pathname.includes('/listings/') ? { ...detail, period: selectedPeriod } : {
+      ...overview, period: selectedPeriod,
+      products: { ...overview.products, meta: { ...overview.products.meta, total: 21, last_page: 2, page: Number(url.searchParams.get('page') ?? 1), sort: url.searchParams.get('sort') ?? 'views' } },
+    }
+    await route.fulfill({ json: { data, meta: {}, errors: [] } })
+  })
+  await page.goto('/analytics/products')
+  await expect(page.getByRole('radio', { name: '30 days', exact: true })).toBeChecked()
+  await page.getByText('All', { exact: true }).click()
+  await expect(page).toHaveURL(/days=all/)
+  await expect(page.getByRole('radio', { name: 'All', exact: true })).toBeChecked()
+  await expect(page.locator('.mp-product-analytics-toolbar').getByText(/All ·.*2025.*2026/)).toBeVisible()
+  await expect(page.getByRole('region', { name: 'At a glance', exact: true }).getByText(/previous|No comparison/)).toHaveCount(0)
+  const evidenceDirectory = resolve('../../.tmp/analytics-review/products')
+  mkdirSync(evidenceDirectory, { recursive: true })
+  await page.locator('.mp-product-analytics-toolbar').screenshot({ path: resolve(evidenceDirectory, `${page.viewportSize()!.width}-product-analytics-all-filter.png`) })
+  const productsPanel = page.getByRole('region', { name: 'All products', exact: true })
+  await productsPanel.getByText('Most ordered', { exact: true }).click()
+  await productsPanel.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(productsPanel.getByText('Page 2 of 2 · 21 records')).toBeVisible()
+  await expect(page).toHaveURL(/days=all.*page=2/)
+  const allRequests = requests.filter(url => url.searchParams.get('all_time') === 'true')
+  expect(allRequests.length).toBeGreaterThanOrEqual(3)
+  expect(allRequests.some(url => url.searchParams.get('sort') === 'orders' && url.searchParams.get('page') === '2')).toBe(true)
+  for (const url of allRequests) expect(url.searchParams.has('days')).toBe(false)
+  await capture(page, 'product-analytics-all-history')
+  await page.getByRole('list', { name: 'Top selling products', exact: true }).getByRole('link', { name: rows[0]!.name, exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(`/analytics/products/${rows[0]!.listing_id}\\?days=all$`))
+  await expect(page.getByRole('radio', { name: 'All', exact: true })).toBeChecked()
+  await expect(page.getByRole('region', { name: 'At a glance', exact: true }).getByText(/previous|No comparison/)).toHaveCount(0)
+  expect(requests.some(url => url.pathname.endsWith(`/listings/${rows[0]!.listing_id}`) && url.searchParams.get('all_time') === 'true')).toBe(true)
+  await page.getByRole('button', { name: 'Return', exact: true }).click()
+  await expect(page).toHaveURL(/days=all.*page=2/)
+  await expect(page.getByRole('radio', { name: 'All', exact: true })).toBeChecked()
+  await page.getByText('30 days', { exact: true }).click()
+  await expect(page.getByRole('region', { name: 'At a glance', exact: true }).getByText('vs previous 30 days')).toHaveCount(2)
+  expect(requests.some(url => url.searchParams.get('days') === '30' && !url.searchParams.has('all_time'))).toBe(true)
+})
+
+test('sparse product analytics keeps demand messages compact and summary details aligned', async ({ page }) => {
+  await mock(page)
+  await page.route(url => url.pathname.endsWith('/vendor/product-analytics'), route => route.fulfill({ json: { data: {
+    ...overview,
+    kpis: { views: delta(2, 6), viewers: delta(1, 3), products_viewed: { value: 2, total: 3 }, orders: delta(0, 4), conversion: rate(0, 1), value_centavos: delta(0, 200000) },
+    segments: { state: 'INSUFFICIENT_DATA', reason: 'At least four products with views or orders in the period are needed to group them.', features: [], segments: [], points: [] },
+    basket_rules: { baskets: 5, rules: [], window_days: 90 },
+  }, meta: {}, errors: [] } }))
+  await page.goto('/analytics/products')
+  const summary = page.getByRole('region', { name: 'At a glance', exact: true })
+  await expect(summary.getByText('2 of 3 products viewed', { exact: true })).toBeVisible()
+  await expect(summary.getByText('₱0.00', { exact: true })).toBeVisible()
+  await expect(summary.getByText('0.00%', { exact: true })).toBeVisible()
+  await expect(summary.getByText('-100.0%', { exact: true })).toHaveCount(2)
+  await summary.getByRole('button', { name: 'How this is calculated: Product sales value', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Product sales value', exact: true }).getByText('Materials after discounts, VAT included. Before partial refunds; delivery excluded.')).toBeVisible()
+  await page.keyboard.press('Escape')
+  const demand = page.getByRole('region', { name: 'Product demand patterns', exact: true })
+  await expect(demand.getByText(/5 orders checked in the last 90 days/)).toBeVisible()
+  await expect(demand.getByText('At least four products with views or orders in the period are needed to group them.')).toBeVisible()
+  await expect(demand.locator('[data-chart-empty] > svg')).toHaveCount(0)
+  const together = await demand.getByRole('region', { name: 'Frequently ordered together', exact: true }).boundingBox()
+  const segments = await demand.getByRole('region', { name: 'Product performance segments', exact: true }).boundingBox()
+  for (const bounds of [together, segments]) expect(bounds!.height, 'empty panels fit their explanation').toBeLessThan(260)
+  if (together!.x !== segments!.x) {
+    expect(Math.abs(together!.y - segments!.y)).toBeLessThan(2)
+    expect(Math.abs(together!.height - segments!.height)).toBeLessThan(2)
+  }
+  const cards = await summary.locator(':scope > dl').all()
+  const cardGeometry = await Promise.all(cards.map(async card => ({ card: await card.boundingBox(), value: await card.locator('.mp-kpi-value').boundingBox() })))
+  for (const current of cardGeometry) for (const other of cardGeometry) {
+    if (Math.abs(current.card!.y - other.card!.y) < 2) {
+      expect(Math.abs(current.value!.y - other.value!.y), 'same-row metric values align').toBeLessThan(2)
+      expect(Math.abs(current.card!.height - other.card!.height), 'same-row cards have equal height').toBeLessThan(2)
+    }
+  }
+  for (const card of cards) {
+    const hint = card.locator('.mp-analytics-metric-hint[data-placement="bottom"]')
+    if (await hint.count()) {
+      const cardBounds = await card.boundingBox()
+      const hintBounds = await hint.boundingBox()
+      expect(cardBounds!.y + cardBounds!.height - hintBounds!.y - hintBounds!.height, 'supporting text sits inside the card footer').toBeLessThan(16)
+    }
+  }
+  await capture(page, 'product-analytics-sparse')
+})
+
 test('Product Analytics has its own navigation and preserves former analytics links', async ({ page }) => {
   await mock(page)
   await page.goto('/performance')
@@ -208,9 +386,14 @@ test('Product Analytics has its own navigation and preserves former analytics li
   await navigation.getByRole('link', { name: 'Product Analytics', exact: true }).click()
   await expect(page).toHaveURL(/\/analytics\/products$/)
   await expect(page.getByRole('heading', { name: 'Product Analytics', exact: true })).toBeVisible()
+  const summary = page.getByRole('region', { name: 'At a glance', exact: true })
+  await expect(summary.getByRole('term')).toHaveCount(8)
+  await expect(summary.getByText('Product views', { exact: true })).toHaveCount(1)
   const quality = page.getByRole('region', { name: 'Product quality', exact: true })
   const materialQuality = quality.getByRole('region', { name: 'Material quality (MQS)', exact: true })
   const topRated = page.getByRole('region', { name: 'Top-rated products', exact: true })
+  await expect(materialQuality.getByRole('region', { name: 'Top-rated products', exact: true })).toBeVisible()
+  await expect(materialQuality.getByText('Rating breakdown', { exact: true })).toHaveCount(0)
   await expect(materialQuality.getByRole('figure', { name: 'Material quality (MQS): 4.58 out of 5' })).toBeVisible()
   await expect(topRated.getByRole('list', { name: 'Top-rated products' }).getByText('4.80 / 5', { exact: true })).toBeVisible()
   await expect(topRated.getByRole('link', { name: rows[0]!.name, exact: true })).toHaveAttribute('href', `/analytics/products/${rows[0]!.listing_id}`)
@@ -237,7 +420,18 @@ test('Product Analytics has its own navigation and preserves former analytics li
   const demand = page.getByRole('region', { name: 'Product demand patterns', exact: true })
   await expect(demand.getByRole('region', { name: 'Product performance segments', exact: true })).toBeVisible()
   expect(await demand.evaluate(element => element.closest('details') === null)).toBe(true)
-  await expect(demand.getByRole('region', { name: 'Views by category', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Most viewed products', exact: true })).toHaveCount(0)
+  const categories = page.getByRole('region', { name: 'Category share', exact: true })
+  const categoryViews = page.getByRole('region', { name: 'Views by category', exact: true })
+  await expect(categories.getByRole('group', { name: 'Measure', exact: true })).toHaveCount(0)
+  await expect(categoryViews.getByText('248 views', { exact: true })).toBeVisible()
+  await expect(categoryViews.getByText(/₱/)).toHaveCount(0)
+  const categoryRow = categoryViews.getByRole('list', { name: 'Views by category', exact: true }).getByRole('listitem').first()
+  const rowBounds = await categoryRow.boundingBox()
+  const barBounds = await categoryRow.locator(':scope > div[aria-hidden]').boundingBox()
+  expect(Math.abs(rowBounds!.width - barBounds!.width), 'category bars fill their row without inheriting ranking columns').toBeLessThan(2)
+  await expect(productsPanel.getByRole('radio', { name: 'Highest sales value', exact: true })).toBeChecked()
+  await capture(page, 'product-analytics-category-views')
   const chart = await page.getByRole('region', { name: 'Product views and orders', exact: true }).boundingBox()
   const suggestionsPanel = await page.getByRole('region', { name: 'Suggestions', exact: true }).boundingBox()
   expect(suggestionsPanel!.y).toBeGreaterThanOrEqual(chart!.y + chart!.height)
@@ -245,7 +439,7 @@ test('Product Analytics has its own navigation and preserves former analytics li
   if (page.viewportSize()!.width >= 1440) {
     const table = await productsPanel.boundingBox()
     expect(table!.width).toBeGreaterThan(chart!.width)
-    const cards = await Promise.all(['Top-rated products', 'Top selling products', 'Top performing products', 'Category share'].map(title => page.getByRole('region', { name: title, exact: true }).boundingBox()))
+    const cards = await Promise.all(['Top selling products', 'Top performing products', 'Category share', 'Views by category'].map(title => page.getByRole('region', { name: title, exact: true }).boundingBox()))
     for (const card of cards) expect(card!.x).toBeGreaterThanOrEqual(chart!.x + chart!.width)
     expect(Math.abs(cards[0]!.y - chart!.y)).toBeLessThan(2)
     expect(Math.abs(cards[0]!.y - cards[1]!.y)).toBeLessThan(2)
@@ -253,14 +447,16 @@ test('Product Analytics has its own navigation and preserves former analytics li
     expect(cards[2]!.y).toBeGreaterThanOrEqual(cards[0]!.y + cards[0]!.height)
     expect(Math.abs(cards[2]!.y - cards[3]!.y)).toBeLessThan(2)
     expect(Math.abs(cards[3]!.y + cards[3]!.height - suggestionsPanel!.y - suggestionsPanel!.height)).toBeLessThan(2)
+    const together = await demand.getByRole('region', { name: 'Frequently ordered together', exact: true }).boundingBox()
+    const segments = await demand.getByRole('region', { name: 'Product performance segments', exact: true }).boundingBox()
+    expect(Math.abs(together!.width - segments!.width), 'demand panels have equal widths').toBeLessThan(2)
+    expect(Math.abs(together!.height - segments!.height), 'demand panels have equal heights').toBeLessThan(2)
+    expect(Math.abs(together!.y - segments!.y), 'demand panels share the same top edge').toBeLessThan(2)
     const suggestionsList = page.getByRole('region', { name: 'Suggestions list', exact: true })
-    await suggestionsList.focus()
+    await suggestionsList.evaluate(element => element.focus({ preventScroll: true }))
     await page.keyboard.press('End')
     await expect.poll(() => suggestionsList.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
-    await suggestionsList.evaluate(element => { element.scrollTop = 0 })
-  } else {
-    const ratingBounds = await topRated.boundingBox()
-    expect(ratingBounds!.y).toBeGreaterThanOrEqual(suggestionsPanel!.y + suggestionsPanel!.height)
+    await suggestionsList.evaluate(element => element.scrollTo({ top: 0, behavior: 'instant' }))
   }
   await page.getByRole('heading', { name: 'Product Analytics', exact: true }).click()
   await capture(page, 'product-analytics-overview')
@@ -286,6 +482,8 @@ test('Product Analytics has its own navigation and preserves former analytics li
   await expect(page.getByText('No published products yet. Products appear here after you publish them.')).toBeVisible()
   await expect(page.getByText(/No rated products yet/)).toBeVisible()
   await expect(page.getByRole('region', { name: 'Suggestions', exact: true })).toHaveCount(0)
+  const emptyCategories = page.getByRole('region', { name: 'Views by category', exact: true })
+  await expect(emptyCategories.getByText('No category was viewed in this period.')).toBeVisible()
   await expect(page.getByText('Not enough products with activity to group yet.')).toBeVisible()
   await capture(page, 'product-analytics-empty')
 })

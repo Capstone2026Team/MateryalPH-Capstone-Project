@@ -122,7 +122,7 @@ class _IdentityCheckSheetState extends State<_IdentityCheckSheet> {
             const SizedBox(height: 8),
             Text(
               widget.reason,
-              style: const TextStyle(color: BuyerTheme.muted),
+              style: TextStyle(color: BuyerTheme.of(context).muted),
             ),
             const SizedBox(height: 20),
             if (!_useEmail)

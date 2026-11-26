@@ -43,7 +43,7 @@ BoxDecoration vendorCardDecoration(
   color: Theme.of(context).colorScheme.surface,
   borderRadius: BorderRadius.circular(20),
   border: Border.all(
-    color: selected ? BuyerTheme.action : BuyerTheme.border,
+    color: selected ? BuyerTheme.action : BuyerTheme.of(context).border,
     width: selected ? 1.5 : 1,
   ),
 );
@@ -150,10 +150,13 @@ class BudgetStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final error = Theme.of(context).colorScheme.error;
     final (String text, Color color) = switch (label) {
-      'UNDER_BUDGET' => ('Under budget', BuyerTheme.successStrong),
-      'WITHIN_BUDGET' => ('Within budget', BuyerTheme.actionPressed),
+      'UNDER_BUDGET' => ('Under budget', BuyerTheme.of(context).successStrong),
+      'WITHIN_BUDGET' => (
+        'Within budget',
+        BuyerTheme.of(context).actionPressed,
+      ),
       'OVER_BUDGET' => ('Over budget', error),
-      _ => ('Cost review', BuyerTheme.muted),
+      _ => ('Cost review', BuyerTheme.of(context).muted),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -182,7 +185,7 @@ class VendorMetricTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: BuyerTheme.canvas,
+        color: BuyerTheme.of(context).canvas,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -190,7 +193,9 @@ class VendorMetricTile extends StatelessWidget {
         children: [
           Text(
             label,
-            style: theme.textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: BuyerTheme.of(context).muted,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
@@ -277,12 +282,12 @@ class VendorResultCard extends StatelessWidget {
                                 ),
                               ),
                               if (c.isFavorite == true)
-                                const Tooltip(
+                                Tooltip(
                                   message: 'Preferred seller',
                                   child: Icon(
                                     LucideIcons.heart,
                                     size: 16,
-                                    color: BuyerTheme.action,
+                                    color: BuyerTheme.of(context).action,
                                   ),
                                 ),
                             ],
@@ -328,7 +333,7 @@ class VendorResultCard extends StatelessWidget {
                                 : 'All suppliers · incl. delivery',
                             textAlign: TextAlign.end,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: BuyerTheme.muted,
+                              color: BuyerTheme.of(context).muted,
                             ),
                           ),
                         ],
@@ -368,7 +373,7 @@ class VendorResultCard extends StatelessWidget {
                     child: Text(
                       'Includes separate materials ${projectMoney(separate)} and delivery ${c.separateDeliveryCentavos == null ? 'under review' : projectMoney(c.separateDeliveryCentavos)}.',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                   ),
@@ -406,7 +411,7 @@ class VendorResultCard extends StatelessWidget {
                     Text(
                       'Budget status',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                     BudgetStatusChip(
@@ -455,7 +460,7 @@ class VendorResultCard extends StatelessWidget {
                         ? '• Package deal: every material from this Vendor'
                         : '• All materials covered, including selected items from other suppliers',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   )
                 else
@@ -475,7 +480,7 @@ class VendorResultCard extends StatelessWidget {
                 Text(
                   '• ${candidateFulfillmentLabel(c)} · ${paymentLabel(c.paymentMethod)}',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                   ),
                 ),
                 if (c.stale == true) ...[
@@ -565,7 +570,7 @@ class FulfillmentScoreTile extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(LucideIcons.gauge, color: BuyerTheme.muted),
+                Icon(LucideIcons.gauge, color: BuyerTheme.of(context).muted),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -582,7 +587,7 @@ class FulfillmentScoreTile extends StatelessWidget {
                             : '${_rankingPoints(score)} / 100',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: BuyerTheme.actionPressed,
+                          color: BuyerTheme.of(context).actionPressed,
                         ),
                       ),
                     ],
@@ -640,10 +645,10 @@ class FulfillmentScoreBadge extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   LucideIcons.gauge,
                   size: 16,
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
                 const SizedBox(width: 6),
                 Flexible(
@@ -651,7 +656,7 @@ class FulfillmentScoreBadge extends StatelessWidget {
                     score == null ? 'FMS —' : 'FMS $points',
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: BuyerTheme.actionPressed,
+                      color: BuyerTheme.of(context).actionPressed,
                     ),
                   ),
                 ),
@@ -722,7 +727,7 @@ class VendorRankingExplanation extends StatelessWidget {
               Text(
                 'Rank #$position',
                 style: theme.textTheme.labelLarge?.copyWith(
-                  color: BuyerTheme.actionPressed,
+                  color: BuyerTheme.of(context).actionPressed,
                 ),
               ),
             ],
@@ -733,14 +738,14 @@ class VendorRankingExplanation extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: BuyerTheme.canvas,
+            color: BuyerTheme.of(context).canvas,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 LucideIcons.gauge,
-                color: BuyerTheme.actionPressed,
+                color: BuyerTheme.of(context).actionPressed,
                 size: 28,
               ),
               const SizedBox(width: 12),
@@ -759,7 +764,7 @@ class VendorRankingExplanation extends StatelessWidget {
                           : '${_rankingPoints(fms['score'])} / 100',
                       style: theme.textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: BuyerTheme.actionPressed,
+                        color: BuyerTheme.of(context).actionPressed,
                       ),
                     ),
                     if (fms['score'] == null)
@@ -780,7 +785,9 @@ class VendorRankingExplanation extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           'Influence reflects your saved Project-Based preferences.',
-          style: theme.textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: BuyerTheme.of(context).muted,
+          ),
         ),
         const SizedBox(height: 12),
         for (final e in labels.entries)
@@ -803,7 +810,9 @@ class VendorRankingExplanation extends StatelessWidget {
           arrangement
               ? 'Complete arrangements rank first, then FMS using your Project-Based preferences. Ties prefer fewer vendors, then a lower known total including delivery.'
               : 'Complete matches come first, then FMS using the saved ranking weights. Equal scores keep the existing server order. These factors and weights are from this estimate.',
-          style: theme.textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: BuyerTheme.of(context).muted,
+          ),
         ),
         if (arrangement && projectText(fms['basis']).isNotEmpty) ...[
           const SizedBox(height: 16),
@@ -816,7 +825,9 @@ class VendorRankingExplanation extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             projectText(fms['basis']),
-            style: theme.textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: BuyerTheme.of(context).muted,
+            ),
           ),
           if (shares.length > 1) ...[
             const SizedBox(height: 12),
@@ -847,7 +858,9 @@ class VendorRankingExplanation extends StatelessWidget {
         const SizedBox(height: 16),
         Text(
           'The highest-ranked option under your active criteria does not guarantee the lowest price, complete fulfillment or the best performance in every category.',
-          style: theme.textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: BuyerTheme.of(context).muted,
+          ),
         ),
       ],
     );
@@ -900,10 +913,10 @@ class _RankingFactor extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: (score / 100).clamp(0, 1).toDouble(),
                 minHeight: 6,
-                backgroundColor: BuyerTheme.border,
+                backgroundColor: BuyerTheme.of(context).border,
                 color: influence == 0
-                    ? BuyerTheme.muted
-                    : BuyerTheme.actionPressed,
+                    ? BuyerTheme.of(context).muted
+                    : BuyerTheme.of(context).actionPressed,
                 semanticsLabel: '$label score',
                 semanticsValue: '${_rankingPoints(value)} out of 100',
               ),
@@ -915,7 +928,7 @@ class _RankingFactor extends StatelessWidget {
                   ? 'Not included in your score'
                   : '${_rankingPoints(influence)}% influence',
               style: theme.textTheme.bodySmall?.copyWith(
-                color: BuyerTheme.muted,
+                color: BuyerTheme.of(context).muted,
               ),
             ),
           ],
@@ -977,14 +990,14 @@ class _Fact extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 14, color: BuyerTheme.muted),
+      Icon(icon, size: 14, color: BuyerTheme.of(context).muted),
       const SizedBox(width: 4),
       Flexible(
         child: Text(
           text,
           style: Theme.of(
             context,
-          ).textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+          ).textTheme.bodySmall?.copyWith(color: BuyerTheme.of(context).muted),
         ),
       ),
     ],
@@ -1033,6 +1046,7 @@ class VendorSortTabs extends StatelessWidget {
           for (final (code, label) in vendorSorts)
             if (!grouped || code == 'BEST_MATCH' || code == 'PRICE')
               _tab(
+                context,
                 theme,
                 code,
                 grouped && code == 'BEST_MATCH' ? 'Recommended' : label,
@@ -1042,12 +1056,19 @@ class VendorSortTabs extends StatelessWidget {
     );
   }
 
-  Widget _tab(ThemeData theme, String code, String label) {
+  Widget _tab(
+    BuildContext context,
+    ThemeData theme,
+    String code,
+    String label,
+  ) {
     final selected = code == value;
     final opens = vendorSortDescending[code];
     // An unselected tab shows the direction a tap would open it on, dimmed.
     final down = selected ? descending : opens;
-    final color = selected ? BuyerTheme.action : BuyerTheme.muted;
+    final color = selected
+        ? BuyerTheme.of(context).action
+        : BuyerTheme.of(context).muted;
     return Semantics(
       selected: selected,
       button: true,
@@ -1128,15 +1149,17 @@ class VendorFilterChips extends StatelessWidget {
     scrollDirection: Axis.horizontal,
     child: Row(
       children: [
-        _chip(LucideIcons.heart, 'Preferred sellers', favorites, (v) {
+        _chip(context, LucideIcons.heart, 'Preferred sellers', favorites, (v) {
           onChanged(favorites: v);
         }),
         const SizedBox(width: 8),
-        _chip(LucideIcons.circleCheck, 'Complete match', complete, (v) {
+        _chip(context, LucideIcons.circleCheck, 'Complete match', complete, (
+          v,
+        ) {
           onChanged(complete: v);
         }),
         const SizedBox(width: 8),
-        _chip(LucideIcons.wallet, 'Within budget', withinBudget, (v) {
+        _chip(context, LucideIcons.wallet, 'Within budget', withinBudget, (v) {
           onChanged(withinBudget: v);
         }),
       ],
@@ -1144,12 +1167,15 @@ class VendorFilterChips extends StatelessWidget {
   );
 
   Widget _chip(
+    BuildContext context,
     IconData icon,
     String label,
     bool selected,
     ValueChanged<bool> onSelected,
   ) => FilterChip(
-    avatar: selected ? null : Icon(icon, size: 16, color: BuyerTheme.muted),
+    avatar: selected
+        ? null
+        : Icon(icon, size: 16, color: BuyerTheme.of(context).muted),
     label: Text(label),
     selected: selected,
     visualDensity: VisualDensity.compact,

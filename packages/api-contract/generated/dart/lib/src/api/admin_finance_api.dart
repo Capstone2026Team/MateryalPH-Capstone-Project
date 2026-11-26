@@ -21,12 +21,10 @@ import 'package:materyalph_api_client/src/model/fee_statement_list_envelope.dart
 import 'package:materyalph_api_client/src/model/finance_action_result_envelope.dart';
 import 'package:materyalph_api_client/src/model/finance_review_item_list_envelope.dart';
 import 'package:materyalph_api_client/src/model/generic_data_envelope.dart';
-import 'package:materyalph_api_client/src/model/overlap_resolve_request.dart';
+import 'package:materyalph_api_client/src/model/get_admin_commission_statement200_response.dart';
 import 'package:materyalph_api_client/src/model/review_resolve_request.dart';
 import 'package:materyalph_api_client/src/model/statement_approve_request.dart';
 import 'package:materyalph_api_client/src/model/statement_invoice_update_request.dart';
-import 'package:materyalph_api_client/src/model/withholding_accumulator_detail_envelope.dart';
-import 'package:materyalph_api_client/src/model/withholding_accumulator_list_envelope.dart';
 
 class AdminFinanceApi {
 
@@ -331,9 +329,9 @@ class AdminFinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [GenericDataEnvelope] as data
+  /// Returns a [Future] containing a [Response] with a [GetAdminCommissionStatement200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<GenericDataEnvelope>> getAdminCommissionStatement({
+  Future<Response<GetAdminCommissionStatement200Response>> getAdminCommissionStatement({
     required String statementId,
     int? page,
     int? paymentsPage,
@@ -383,14 +381,14 @@ class AdminFinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    GenericDataEnvelope? _responseData;
+    GetAdminCommissionStatement200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
       _responseData = rawResponse == null ? null : _serializers.deserialize(
         rawResponse,
-        specifiedType: const FullType(GenericDataEnvelope),
-      ) as GenericDataEnvelope;
+        specifiedType: const FullType(GetAdminCommissionStatement200Response),
+      ) as GetAdminCommissionStatement200Response;
 
     } catch (error, stackTrace) {
       throw DioException(
@@ -402,94 +400,7 @@ class AdminFinanceApi {
       );
     }
 
-    return Response<GenericDataEnvelope>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
-  }
-
-  /// getWithholdingAccumulator
-  /// finance.view. Figures, prior-year position, declaration year, overlap, breach, reason code and status-event history. Raw TIN never returned.
-  ///
-  /// Parameters:
-  /// * [accumulatorId]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future] containing a [Response] with a [WithholdingAccumulatorDetailEnvelope] as data
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<WithholdingAccumulatorDetailEnvelope>> getWithholdingAccumulator({
-    required String accumulatorId,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/admin/finance/withholding-accumulators/{accumulatorId}'.replaceAll('{' r'accumulatorId' '}', encodeQueryParameter(_serializers, accumulatorId, const FullType(String)).toString());
-    final _options = Options(
-      method: r'GET',
-      headers: <String, dynamic>{
-        ...?headers,
-      },
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {
-            'type': 'apiKey',
-            'name': 'accessCookie',
-            'keyName': 'mp_access',
-            'where': '',
-          },{
-            'type': 'apiKey',
-            'name': 'webCsrf',
-            'keyName': 'X-CSRF-Token',
-            'where': 'header',
-          },
-        ],
-        ...?extra,
-      },
-      validateStatus: validateStatus,
-    );
-
-    final _response = await _dio.request<Object>(
-      _path,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    WithholdingAccumulatorDetailEnvelope? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null ? null : _serializers.deserialize(
-        rawResponse,
-        specifiedType: const FullType(WithholdingAccumulatorDetailEnvelope),
-      ) as WithholdingAccumulatorDetailEnvelope;
-
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<WithholdingAccumulatorDetailEnvelope>(
+    return Response<GetAdminCommissionStatement200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1006,7 +917,7 @@ class AdminFinanceApi {
   }
 
   /// listFinanceReviewItems
-  /// finance.view. Reconciliation exceptions, payment mismatches, late captures, unresolved overlap, threshold adjustments, base reviews, overdue statements and manual fee-credit proposals. Executed dispute awards create automatic credits without review items.
+  /// finance.view. Current payment, refund and commission exceptions only. Retired tax work items remain historical and are excluded. Executed dispute awards create automatic credits without review items.
   ///
   /// Parameters:
   /// * [page]
@@ -1098,104 +1009,6 @@ class AdminFinanceApi {
     }
 
     return Response<FinanceReviewItemListEnvelope>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
-  }
-
-  /// listWithholdingAccumulators
-  /// finance.view. FIN-04A accumulators.
-  ///
-  /// Parameters:
-  /// * [page]
-  /// * [status]
-  /// * [taxableYear]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future] containing a [Response] with a [WithholdingAccumulatorListEnvelope] as data
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<WithholdingAccumulatorListEnvelope>> listWithholdingAccumulators({
-    int? page,
-    String? status,
-    int? taxableYear,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/admin/finance/withholding-accumulators';
-    final _options = Options(
-      method: r'GET',
-      headers: <String, dynamic>{
-        ...?headers,
-      },
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {
-            'type': 'apiKey',
-            'name': 'accessCookie',
-            'keyName': 'mp_access',
-            'where': '',
-          },{
-            'type': 'apiKey',
-            'name': 'webCsrf',
-            'keyName': 'X-CSRF-Token',
-            'where': 'header',
-          },
-        ],
-        ...?extra,
-      },
-      validateStatus: validateStatus,
-    );
-
-    final _queryParameters = <String, dynamic>{
-      if (page != null) r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
-      if (status != null) r'status': encodeQueryParameter(_serializers, status, const FullType(String)),
-      if (taxableYear != null) r'taxable_year': encodeQueryParameter(_serializers, taxableYear, const FullType(int)),
-    };
-
-    final _response = await _dio.request<Object>(
-      _path,
-      options: _options,
-      queryParameters: _queryParameters,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    WithholdingAccumulatorListEnvelope? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null ? null : _serializers.deserialize(
-        rawResponse,
-        specifiedType: const FullType(WithholdingAccumulatorListEnvelope),
-      ) as WithholdingAccumulatorListEnvelope;
-
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<WithholdingAccumulatorListEnvelope>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1315,7 +1128,7 @@ class AdminFinanceApi {
   }
 
   /// proposeFeeCredit
-  /// finance.review_tax. Prepare a manual FIN-03 correction from returned exclusive value after completion. Executed dispute awards are credited automatically.
+  /// finance.propose_fee_credits. Prepare a manual FIN-03 correction from returned exclusive value after completion. Executed dispute awards are credited automatically.
   ///
   /// Parameters:
   /// * [feeCreditProposalRequest]
@@ -1809,115 +1622,6 @@ class AdminFinanceApi {
     }
 
     return Response<FinanceActionResultEnvelope>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
-  }
-
-  /// resolveWithholdingOverlap
-  /// finance.review_tax. Record the outside-platform overlap of an UNDER_REVIEW accumulator; a total above the limit breaches.
-  ///
-  /// Parameters:
-  /// * [accumulatorId]
-  /// * [overlapResolveRequest]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future] containing a [Response] with a [WithholdingAccumulatorDetailEnvelope] as data
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<WithholdingAccumulatorDetailEnvelope>> resolveWithholdingOverlap({
-    required String accumulatorId,
-    required OverlapResolveRequest overlapResolveRequest,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/admin/finance/withholding-accumulators/{accumulatorId}/overlap'.replaceAll('{' r'accumulatorId' '}', encodeQueryParameter(_serializers, accumulatorId, const FullType(String)).toString());
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{
-        ...?headers,
-      },
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {
-            'type': 'apiKey',
-            'name': 'accessCookie',
-            'keyName': 'mp_access',
-            'where': '',
-          },{
-            'type': 'apiKey',
-            'name': 'webCsrf',
-            'keyName': 'X-CSRF-Token',
-            'where': 'header',
-          },
-        ],
-        ...?extra,
-      },
-      contentType: 'application/json',
-      validateStatus: validateStatus,
-    );
-
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(OverlapResolveRequest);
-      _bodyData = _serializers.serialize(overlapResolveRequest, specifiedType: _type);
-
-    } catch(error, stackTrace) {
-      throw DioException(
-         requestOptions: _options.compose(
-          _dio.options,
-          _path,
-        ),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    final _response = await _dio.request<Object>(
-      _path,
-      data: _bodyData,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    WithholdingAccumulatorDetailEnvelope? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null ? null : _serializers.deserialize(
-        rawResponse,
-        specifiedType: const FullType(WithholdingAccumulatorDetailEnvelope),
-      ) as WithholdingAccumulatorDetailEnvelope;
-
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<WithholdingAccumulatorDetailEnvelope>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

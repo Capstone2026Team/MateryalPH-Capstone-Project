@@ -12,7 +12,6 @@ Name | Type
 `strengthLabel` | string
 `deliveryVehicle` | string
 `siteDeliveryOnly` | boolean
-`siteInspection` | [ReadyMixedConcreteSiteInspection](ReadyMixedConcreteSiteInspection.md)
 `notice` | string
 
 ## Example
@@ -27,7 +26,6 @@ const example = {
   "strengthLabel": null,
   "deliveryVehicle": null,
   "siteDeliveryOnly": null,
-  "siteInspection": null,
   "notice": null,
 } satisfies ReadyMixedConcreteDetail
 

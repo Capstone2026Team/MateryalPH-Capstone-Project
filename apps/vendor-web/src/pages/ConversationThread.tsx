@@ -1,6 +1,5 @@
 import { BackNavigation, Toolbar } from '@materyalph/web-ui'
 import { WorkPackageAttachment } from '../components/WorkPackageAttachment'
-import { SiteInspectionPanel } from '../components/SiteInspectionPanel'
 import { Fragment, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ChatDraftContentFromJSON, ChatDraftContentToJSON, ChatQuotationContentToJSON, type ChatDraftContent, type ChatMessage, type ChatProduct, type ChatHandler, type ChatQuotation, type ChatQuotationVersion, type ChatWorkPackageAttachment, type ConversationDetail, type DeliveryPlan } from '@materyalph/api-client-ts'
@@ -304,11 +303,6 @@ export function ConversationThread({ selected, role, combined = false, onBuyerTh
             <p className="text-sm text-text-secondary">Their fixed role continues to determine what they may do. Earlier messages keep their original attribution.</p>
           </form>
         </FormDialog>}
-              <SiteInspectionPanel inspections={detail.siteInspections ?? []} busy={busy} onPrepareQuotation={canPrepare ? () => setEditor(true) : undefined} onDecide={async (inspection, action, decision) => {
-                try { await chatApi.siteInspection(c.id, inspection.id, action, decision) } catch (cause) { throw new Error(await readableChatError(cause)) }
-                await load()
-              }} />
-
               <div className="chat-timeline">
                 {detail.messages.hasMore && <div className="mb-5 text-center"><Button variant="secondary" disabled={busy} onClick={() => void mutate(async () => { const older = await getDetail(c.id, detail.messages.nextBefore ?? undefined); currentDetail.current = combined && older.threadAuthority !== detail.threadAuthority ? older : { ...detail, threadContexts: mergeThreadContexts(detail, older), messages: { ...older.messages, items: [...older.messages.items, ...detail.messages.items] } }; lastRead.current = ''; setDetail(currentDetail.current) }, false)}>Earlier messages</Button></div>}
                 {detail.quotations.hasMore && <div className="mb-5 text-center"><Button variant="secondary" disabled={busy} onClick={() => void olderQuotations()}>Earlier quotations</Button></div>}

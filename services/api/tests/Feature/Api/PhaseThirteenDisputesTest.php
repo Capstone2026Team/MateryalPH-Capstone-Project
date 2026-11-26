@@ -247,10 +247,7 @@ final class PhaseThirteenDisputesTest extends TestCase
         self::assertSame(0, app(DisputeFeeCredits::class)->recover());
         self::assertSame(1, DB::table('fee_adjustments')->where('fee_assessment_id', $fee->id)->count(), 'Delivery and recovery retries never duplicate credits.');
         self::assertSame(1, DB::table('dispute_events')->where('dispute_case_id', $caseId)->where('event_type', 'CASE_RESOLVED')->count());
-        $assessment = DB::table('remittance_assessments')->where('payment_id', $paymentId)->where('calculation_state', 'POSTED')->value('id');
-        if ($assessment !== null) {
-            self::assertSame('DISPUTE_REFUND_AFTER_ASSESSMENT', (string) DB::table('tax_adjustments')->where('remittance_assessment_id', $assessment)->value('kind'), 'A tax review, never an automatic amendment.');
-        }
+        self::assertSame(0, DB::table('tax_adjustments')->count());
         // Decisions are immutable; a settled refund instruction cannot be rewritten.
         $this->expectAppendOnly(fn () => DB::table('dispute_decisions')->where('id', $decision->id)->update(['awarded_centavos' => 1]));
         $this->signInBuyer($buyer);

@@ -30,7 +30,8 @@ final class PlatformFeeInvoiceService
             throw new RuntimeException('The statement is not ready for TEST invoice capture.');
         }
         $snapshot = [
-            'version' => 1, 'environment' => 'TEST', 'issuer' => 'MateryalPH (DEMO platform issuer)',
+            'version' => 2, 'environment' => 'TEST', 'issuer' => 'MateryalPH (DEMO platform issuer)',
+            'tax_breakdown' => CommissionStatementTax::forStatement($statement),
             'heading' => (string) $statement->invoice_heading, 'message' => (string) $statement->invoice_message,
             'invoice_number' => 'SAMPLE-PFI-'.Str::after((string) $statement->statement_reference, 'SAMPLE-STMT-'),
             'statement_reference' => (string) $statement->statement_reference,

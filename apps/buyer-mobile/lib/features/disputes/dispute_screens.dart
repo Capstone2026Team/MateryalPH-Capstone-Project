@@ -96,16 +96,16 @@ class _Section extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 14),
     child: Material(
-      color: Colors.white,
+      color: BuyerTheme.of(context).surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: BuyerTheme.border),
+        side: BorderSide(color: BuyerTheme.of(context).border),
       ),
-      child: Padding(padding: const EdgeInsets.all(14), child: _body()),
+      child: Padding(padding: const EdgeInsets.all(14), child: _body(context)),
     ),
   );
 
-  Widget _body() => Column(
+  Widget _body(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Semantics(
@@ -113,7 +113,7 @@ class _Section extends StatelessWidget {
         child: Row(
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 18, color: BuyerTheme.ink),
+              Icon(icon, size: 18, color: BuyerTheme.of(context).ink),
               const SizedBox(width: 8),
             ],
             Expanded(
@@ -302,11 +302,11 @@ class _EvidenceField extends StatelessWidget {
             ),
         ],
       ),
-      const Padding(
+      Padding(
         padding: EdgeInsets.only(top: 4),
         child: Text(
           'JPG, PNG or PDF up to 10 MB, one file per submission. Add more files from the case later.',
-          style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         ),
       ),
     ],
@@ -375,7 +375,7 @@ class _DisputesScreenState extends State<DisputesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
+    backgroundColor: BuyerTheme.of(context).surface,
     appBar: buyerAppBar(context, 'Disputes'),
     body: SafeArea(
       child: _failure != null && _items.isEmpty
@@ -437,10 +437,10 @@ class _CaseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: BuyerTheme.of(context).surface,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
-      side: const BorderSide(color: BuyerTheme.border),
+      side: BorderSide(color: BuyerTheme.of(context).border),
     ),
     child: InkWell(
       borderRadius: BorderRadius.circular(12),
@@ -464,20 +464,23 @@ class _CaseCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               '${disputeIssueLabel(item.issueType)} · ${item.vendorName}',
-              style: const TextStyle(color: BuyerTheme.muted),
+              style: TextStyle(color: BuyerTheme.of(context).muted),
             ),
             Text(
               'Order ${item.orderReference} · requested ${disputeRemedyLabel(item.requestedRemedy).toLowerCase()}${item.requestedAmountCentavos != null ? ' ${formatPeso(item.requestedAmountCentavos!)}' : ''}',
-              style: const TextStyle(fontSize: 13, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 13,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
             if (item.nextDeadline != null) ...[
               const SizedBox(height: 6),
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     LucideIcons.clock,
                     size: 14,
-                    color: BuyerTheme.actionPressed,
+                    color: BuyerTheme.of(context).actionPressed,
                   ),
                   const SizedBox(width: 4),
                   Expanded(
@@ -644,7 +647,7 @@ class _FileDisputeScreenState extends State<FileDisputeScreen> {
   Widget build(BuildContext context) {
     final eligibility = _eligibility;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       appBar: buyerAppBar(context, 'File a dispute'),
       body: SafeArea(
         child: _failure != null
@@ -961,7 +964,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
   Widget build(BuildContext context) {
     final detail = _case;
     return Scaffold(
-      backgroundColor: BuyerTheme.canvas,
+      backgroundColor: BuyerTheme.of(context).canvas,
       appBar: buyerAppBar(context, detail?.reference ?? 'Dispute'),
       body: SafeArea(
         child: detail == null
@@ -1228,9 +1231,9 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: BuyerTheme.of(context).surface,
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1252,16 +1255,16 @@ class _Header extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           '${disputeIssueLabel(detail.issueType)} · ${detail.vendorName}',
-          style: const TextStyle(color: BuyerTheme.muted),
+          style: TextStyle(color: BuyerTheme.of(context).muted),
         ),
         Text(
           'Order ${detail.orderReference} · requested ${disputeRemedyLabel(detail.requestedRemedy).toLowerCase()}${detail.requestedAmountCentavos != null ? ' ${formatPeso(detail.requestedAmountCentavos!)}' : ''}',
-          style: const TextStyle(fontSize: 13, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 13, color: BuyerTheme.of(context).muted),
         ),
         if (detail.filedAt != null)
           Text(
             '${detail.filedByParty == 'BUYER' ? 'Filed by you' : 'Filed by the store'} · ${formatManilaDateTime(detail.filedAt!)}',
-            style: const TextStyle(fontSize: 13, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 13, color: BuyerTheme.of(context).muted),
           ),
       ],
     ),
@@ -1288,7 +1291,9 @@ class _DecisionTile extends StatelessWidget {
         border: Border(
           left: BorderSide(
             width: 3,
-            color: decision.current ? BuyerTheme.action : BuyerTheme.border,
+            color: decision.current
+                ? BuyerTheme.action
+                : BuyerTheme.of(context).border,
           ),
         ),
       ),
@@ -1302,7 +1307,10 @@ class _DecisionTile extends StatelessWidget {
           if (decision.decidedAt != null)
             Text(
               '${formatManilaDateTime(decision.decidedAt!)}${decision.current ? '' : ' · superseded, kept on record'}',
-              style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 12,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
           if (decision.reason != null) ...[
             const SizedBox(height: 4),
@@ -1311,7 +1319,10 @@ class _DecisionTile extends StatelessWidget {
           if (decision.evidenceLimitation != null)
             Text(
               'Evidence limitation: ${decision.evidenceLimitation}',
-              style: const TextStyle(fontSize: 13, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 13,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
           if (decision.current &&
               !decision.enforceable &&
@@ -2056,7 +2067,7 @@ class _OrderInvoicesScreenState extends State<OrderInvoicesScreen> {
   Widget build(BuildContext context) {
     final data = _data;
     return Scaffold(
-      backgroundColor: BuyerTheme.canvas,
+      backgroundColor: BuyerTheme.of(context).canvas,
       appBar: buyerAppBar(context, 'Invoices'),
       body: SafeArea(
         child: data == null
@@ -2151,10 +2162,10 @@ class _OrderInvoicesScreenState extends State<OrderInvoicesScreen> {
                         children: [
                           Text(
                             data.issuanceNotice,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               height: 1.5,
-                              color: BuyerTheme.muted,
+                              color: BuyerTheme.of(context).muted,
                             ),
                           ),
                         ],
@@ -2215,7 +2226,7 @@ class _RequestTile extends StatelessWidget {
               fontSize: 13,
               color: request.overdue
                   ? Theme.of(context).colorScheme.error
-                  : BuyerTheme.muted,
+                  : BuyerTheme.of(context).muted,
             ),
           ),
         if (request.details != null)

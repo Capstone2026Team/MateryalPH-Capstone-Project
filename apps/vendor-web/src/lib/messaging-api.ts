@@ -1,4 +1,4 @@
-import { MessagingApi, type AutomatedResponseSettings, type ChatDraftContent, type QuotationLocationSearch, type SiteInspectionDecision } from '@materyalph/api-client-ts'
+import { MessagingApi, type AutomatedResponseSettings, type ChatDraftContent, type QuotationLocationSearch } from '@materyalph/api-client-ts'
 import { createWebApiConfiguration } from '@materyalph/web-ui'
 export { readableOnboardingError as readableChatError } from './onboarding-api'
 
@@ -33,8 +33,6 @@ export const chatApi = {
   withdraw: (conversationId: string, versionId: string, idempotencyKey: string) => api().decideChatQuotation({ ...scope, conversationId, idempotencyKey, action: 'withdraw', chatDecision: { versionId } }),
   upload: (conversationId: string, file: Blob, clientMessageId: string) => api().uploadChatAttachment({ ...scope, conversationId, file, clientMessageId }),
   download: (conversationId: string, attachmentId: string) => api().downloadChatAttachment({ ...scope, conversationId, attachmentId }),
-  siteInspection: async (conversationId: string, inspectionId: string, action: 'schedule' | 'decline' | 'complete', siteInspectionDecision: SiteInspectionDecision) =>
-    (await api().decideSiteInspection({ ...scope, conversationId, inspectionId, action, siteInspectionDecision })).data.siteInspections,
 }
 export async function loadChatAvatar(path: string): Promise<Blob> {
   const match = /^\/conversations\/([0-9a-f-]+)\/avatars\/(\d+)$/i.exec(path)

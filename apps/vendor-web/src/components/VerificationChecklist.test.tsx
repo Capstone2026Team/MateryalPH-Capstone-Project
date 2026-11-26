@@ -26,7 +26,8 @@ test('passport identity page can complete without a non-applicable back', () => 
 })
 test('document groups follow the same order regardless of server ordering', () => {
   const groups = verificationChecklist(['lgu_permit', 'business_registration', 'bir_cor', 'tax_relief_evidence', 'representative_identity', 'identity_evidence', 'business_information'].map(key => item(key, 'PENDING_VERIFICATION')))
-  expect(groups.map(group => group.key)).toEqual(['business_information_group', 'legal_identity_id', 'representative_id', 'tax_relief_evidence', 'bir_cor', 'business_registration', 'lgu_permit'])
+  expect(groups.map(group => group.key)).toEqual(['business_information_group', 'legal_identity_id', 'representative_id', 'bir_cor', 'business_registration', 'lgu_permit'])
+  expect(groups.flatMap(group => group.requirements).some(requirement => requirement.key === 'tax_relief_evidence')).toBe(false)
 })
 
 test('grouped checklist retains actionable correction messages on the dashboard', () => {

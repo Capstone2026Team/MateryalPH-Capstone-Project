@@ -136,16 +136,18 @@ class _NrpcDisclosureScreenState extends State<NrpcDisclosureScreen> {
     final canAccept =
         _pending && _termsAvailable && _reachedEnd && _acknowledged && !_busy;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       appBar: buyerAppBar(context, 'Preparation cost'),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Material(
-          color: Colors.white,
+          color: BuyerTheme.of(context).surface,
           child: Container(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: BuyerTheme.border)),
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(color: BuyerTheme.of(context).border),
+              ),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -252,7 +254,7 @@ class _NrpcDisclosureScreenState extends State<NrpcDisclosureScreen> {
               ),
             Text(
               widget.order.vendorName,
-              style: const TextStyle(color: BuyerTheme.muted),
+              style: TextStyle(color: BuyerTheme.of(context).muted),
             ),
             const SizedBox(height: 4),
             Semantics(
@@ -265,9 +267,9 @@ class _NrpcDisclosureScreenState extends State<NrpcDisclosureScreen> {
                 ),
               ),
             ),
-            const Text(
+            Text(
               'Non-Recoverable Preparation Cost — part of your order value, not an extra charge.',
-              style: TextStyle(color: BuyerTheme.muted),
+              style: TextStyle(color: BuyerTheme.of(context).muted),
             ),
             const SizedBox(height: 16),
             const _Label('Why the Vendor needs it'),
@@ -299,9 +301,9 @@ class _NrpcDisclosureScreenState extends State<NrpcDisclosureScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: BuyerTheme.canvas,
+                color: BuyerTheme.of(context).canvas,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: BuyerTheme.border),
+                border: Border.all(color: BuyerTheme.of(context).border),
               ),
               child: Text(
                 nrpc.terms?.content ?? 'Terms text unavailable.',
@@ -335,9 +337,9 @@ class _Label extends StatelessWidget {
       header: true,
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.w800,
-          color: BuyerTheme.ink,
+          color: BuyerTheme.of(context).ink,
         ),
       ),
     ),
@@ -378,9 +380,9 @@ class _FlagSheetState extends State<_FlagSheet> {
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'MateryalPH staff review the concern. Flagging does not accept or reject the preparation cost.',
-          style: TextStyle(color: BuyerTheme.muted),
+          style: TextStyle(color: BuyerTheme.of(context).muted),
         ),
         const SizedBox(height: 12),
         TextField(

@@ -40,29 +40,29 @@ export function AdminOrderAuditBrowser() {
   const query = cash ? reimbursements : refunds ? refundRows : orders
   const href = (id: string) => `/audit/orders/${id}?${params}`
   const orderColumns: RecordColumn<OrderSummary>[] = [
-    { key: 'order', header: 'Order · parties', cell: row => <span className="grid gap-1"><Link className="inline-flex min-h-11 items-center font-semibold text-action-primary hover:underline" to={href(row.id)}>{row.reference}</Link><span>{row.buyer?.displayName ?? 'Buyer'} · {row.vendor.name}</span><span className="text-xs text-text-secondary">{words(row.procurementType)} · {row.lineCount} items</span></span> },
+    { key: 'order', header: 'Order · parties', cell: row => <span className="grid gap-1"><Link className="inline-flex min-h-11 items-center font-semibold text-text-action hover:underline" to={href(row.id)}>{row.reference}</Link><span>{row.buyer?.displayName ?? 'Buyer'} · {row.vendor.name}</span><span className="text-xs text-text-secondary">{words(row.procurementType)} · {row.lineCount} items</span></span> },
     { key: 'states', header: 'Status', cell: row => <OrderStateRows states={row.states} /> },
     { key: 'method', header: 'Payment · fulfillment', cell: row => `${words(row.paymentMethod)} · ${words(row.fulfillmentMethod)}` },
     { key: 'amount', header: 'Order value', cell: row => <span className="font-semibold tabular-nums">{formatPesoCentavos(row.commercialTotalCentavos)}{row.deliveryPending && <span className="block text-xs font-normal">Delivery fee pending</span>}</span> },
     { key: 'date', header: 'Submitted (Manila)', cell: row => row.submittedAt ? formatManilaDateTime(row.submittedAt) : 'Not recorded' },
-    { key: 'action', header: 'Action', cell: row => <Link to={href(row.id)} className="inline-flex min-h-11 items-center font-semibold text-action-primary hover:underline">View order</Link> },
+    { key: 'action', header: 'Action', cell: row => <Link to={href(row.id)} className="inline-flex min-h-11 items-center font-semibold text-text-action hover:underline">View order</Link> },
   ]
   const refundColumns: RecordColumn<AdminRefundRow>[] = [
-    { key: 'order', header: 'Order / statement', cell: row => row.orderId ? <Link to={href(row.orderId)} className="inline-flex min-h-11 items-center font-semibold text-action-primary hover:underline">{row.orderReference}</Link> : row.statementReference ?? 'Platform fee' },
+    { key: 'order', header: 'Order / statement', cell: row => row.orderId ? <Link to={href(row.orderId)} className="inline-flex min-h-11 items-center font-semibold text-text-action hover:underline">{row.orderReference}</Link> : row.statementReference ?? 'Platform fee' },
     { key: 'vendor', header: 'Vendor · trigger', cell: row => <span className="grid gap-1"><span>{row.vendorName ?? 'Vendor'}</span><span className="text-xs text-text-secondary">{words(row.trigger)}</span></span> },
     { key: 'amount', header: 'Refund amount', cell: row => formatPesoCentavos(row.amountCentavos) },
     { key: 'status', header: 'Status', cell: row => <span className="grid justify-items-start gap-1"><RefundStatusBadge displayState={row.displayState} /><span className="text-xs text-text-secondary">{row.evidenceOrigin} · attempt {row.attemptNumber}{row.failureCode ? ` · ${row.failureCode}` : ''}</span></span> },
     { key: 'date', header: 'Requested / completed', cell: row => <span className="grid gap-1"><span>{row.requestedAt ? formatManilaDateTime(row.requestedAt) : 'Not recorded'}</span><span>{row.completedAt ? formatManilaDateTime(row.completedAt) : 'Not completed'}</span></span> },
-    { key: 'action', header: 'Action', cell: row => row.orderId ? <Link to={href(row.orderId)} className="inline-flex min-h-11 items-center font-semibold text-action-primary hover:underline">View order</Link> : <span className="text-xs text-text-secondary">Statement refund</span> },
+    { key: 'action', header: 'Action', cell: row => row.orderId ? <Link to={href(row.orderId)} className="inline-flex min-h-11 items-center font-semibold text-text-action hover:underline">View order</Link> : <span className="text-xs text-text-secondary">Statement refund</span> },
   ]
   const cashColumns: RecordColumn<AdminReimbursementRow>[] = [
-    { key: 'order', header: 'Order', cell: row => <Link to={href(row.orderId!)} className="inline-flex min-h-11 items-center font-semibold text-action-primary hover:underline">{row.orderReference}</Link> },
+    { key: 'order', header: 'Order', cell: row => <Link to={href(row.orderId!)} className="inline-flex min-h-11 items-center font-semibold text-text-action hover:underline">{row.orderReference}</Link> },
     { key: 'vendor', header: 'Vendor', cell: row => row.vendorName ?? 'Vendor' },
     { key: 'amount', header: 'Reimbursement', cell: row => formatPesoCentavos(row.amountCentavos) },
     { key: 'method', header: 'Payment method', cell: row => words(row.method) },
     { key: 'state', header: 'Status and evidence', cell: row => <span className="grid gap-1"><span>{row.state === 'REIMBURSEMENT_CONFIRMED' ? row.confirmedByReview ? 'Confirmed by review' : 'Confirmed by Buyer' : 'Pending reimbursement confirmation'}</span><span className="text-xs text-text-secondary">{row.hasEvidence ? 'Evidence recorded' : 'No evidence recorded'}</span></span> },
     { key: 'date', header: 'Reimbursed (Manila)', cell: row => row.reimbursedAt ? formatManilaDateTime(row.reimbursedAt) : 'Not recorded' },
-    { key: 'action', header: 'Action', cell: row => <Link to={href(row.orderId!)} className="inline-flex min-h-11 items-center font-semibold text-action-primary hover:underline">View order</Link> },
+    { key: 'action', header: 'Action', cell: row => <Link to={href(row.orderId!)} className="inline-flex min-h-11 items-center font-semibold text-text-action hover:underline">View order</Link> },
   ]
   const hasMore = cash ? reimbursements.data?.hasMore : refunds ? refundRows.data?.hasMore : orders.data?.meta.hasMore
   return <section className="grid min-w-0 gap-4" aria-label="Platform orders and refunds">
@@ -97,6 +97,6 @@ export function AdminOrderAuditPage() {
   return <AdminShell activeHref={caseId ? '/disputes' : '/audit'}><div className="grid min-w-0 gap-4">
     <BackNavigation><Link to={back}>{caseId ? 'Return to dispute' : 'Return to orders & refunds'}</Link></BackNavigation>
     <PageHeader compact eyebrow="Read-only audit" title={order.data?.reference ?? 'Order details'} description="Review the recorded transaction and its history." actions={<Button variant="secondary" onClick={order.retry}>Refresh</Button>} />
-    {order.error ? <ErrorState message={order.error} onRetry={order.retry} /> : !order.data ? <LoadingState /> : <OrderAuditDetails order={order.data} apiBasePath={orderAuditBasePath} relatedCase={order.data.dispute ? <Link to={`/disputes/${order.data.dispute.caseId}`} className="inline-flex min-h-11 items-center font-semibold text-action-primary hover:underline">View dispute {order.data.dispute.reference}</Link> : undefined} />}
+    {order.error ? <ErrorState message={order.error} onRetry={order.retry} /> : !order.data ? <LoadingState /> : <OrderAuditDetails order={order.data} apiBasePath={orderAuditBasePath} relatedCase={order.data.dispute ? <Link to={`/disputes/${order.data.dispute.caseId}`} className="inline-flex min-h-11 items-center font-semibold text-text-action hover:underline">View dispute {order.data.dispute.reference}</Link> : undefined} />}
   </div></AdminShell>
 }

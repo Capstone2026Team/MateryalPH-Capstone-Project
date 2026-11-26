@@ -12,11 +12,6 @@ void main() {
       // TODO
     });
 
-    // String scenario
-    test('to test the property `scenario`', () async {
-      // TODO
-    });
-
     // FinanceKpisPeriod period
     test('to test the property `period`', () async {
       // TODO

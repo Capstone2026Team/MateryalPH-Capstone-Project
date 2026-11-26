@@ -163,31 +163,6 @@ import {
     QuotationLocationSearchFromJSON,
     QuotationLocationSearchToJSON,
 } from '../models/QuotationLocationSearch';
-import {
-    type SiteInspectionCreate,
-    SiteInspectionCreateFromJSON,
-    SiteInspectionCreateToJSON,
-} from '../models/SiteInspectionCreate';
-import {
-    type SiteInspectionCreatedResponse,
-    SiteInspectionCreatedResponseFromJSON,
-    SiteInspectionCreatedResponseToJSON,
-} from '../models/SiteInspectionCreatedResponse';
-import {
-    type SiteInspectionDecision,
-    SiteInspectionDecisionFromJSON,
-    SiteInspectionDecisionToJSON,
-} from '../models/SiteInspectionDecision';
-import {
-    type SiteInspectionListResponse,
-    SiteInspectionListResponseFromJSON,
-    SiteInspectionListResponseToJSON,
-} from '../models/SiteInspectionListResponse';
-import {
-    type SiteInspectionVersion,
-    SiteInspectionVersionFromJSON,
-    SiteInspectionVersionToJSON,
-} from '../models/SiteInspectionVersion';
 
 export interface ArchiveChatConversationRequest {
     /**
@@ -209,25 +184,6 @@ export interface AuthorizeChatChannelRequest {
      *
      */
     chatChannelAuth: ChatChannelAuth;
-}
-
-export interface CancelSiteInspectionRequest {
-    /**
-     *
-     */
-    messagingPortal: CancelSiteInspectionMessagingPortalEnum;
-    /**
-     *
-     */
-    conversationId: string;
-    /**
-     *
-     */
-    inspectionId: string;
-    /**
-     *
-     */
-    siteInspectionVersion: SiteInspectionVersion;
 }
 
 export interface ChooseChatAutomatedResponseRequest {
@@ -277,29 +233,6 @@ export interface DecideChatQuotationRequest {
      *
      */
     chatDecision: ChatDecision;
-}
-
-export interface DecideSiteInspectionRequest {
-    /**
-     *
-     */
-    messagingPortal: DecideSiteInspectionMessagingPortalEnum;
-    /**
-     *
-     */
-    conversationId: string;
-    /**
-     *
-     */
-    inspectionId: string;
-    /**
-     *
-     */
-    action: DecideSiteInspectionActionEnum;
-    /**
-     *
-     */
-    siteInspectionDecision: SiteInspectionDecision;
 }
 
 export interface DownloadChatAttachmentRequest {
@@ -551,21 +484,6 @@ export interface ReadChatMessagesRequest {
      *
      */
     chatRead: ChatRead;
-}
-
-export interface RequestSiteInspectionRequest {
-    /**
-     *
-     */
-    messagingPortal: RequestSiteInspectionMessagingPortalEnum;
-    /**
-     * Also the inspection identifier; a retry returns the same request.
-     */
-    idempotencyKey: string;
-    /**
-     *
-     */
-    siteInspectionCreate: SiteInspectionCreate;
 }
 
 export interface RestoreChatConversationRequest {
@@ -859,85 +777,6 @@ export class MessagingApi extends runtime.BaseAPI {
     }
 
     /**
-     * Creates request options for cancelSiteInspection without sending the request
-     */
-    async cancelSiteInspectionRequestOpts(requestParameters: CancelSiteInspectionRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['messagingPortal'] == null) {
-            throw new runtime.RequiredError(
-                'messagingPortal',
-                'Required parameter "messagingPortal" was null or undefined when calling cancelSiteInspection().'
-            );
-        }
-
-        if (requestParameters['conversationId'] == null) {
-            throw new runtime.RequiredError(
-                'conversationId',
-                'Required parameter "conversationId" was null or undefined when calling cancelSiteInspection().'
-            );
-        }
-
-        if (requestParameters['inspectionId'] == null) {
-            throw new runtime.RequiredError(
-                'inspectionId',
-                'Required parameter "inspectionId" was null or undefined when calling cancelSiteInspection().'
-            );
-        }
-
-        if (requestParameters['siteInspectionVersion'] == null) {
-            throw new runtime.RequiredError(
-                'siteInspectionVersion',
-                'Required parameter "siteInspectionVersion" was null or undefined when calling cancelSiteInspection().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("passportBearer", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/{messagingPortal}/conversations/{conversationId}/site-inspections/{inspectionId}/cancel`;
-        urlPath = urlPath.replace('{messagingPortal}', encodeURIComponent(String(requestParameters['messagingPortal'])));
-        urlPath = urlPath.replace('{conversationId}', encodeURIComponent(String(requestParameters['conversationId'])));
-        urlPath = urlPath.replace('{inspectionId}', encodeURIComponent(String(requestParameters['inspectionId'])));
-
-        return {
-            path: urlPath,
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-            body: SiteInspectionVersionToJSON(requestParameters['siteInspectionVersion']),
-        };
-    }
-
-    /**
-     * The Buyer cancels a REQUESTED or SCHEDULED inspection. A stale lock_version returns SITE_INSPECTION_VERSION_CONFLICT; a closed request returns SITE_INSPECTION_CLOSED.
-     */
-    async cancelSiteInspectionRaw(requestParameters: CancelSiteInspectionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SiteInspectionListResponse>> {
-        const requestOptions = await this.cancelSiteInspectionRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => SiteInspectionListResponseFromJSON(jsonValue));
-    }
-
-    /**
-     * The Buyer cancels a REQUESTED or SCHEDULED inspection. A stale lock_version returns SITE_INSPECTION_VERSION_CONFLICT; a closed request returns SITE_INSPECTION_CLOSED.
-     */
-    async cancelSiteInspection(requestParameters: CancelSiteInspectionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SiteInspectionListResponse> {
-        const response = await this.cancelSiteInspectionRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
      * Creates request options for chooseChatAutomatedResponse without sending the request
      */
     async chooseChatAutomatedResponseRequestOpts(requestParameters: ChooseChatAutomatedResponseRequest): Promise<runtime.RequestOpts> {
@@ -1165,89 +1004,6 @@ export class MessagingApi extends runtime.BaseAPI {
      */
     async decideChatQuotation(requestParameters: DecideChatQuotationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ChatDecisionResultResponse> {
         const response = await this.decideChatQuotationRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
-     * Creates request options for decideSiteInspection without sending the request
-     */
-    async decideSiteInspectionRequestOpts(requestParameters: DecideSiteInspectionRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['messagingPortal'] == null) {
-            throw new runtime.RequiredError(
-                'messagingPortal',
-                'Required parameter "messagingPortal" was null or undefined when calling decideSiteInspection().'
-            );
-        }
-
-        if (requestParameters['conversationId'] == null) {
-            throw new runtime.RequiredError(
-                'conversationId',
-                'Required parameter "conversationId" was null or undefined when calling decideSiteInspection().'
-            );
-        }
-
-        if (requestParameters['inspectionId'] == null) {
-            throw new runtime.RequiredError(
-                'inspectionId',
-                'Required parameter "inspectionId" was null or undefined when calling decideSiteInspection().'
-            );
-        }
-
-        if (requestParameters['action'] == null) {
-            throw new runtime.RequiredError(
-                'action',
-                'Required parameter "action" was null or undefined when calling decideSiteInspection().'
-            );
-        }
-
-        if (requestParameters['siteInspectionDecision'] == null) {
-            throw new runtime.RequiredError(
-                'siteInspectionDecision',
-                'Required parameter "siteInspectionDecision" was null or undefined when calling decideSiteInspection().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (this.configuration && this.configuration.apiKey) {
-            headerParameters["X-CSRF-Token"] = await this.configuration.apiKey("X-CSRF-Token"); // webCsrf authentication
-        }
-
-
-        let urlPath = `/{messagingPortal}/conversations/{conversationId}/site-inspections/{inspectionId}/{action}`;
-        urlPath = urlPath.replace('{messagingPortal}', encodeURIComponent(String(requestParameters['messagingPortal'])));
-        urlPath = urlPath.replace('{conversationId}', encodeURIComponent(String(requestParameters['conversationId'])));
-        urlPath = urlPath.replace('{inspectionId}', encodeURIComponent(String(requestParameters['inspectionId'])));
-        urlPath = urlPath.replace('{action}', encodeURIComponent(String(requestParameters['action'])));
-
-        return {
-            path: urlPath,
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-            body: SiteInspectionDecisionToJSON(requestParameters['siteInspectionDecision']),
-        };
-    }
-
-    /**
-     * Store sales roles (Owner, Store Manager, Store Staff, Customer Service) schedule or reschedule (future scheduled_for), decline (reason) or complete a SCHEDULED inspection with the measured volume in m³. Each change posts a system message and notifies the Buyer. Fulfillment Staff are not sales participants and receive 404. Completing never creates a quotation; the store sends one through the existing quotation flow.
-     */
-    async decideSiteInspectionRaw(requestParameters: DecideSiteInspectionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SiteInspectionListResponse>> {
-        const requestOptions = await this.decideSiteInspectionRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => SiteInspectionListResponseFromJSON(jsonValue));
-    }
-
-    /**
-     * Store sales roles (Owner, Store Manager, Store Staff, Customer Service) schedule or reschedule (future scheduled_for), decline (reason) or complete a SCHEDULED inspection with the measured volume in m³. Each change posts a system message and notifies the Buyer. Fulfillment Staff are not sales participants and receive 404. Completing never creates a quotation; the store sends one through the existing quotation flow.
-     */
-    async decideSiteInspection(requestParameters: DecideSiteInspectionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SiteInspectionListResponse> {
-        const response = await this.decideSiteInspectionRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -2424,80 +2180,6 @@ export class MessagingApi extends runtime.BaseAPI {
     }
 
     /**
-     * Creates request options for requestSiteInspection without sending the request
-     */
-    async requestSiteInspectionRequestOpts(requestParameters: RequestSiteInspectionRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['messagingPortal'] == null) {
-            throw new runtime.RequiredError(
-                'messagingPortal',
-                'Required parameter "messagingPortal" was null or undefined when calling requestSiteInspection().'
-            );
-        }
-
-        if (requestParameters['idempotencyKey'] == null) {
-            throw new runtime.RequiredError(
-                'idempotencyKey',
-                'Required parameter "idempotencyKey" was null or undefined when calling requestSiteInspection().'
-            );
-        }
-
-        if (requestParameters['siteInspectionCreate'] == null) {
-            throw new runtime.RequiredError(
-                'siteInspectionCreate',
-                'Required parameter "siteInspectionCreate" was null or undefined when calling requestSiteInspection().'
-            );
-        }
-
-        const queryParameters: any = {};
-
-        const headerParameters: runtime.HTTPHeaders = {};
-
-        headerParameters['Content-Type'] = 'application/json';
-
-        if (requestParameters['idempotencyKey'] != null) {
-            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
-        }
-
-        if (this.configuration && this.configuration.accessToken) {
-            const token = this.configuration.accessToken;
-            const tokenString = await token("passportBearer", []);
-
-            if (tokenString) {
-                headerParameters["Authorization"] = `Bearer ${tokenString}`;
-            }
-        }
-
-        let urlPath = `/{messagingPortal}/site-inspections`;
-        urlPath = urlPath.replace('{messagingPortal}', encodeURIComponent(String(requestParameters['messagingPortal'])));
-
-        return {
-            path: urlPath,
-            method: 'POST',
-            headers: headerParameters,
-            query: queryParameters,
-            body: SiteInspectionCreateToJSON(requestParameters['siteInspectionCreate']),
-        };
-    }
-
-    /**
-     * Free Site Inspection / Estimate for ready-mixed concrete (owner decision 2026-10-16). Instead of stating a volume, the Buyer asks the store to inspect a saved location. The request is posted in the Buyer\'s Item-Based store conversation, whose delivery destination becomes the inspected site, so the store\'s later quotation for the measured volume uses it. Creates no order, hold, reservation or charge. One open request per conversation (SITE_INSPECTION_ALREADY_OPEN); a non-ready-mixed or unavailable listing returns SITE_INSPECTION_UNAVAILABLE. The preferred date is today to 60 days ahead in Asia/Manila. Notes are stored encrypted and shown only to the Buyer and the store\'s sales roles.
-     */
-    async requestSiteInspectionRaw(requestParameters: RequestSiteInspectionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SiteInspectionCreatedResponse>> {
-        const requestOptions = await this.requestSiteInspectionRequestOpts(requestParameters);
-        const response = await this.request(requestOptions, initOverrides);
-
-        return new runtime.JSONApiResponse(response, (jsonValue) => SiteInspectionCreatedResponseFromJSON(jsonValue));
-    }
-
-    /**
-     * Free Site Inspection / Estimate for ready-mixed concrete (owner decision 2026-10-16). Instead of stating a volume, the Buyer asks the store to inspect a saved location. The request is posted in the Buyer\'s Item-Based store conversation, whose delivery destination becomes the inspected site, so the store\'s later quotation for the measured volume uses it. Creates no order, hold, reservation or charge. One open request per conversation (SITE_INSPECTION_ALREADY_OPEN); a non-ready-mixed or unavailable listing returns SITE_INSPECTION_UNAVAILABLE. The preferred date is today to 60 days ahead in Asia/Manila. Notes are stored encrypted and shown only to the Buyer and the store\'s sales roles.
-     */
-    async requestSiteInspection(requestParameters: RequestSiteInspectionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SiteInspectionCreatedResponse> {
-        const response = await this.requestSiteInspectionRaw(requestParameters, initOverrides);
-        return await response.value();
-    }
-
-    /**
      * Creates request options for restoreChatConversation without sending the request
      */
     async restoreChatConversationRequestOpts(requestParameters: RestoreChatConversationRequest): Promise<runtime.RequestOpts> {
@@ -3312,13 +2994,6 @@ export type AuthorizeChatChannelMessagingPortalEnum = typeof AuthorizeChatChanne
 /**
  * @export
  */
-export const CancelSiteInspectionMessagingPortalEnum = {
-    Buyers: 'buyers',
-} as const;
-export type CancelSiteInspectionMessagingPortalEnum = typeof CancelSiteInspectionMessagingPortalEnum[keyof typeof CancelSiteInspectionMessagingPortalEnum];
-/**
- * @export
- */
 export const CreateConversationMessagingPortalEnum = {
     Buyers: 'buyers',
 } as const;
@@ -3342,22 +3017,6 @@ export const DecideChatQuotationActionEnum = {
     Withdraw: 'withdraw',
 } as const;
 export type DecideChatQuotationActionEnum = typeof DecideChatQuotationActionEnum[keyof typeof DecideChatQuotationActionEnum];
-/**
- * @export
- */
-export const DecideSiteInspectionMessagingPortalEnum = {
-    Vendor: 'vendor',
-} as const;
-export type DecideSiteInspectionMessagingPortalEnum = typeof DecideSiteInspectionMessagingPortalEnum[keyof typeof DecideSiteInspectionMessagingPortalEnum];
-/**
- * @export
- */
-export const DecideSiteInspectionActionEnum = {
-    Schedule: 'schedule',
-    Decline: 'decline',
-    Complete: 'complete',
-} as const;
-export type DecideSiteInspectionActionEnum = typeof DecideSiteInspectionActionEnum[keyof typeof DecideSiteInspectionActionEnum];
 /**
  * @export
  */
@@ -3436,13 +3095,6 @@ export const ReadChatMessagesMessagingPortalEnum = {
     Vendor: 'vendor',
 } as const;
 export type ReadChatMessagesMessagingPortalEnum = typeof ReadChatMessagesMessagingPortalEnum[keyof typeof ReadChatMessagesMessagingPortalEnum];
-/**
- * @export
- */
-export const RequestSiteInspectionMessagingPortalEnum = {
-    Buyers: 'buyers',
-} as const;
-export type RequestSiteInspectionMessagingPortalEnum = typeof RequestSiteInspectionMessagingPortalEnum[keyof typeof RequestSiteInspectionMessagingPortalEnum];
 /**
  * @export
  */

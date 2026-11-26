@@ -77,7 +77,7 @@ class _TermsScreenState extends State<TermsScreen> {
       if (!didPop) widget.onBack();
     },
     child: Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       appBar: buyerAppBar(context, 'Terms of Service', onBack: widget.onBack),
       body: SafeArea(
         top: false,
@@ -133,8 +133,10 @@ class _TermsScreenState extends State<TermsScreen> {
                                         ),
                                         TextSpan(
                                           text: 'PH',
-                                          style: const TextStyle(
-                                            color: BuyerTheme.action,
+                                          style: TextStyle(
+                                            color: BuyerTheme.of(
+                                              context,
+                                            ).action,
                                           ),
                                         ),
                                       ],
@@ -144,9 +146,11 @@ class _TermsScreenState extends State<TermsScreen> {
                                     ).textTheme.titleLarge,
                                   ),
                                   const SizedBox(height: 12),
-                                  const Text(
+                                  Text(
                                     'Review the current Terms before creating your Buyer account.',
-                                    style: TextStyle(color: BuyerTheme.muted),
+                                    style: TextStyle(
+                                      color: BuyerTheme.of(context).muted,
+                                    ),
                                   ),
                                   const SizedBox(height: 24),
                                   Text(
@@ -157,16 +161,18 @@ class _TermsScreenState extends State<TermsScreen> {
                                   ),
                                   Text(
                                     'Version ${_terms!.version} · Effective ${_terms!.effectiveAt.toLocal().toString().split(' ').first}',
-                                    style: const TextStyle(
-                                      color: BuyerTheme.muted,
+                                    style: TextStyle(
+                                      color: BuyerTheme.of(context).muted,
                                     ),
                                   ),
                                   const Divider(),
                                   LegalContent(_terms!.content!),
                                   const SizedBox(height: 24),
-                                  const Text(
+                                  Text(
                                     'End of Terms of Service',
-                                    style: TextStyle(color: BuyerTheme.muted),
+                                    style: TextStyle(
+                                      color: BuyerTheme.of(context).muted,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -180,12 +186,14 @@ class _TermsScreenState extends State<TermsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (!_reachedEnd)
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.only(bottom: 8),
                           child: Text(
                             'Scroll to the end to continue.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: BuyerTheme.muted),
+                            style: TextStyle(
+                              color: BuyerTheme.of(context).muted,
+                            ),
                           ),
                         ),
                       FilledButton(

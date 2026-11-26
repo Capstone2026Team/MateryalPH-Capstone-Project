@@ -70,7 +70,7 @@ abstract class VendorVerificationDraftRepresentative implements Built<VendorVeri
 
   @BuiltValueField(wireName: r'id_type')
   VendorVerificationDraftRepresentativeIdTypeEnum? get idType;
-  // enum idTypeEnum {  NATIONAL_ID,  DRIVERS_LICENSE,  PASSPORT,  UMID,  OTHER,  };
+  // enum idTypeEnum {  NATIONAL_ID,  DRIVERS_LICENSE,  PASSPORT,  UMID,  ,  };
 
   @BuiltValueField(wireName: r'id_number')
   String? get idNumber;
@@ -423,8 +423,6 @@ class VendorVerificationDraftRepresentativeIdTypeEnum extends EnumClass {
   static const VendorVerificationDraftRepresentativeIdTypeEnum PASSPORT = _$vendorVerificationDraftRepresentativeIdTypeEnum_PASSPORT;
   @BuiltValueEnumConst(wireName: r'UMID')
   static const VendorVerificationDraftRepresentativeIdTypeEnum UMID = _$vendorVerificationDraftRepresentativeIdTypeEnum_UMID;
-  @BuiltValueEnumConst(wireName: r'OTHER')
-  static const VendorVerificationDraftRepresentativeIdTypeEnum OTHER = _$vendorVerificationDraftRepresentativeIdTypeEnum_OTHER;
 
   static Serializer<VendorVerificationDraftRepresentativeIdTypeEnum> get serializer => _$vendorVerificationDraftRepresentativeIdTypeEnumSerializer;
 

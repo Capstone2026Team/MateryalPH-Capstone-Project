@@ -185,7 +185,7 @@ final class StatementService
         DB::table('fee_statements')->where('state', 'DRAFT')->where('environment', 'TEST')->orderBy('id')->eachById(function (object $row) use (&$issued): void {
             $issued += DB::transaction(function () use ($row): int {
                 $statement = DB::table('fee_statements')->where('id', $row->id)->lockForUpdate()->first();
-                if ($statement === null || $statement->state !== 'DRAFT') {
+                if ($statement === null || $statement->state !== 'DRAFT' || ! CommissionBillingCalendar::isClosed((string) $statement->period_end)) {
                     return 0;
                 }
                 $this->issue((string) $statement->id, null, (int) $statement->lock_version);
@@ -211,6 +211,7 @@ final class StatementService
                 throw new AuthenticationException('STATEMENT_NOT_DRAFT', 'Only a draft statement can be approved.', 409);
             }
             $issue = CarbonImmutable::now('Asia/Manila');
+            CommissionBillingCalendar::assertClosed((string) $statement->period_end);
             $nominal = CarbonImmutable::parse((string) $statement->period_end, 'Asia/Manila')->startOfMonth()->addMonth()->day(15);
             $due = $nominal->max($issue->startOfDay()->addDays(12));
             $balance = (int) $statement->balance_centavos;
@@ -246,10 +247,10 @@ final class StatementService
                 }
                 DB::table('fee_statements')->where('id', $id)->update(['overdue_notices_sent' => $notice, 'last_overdue_notice_at' => now(), 'finance_review_at' => $notice === 2 ? now() : null, 'updated_at' => now()]);
                 $this->notifier->owner((string) $statement->vendor_organization_id, 'Commission statement '.$statement->statement_reference.($notice === 1 ? ' is due today' : ' is overdue'),
-                    'Outstanding ₱'.WithholdingThresholdService::pesos((int) $statement->outstanding_centavos).'. Existing orders, refunds, tax records and invoices are not affected. TEST/DEMO statement.',
+                    'Outstanding ₱'.FinanceReviewItems::pesos((int) $statement->outstanding_centavos).'. Existing orders, refunds, tax records and invoices are not affected. TEST/DEMO statement.',
                     true, 'FEE_STATEMENT', (string) $id);
                 if ($notice === 2) {
-                    app(WithholdingThresholdService::class)->reviewItem('TEST', (string) $statement->vendor_organization_id, 'STATEMENT_OVERDUE', (string) $id, 'SEVEN_DAYS_OVERDUE',
+                    app(FinanceReviewItems::class)->reviewItem('TEST', (string) $statement->vendor_organization_id, 'STATEMENT_OVERDUE', (string) $id, 'SEVEN_DAYS_OVERDUE',
                         'A commission statement remained unpaid seven days after its due date.', ['outstanding_centavos' => (int) $statement->outstanding_centavos], [], 'FEE_STATEMENT');
                 }
 

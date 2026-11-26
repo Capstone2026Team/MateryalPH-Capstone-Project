@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:materyalph/screens/buyer_store_browse_screen.dart';
@@ -112,6 +115,113 @@ class _StoreRepository extends BuyerStoreRepository {
 }
 
 void main() {
+  for (final failAnalytics in [false, true]) {
+    test(
+      'successful profile records a Buyer visit without waiting for analytics ($failAnalytics)',
+      () async {
+        final client = MateryalphApiClient(
+          dio: Dio(BaseOptions(baseUrl: 'https://api.example.test/api/v1')),
+        );
+        client.setBearerAuth('passportBearer', 'fixture-access');
+        final profile = await _StoreRepository().profile('store-1');
+        final pendingRecording = Completer<RequestInterceptorHandler>();
+        final paths = <String>[];
+        client.dio.interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              paths.add(options.path);
+              if (options.method == 'GET') {
+                handler.resolve(
+                  Response<dynamic>(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: {
+                      'data': standardSerializers.serializeWith(
+                        PublicStoreProfile.serializer,
+                        profile,
+                      ),
+                      'meta': <String, dynamic>{},
+                      'errors': <dynamic>[],
+                    },
+                  ),
+                );
+              } else {
+                expect(options.method, 'PUT');
+                expect(options.path, '/buyers/stores/store-1/view');
+                expect(
+                  options.headers['Authorization'],
+                  'Bearer fixture-access',
+                );
+                expect(options.data, isNull);
+                pendingRecording.complete(handler);
+              }
+            },
+          ),
+        );
+        final loaded = await BuyerStoreRepository(
+          client: client,
+        ).profile('store-1');
+        expect(loaded.publicStoreName, 'Sample Store');
+        final handler = await pendingRecording.future;
+        final options = RequestOptions(path: paths.last);
+        if (failAnalytics) {
+          handler.reject(
+            DioException(
+              requestOptions: options,
+              type: DioExceptionType.connectionError,
+            ),
+          );
+        } else {
+          handler.resolve(
+            Response<dynamic>(
+              requestOptions: options,
+              statusCode: 200,
+              data: {
+                'data': {'recorded': true},
+                'meta': <String, dynamic>{},
+                'errors': <dynamic>[],
+              },
+            ),
+          );
+        }
+        await Future<void>.delayed(Duration.zero);
+        expect(paths, [
+          '/stores/store-1/profile',
+          '/buyers/stores/store-1/view',
+        ]);
+      },
+    );
+  }
+
+  test('an unsuccessful Store Profile read records no visit', () async {
+    final client = MateryalphApiClient(
+      dio: Dio(BaseOptions(baseUrl: 'https://api.example.test/api/v1')),
+    );
+    final paths = <String>[];
+    client.dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          paths.add(options.path);
+          handler.reject(
+            DioException(
+              requestOptions: options,
+              type: DioExceptionType.badResponse,
+              response: Response<dynamic>(
+                requestOptions: options,
+                statusCode: 404,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    await expectLater(
+      BuyerStoreRepository(client: client).profile('missing-store'),
+      throwsA(isA<DioException>()),
+    );
+    expect(paths, ['/stores/missing-store/profile']);
+  });
+
   testWidgets(
     'public profile shows today, the full dated week and the date override',
     (tester) async {

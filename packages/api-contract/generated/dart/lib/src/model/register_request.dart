@@ -10,7 +10,7 @@ import 'package:built_value/serializer.dart';
 
 part 'register_request.g.dart';
 
-/// Vendor web registration. The WEB transport is selected by the server route.
+/// Vendor web registration. The WEB transport is selected by the server route. One Buyer and one Vendor account may share an email, with separate credentials and email verification. Admin addresses remain reserved.
 ///
 /// Properties:
 /// * [fullName]

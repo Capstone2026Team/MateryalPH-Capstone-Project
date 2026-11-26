@@ -42,5 +42,17 @@ void main() {
       // TODO
     });
 
+    // This product's sum of per-order delivery allocations, in centavos. Reporting only; does not alter saved order fees.
+    // int deliveryCentavos
+    test('to test the property `deliveryCentavos`', () async {
+      // TODO
+    });
+
+    // Product sales value plus allocated delivery, before partial refunds.
+    // int totalCentavos
+    test('to test the property `totalCentavos`', () async {
+      // TODO
+    });
+
   });
 }

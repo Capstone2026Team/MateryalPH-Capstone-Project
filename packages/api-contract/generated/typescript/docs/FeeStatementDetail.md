@@ -6,6 +6,8 @@
 
 Name | Type
 ------------ | -------------
+`taxBreakdown` | [CommissionStatementTaxBreakdown](CommissionStatementTaxBreakdown.md)
+`payable` | boolean
 `id` | string
 `reference` | string
 `state` | string
@@ -32,6 +34,8 @@ import type { FeeStatementDetail } from '@materyalph/api-client-ts'
 
 // TODO: Update the object below with actual values
 const example = {
+  "taxBreakdown": null,
+  "payable": null,
   "id": null,
   "reference": null,
   "state": null,

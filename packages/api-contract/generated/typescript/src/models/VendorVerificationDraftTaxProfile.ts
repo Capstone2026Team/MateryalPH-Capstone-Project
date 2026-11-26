@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
+import { mapValues } from '../runtime';
 /**
  *
  * @export
@@ -28,10 +28,6 @@ export interface VendorVerificationDraftTaxProfile {
      * Combined 9-digit TIN and 3 to 5 digit branch code; use 000 when no branch code applies.
      */
     tin?: string;
-    /**
-     *
-     */
-    declarationYear?: number | null;
     /**
      *
      */
@@ -52,30 +48,6 @@ export interface VendorVerificationDraftTaxProfile {
      *
      */
     fiscalYearStartMonth?: number;
-    /**
-     *
-     */
-    declarationType?: string | null;
-    /**
-     *
-     */
-    thresholdPosition?: string | null;
-    /**
-     *
-     */
-    submissionDate?: Date | null;
-    /**
-     *
-     */
-    outsidePlatformAsOf?: Date | null;
-    /**
-     *
-     */
-    withholdingScenario?: VendorVerificationDraftTaxProfileWithholdingScenarioEnum | null;
-    /**
-     *
-     */
-    taxReliefClaimed?: boolean;
     /**
      * Legacy optional attestation. Store Verification submission, Admin document approval and Store Activation do not require it. Existing attestation history is retained.
      * @deprecated
@@ -106,15 +78,6 @@ export const VendorVerificationDraftTaxProfileVatCategoryEnum = {
 } as const;
 export type VendorVerificationDraftTaxProfileVatCategoryEnum = typeof VendorVerificationDraftTaxProfileVatCategoryEnum[keyof typeof VendorVerificationDraftTaxProfileVatCategoryEnum];
 
-/**
- * @export
- */
-export const VendorVerificationDraftTaxProfileWithholdingScenarioEnum = {
-    DemoPlatformWithholder: 'DEMO_PLATFORM_WITHHOLDER',
-    DemoProviderWithholder: 'DEMO_PROVIDER_WITHHOLDER',
-} as const;
-export type VendorVerificationDraftTaxProfileWithholdingScenarioEnum = typeof VendorVerificationDraftTaxProfileWithholdingScenarioEnum[keyof typeof VendorVerificationDraftTaxProfileWithholdingScenarioEnum];
-
 
 /**
  * Check if a given object implements the VendorVerificationDraftTaxProfile interface.
@@ -136,18 +99,11 @@ export function VendorVerificationDraftTaxProfileFromJSONTyped(json: any, ignore
             ...json,
         'taxpayerKey': json['taxpayer_key'] == null ? undefined : json['taxpayer_key'],
         'tin': json['tin'] == null ? undefined : json['tin'],
-        'declarationYear': json['declaration_year'] === undefined ? undefined : json['declaration_year'] === null ? null : json['declaration_year'],
         'birCorReference': json['bir_cor_reference'] === undefined ? undefined : json['bir_cor_reference'] === null ? null : json['bir_cor_reference'],
         'entityClass': json['entity_class'] == null ? undefined : json['entity_class'],
         'registrationCategory': json['registration_category'] == null ? undefined : json['registration_category'],
         'vatCategory': json['vat_category'] == null ? undefined : json['vat_category'],
         'fiscalYearStartMonth': json['fiscal_year_start_month'] == null ? undefined : json['fiscal_year_start_month'],
-        'declarationType': json['declaration_type'] === undefined ? undefined : json['declaration_type'] === null ? null : json['declaration_type'],
-        'thresholdPosition': json['threshold_position'] === undefined ? undefined : json['threshold_position'] === null ? null : json['threshold_position'],
-        'submissionDate': json['submission_date'] === undefined ? undefined : json['submission_date'] === null ? null : (parseDate(json['submission_date'])),
-        'outsidePlatformAsOf': json['outside_platform_as_of'] === undefined ? undefined : json['outside_platform_as_of'] === null ? null : (parseDate(json['outside_platform_as_of'])),
-        'withholdingScenario': json['withholding_scenario'] === undefined ? undefined : json['withholding_scenario'] === null ? null : json['withholding_scenario'],
-        'taxReliefClaimed': json['tax_relief_claimed'] == null ? undefined : json['tax_relief_claimed'],
         'ownerAttested': json['owner_attested'] == null ? undefined : json['owner_attested'],
     };
 }
@@ -166,18 +122,11 @@ export function VendorVerificationDraftTaxProfileToJSONTyped(value?: VendorVerif
             ...value,
         'taxpayer_key': value['taxpayerKey'],
         'tin': value['tin'],
-        'declaration_year': value['declarationYear'],
         'bir_cor_reference': value['birCorReference'],
         'entity_class': value['entityClass'],
         'registration_category': value['registrationCategory'],
         'vat_category': value['vatCategory'],
         'fiscal_year_start_month': value['fiscalYearStartMonth'],
-        'declaration_type': value['declarationType'],
-        'threshold_position': value['thresholdPosition'],
-        'submission_date': value['submissionDate'] == null ? value['submissionDate'] : serializeDate(value['submissionDate']),
-        'outside_platform_as_of': value['outsidePlatformAsOf'] == null ? value['outsidePlatformAsOf'] : serializeDate(value['outsidePlatformAsOf']),
-        'withholding_scenario': value['withholdingScenario'],
-        'tax_relief_claimed': value['taxReliefClaimed'],
         'owner_attested': value['ownerAttested'],
     };
 }

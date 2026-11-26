@@ -300,7 +300,7 @@ function RegisterPage() {
             <Link className={googleButtonClassName} to="/register/google"><GoogleMark />Register with Google</Link>
             <div className="auth-divider"><span>or register with email</span></div>
             <Field error={fieldError('full_name')} label="Account Owner Name" name="full_name" autoComplete="name" maxLength={160} onChange={() => clearFieldErrors('full_name')} required />
-            <Field error={fieldError('email')} label="Email address" name="email" type="email" autoComplete="email" onChange={() => clearFieldErrors('email')} required />
+            <Field error={fieldError('email')} hint="You can use the email from your Buyer account." label="Email address" name="email" type="email" autoComplete="email" onChange={() => clearFieldErrors('email')} required />
             <PhoneField id="mobile" error={fieldError('mobile_e164')} label="Mobile number" name="mobile" onChange={() => clearFieldErrors('mobile_e164')} required />
             <PasswordField error={fieldError('password')} label="Password" name="password" autoComplete="new-password" minLength={12} onChange={() => clearFieldErrors('password', 'password_confirmation')} required />
             <Field error={fieldError('password_confirmation')} label="Confirm password" name="password_confirmation" type="password" autoComplete="new-password" minLength={12} onChange={() => clearFieldErrors('password_confirmation', 'password')} required />
@@ -362,7 +362,7 @@ function InfoPage({ title, children }: { title: string; children: ReactNode }) {
 
 function FeesContent() {
   const policy = useCommissionPolicy(import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1')
-  return <div className="info-copy"><p><strong>Vendor-paid monthly platform commission:</strong> current rate {policy.data?.current?.rateLabel ?? 'unavailable'}. <Link to="/commission-terms">Review the effective Commission Terms</Link>. It applies only to completed materials after Vendor discounts and excluding included materials VAT.</p>{policy.error && <p role="alert">{policy.error} <Button variant="secondary" onClick={policy.reload}>Retry policy</Button></p>}<p>E-wallet transaction fees, Vendor commission liability, monthly settlement, withholding scenarios, refunds, and dispute adjustments remain separate records. Commission and e-wallet transaction fees are explained separately so you can understand each charge.</p></div>
+  return <div className="info-copy"><p><strong>Vendor-paid monthly platform commission:</strong> current rate {policy.data?.current?.rateLabel ?? 'unavailable'}. <Link to="/commission-terms">Review the effective Commission Terms</Link>. It applies only to completed materials after Vendor discounts and excluding included materials VAT.</p>{policy.error && <p role="alert">{policy.error} <Button variant="secondary" onClick={policy.reload}>Retry policy</Button></p>}<p>E-wallet transaction fees, Vendor commission liability, monthly settlement, refunds, and dispute adjustments remain separate records. Commission and e-wallet transaction fees are explained separately so you can understand each charge.</p></div>
 }
 
 function VerificationContent() {

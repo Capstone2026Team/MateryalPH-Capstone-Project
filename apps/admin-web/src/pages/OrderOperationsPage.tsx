@@ -105,7 +105,7 @@ function RefundList({ onChanged, refreshVersion }: { onChanged: () => void; refr
     {notice && <StatusMessage tone={notice.tone}>{notice.text}</StatusMessage>}
     {error ? <ErrorState message={error} onRetry={() => setAttempt(value => value + 1)} /> : rows === null ? <LoadingState /> : rows.length === 0
       ? <EmptyState message="No refunds in this status." />
-      : <ResponsiveRecordList caption="Refund records" rows={rows} columns={columns} rowKey={row => row.id} cardTitle={row => <span className="flex items-start gap-2"><Undo2 size={18} className="mt-0.5 shrink-0 text-action-primary" aria-hidden="true" />{row.orderReference ?? row.statementReference ?? 'Platform fee'}</span>} />}
+      : <ResponsiveRecordList caption="Refund records" rows={rows} columns={columns} rowKey={row => row.id} cardTitle={row => <span className="flex items-start gap-2"><Undo2 size={18} className="mt-0.5 shrink-0 text-text-action" aria-hidden="true" />{row.orderReference ?? row.statementReference ?? 'Platform fee'}</span>} />}
     {(page > 1 || more) && <Pagination page={page} hasMore={more} busy={rows === null} onChange={setPage} />}
   </section>
 }
@@ -147,7 +147,7 @@ function ReimbursementList({ onChanged, refreshVersion }: { onChanged: () => voi
     <div><h2 className="text-lg font-semibold">Cash reimbursement log</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-text-secondary">Track cash returned directly by the Vendor, evidence and Buyer acknowledgment. MateryalPH never moves this money.</p></div>
     {filters}
     {rows.length === 0 ? <EmptyState message="No cash reimbursements." />
-      : <ResponsiveRecordList caption="Cash reimbursement records" rows={rows} columns={columns} rowKey={row => row.id} cardTitle={row => <span className="flex items-start gap-2"><Banknote size={18} className="mt-0.5 shrink-0 text-action-primary" aria-hidden="true" />{row.orderReference}</span>} />}
+      : <ResponsiveRecordList caption="Cash reimbursement records" rows={rows} columns={columns} rowKey={row => row.id} cardTitle={row => <span className="flex items-start gap-2"><Banknote size={18} className="mt-0.5 shrink-0 text-text-action" aria-hidden="true" />{row.orderReference}</span>} />}
     <ConfirmDialog open={target !== null} tone="primary" title="Confirm this cash reimbursement?" confirmLabel="Confirm reimbursement" busy={busy} onCancel={() => setTarget(null)} onConfirm={() => void decide()}>
       <div className="grid gap-3 text-text-strong">
         <p className="text-text-secondary">Use this only after reviewing the Vendor's evidence when the Buyer cannot or does not acknowledge it. The decision and reason are audited.</p>
@@ -184,6 +184,6 @@ function RequestList({ refreshVersion }: { refreshVersion: number }) {
     <div><h2 className="text-lg font-semibold">Cancellation request log</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-text-secondary">Buyer requests during preparation. The Vendor has 24 hours to finalize; an unanswered request is finalized automatically with a full refund.</p></div>
     {filters}
     {rows.length === 0 ? <EmptyState message="No open cancellation requests." />
-      : <ResponsiveRecordList caption="Cancellation request records" rows={rows} columns={columns} rowKey={row => row.id} cardTitle={row => <span className="flex items-start gap-2"><Clock size={18} className="mt-0.5 shrink-0 text-action-primary" aria-hidden="true" />{row.orderReference}</span>} />}
+      : <ResponsiveRecordList caption="Cancellation request records" rows={rows} columns={columns} rowKey={row => row.id} cardTitle={row => <span className="flex items-start gap-2"><Clock size={18} className="mt-0.5 shrink-0 text-text-action" aria-hidden="true" />{row.orderReference}</span>} />}
   </section>
 }

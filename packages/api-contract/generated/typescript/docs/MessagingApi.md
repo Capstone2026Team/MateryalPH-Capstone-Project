@@ -6,11 +6,9 @@ All URIs are relative to */api/v1*
 |------------- | ------------- | -------------|
 | [**archiveChatConversation**](MessagingApi.md#archivechatconversation) | **PUT** /{messagingPortal}/conversations/{conversationId}/archive |  |
 | [**authorizeChatChannel**](MessagingApi.md#authorizechatchannel) | **POST** /{messagingPortal}/messaging/auth |  |
-| [**cancelSiteInspection**](MessagingApi.md#cancelsiteinspection) | **POST** /{messagingPortal}/conversations/{conversationId}/site-inspections/{inspectionId}/cancel |  |
 | [**chooseChatAutomatedResponse**](MessagingApi.md#choosechatautomatedresponse) | **POST** /buyers/conversations/{conversationId}/automated-response |  |
 | [**createConversation**](MessagingApi.md#createconversation) | **POST** /{messagingPortal}/conversations |  |
 | [**decideChatQuotation**](MessagingApi.md#decidechatquotation) | **POST** /{messagingPortal}/conversations/{conversationId}/quotation/{action} |  |
-| [**decideSiteInspection**](MessagingApi.md#decidesiteinspection) | **POST** /{messagingPortal}/conversations/{conversationId}/site-inspections/{inspectionId}/{action} |  |
 | [**downloadChatAttachment**](MessagingApi.md#downloadchatattachment) | **GET** /{messagingPortal}/conversations/{conversationId}/attachments/{attachmentId} |  |
 | [**getAutomatedResponseSettings**](MessagingApi.md#getautomatedresponsesettings) | **GET** /vendor/messaging/automated-response |  |
 | [**getChatAvatar**](MessagingApi.md#getchatavatar) | **GET** /{messagingPortal}/conversations/{conversationId}/avatars/{userId} |  |
@@ -29,7 +27,6 @@ All URIs are relative to */api/v1*
 | [**previewChatQuotationDelivery**](MessagingApi.md#previewchatquotationdelivery) | **POST** /vendor/conversations/{conversationId}/quotation/delivery-plan |  |
 | [**publishChatQuotation**](MessagingApi.md#publishchatquotation) | **POST** /{messagingPortal}/conversations/{conversationId}/quotation/publish |  |
 | [**readChatMessages**](MessagingApi.md#readchatmessages) | **POST** /{messagingPortal}/conversations/{conversationId}/read |  |
-| [**requestSiteInspection**](MessagingApi.md#requestsiteinspection) | **POST** /{messagingPortal}/site-inspections |  |
 | [**restoreChatConversation**](MessagingApi.md#restorechatconversation) | **DELETE** /{messagingPortal}/conversations/{conversationId}/archive |  |
 | [**saveAutomatedResponseSettings**](MessagingApi.md#saveautomatedresponsesettings) | **PUT** /vendor/messaging/automated-response |  |
 | [**saveChatQuotationDraft**](MessagingApi.md#savechatquotationdraft) | **PUT** /{messagingPortal}/conversations/{conversationId}/quotation/draft |  |
@@ -202,91 +199,6 @@ example().catch(console.error);
 | **409** | Recoverable version, deadline, idempotency or stock conflict; re-read the current version |  -  |
 | **422** | Invalid fields or undisclosed NRPC |  -  |
 | **503** | Provider or scanner unavailable; retry safely |  -  |
-
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
-
-
-## cancelSiteInspection
-
-> SiteInspectionListResponse cancelSiteInspection(messagingPortal, conversationId, inspectionId, siteInspectionVersion)
-
-
-
-The Buyer cancels a REQUESTED or SCHEDULED inspection. A stale lock_version returns SITE_INSPECTION_VERSION_CONFLICT; a closed request returns SITE_INSPECTION_CLOSED.
-
-### Example
-
-```ts
-import {
-  Configuration,
-  MessagingApi,
-} from '@materyalph/api-client-ts';
-import type { CancelSiteInspectionRequest } from '@materyalph/api-client-ts';
-
-async function example() {
-  console.log("🚀 Testing @materyalph/api-client-ts SDK...");
-  const config = new Configuration({
-    // Configure HTTP bearer authorization: passportBearer
-    accessToken: "YOUR BEARER TOKEN",
-  });
-  const api = new MessagingApi(config);
-
-  const body = {
-    // 'buyers'
-    messagingPortal: messagingPortal_example,
-    // string
-    conversationId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // string
-    inspectionId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SiteInspectionVersion
-    siteInspectionVersion: ...,
-  } satisfies CancelSiteInspectionRequest;
-
-  try {
-    const data = await api.cancelSiteInspection(body);
-    console.log(data);
-  } catch (error) {
-    console.error(error);
-  }
-}
-
-// Run the test
-example().catch(console.error);
-```
-
-### Parameters
-
-
-| Name | Type | Description  | Notes |
-|------------- | ------------- | ------------- | -------------|
-| **messagingPortal** | `buyers` |  | [Defaults to `undefined`] [Enum: buyers] |
-| **conversationId** | `string` |  | [Defaults to `undefined`] |
-| **inspectionId** | `string` |  | [Defaults to `undefined`] |
-| **siteInspectionVersion** | [SiteInspectionVersion](SiteInspectionVersion.md) |  | |
-
-### Return type
-
-[**SiteInspectionListResponse**](SiteInspectionListResponse.md)
-
-### Authorization
-
-[passportBearer](../README.md#passportBearer)
-
-### HTTP request headers
-
-- **Content-Type**: `application/json`
-- **Accept**: `application/json`
-
-
-### HTTP response details
-| Status code | Description | Response headers |
-|-------------|-------------|------------------|
-| **200** | The conversation\&#39;s current inspections |  -  |
-| **401** | Authentication required |  -  |
-| **403** | Only the Buyer can cancel |  -  |
-| **404** | Conversation or inspection unavailable |  -  |
-| **409** | Stale version or closed inspection |  -  |
-| **422** | Invalid fields |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 
@@ -542,96 +454,6 @@ example().catch(console.error);
 | **409** | Recoverable version, deadline, idempotency or stock conflict; re-read the current version |  -  |
 | **422** | Invalid fields or undisclosed NRPC |  -  |
 | **503** | Provider or scanner unavailable; retry safely |  -  |
-
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
-
-
-## decideSiteInspection
-
-> SiteInspectionListResponse decideSiteInspection(messagingPortal, conversationId, inspectionId, action, siteInspectionDecision)
-
-
-
-Store sales roles (Owner, Store Manager, Store Staff, Customer Service) schedule or reschedule (future scheduled_for), decline (reason) or complete a SCHEDULED inspection with the measured volume in m³. Each change posts a system message and notifies the Buyer. Fulfillment Staff are not sales participants and receive 404. Completing never creates a quotation; the store sends one through the existing quotation flow.
-
-### Example
-
-```ts
-import {
-  Configuration,
-  MessagingApi,
-} from '@materyalph/api-client-ts';
-import type { DecideSiteInspectionRequest } from '@materyalph/api-client-ts';
-
-async function example() {
-  console.log("🚀 Testing @materyalph/api-client-ts SDK...");
-  const config = new Configuration({
-    // To configure API key authorization: accessCookie
-    apiKey: "YOUR API KEY",
-    // To configure API key authorization: webCsrf
-    apiKey: "YOUR API KEY",
-  });
-  const api = new MessagingApi(config);
-
-  const body = {
-    // 'vendor'
-    messagingPortal: messagingPortal_example,
-    // string
-    conversationId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // string
-    inspectionId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // 'schedule' | 'decline' | 'complete'
-    action: action_example,
-    // SiteInspectionDecision
-    siteInspectionDecision: ...,
-  } satisfies DecideSiteInspectionRequest;
-
-  try {
-    const data = await api.decideSiteInspection(body);
-    console.log(data);
-  } catch (error) {
-    console.error(error);
-  }
-}
-
-// Run the test
-example().catch(console.error);
-```
-
-### Parameters
-
-
-| Name | Type | Description  | Notes |
-|------------- | ------------- | ------------- | -------------|
-| **messagingPortal** | `vendor` |  | [Defaults to `undefined`] [Enum: vendor] |
-| **conversationId** | `string` |  | [Defaults to `undefined`] |
-| **inspectionId** | `string` |  | [Defaults to `undefined`] |
-| **action** | `schedule`, `decline`, `complete` |  | [Defaults to `undefined`] [Enum: schedule, decline, complete] |
-| **siteInspectionDecision** | [SiteInspectionDecision](SiteInspectionDecision.md) |  | |
-
-### Return type
-
-[**SiteInspectionListResponse**](SiteInspectionListResponse.md)
-
-### Authorization
-
-[accessCookie](../README.md#accessCookie), [webCsrf](../README.md#webCsrf)
-
-### HTTP request headers
-
-- **Content-Type**: `application/json`
-- **Accept**: `application/json`
-
-
-### HTTP response details
-| Status code | Description | Response headers |
-|-------------|-------------|------------------|
-| **200** | The conversation\&#39;s current inspections |  -  |
-| **401** | Authentication required |  -  |
-| **403** | Role cannot act on sales conversations |  -  |
-| **404** | Conversation or inspection unavailable |  -  |
-| **409** | Stale version (SITE_INSPECTION_VERSION_CONFLICT) or wrong state (SITE_INSPECTION_CLOSED) |  -  |
-| **422** | Invalid fields |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 
@@ -2147,87 +1969,6 @@ example().catch(console.error);
 | **409** | Recoverable version, deadline, idempotency or stock conflict; re-read the current version |  -  |
 | **422** | Invalid fields or undisclosed NRPC |  -  |
 | **503** | Provider or scanner unavailable; retry safely |  -  |
-
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
-
-
-## requestSiteInspection
-
-> SiteInspectionCreatedResponse requestSiteInspection(messagingPortal, idempotencyKey, siteInspectionCreate)
-
-
-
-Free Site Inspection / Estimate for ready-mixed concrete (owner decision 2026-10-16). Instead of stating a volume, the Buyer asks the store to inspect a saved location. The request is posted in the Buyer\&#39;s Item-Based store conversation, whose delivery destination becomes the inspected site, so the store\&#39;s later quotation for the measured volume uses it. Creates no order, hold, reservation or charge. One open request per conversation (SITE_INSPECTION_ALREADY_OPEN); a non-ready-mixed or unavailable listing returns SITE_INSPECTION_UNAVAILABLE. The preferred date is today to 60 days ahead in Asia/Manila. Notes are stored encrypted and shown only to the Buyer and the store\&#39;s sales roles.
-
-### Example
-
-```ts
-import {
-  Configuration,
-  MessagingApi,
-} from '@materyalph/api-client-ts';
-import type { RequestSiteInspectionRequest } from '@materyalph/api-client-ts';
-
-async function example() {
-  console.log("🚀 Testing @materyalph/api-client-ts SDK...");
-  const config = new Configuration({
-    // Configure HTTP bearer authorization: passportBearer
-    accessToken: "YOUR BEARER TOKEN",
-  });
-  const api = new MessagingApi(config);
-
-  const body = {
-    // 'buyers'
-    messagingPortal: messagingPortal_example,
-    // string | Also the inspection identifier; a retry returns the same request.
-    idempotencyKey: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SiteInspectionCreate
-    siteInspectionCreate: ...,
-  } satisfies RequestSiteInspectionRequest;
-
-  try {
-    const data = await api.requestSiteInspection(body);
-    console.log(data);
-  } catch (error) {
-    console.error(error);
-  }
-}
-
-// Run the test
-example().catch(console.error);
-```
-
-### Parameters
-
-
-| Name | Type | Description  | Notes |
-|------------- | ------------- | ------------- | -------------|
-| **messagingPortal** | `buyers` |  | [Defaults to `undefined`] [Enum: buyers] |
-| **idempotencyKey** | `string` | Also the inspection identifier; a retry returns the same request. | [Defaults to `undefined`] |
-| **siteInspectionCreate** | [SiteInspectionCreate](SiteInspectionCreate.md) |  | |
-
-### Return type
-
-[**SiteInspectionCreatedResponse**](SiteInspectionCreatedResponse.md)
-
-### Authorization
-
-[passportBearer](../README.md#passportBearer)
-
-### HTTP request headers
-
-- **Content-Type**: `application/json`
-- **Accept**: `application/json`
-
-
-### HTTP response details
-| Status code | Description | Response headers |
-|-------------|-------------|------------------|
-| **201** | Inspection requested |  -  |
-| **401** | Authentication required |  -  |
-| **403** | Commerce restriction or account access denied |  -  |
-| **409** | An inspection is already open with this store, the destination is locked by an open quotation, or the idempotency key was reused |  -  |
-| **422** | Invalid fields, unavailable listing or location |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 

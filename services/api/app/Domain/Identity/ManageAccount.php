@@ -89,7 +89,7 @@ final class ManageAccount
         return DB::transaction(function () use ($request, $email): array {
             $user = User::query()->whereKey($request->user()->getKey())->lockForUpdate()->firstOrFail();
             $this->recent->require($request);
-            if (User::query()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
+            if (AccountEmail::conflicts($email, $user->account_type)->exists()) {
                 throw new AuthenticationException('EMAIL_CHANGE_UNAVAILABLE', 'This email cannot be used for this change.', 422);
             }
             DB::table('account_email_changes')->where('user_id', $user->getKey())->whereNull('completed_at')->update(['invalidated_at' => now()]);
@@ -122,7 +122,7 @@ final class ManageAccount
             $user = User::query()->whereKey($request->user()->getKey())->lockForUpdate()->firstOrFail();
             $this->recent->require($request);
             $locked = DB::table('account_email_changes')->where('id', $change->id)->lockForUpdate()->first();
-            if ($locked->completed_at !== null || $locked->invalidated_at !== null || now()->greaterThanOrEqualTo($locked->expires_at) || User::query()->whereRaw('LOWER(email) = ?', [$change->normalized_email])->exists()) {
+            if ($locked->completed_at !== null || $locked->invalidated_at !== null || now()->greaterThanOrEqualTo($locked->expires_at) || AccountEmail::conflicts($change->normalized_email, $user->account_type)->exists()) {
                 throw new AuthenticationException('EMAIL_CHANGE_UNAVAILABLE', 'This email change can no longer be completed.', 409);
             }
             $previousEmail = $user->email;

@@ -8,10 +8,14 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:materyalph_api_client/src/api_util.dart';
+import 'package:materyalph_api_client/src/model/change_vendor_xendit_account200_response.dart';
+import 'package:materyalph_api_client/src/model/change_vendor_xendit_account_request.dart';
 import 'package:materyalph_api_client/src/model/date.dart';
 import 'package:materyalph_api_client/src/model/fee_statement_detail_envelope.dart';
 import 'package:materyalph_api_client/src/model/finance_action_result_envelope.dart';
 import 'package:materyalph_api_client/src/model/finance_transaction_list_envelope.dart';
+import 'package:materyalph_api_client/src/model/get_vendor_monthly_earnings200_response.dart';
+import 'package:materyalph_api_client/src/model/get_vendor_xendit_wallet200_response.dart';
 import 'package:materyalph_api_client/src/model/payment_attempt_envelope.dart';
 import 'package:materyalph_api_client/src/model/physical_payment_settings_envelope.dart';
 import 'package:materyalph_api_client/src/model/physical_payment_settings_update.dart';
@@ -20,8 +24,9 @@ import 'package:materyalph_api_client/src/model/statement_payment_request.dart';
 import 'package:materyalph_api_client/src/model/vendor_commission_monitoring_envelope.dart';
 import 'package:materyalph_api_client/src/model/vendor_earnings_envelope.dart';
 import 'package:materyalph_api_client/src/model/vendor_finance_overview_envelope.dart';
-import 'package:materyalph_api_client/src/model/vendor_threshold_payments_envelope.dart';
 import 'package:materyalph_api_client/src/model/vendor_tin_reveal_envelope.dart';
+import 'package:materyalph_api_client/src/model/verify_vendor_xendit_account200_response.dart';
+import 'package:materyalph_api_client/src/model/verify_vendor_xendit_account_request.dart';
 
 class VendorFinanceApi {
 
@@ -110,6 +115,116 @@ class VendorFinanceApi {
     }
 
     return Response<FinanceActionResultEnvelope>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// changeVendorXenditAccount
+  /// Owner-only with vendor.payment.configure, recent account authentication and current PAYMENT_CONFIGURATION authority. Repeats provider and verified-email checks from verifyVendorXenditAccount before taking locks. Requires explicit confirmation, current connection lock_version and Idempotency-Key. Atomically claims the account for this Vendor, changes the current TEST association, audits masked suffixes and sends an Owner-only notice through the post-commit outbox. Historical claims cannot be reused by another Vendor. Existing payment attempts and refunds retain their original provider_account_id; balances are not transferred. Does not migrate accounts at Xendit, collect vendor credentials, enable live-money mode or modify payment/refund history. No-store response. Six requests per minute.
+  ///
+  /// Parameters:
+  /// * [idempotencyKey]
+  /// * [changeVendorXenditAccountRequest]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ChangeVendorXenditAccount200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ChangeVendorXenditAccount200Response>> changeVendorXenditAccount({
+    required String idempotencyKey,
+    required ChangeVendorXenditAccountRequest changeVendorXenditAccountRequest,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/vendor/finance/xendit-account';
+    final _options = Options(
+      method: r'PUT',
+      headers: <String, dynamic>{
+        r'Idempotency-Key': idempotencyKey,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'accessCookie',
+            'keyName': 'mp_access',
+            'where': '',
+          },{
+            'type': 'apiKey',
+            'name': 'webCsrf',
+            'keyName': 'X-CSRF-Token',
+            'where': 'header',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(ChangeVendorXenditAccountRequest);
+      _bodyData = _serializers.serialize(changeVendorXenditAccountRequest, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ChangeVendorXenditAccount200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(ChangeVendorXenditAccount200Response),
+      ) as ChangeVendorXenditAccount200Response;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ChangeVendorXenditAccount200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -431,11 +546,11 @@ class VendorFinanceApi {
   }
 
   /// getVendorEarnings
-  /// Owner-only FIN-11 Earnings with separate sales, confirmed online refunds, net online collections, charges, simulated CWT and commission. Confirmed refunds adjust the original payment and assessment date buckets; pending and failed refunds leave collections unchanged. Posted provider charges, CWT and FIN-04A thresholds remain unchanged; estimated remittance cash deducts confirmed refunds without deducting refunds already included in the assessment twice.
+  /// Owner-only operational earnings. Online collections equal verified payment principal minus completed principal refunds, using the original payment date in Asia/Manila. Pending or failed refunds remain counted. Buyer-paid processing fees, physical receipts, commercial sales, VAT and monthly commission charges are separate. Trends and previous-period comparisons use the same sources and dates as their totals.
   ///
   /// Parameters:
-  /// * [from] - Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. Net sales use the order first-confirmation timestamp; online collections paid_at; physical collections recorded_at; remittances created_at; commission earned_at and approved credit approved_at; estimates created_at; unpaid statements issued_on. Taxpayer thresholds are never recalculated by this view.
-  /// * [to] - Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. Net sales use the order first-confirmation timestamp; online collections paid_at; physical collections recorded_at; remittances created_at; commission earned_at and approved credit approved_at; estimates created_at; unpaid statements issued_on. Taxpayer thresholds are never recalculated by this view.
+  /// * [from] - Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. Net sales use the order first-confirmation timestamp; online collections paid_at; physical collections recorded_at; commission earned_at and approved credit approved_at; estimates created_at; unpaid statements issued_on. Completed principal refunds reduce the original payment-date collection.
+  /// * [to] - Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. Net sales use the order first-confirmation timestamp; online collections paid_at; physical collections recorded_at; commission earned_at and approved credit approved_at; estimates created_at; unpaid statements issued_on. Completed principal refunds reduce the original payment-date collection.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -700,7 +815,7 @@ class VendorFinanceApi {
   }
 
   /// getVendorFinanceOverview
-  /// Owner-only. Separate Xendit connection, Vendor Tax Profile summary, withholding arrangement (Production assignment unconfirmed), FIN-04A threshold panel, Commission Terms, online channels, physical payments and refund capability. Every simulated figure is DEMO.
+  /// Owner-only. Separate Xendit connection, Vendor Tax Profile summary arrangement (Production assignment unconfirmed), FIN-04A threshold panel, Commission Terms, online channels, physical payments and refund capability. Every simulated figure is DEMO.
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -784,11 +899,11 @@ class VendorFinanceApi {
     );
   }
 
-  /// listVendorThresholdPayments
-  /// Owner-only paginated retained payments from the current taxpayer-year POSTED merchant assessments. Completed full principal refunds are omitted; completed partial refunds reduce the returned principal, fee and collection amounts once. Pending and failed refunds do not reduce amounts. Totals describe current retained payments, not a rewrite of the posted annual tax basis or crossed-threshold status. Own-store order references only; other stores sharing the taxpayer are aggregate-only without identities. VOIDED assessments, other years, direct COD and In-Store cash are excluded. Read-only TEST records.
+  /// getVendorMonthlyEarnings
+  /// Owner-only calendar-year collections, independent of overview date filters and Xendit connection or balance. Returns twelve months in Asia/Manila, including zero-activity months. Each total equals verified online order principal less completed principal refunds by original paid_at, plus recorded physical COLLECTION receipts by recorded_at, using the Finance overview sources. Physical receipts exclude unconfirmed and cancelled orders. Online balance credits are counted only as online payments, never as physical receipts. Pending and failed refunds, Buyer processing fees, platform-fee payments and late captures are excluded. Commission is billed separately. payment_count counts online payments plus physical collection records. This TEST operational report makes no provider calls and changes no financial records. Response is no-store.
   ///
   /// Parameters:
-  /// * [page]
+  /// * [year] - Calendar year in Asia/Manila; defaults to the current year.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -796,10 +911,10 @@ class VendorFinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [VendorThresholdPaymentsEnvelope] as data
+  /// Returns a [Future] containing a [Response] with a [GetVendorMonthlyEarnings200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<VendorThresholdPaymentsEnvelope>> listVendorThresholdPayments({
-    int? page = 1,
+  Future<Response<GetVendorMonthlyEarnings200Response>> getVendorMonthlyEarnings({
+    int? year,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -807,7 +922,7 @@ class VendorFinanceApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/vendor/finance/threshold-payments';
+    final _path = r'/vendor/finance/monthly-earnings';
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
@@ -833,7 +948,7 @@ class VendorFinanceApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (page != null) r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
+      if (year != null) r'year': encodeQueryParameter(_serializers, year, const FullType(int)),
     };
 
     final _response = await _dio.request<Object>(
@@ -845,14 +960,14 @@ class VendorFinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    VendorThresholdPaymentsEnvelope? _responseData;
+    GetVendorMonthlyEarnings200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
       _responseData = rawResponse == null ? null : _serializers.deserialize(
         rawResponse,
-        specifiedType: const FullType(VendorThresholdPaymentsEnvelope),
-      ) as VendorThresholdPaymentsEnvelope;
+        specifiedType: const FullType(GetVendorMonthlyEarnings200Response),
+      ) as GetVendorMonthlyEarnings200Response;
 
     } catch (error, stackTrace) {
       throw DioException(
@@ -864,7 +979,99 @@ class VendorFinanceApi {
       );
     }
 
-    return Response<VendorThresholdPaymentsEnvelope>(
+    return Response<GetVendorMonthlyEarnings200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// getVendorXenditWallet
+  /// Owner-only read of the existing Store Setup Xendit TEST sub-account CASH balance in PHP. The account comes exclusively from the authenticated Vendor association, never request input. Unconnected accounts and provider failures have a null balance, never a calculated fallback or zero. Returns exactly twelve monthly earnings records for the requested calendar year in Asia/Manila, including zero-activity months. Earnings are verified online order principal by original paid_at, less completed principal refunds; exclude processing fees, cash, platform-fee payments and late captures. Monthly activity is independent of the current provider balance. Owner-only allowlisted account metadata is included. This read does not create accounts, withdraw funds or alter payment/refund records. Response is no-store.
+  ///
+  /// Parameters:
+  /// * [year] - Calendar year in Asia/Manila; defaults to the current year.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [GetVendorXenditWallet200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<GetVendorXenditWallet200Response>> getVendorXenditWallet({
+    int? year,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/vendor/finance/xendit-wallet';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'accessCookie',
+            'keyName': 'mp_access',
+            'where': '',
+          },{
+            'type': 'apiKey',
+            'name': 'webCsrf',
+            'keyName': 'X-CSRF-Token',
+            'where': 'header',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (year != null) r'year': encodeQueryParameter(_serializers, year, const FullType(int)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    GetVendorXenditWallet200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(GetVendorXenditWallet200Response),
+      ) as GetVendorXenditWallet200Response;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<GetVendorXenditWallet200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -877,15 +1084,15 @@ class VendorFinanceApi {
   }
 
   /// listVendorTransactions
-  /// Owner-only read-only Transaction History (former Wallet label). PAYMENTS is the unified list of payments and their recorded remittance/withholding assessments, with unlinked historical assessments retained as separate records. No balance, wallet or escrow.
+  /// Owner-only, paginated transaction history. PAYMENTS includes online payment attempts and physical payment obligations; successful payments show principal, completed principal refunds and net collected principal. Buyer-paid processing fees remain separate. STATEMENTS and REFUNDS preserve their independent records and filters. No remittance assessment or tax deduction fields are returned.
   ///
   /// Parameters:
   /// * [tab]
   /// * [page]
   /// * [status] - Payments tab only; ignored by every other tab. Each value matches the status badge a Payments row shows. PAID has no refund activity; LATE_CAPTURE covers every late-captured payment awaiting or after its refund; PENDING is any attempt not yet settled. PHYSICAL_* values select Cash on Delivery / In-Store obligations: COLLECTED (nothing remains), PARTIAL (part recorded), TO_RECORD (delivered or picked up, no cash recorded yet), AWAITING (before handover), RELEASED (cancelled unpaid).
   /// * [statementState] - STATEMENTS only; ignored by other tabs. PAID selects fully paid statements. NOT_PAID selects every other published state, including voided statements. Omit for all published statements. Filtered before pagination and export bounds; dates refer to statement issue dates.
-  /// * [from] - Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. PAYMENTS paid_at with created_at fallback; PHYSICAL recorded_at; REMITTANCES created_at; STATEMENTS issued_on; REFUNDS created_at; TAX_DOCUMENTS period_end.
-  /// * [to] - Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. PAYMENTS paid_at with created_at fallback; PHYSICAL recorded_at; REMITTANCES created_at; STATEMENTS issued_on; REFUNDS created_at; TAX_DOCUMENTS period_end.
+  /// * [from] - Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. PAYMENTS paid_at with created_at fallback; PHYSICAL recorded_at; STATEMENTS issued_on; REFUNDS created_at.
+  /// * [to] - Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. PAYMENTS paid_at with created_at fallback; PHYSICAL recorded_at; STATEMENTS issued_on; REFUNDS created_at.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -984,7 +1191,7 @@ class VendorFinanceApi {
   }
 
   /// payVendorFeeStatement
-  /// Owner-only PLATFORM_FEE_PAYMENT to the platform TEST account, 45-minute attempt, optional installment amount. No auto debit or split. Open attempts are reconciled first.
+  /// Owner-only PLATFORM_FEE_PAYMENT to the platform TEST account, 45-minute attempt, optional installment amount. No auto debit or split. A bill is payable only after its period_end day has ended in Asia/Manila; an early request returns COMMISSION_MONTH_NOT_ENDED (409). Open attempts are reconciled first.
   ///
   /// Parameters:
   /// * [statementId]
@@ -1096,15 +1303,15 @@ class VendorFinanceApi {
   }
 
   /// recordVendorPhysicalPayment
-  /// Owner, Store Manager or Store Staff (payments.record_physical) record cash received with private evidence. Partial collection leaves an outstanding balance; never above it; never an online success.
+  /// Owner, Store Manager or Store Staff (payments.record_physical) record cash received with optional private receipt evidence. Partial collection leaves an outstanding balance; never above it; never an online success.
   ///
   /// Parameters:
   /// * [orderId]
   /// * [idempotencyKey]
   /// * [amountCentavos]
-  /// * [file] - Private receipt evidence: JPG, PNG, WebP or PDF up to 10 MB; scanned fail-closed.
   /// * [receivedAt]
   /// * [note]
+  /// * [file] - Optional private receipt evidence: JPG, PNG, WebP or PDF up to 10 MB; scanned fail-closed.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1118,9 +1325,9 @@ class VendorFinanceApi {
     required String orderId,
     required String idempotencyKey,
     required int amountCentavos,
-    required MultipartFile file,
     DateTime? receivedAt,
     String? note,
+    MultipartFile? file,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1162,7 +1369,7 @@ class VendorFinanceApi {
         r'amount_centavos': encodeFormParameter(_serializers, amountCentavos, const FullType(int)),
         if (receivedAt != null) r'received_at': encodeFormParameter(_serializers, receivedAt, const FullType(DateTime)),
         if (note != null) r'note': encodeFormParameter(_serializers, note, const FullType(String)),
-        r'file': file,
+        if (file != null) r'file': file,
       });
 
     } catch(error, stackTrace) {
@@ -1485,6 +1692,113 @@ class VendorFinanceApi {
     }
 
     return Response<PhysicalPaymentSettingsEnvelope>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// verifyVendorXenditAccount
+  /// Owner-only with vendor.payment.configure and current PAYMENT_CONFIGURATION authority. Verifies an existing Philippine MANAGED account through the server TEST platform key. The account must already be linked to this platform by Xendit, ready (provider LIVE in TEST), and use the Owner&#39;s verified email or the verified store email. Denies another Vendor&#39;s current or historical account. No account creation, provider migration or local association change occurs. Login alone does not authorize access. Returns only allowlisted metadata after eligibility succeeds. Throttled to six requests per minute and never cached.
+  ///
+  /// Parameters:
+  /// * [verifyVendorXenditAccountRequest]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [VerifyVendorXenditAccount200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<VerifyVendorXenditAccount200Response>> verifyVendorXenditAccount({
+    required VerifyVendorXenditAccountRequest verifyVendorXenditAccountRequest,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/vendor/finance/xendit-account/verify';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'accessCookie',
+            'keyName': 'mp_access',
+            'where': '',
+          },{
+            'type': 'apiKey',
+            'name': 'webCsrf',
+            'keyName': 'X-CSRF-Token',
+            'where': 'header',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(VerifyVendorXenditAccountRequest);
+      _bodyData = _serializers.serialize(verifyVendorXenditAccountRequest, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    VerifyVendorXenditAccount200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(VerifyVendorXenditAccount200Response),
+      ) as VerifyVendorXenditAccount200Response;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<VerifyVendorXenditAccount200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

@@ -1,7 +1,7 @@
 
 # CancellationPlan
 
-FIN-07 amounts from the original frozen allocations. Vendor withholding, commission and provider deductions never reduce a Buyer refund.
+Refund amounts use the original frozen allocations. Vendor commission and provider deductions never reduce a Buyer refund.
 
 ## Properties
 

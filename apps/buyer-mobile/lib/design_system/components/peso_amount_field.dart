@@ -95,7 +95,7 @@ class PesoAmountField extends StatelessWidget {
       prefixText: '₱ ',
       prefixStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
         fontWeight: FontWeight.w400,
-        color: BuyerTheme.muted,
+        color: BuyerTheme.of(context).muted,
       ),
       helper: _Readout(controller: controller, helperText: helperText),
     ),
@@ -123,7 +123,7 @@ class _Readout extends StatelessWidget {
               child: Text(
                 '≈ $scale pesos',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: BuyerTheme.action,
+                  color: BuyerTheme.of(context).action,
                   fontWeight: FontWeight.w500,
                 ),
               ),

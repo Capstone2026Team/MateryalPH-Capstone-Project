@@ -33,28 +33,28 @@ class ProductRatingSummary extends StatelessWidget {
           children: [
             Text(
               count == 0 ? 'New' : average ?? '—',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w700,
-                color: BuyerTheme.action,
+                color: BuyerTheme.of(context).action,
               ),
             ),
-            const Icon(
+            Icon(
               LucideIcons.star,
               size: 18,
-              color: BuyerTheme.action,
+              color: BuyerTheme.of(context).action,
               fill: 1,
             ),
           ],
         ),
         Text(
           '$count rating${count == 1 ? '' : 's'}',
-          style: const TextStyle(fontSize: 12, color: BuyerTheme.ink),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).ink),
         ),
         if (soldLabel != null)
           Text(
             soldLabel!,
-            style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
           ),
       ],
     );
@@ -73,9 +73,9 @@ class ProductRatingSummary extends StatelessWidget {
                     width: 14,
                     child: Text(
                       '$stars',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                   ),
@@ -87,8 +87,8 @@ class ProductRatingSummary extends StatelessWidget {
                           : ((distribution[stars] ?? 0) / count).clamp(0, 1),
                       minHeight: 6,
                       borderRadius: BorderRadius.circular(4),
-                      backgroundColor: BuyerTheme.brandSoft,
-                      color: BuyerTheme.action,
+                      backgroundColor: BuyerTheme.of(context).brandSoft,
+                      color: BuyerTheme.of(context).action,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -97,9 +97,9 @@ class ProductRatingSummary extends StatelessWidget {
                     child: Text(
                       '${distribution[stars] ?? 0}',
                       textAlign: TextAlign.end,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                   ),
@@ -131,9 +131,13 @@ class ProductRatingSummary extends StatelessWidget {
           },
         ),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'Product Quality from verified purchases. Separate from the seller’s score.',
-          style: TextStyle(fontSize: 12, height: 1.5, color: BuyerTheme.muted),
+          style: TextStyle(
+            fontSize: 12,
+            height: 1.5,
+            color: BuyerTheme.of(context).muted,
+          ),
         ),
       ],
     );
@@ -175,22 +179,22 @@ class ProductReviewCard extends StatelessWidget {
         if (comment != null && comment!.trim().isNotEmpty)
           Text(
             comment!,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               height: 1.5,
-              color: BuyerTheme.ink,
+              color: BuyerTheme.of(context).ink,
             ),
           )
         else
-          const Text(
+          Text(
             'Rated this product',
-            style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
           ),
         if (variantLabel != null && variantLabel!.isNotEmpty) ...[
           const SizedBox(height: 6),
           Text(
             variantLabel!,
-            style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
           ),
         ],
         const SizedBox(height: 12),
@@ -210,13 +214,19 @@ class ProductReviewCard extends StatelessWidget {
                 message: timestampDetails ?? timestamp!,
                 child: Text(
                   timestamp!,
-                  style: const TextStyle(fontSize: 11, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
               ),
             if (edited)
-              const Text(
+              Text(
                 'Edited',
-                style: TextStyle(fontSize: 11, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
           ],
         ),
@@ -226,7 +236,7 @@ class ProductReviewCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        border: Border.all(color: BuyerTheme.brandSoft),
+        border: Border.all(color: BuyerTheme.of(context).brandSoft),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -234,19 +244,19 @@ class ProductReviewCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 LucideIcons.badgeCheck,
                 size: 14,
-                color: BuyerTheme.action,
+                color: BuyerTheme.of(context).action,
               ),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
                   '$displayName · Verified purchase',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                   ),
                 ),
               ),
@@ -254,10 +264,10 @@ class ProductReviewCard extends StatelessWidget {
                 tooltip: 'Report review by $displayName',
                 constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                 onPressed: onReport,
-                icon: const Icon(
+                icon: Icon(
                   LucideIcons.flag,
                   size: 16,
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
               ),
             ],
@@ -327,7 +337,7 @@ class ReviewMediaTile extends StatelessWidget {
     child: AspectRatio(
       aspectRatio: 1,
       child: Material(
-        color: BuyerTheme.canvas,
+        color: BuyerTheme.of(context).canvas,
         borderRadius: BorderRadius.circular(8),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -341,8 +351,11 @@ class ReviewMediaTile extends StatelessWidget {
                   fit: BoxFit.cover,
                   cacheWidth: 256,
                   excludeFromSemantics: true,
-                  errorBuilder: (_, _, _) => const Center(
-                    child: Icon(LucideIcons.imageOff, color: BuyerTheme.muted),
+                  errorBuilder: (_, _, _) => Center(
+                    child: Icon(
+                      LucideIcons.imageOff,
+                      color: BuyerTheme.of(context).muted,
+                    ),
                   ),
                 )
               else
@@ -363,7 +376,7 @@ class ReviewMediaTile extends StatelessWidget {
                                   ? LucideIcons.circlePlay
                                   : LucideIcons.image,
                               size: 32,
-                              color: BuyerTheme.action,
+                              color: BuyerTheme.of(context).action,
                             ),
                             const SizedBox(height: 4),
                             Text(
@@ -372,9 +385,9 @@ class ReviewMediaTile extends StatelessWidget {
                                   : video
                                   ? 'Play video'
                                   : 'Photo',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: BuyerTheme.muted,
+                                color: BuyerTheme.of(context).muted,
                               ),
                             ),
                           ],

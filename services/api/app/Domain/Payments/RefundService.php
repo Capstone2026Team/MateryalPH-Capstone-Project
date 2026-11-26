@@ -6,9 +6,8 @@ namespace App\Domain\Payments;
 
 use App\Domain\Disputes\DisputeRemedyService;
 use App\Domain\Finance\FinanceNotifier;
+use App\Domain\Finance\FinanceReviewItems;
 use App\Domain\Finance\FinancialLedgerService;
-use App\Domain\Finance\RemittanceAssessmentService;
-use App\Domain\Finance\WithholdingThresholdService;
 use App\Domain\Identity\AuthenticationException;
 use App\Domain\Operations\OutboxPublisher;
 use App\Domain\Orders\OrderActor;
@@ -42,9 +41,8 @@ final class RefundService
         private readonly OrderNotifier $notifier,
         private readonly FinanceNotifier $finance,
         private readonly FinancialLedgerService $ledger,
-        private readonly WithholdingThresholdService $review,
+        private readonly FinanceReviewItems $review,
         private readonly OutboxPublisher $outbox,
-        private readonly RemittanceAssessmentService $assessments,
     ) {}
 
     /** One aggregate per original capture: multiple instructions never multiply payment totals. */
@@ -207,21 +205,21 @@ final class RefundService
                 ], $correlationId);
                 $organization = DB::table('fee_statements')->where('id', $refund->fee_statement_id)->value('vendor_organization_id');
                 if ($organization !== null) {
-                    $this->finance->owner((string) $organization, 'Platform fee credit refunded', 'The payment provider processed the refund of ₱'.WithholdingThresholdService::pesos((int) $refund->amount_centavos)
+                    $this->finance->owner((string) $organization, 'Platform fee credit refunded', 'The payment provider processed the refund of ₱'.FinanceReviewItems::pesos((int) $refund->amount_centavos)
                         .' to the original platform-fee payment method (TEST — no real money moved). Arrival time depends on the payment channel.', true, 'FEE_STATEMENT', (string) $refund->fee_statement_id);
                 }
 
                 return 'REFUNDED';
             }
             if ($refund->source_payment_id !== null) {
-                $this->assessments->voidFullyRefundedCollection((string) $refund->source_payment_id, $correlationId);
+
             }
             if ($order !== null) {
                 $order = $this->syncOrder($order, OrderActor::system($correlationId), (string) $refund->trigger);
                 $order = $this->disputeRemedy($order, $refundId, $correlationId);
-                $this->notifier->buyer($order, 'Refund processed for order '.$order->reference, 'The payment provider processed your refund of ₱'.WithholdingThresholdService::pesos((int) $refund->amount_centavos)
+                $this->notifier->buyer($order, 'Refund processed for order '.$order->reference, 'The payment provider processed your refund of ₱'.FinanceReviewItems::pesos((int) $refund->amount_centavos)
                     .' to your original payment method (TEST — no real money moved). '.self::arrivalNote($refund));
-                $this->notifier->vendor($order, 'Refund processed for order '.$order->reference, 'The payment provider processed the Buyer refund of ₱'.WithholdingThresholdService::pesos((int) $refund->amount_centavos).'.', ['OWNER', 'STORE_MANAGER']);
+                $this->notifier->vendor($order, 'Refund processed for order '.$order->reference, 'The payment provider processed the Buyer refund of ₱'.FinanceReviewItems::pesos((int) $refund->amount_centavos).'.', ['OWNER', 'STORE_MANAGER']);
             }
 
             return 'REFUNDED';
@@ -245,17 +243,17 @@ final class RefundService
             $payment = DB::table('payments')->where('id', $refund->source_payment_id)->first();
             $organization = self::organizationOf($refund, $payment);
             $this->review->reviewItem('TEST', $organization, 'REFUND_EXCEPTION', (string) $refund->id, $safe.':ATTEMPT_'.$attempt,
-                'A '.strtolower(str_replace('_', ' ', (string) $refund->trigger)).' refund of ₱'.WithholdingThresholdService::pesos((int) $refund->amount_centavos).' failed ('.$safe.'). It stays visible until an authorized retry after funding or capability is resolved; it was never treated as completed.',
+                'A '.strtolower(str_replace('_', ' ', (string) $refund->trigger)).' refund of ₱'.FinanceReviewItems::pesos((int) $refund->amount_centavos).' failed ('.$safe.'). It stays visible until an authorized retry after funding or capability is resolved; it was never treated as completed.',
                 ['amount_centavos' => (int) $refund->amount_centavos, 'attempt' => $attempt], ['failure_code' => $safe], 'REFUND');
             if ($organization !== null) {
-                $this->finance->owner($organization, 'Refund failed — action required', 'A refund of ₱'.WithholdingThresholdService::pesos((int) $refund->amount_centavos).' could not be completed ('.$safe.'). '
+                $this->finance->owner($organization, 'Refund failed — action required', 'A refund of ₱'.FinanceReviewItems::pesos((int) $refund->amount_centavos).' could not be completed ('.$safe.'). '
                     .'Resolve funding in your Xendit TEST account, then retry the refund from the order. The Buyer is not asked to pay again.', true, $refund->order_id === null ? 'FEE_STATEMENT' : 'ORDER',
                     (string) ($refund->order_id ?? $refund->fee_statement_id));
             }
             if ($order !== null) {
                 $order = $this->syncOrder($order, OrderActor::system($correlationId), 'REFUND_FAILED');
                 $order = $this->disputeRemedy($order, $refundId, $correlationId);
-                $this->notifier->buyer($order, 'Refund delayed for order '.$order->reference, 'Your refund of ₱'.WithholdingThresholdService::pesos((int) $refund->amount_centavos)
+                $this->notifier->buyer($order, 'Refund delayed for order '.$order->reference, 'Your refund of ₱'.FinanceReviewItems::pesos((int) $refund->amount_centavos)
                     .' could not be completed yet. It stays open and will be retried to your original payment method. You do not need to pay again.');
             }
 

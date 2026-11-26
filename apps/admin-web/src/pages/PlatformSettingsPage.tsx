@@ -76,7 +76,7 @@ function SettingEditor({ setting, onSaved, onClose }: { setting: PlatformSetting
       <div className="rounded-control border border-border-default bg-surface-canvas p-4"><FactList columns={1} facts={[{ label: 'Applies to', value: setting.appliesTo }, { label: 'Validation rule', value: setting.validationRule }]} /></div>
       <ReasonedDecisionForm title="New value" target={setting.label} version={setting.version} before={<SettingValue value={unit(setting.value)} muted />} after={<SettingValue value={unit(draft)} />} submitLabel="Save new version" busy={busy} error={error} conflict={conflict} onReload={() => window.location.reload()} minReason={10} maxReason={500} onSubmit={reason => void save(reason)}>
         <ValueEditor settingKey={setting.key} value={draft} path={[]} errors={fields} onChange={(path, value) => setDraft((current: unknown) => setAt(current, path, value))} />
-        {total !== null && <p aria-live="polite" className={`rounded-control border px-3 py-2 text-sm font-semibold ${total === 100 ? 'border-status-success/30 bg-green-50 text-status-success' : 'border-status-error/30 bg-red-50 text-status-error'}`}>Total: {total}% {total === 100 ? '(valid)' : '— the weights must total exactly 100%'}</p>}
+        {total !== null && <p aria-live="polite" className={`rounded-control border px-3 py-2 text-sm font-semibold ${total === 100 ? 'border-status-success/30 bg-status-success-surface text-success-strong' : 'border-status-error/30 bg-status-error-surface text-status-error'}`}>Total: {total}% {total === 100 ? '(valid)' : '— the weights must total exactly 100%'}</p>}
       </ReasonedDecisionForm>
     </div>
     {dialog}
@@ -109,7 +109,7 @@ export function AdminPlatformSettingsPage() {
     <PageHeader eyebrow="Platform" title="Platform Settings" description="Versioned, non-secret operational defaults. Each change records your reason, the previous value and a correlation ID, and applies to new records only."
       actions={<Button variant="secondary" disabled={settings.loading} onClick={settings.retry}><RefreshCw size={16} aria-hidden="true" />Refresh</Button>} />
     <InfoNote>Credentials, provider keys, LIVE commerce, VPS weights, the radius values and any NRPC cap are not settings. Changing a value requires the Platform Settings permission and identity verification.</InfoNote>
-    {saved && <p role="status" className="flex items-start gap-3 rounded-control border border-status-success/30 bg-green-50 px-4 py-3 text-sm text-green-900"><CheckCircle2 size={18} className="mt-0.5 shrink-0" aria-hidden="true" />{saved}</p>}
+    {saved && <p role="status" className="flex items-start gap-3 rounded-control border border-status-success/30 bg-status-success-surface px-4 py-3 text-sm text-status-success-text"><CheckCircle2 size={18} className="mt-0.5 shrink-0" aria-hidden="true" />{saved}</p>}
     {settings.error ? <ErrorState message={settings.error} onRetry={settings.retry} /> : !settings.data ? <LoadingState /> : <>
       {!settings.data.canManage && <p className="text-sm text-text-secondary">You can view settings. Changing them requires the Platform Settings management permission.</p>}
       {groups.map(([group, items]) => <section key={group} aria-labelledby={`group-${group}`} className="space-y-4">

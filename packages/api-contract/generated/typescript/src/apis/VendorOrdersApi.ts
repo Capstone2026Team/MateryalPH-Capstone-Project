@@ -541,7 +541,7 @@ export class VendorOrdersApi extends runtime.BaseAPI {
     }
 
     /**
-     * Status-filtered order workspace for the current organization (NEW, WAITING_ON_BUYER, AWAITING_PAYMENT, CONFIRMED, CLOSED). Fulfillment Staff never see requests before confirmation and payment conditions. Search matches Order ID or Buyer name.
+     * Status-filtered order workspace for the current organization (NEW, WAITING_ON_BUYER, AWAITING_PAYMENT, CONFIRMED, CLOSED). Fulfillment Staff never see requests before confirmation and payment conditions. Search matches Order ID or Buyer name. Buyer identity includes the current private version-bound profile_photo_path for the order card, or null when unavailable. Photo reads retain order-view authorization and do not grant delivery phone/contact access.
      */
     async listVendorOrdersRaw(requestParameters: ListVendorOrdersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OrderListEnvelope>> {
         const requestOptions = await this.listVendorOrdersRequestOpts(requestParameters);
@@ -551,7 +551,7 @@ export class VendorOrdersApi extends runtime.BaseAPI {
     }
 
     /**
-     * Status-filtered order workspace for the current organization (NEW, WAITING_ON_BUYER, AWAITING_PAYMENT, CONFIRMED, CLOSED). Fulfillment Staff never see requests before confirmation and payment conditions. Search matches Order ID or Buyer name.
+     * Status-filtered order workspace for the current organization (NEW, WAITING_ON_BUYER, AWAITING_PAYMENT, CONFIRMED, CLOSED). Fulfillment Staff never see requests before confirmation and payment conditions. Search matches Order ID or Buyer name. Buyer identity includes the current private version-bound profile_photo_path for the order card, or null when unavailable. Photo reads retain order-view authorization and do not grant delivery phone/contact access.
      */
     async listVendorOrders(requestParameters: ListVendorOrdersRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OrderListEnvelope> {
         const response = await this.listVendorOrdersRaw(requestParameters, initOverrides);

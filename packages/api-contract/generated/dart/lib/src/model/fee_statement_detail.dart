@@ -6,6 +6,7 @@
 import 'package:materyalph_api_client/src/model/payment_channel_option.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:materyalph_api_client/src/model/payment_attempt.dart';
+import 'package:materyalph_api_client/src/model/commission_statement_tax_breakdown.dart';
 import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -15,6 +16,8 @@ part 'fee_statement_detail.g.dart';
 /// FeeStatementDetail
 ///
 /// Properties:
+/// * [taxBreakdown]
+/// * [payable] - True only for an issued or partially paid bill with a positive outstanding amount after its period_end day ends in Asia/Manila.
 /// * [id]
 /// * [reference]
 /// * [state]
@@ -35,6 +38,13 @@ part 'fee_statement_detail.g.dart';
 /// * [channels]
 @BuiltValue()
 abstract class FeeStatementDetail implements Built<FeeStatementDetail, FeeStatementDetailBuilder> {
+  @BuiltValueField(wireName: r'tax_breakdown')
+  CommissionStatementTaxBreakdown? get taxBreakdown;
+
+  /// True only for an issued or partially paid bill with a positive outstanding amount after its period_end day ends in Asia/Manila.
+  @BuiltValueField(wireName: r'payable')
+  bool get payable;
+
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -112,6 +122,16 @@ class _$FeeStatementDetailSerializer implements PrimitiveSerializer<FeeStatement
     FeeStatementDetail object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'tax_breakdown';
+    yield object.taxBreakdown == null ? null : serializers.serialize(
+      object.taxBreakdown,
+      specifiedType: const FullType.nullable(CommissionStatementTaxBreakdown),
+    );
+    yield r'payable';
+    yield serializers.serialize(
+      object.payable,
+      specifiedType: const FullType(bool),
+    );
     yield r'id';
     yield serializers.serialize(
       object.id,
@@ -225,6 +245,21 @@ class _$FeeStatementDetailSerializer implements PrimitiveSerializer<FeeStatement
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'tax_breakdown':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(CommissionStatementTaxBreakdown),
+          ) as CommissionStatementTaxBreakdown?;
+          if (valueDes == null) continue;
+          result.taxBreakdown.replace(valueDes);
+          break;
+        case r'payable':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.payable = valueDes;
+          break;
         case r'id':
           final valueDes = serializers.deserialize(
             value,

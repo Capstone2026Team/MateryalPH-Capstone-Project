@@ -14,6 +14,16 @@
 
 import * as runtime from '../runtime';
 import {
+    type ChangeVendorXenditAccount200Response,
+    ChangeVendorXenditAccount200ResponseFromJSON,
+    ChangeVendorXenditAccount200ResponseToJSON,
+} from '../models/ChangeVendorXenditAccount200Response';
+import {
+    type ChangeVendorXenditAccountRequest,
+    ChangeVendorXenditAccountRequestFromJSON,
+    ChangeVendorXenditAccountRequestToJSON,
+} from '../models/ChangeVendorXenditAccountRequest';
+import {
     type ErrorEnvelope,
     ErrorEnvelopeFromJSON,
     ErrorEnvelopeToJSON,
@@ -33,6 +43,16 @@ import {
     FinanceTransactionListEnvelopeFromJSON,
     FinanceTransactionListEnvelopeToJSON,
 } from '../models/FinanceTransactionListEnvelope';
+import {
+    type GetVendorMonthlyEarnings200Response,
+    GetVendorMonthlyEarnings200ResponseFromJSON,
+    GetVendorMonthlyEarnings200ResponseToJSON,
+} from '../models/GetVendorMonthlyEarnings200Response';
+import {
+    type GetVendorXenditWallet200Response,
+    GetVendorXenditWallet200ResponseFromJSON,
+    GetVendorXenditWallet200ResponseToJSON,
+} from '../models/GetVendorXenditWallet200Response';
 import {
     type PaymentAttemptEnvelope,
     PaymentAttemptEnvelopeFromJSON,
@@ -74,15 +94,20 @@ import {
     VendorFinanceOverviewEnvelopeToJSON,
 } from '../models/VendorFinanceOverviewEnvelope';
 import {
-    type VendorThresholdPaymentsEnvelope,
-    VendorThresholdPaymentsEnvelopeFromJSON,
-    VendorThresholdPaymentsEnvelopeToJSON,
-} from '../models/VendorThresholdPaymentsEnvelope';
-import {
     type VendorTinRevealEnvelope,
     VendorTinRevealEnvelopeFromJSON,
     VendorTinRevealEnvelopeToJSON,
 } from '../models/VendorTinRevealEnvelope';
+import {
+    type VerifyVendorXenditAccount200Response,
+    VerifyVendorXenditAccount200ResponseFromJSON,
+    VerifyVendorXenditAccount200ResponseToJSON,
+} from '../models/VerifyVendorXenditAccount200Response';
+import {
+    type VerifyVendorXenditAccountRequest,
+    VerifyVendorXenditAccountRequestFromJSON,
+    VerifyVendorXenditAccountRequestToJSON,
+} from '../models/VerifyVendorXenditAccountRequest';
 
 export interface ApproveVendorOnlineBalanceRequest {
     /**
@@ -93,6 +118,17 @@ export interface ApproveVendorOnlineBalanceRequest {
      *
      */
     idempotencyKey: string;
+}
+
+export interface ChangeVendorXenditAccountOperationRequest {
+    /**
+     *
+     */
+    idempotencyKey: string;
+    /**
+     *
+     */
+    changeVendorXenditAccountRequest: ChangeVendorXenditAccountRequest;
 }
 
 export interface ConfirmVendorHandoverCashRequest {
@@ -146,11 +182,11 @@ export interface GetVendorCommissionMonitoringRequest {
 
 export interface GetVendorEarningsRequest {
     /**
-     * Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. Net sales use the order first-confirmation timestamp; online collections paid_at; physical collections recorded_at; remittances created_at; commission earned_at and approved credit approved_at; estimates created_at; unpaid statements issued_on. Taxpayer thresholds are never recalculated by this view.
+     * Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. Net sales use the order first-confirmation timestamp; online collections paid_at; physical collections recorded_at; commission earned_at and approved credit approved_at; estimates created_at; unpaid statements issued_on. Completed principal refunds reduce the original payment-date collection.
      */
     from?: Date;
     /**
-     * Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. Net sales use the order first-confirmation timestamp; online collections paid_at; physical collections recorded_at; remittances created_at; commission earned_at and approved credit approved_at; estimates created_at; unpaid statements issued_on. Taxpayer thresholds are never recalculated by this view.
+     * Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. Net sales use the order first-confirmation timestamp; online collections paid_at; physical collections recorded_at; commission earned_at and approved credit approved_at; estimates created_at; unpaid statements issued_on. Completed principal refunds reduce the original payment-date collection.
      */
     to?: Date;
 }
@@ -169,11 +205,18 @@ export interface GetVendorFeeStatementRequest {
     statementId: string;
 }
 
-export interface ListVendorThresholdPaymentsRequest {
+export interface GetVendorMonthlyEarningsRequest {
     /**
-     *
+     * Calendar year in Asia/Manila; defaults to the current year.
      */
-    page?: number;
+    year?: number;
+}
+
+export interface GetVendorXenditWalletRequest {
+    /**
+     * Calendar year in Asia/Manila; defaults to the current year.
+     */
+    year?: number;
 }
 
 export interface ListVendorTransactionsRequest {
@@ -194,11 +237,11 @@ export interface ListVendorTransactionsRequest {
      */
     statementState?: ListVendorTransactionsStatementStateEnum;
     /**
-     * Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. PAYMENTS paid_at with created_at fallback; PHYSICAL recorded_at; REMITTANCES created_at; STATEMENTS issued_on; REFUNDS created_at; TAX_DOCUMENTS period_end.
+     * Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. PAYMENTS paid_at with created_at fallback; PHYSICAL recorded_at; STATEMENTS issued_on; REFUNDS created_at.
      */
     from?: Date;
     /**
-     * Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. PAYMENTS paid_at with created_at fallback; PHYSICAL recorded_at; REMITTANCES created_at; STATEMENTS issued_on; REFUNDS created_at; TAX_DOCUMENTS period_end.
+     * Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. PAYMENTS paid_at with created_at fallback; PHYSICAL recorded_at; STATEMENTS issued_on; REFUNDS created_at.
      */
     to?: Date;
 }
@@ -232,10 +275,6 @@ export interface RecordVendorPhysicalPaymentRequest {
      */
     amountCentavos: number;
     /**
-     * Private receipt evidence: JPG, PNG, WebP or PDF up to 10 MB; scanned fail-closed.
-     */
-    file: Blob;
-    /**
      *
      */
     receivedAt?: Date;
@@ -243,6 +282,10 @@ export interface RecordVendorPhysicalPaymentRequest {
      *
      */
     note?: string;
+    /**
+     * Optional private receipt evidence: JPG, PNG, WebP or PDF up to 10 MB; scanned fail-closed.
+     */
+    file?: Blob;
 }
 
 export interface RefreshVendorFeePaymentRequest {
@@ -257,6 +300,13 @@ export interface UpdateVendorPhysicalPaymentsRequest {
      *
      */
     physicalPaymentSettingsUpdate: PhysicalPaymentSettingsUpdate;
+}
+
+export interface VerifyVendorXenditAccountOperationRequest {
+    /**
+     *
+     */
+    verifyVendorXenditAccountRequest: VerifyVendorXenditAccountRequest;
 }
 
 /**
@@ -321,6 +371,68 @@ export class VendorFinanceApi extends runtime.BaseAPI {
      */
     async approveVendorOnlineBalance(requestParameters: ApproveVendorOnlineBalanceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FinanceActionResultEnvelope> {
         const response = await this.approveVendorOnlineBalanceRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for changeVendorXenditAccount without sending the request
+     */
+    async changeVendorXenditAccountRequestOpts(requestParameters: ChangeVendorXenditAccountOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['idempotencyKey'] == null) {
+            throw new runtime.RequiredError(
+                'idempotencyKey',
+                'Required parameter "idempotencyKey" was null or undefined when calling changeVendorXenditAccount().'
+            );
+        }
+
+        if (requestParameters['changeVendorXenditAccountRequest'] == null) {
+            throw new runtime.RequiredError(
+                'changeVendorXenditAccountRequest',
+                'Required parameter "changeVendorXenditAccountRequest" was null or undefined when calling changeVendorXenditAccount().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (requestParameters['idempotencyKey'] != null) {
+            headerParameters['Idempotency-Key'] = String(requestParameters['idempotencyKey']);
+        }
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["X-CSRF-Token"] = await this.configuration.apiKey("X-CSRF-Token"); // webCsrf authentication
+        }
+
+
+        let urlPath = `/vendor/finance/xendit-account`;
+
+        return {
+            path: urlPath,
+            method: 'PUT',
+            headers: headerParameters,
+            query: queryParameters,
+            body: ChangeVendorXenditAccountRequestToJSON(requestParameters['changeVendorXenditAccountRequest']),
+        };
+    }
+
+    /**
+     * Owner-only with vendor.payment.configure, recent account authentication and current PAYMENT_CONFIGURATION authority. Repeats provider and verified-email checks from verifyVendorXenditAccount before taking locks. Requires explicit confirmation, current connection lock_version and Idempotency-Key. Atomically claims the account for this Vendor, changes the current TEST association, audits masked suffixes and sends an Owner-only notice through the post-commit outbox. Historical claims cannot be reused by another Vendor. Existing payment attempts and refunds retain their original provider_account_id; balances are not transferred. Does not migrate accounts at Xendit, collect vendor credentials, enable live-money mode or modify payment/refund history. No-store response. Six requests per minute.
+     */
+    async changeVendorXenditAccountRaw(requestParameters: ChangeVendorXenditAccountOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ChangeVendorXenditAccount200Response>> {
+        const requestOptions = await this.changeVendorXenditAccountRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ChangeVendorXenditAccount200ResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * Owner-only with vendor.payment.configure, recent account authentication and current PAYMENT_CONFIGURATION authority. Repeats provider and verified-email checks from verifyVendorXenditAccount before taking locks. Requires explicit confirmation, current connection lock_version and Idempotency-Key. Atomically claims the account for this Vendor, changes the current TEST association, audits masked suffixes and sends an Owner-only notice through the post-commit outbox. Historical claims cannot be reused by another Vendor. Existing payment attempts and refunds retain their original provider_account_id; balances are not transferred. Does not migrate accounts at Xendit, collect vendor credentials, enable live-money mode or modify payment/refund history. No-store response. Six requests per minute.
+     */
+    async changeVendorXenditAccount(requestParameters: ChangeVendorXenditAccountOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ChangeVendorXenditAccount200Response> {
+        const response = await this.changeVendorXenditAccountRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -558,7 +670,7 @@ export class VendorFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * Owner-only FIN-11 Earnings with separate sales, confirmed online refunds, net online collections, charges, simulated CWT and commission. Confirmed refunds adjust the original payment and assessment date buckets; pending and failed refunds leave collections unchanged. Posted provider charges, CWT and FIN-04A thresholds remain unchanged; estimated remittance cash deducts confirmed refunds without deducting refunds already included in the assessment twice.
+     * Owner-only operational earnings. Online collections equal verified payment principal minus completed principal refunds, using the original payment date in Asia/Manila. Pending or failed refunds remain counted. Buyer-paid processing fees, physical receipts, commercial sales, VAT and monthly commission charges are separate. Trends and previous-period comparisons use the same sources and dates as their totals.
      */
     async getVendorEarningsRaw(requestParameters: GetVendorEarningsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<VendorEarningsEnvelope>> {
         const requestOptions = await this.getVendorEarningsRequestOpts(requestParameters);
@@ -568,7 +680,7 @@ export class VendorFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * Owner-only FIN-11 Earnings with separate sales, confirmed online refunds, net online collections, charges, simulated CWT and commission. Confirmed refunds adjust the original payment and assessment date buckets; pending and failed refunds leave collections unchanged. Posted provider charges, CWT and FIN-04A thresholds remain unchanged; estimated remittance cash deducts confirmed refunds without deducting refunds already included in the assessment twice.
+     * Owner-only operational earnings. Online collections equal verified payment principal minus completed principal refunds, using the original payment date in Asia/Manila. Pending or failed refunds remain counted. Buyer-paid processing fees, physical receipts, commercial sales, VAT and monthly commission charges are separate. Trends and previous-period comparisons use the same sources and dates as their totals.
      */
     async getVendorEarnings(requestParameters: GetVendorEarningsRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<VendorEarningsEnvelope> {
         const response = await this.getVendorEarningsRaw(requestParameters, initOverrides);
@@ -697,7 +809,7 @@ export class VendorFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * Owner-only. Separate Xendit connection, Vendor Tax Profile summary, withholding arrangement (Production assignment unconfirmed), FIN-04A threshold panel, Commission Terms, online channels, physical payments and refund capability. Every simulated figure is DEMO.
+     * Owner-only. Separate Xendit connection, Vendor Tax Profile summary arrangement (Production assignment unconfirmed), FIN-04A threshold panel, Commission Terms, online channels, physical payments and refund capability. Every simulated figure is DEMO.
      */
     async getVendorFinanceOverviewRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<VendorFinanceOverviewEnvelope>> {
         const requestOptions = await this.getVendorFinanceOverviewRequestOpts();
@@ -707,7 +819,7 @@ export class VendorFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * Owner-only. Separate Xendit connection, Vendor Tax Profile summary, withholding arrangement (Production assignment unconfirmed), FIN-04A threshold panel, Commission Terms, online channels, physical payments and refund capability. Every simulated figure is DEMO.
+     * Owner-only. Separate Xendit connection, Vendor Tax Profile summary arrangement (Production assignment unconfirmed), FIN-04A threshold panel, Commission Terms, online channels, physical payments and refund capability. Every simulated figure is DEMO.
      */
     async getVendorFinanceOverview(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<VendorFinanceOverviewEnvelope> {
         const response = await this.getVendorFinanceOverviewRaw(initOverrides);
@@ -715,13 +827,13 @@ export class VendorFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * Creates request options for listVendorThresholdPayments without sending the request
+     * Creates request options for getVendorMonthlyEarnings without sending the request
      */
-    async listVendorThresholdPaymentsRequestOpts(requestParameters: ListVendorThresholdPaymentsRequest): Promise<runtime.RequestOpts> {
+    async getVendorMonthlyEarningsRequestOpts(requestParameters: GetVendorMonthlyEarningsRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
-        if (requestParameters['page'] != null) {
-            queryParameters['page'] = requestParameters['page'];
+        if (requestParameters['year'] != null) {
+            queryParameters['year'] = requestParameters['year'];
         }
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -731,7 +843,7 @@ export class VendorFinanceApi extends runtime.BaseAPI {
         }
 
 
-        let urlPath = `/vendor/finance/threshold-payments`;
+        let urlPath = `/vendor/finance/monthly-earnings`;
 
         return {
             path: urlPath,
@@ -742,20 +854,65 @@ export class VendorFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * Owner-only paginated retained payments from the current taxpayer-year POSTED merchant assessments. Completed full principal refunds are omitted; completed partial refunds reduce the returned principal, fee and collection amounts once. Pending and failed refunds do not reduce amounts. Totals describe current retained payments, not a rewrite of the posted annual tax basis or crossed-threshold status. Own-store order references only; other stores sharing the taxpayer are aggregate-only without identities. VOIDED assessments, other years, direct COD and In-Store cash are excluded. Read-only TEST records.
+     * Owner-only calendar-year collections, independent of overview date filters and Xendit connection or balance. Returns twelve months in Asia/Manila, including zero-activity months. Each total equals verified online order principal less completed principal refunds by original paid_at, plus recorded physical COLLECTION receipts by recorded_at, using the Finance overview sources. Physical receipts exclude unconfirmed and cancelled orders. Online balance credits are counted only as online payments, never as physical receipts. Pending and failed refunds, Buyer processing fees, platform-fee payments and late captures are excluded. Commission is billed separately. payment_count counts online payments plus physical collection records. This TEST operational report makes no provider calls and changes no financial records. Response is no-store.
      */
-    async listVendorThresholdPaymentsRaw(requestParameters: ListVendorThresholdPaymentsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<VendorThresholdPaymentsEnvelope>> {
-        const requestOptions = await this.listVendorThresholdPaymentsRequestOpts(requestParameters);
+    async getVendorMonthlyEarningsRaw(requestParameters: GetVendorMonthlyEarningsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetVendorMonthlyEarnings200Response>> {
+        const requestOptions = await this.getVendorMonthlyEarningsRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
-        return new runtime.JSONApiResponse(response, (jsonValue) => VendorThresholdPaymentsEnvelopeFromJSON(jsonValue));
+        return new runtime.JSONApiResponse(response, (jsonValue) => GetVendorMonthlyEarnings200ResponseFromJSON(jsonValue));
     }
 
     /**
-     * Owner-only paginated retained payments from the current taxpayer-year POSTED merchant assessments. Completed full principal refunds are omitted; completed partial refunds reduce the returned principal, fee and collection amounts once. Pending and failed refunds do not reduce amounts. Totals describe current retained payments, not a rewrite of the posted annual tax basis or crossed-threshold status. Own-store order references only; other stores sharing the taxpayer are aggregate-only without identities. VOIDED assessments, other years, direct COD and In-Store cash are excluded. Read-only TEST records.
+     * Owner-only calendar-year collections, independent of overview date filters and Xendit connection or balance. Returns twelve months in Asia/Manila, including zero-activity months. Each total equals verified online order principal less completed principal refunds by original paid_at, plus recorded physical COLLECTION receipts by recorded_at, using the Finance overview sources. Physical receipts exclude unconfirmed and cancelled orders. Online balance credits are counted only as online payments, never as physical receipts. Pending and failed refunds, Buyer processing fees, platform-fee payments and late captures are excluded. Commission is billed separately. payment_count counts online payments plus physical collection records. This TEST operational report makes no provider calls and changes no financial records. Response is no-store.
      */
-    async listVendorThresholdPayments(requestParameters: ListVendorThresholdPaymentsRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<VendorThresholdPaymentsEnvelope> {
-        const response = await this.listVendorThresholdPaymentsRaw(requestParameters, initOverrides);
+    async getVendorMonthlyEarnings(requestParameters: GetVendorMonthlyEarningsRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<GetVendorMonthlyEarnings200Response> {
+        const response = await this.getVendorMonthlyEarningsRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for getVendorXenditWallet without sending the request
+     */
+    async getVendorXenditWalletRequestOpts(requestParameters: GetVendorXenditWalletRequest): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        if (requestParameters['year'] != null) {
+            queryParameters['year'] = requestParameters['year'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["X-CSRF-Token"] = await this.configuration.apiKey("X-CSRF-Token"); // webCsrf authentication
+        }
+
+
+        let urlPath = `/vendor/finance/xendit-wallet`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Owner-only read of the existing Store Setup Xendit TEST sub-account CASH balance in PHP. The account comes exclusively from the authenticated Vendor association, never request input. Unconnected accounts and provider failures have a null balance, never a calculated fallback or zero. Returns exactly twelve monthly earnings records for the requested calendar year in Asia/Manila, including zero-activity months. Earnings are verified online order principal by original paid_at, less completed principal refunds; exclude processing fees, cash, platform-fee payments and late captures. Monthly activity is independent of the current provider balance. Owner-only allowlisted account metadata is included. This read does not create accounts, withdraw funds or alter payment/refund records. Response is no-store.
+     */
+    async getVendorXenditWalletRaw(requestParameters: GetVendorXenditWalletRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetVendorXenditWallet200Response>> {
+        const requestOptions = await this.getVendorXenditWalletRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => GetVendorXenditWallet200ResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * Owner-only read of the existing Store Setup Xendit TEST sub-account CASH balance in PHP. The account comes exclusively from the authenticated Vendor association, never request input. Unconnected accounts and provider failures have a null balance, never a calculated fallback or zero. Returns exactly twelve monthly earnings records for the requested calendar year in Asia/Manila, including zero-activity months. Earnings are verified online order principal by original paid_at, less completed principal refunds; exclude processing fees, cash, platform-fee payments and late captures. Monthly activity is independent of the current provider balance. Owner-only allowlisted account metadata is included. This read does not create accounts, withdraw funds or alter payment/refund records. Response is no-store.
+     */
+    async getVendorXenditWallet(requestParameters: GetVendorXenditWalletRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<GetVendorXenditWallet200Response> {
+        const response = await this.getVendorXenditWalletRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -807,7 +964,7 @@ export class VendorFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * Owner-only read-only Transaction History (former Wallet label). PAYMENTS is the unified list of payments and their recorded remittance/withholding assessments, with unlinked historical assessments retained as separate records. No balance, wallet or escrow.
+     * Owner-only, paginated transaction history. PAYMENTS includes online payment attempts and physical payment obligations; successful payments show principal, completed principal refunds and net collected principal. Buyer-paid processing fees remain separate. STATEMENTS and REFUNDS preserve their independent records and filters. No remittance assessment or tax deduction fields are returned.
      */
     async listVendorTransactionsRaw(requestParameters: ListVendorTransactionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<FinanceTransactionListEnvelope>> {
         const requestOptions = await this.listVendorTransactionsRequestOpts(requestParameters);
@@ -817,7 +974,7 @@ export class VendorFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * Owner-only read-only Transaction History (former Wallet label). PAYMENTS is the unified list of payments and their recorded remittance/withholding assessments, with unlinked historical assessments retained as separate records. No balance, wallet or escrow.
+     * Owner-only, paginated transaction history. PAYMENTS includes online payment attempts and physical payment obligations; successful payments show principal, completed principal refunds and net collected principal. Buyer-paid processing fees remain separate. STATEMENTS and REFUNDS preserve their independent records and filters. No remittance assessment or tax deduction fields are returned.
      */
     async listVendorTransactions(requestParameters: ListVendorTransactionsRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FinanceTransactionListEnvelope> {
         const response = await this.listVendorTransactionsRaw(requestParameters, initOverrides);
@@ -877,7 +1034,7 @@ export class VendorFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * Owner-only PLATFORM_FEE_PAYMENT to the platform TEST account, 45-minute attempt, optional installment amount. No auto debit or split. Open attempts are reconciled first.
+     * Owner-only PLATFORM_FEE_PAYMENT to the platform TEST account, 45-minute attempt, optional installment amount. No auto debit or split. A bill is payable only after its period_end day has ended in Asia/Manila; an early request returns COMMISSION_MONTH_NOT_ENDED (409). Open attempts are reconciled first.
      */
     async payVendorFeeStatementRaw(requestParameters: PayVendorFeeStatementRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PaymentAttemptEnvelope>> {
         const requestOptions = await this.payVendorFeeStatementRequestOpts(requestParameters);
@@ -887,7 +1044,7 @@ export class VendorFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * Owner-only PLATFORM_FEE_PAYMENT to the platform TEST account, 45-minute attempt, optional installment amount. No auto debit or split. Open attempts are reconciled first.
+     * Owner-only PLATFORM_FEE_PAYMENT to the platform TEST account, 45-minute attempt, optional installment amount. No auto debit or split. A bill is payable only after its period_end day has ended in Asia/Manila; an early request returns COMMISSION_MONTH_NOT_ENDED (409). Open attempts are reconciled first.
      */
     async payVendorFeeStatement(requestParameters: PayVendorFeeStatementRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PaymentAttemptEnvelope> {
         const response = await this.payVendorFeeStatementRaw(requestParameters, initOverrides);
@@ -916,13 +1073,6 @@ export class VendorFinanceApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'amountCentavos',
                 'Required parameter "amountCentavos" was null or undefined when calling recordVendorPhysicalPayment().'
-            );
-        }
-
-        if (requestParameters['file'] == null) {
-            throw new runtime.RequiredError(
-                'file',
-                'Required parameter "file" was null or undefined when calling recordVendorPhysicalPayment().'
             );
         }
 
@@ -984,7 +1134,7 @@ export class VendorFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * Owner, Store Manager or Store Staff (payments.record_physical) record cash received with private evidence. Partial collection leaves an outstanding balance; never above it; never an online success.
+     * Owner, Store Manager or Store Staff (payments.record_physical) record cash received with optional private receipt evidence. Partial collection leaves an outstanding balance; never above it; never an online success.
      */
     async recordVendorPhysicalPaymentRaw(requestParameters: RecordVendorPhysicalPaymentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PhysicalPaymentSummaryEnvelope>> {
         const requestOptions = await this.recordVendorPhysicalPaymentRequestOpts(requestParameters);
@@ -994,7 +1144,7 @@ export class VendorFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * Owner, Store Manager or Store Staff (payments.record_physical) record cash received with private evidence. Partial collection leaves an outstanding balance; never above it; never an online success.
+     * Owner, Store Manager or Store Staff (payments.record_physical) record cash received with optional private receipt evidence. Partial collection leaves an outstanding balance; never above it; never an online success.
      */
     async recordVendorPhysicalPayment(requestParameters: RecordVendorPhysicalPaymentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PhysicalPaymentSummaryEnvelope> {
         const response = await this.recordVendorPhysicalPaymentRaw(requestParameters, initOverrides);
@@ -1142,6 +1292,57 @@ export class VendorFinanceApi extends runtime.BaseAPI {
         return await response.value();
     }
 
+    /**
+     * Creates request options for verifyVendorXenditAccount without sending the request
+     */
+    async verifyVendorXenditAccountRequestOpts(requestParameters: VerifyVendorXenditAccountOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['verifyVendorXenditAccountRequest'] == null) {
+            throw new runtime.RequiredError(
+                'verifyVendorXenditAccountRequest',
+                'Required parameter "verifyVendorXenditAccountRequest" was null or undefined when calling verifyVendorXenditAccount().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["X-CSRF-Token"] = await this.configuration.apiKey("X-CSRF-Token"); // webCsrf authentication
+        }
+
+
+        let urlPath = `/vendor/finance/xendit-account/verify`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: VerifyVendorXenditAccountRequestToJSON(requestParameters['verifyVendorXenditAccountRequest']),
+        };
+    }
+
+    /**
+     * Owner-only with vendor.payment.configure and current PAYMENT_CONFIGURATION authority. Verifies an existing Philippine MANAGED account through the server TEST platform key. The account must already be linked to this platform by Xendit, ready (provider LIVE in TEST), and use the Owner\'s verified email or the verified store email. Denies another Vendor\'s current or historical account. No account creation, provider migration or local association change occurs. Login alone does not authorize access. Returns only allowlisted metadata after eligibility succeeds. Throttled to six requests per minute and never cached.
+     */
+    async verifyVendorXenditAccountRaw(requestParameters: VerifyVendorXenditAccountOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<VerifyVendorXenditAccount200Response>> {
+        const requestOptions = await this.verifyVendorXenditAccountRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => VerifyVendorXenditAccount200ResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * Owner-only with vendor.payment.configure and current PAYMENT_CONFIGURATION authority. Verifies an existing Philippine MANAGED account through the server TEST platform key. The account must already be linked to this platform by Xendit, ready (provider LIVE in TEST), and use the Owner\'s verified email or the verified store email. Denies another Vendor\'s current or historical account. No account creation, provider migration or local association change occurs. Login alone does not authorize access. Returns only allowlisted metadata after eligibility succeeds. Throttled to six requests per minute and never cached.
+     */
+    async verifyVendorXenditAccount(requestParameters: VerifyVendorXenditAccountOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<VerifyVendorXenditAccount200Response> {
+        const response = await this.verifyVendorXenditAccountRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
 }
 
 /**
@@ -1150,10 +1351,8 @@ export class VendorFinanceApi extends runtime.BaseAPI {
 export const ExportVendorTransactionsTabEnum = {
     Payments: 'PAYMENTS',
     Physical: 'PHYSICAL',
-    Remittances: 'REMITTANCES',
     Statements: 'STATEMENTS',
     Refunds: 'REFUNDS',
-    TaxDocuments: 'TAX_DOCUMENTS',
 } as const;
 export type ExportVendorTransactionsTabEnum = typeof ExportVendorTransactionsTabEnum[keyof typeof ExportVendorTransactionsTabEnum];
 /**
@@ -1190,10 +1389,8 @@ export type ExportVendorTransactionsStatementStateEnum = typeof ExportVendorTran
 export const ListVendorTransactionsTabEnum = {
     Payments: 'PAYMENTS',
     Physical: 'PHYSICAL',
-    Remittances: 'REMITTANCES',
     Statements: 'STATEMENTS',
     Refunds: 'REFUNDS',
-    TaxDocuments: 'TAX_DOCUMENTS',
 } as const;
 export type ListVendorTransactionsTabEnum = typeof ListVendorTransactionsTabEnum[keyof typeof ListVendorTransactionsTabEnum];
 /**

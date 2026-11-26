@@ -3,7 +3,18 @@
  * (VITE_GOOGLE_MAPS_BROWSER_KEY), never a backend secret. A failed or timed-out load rejects so callers fall back
  * to their accessible list or tile view instead of hanging.
  */
+import { darkMapStyles } from '../../design-tokens/map-styles'
+
 type MapsWindow = Window & { google?: { maps?: unknown }; materyalMapsReady?: () => void }
+
+/** Apply presentation changes to the existing map, preserving camera and selection. */
+export function watchGoogleMapTheme(map: { setOptions?: (options: Record<string, unknown>) => void }) {
+  const apply = () => map.setOptions?.({ styles: document.documentElement.dataset.theme === 'dark' ? darkMapStyles : [] })
+  apply()
+  const observer = new MutationObserver(apply)
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+  return () => observer.disconnect()
+}
 
 const SCRIPT_ID = 'materyalph-google-maps-browser-script'
 let loading: Promise<unknown> | undefined

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Operations;
 
 use App\Domain\Enforcement\EnforcementService;
+use App\Domain\Finance\FinanceReviewItems;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -76,8 +77,9 @@ final class OperationsQueueService
                 '/order-operations', 'Physical reimbursements tracked separately from online refunds.');
         }
         if ($has('finance.view')) {
-            $add('finance_reviews', 'Finance work items', 'Finance', DB::table('finance_review_items')->where('state', 'OPEN')->count(), DB::table('finance_review_items')->where('state', 'OPEN')->min('created_at'),
-                '/finance', 'Reconciliation exceptions, threshold reviews, overlaps and fee proposals (DEMO — simulation).');
+            $reviews = DB::table('finance_review_items')->whereIn('kind', FinanceReviewItems::ACTIVE_KINDS)->where('state', 'OPEN');
+            $add('finance_reviews', 'Finance work items', 'Finance', (clone $reviews)->count(), (clone $reviews)->min('created_at'),
+                '/finance', 'Payment, refund and commission exceptions requiring review.');
         }
         if ($has('integrations.view')) {
             $counts = JobHealthService::counts();

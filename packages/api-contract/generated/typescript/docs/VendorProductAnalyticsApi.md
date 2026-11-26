@@ -12,7 +12,7 @@ All URIs are relative to */api/v1*
 
 ## getVendorProductAnalytics
 
-> VendorProductAnalyticsEnvelope getVendorProductAnalytics(days, from, to, sort, page)
+> VendorProductAnalyticsEnvelope getVendorProductAnalytics(days, allTime, from, to, sort, page)
 
 
 
@@ -40,6 +40,8 @@ async function example() {
   const body = {
     // 7 | 30 | 90 (optional)
     days: 56,
+    // boolean | All recorded activity for the caller\'s store through today in Asia/Manila, starting with its earliest recorded product view, product order request or surviving confirmed product sale. With no activity, returns today with zero measures. Cannot be combined with days, from or to; conflicting filters return 422 ANALYTICS_DATE_RANGE_INVALID. This mode is not limited to 366 days. No previous-period comparison applies. Forecasts, unusual days and co-ordering retain their independent 90-day history. (optional)
+    allTime: true,
     // Date | Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history. (optional)
     from: 2013-10-20,
     // Date | Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history. (optional)
@@ -67,7 +69,8 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **days** | `7`, `30`, `90` |  | [Optional] [Defaults to `30`] [Enum: 7, 30, 90] |
+| **days** | `7`, `30`, `90` |  | [Optional] [Defaults to `undefined`] [Enum: 7, 30, 90] |
+| **allTime** | `boolean` | All recorded activity for the caller\&#39;s store through today in Asia/Manila, starting with its earliest recorded product view, product order request or surviving confirmed product sale. With no activity, returns today with zero measures. Cannot be combined with days, from or to; conflicting filters return 422 ANALYTICS_DATE_RANGE_INVALID. This mode is not limited to 366 days. No previous-period comparison applies. Forecasts, unusual days and co-ordering retain their independent 90-day history. | [Optional] [Defaults to `false`] |
 | **from** | `Date` | Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history. | [Optional] [Defaults to `undefined`] |
 | **to** | `Date` | Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history. | [Optional] [Defaults to `undefined`] |
 | **sort** | `views`, `orders`, `conversion`, `value` |  | [Optional] [Defaults to `&#39;views&#39;`] [Enum: views, orders, conversion, value] |
@@ -100,7 +103,7 @@ example().catch(console.error);
 
 ## getVendorProductAnalyticsDetail
 
-> VendorProductAnalyticsDetailEnvelope getVendorProductAnalyticsDetail(listingId, days, from, to)
+> VendorProductAnalyticsDetailEnvelope getVendorProductAnalyticsDetail(listingId, days, allTime, from, to)
 
 
 
@@ -130,6 +133,8 @@ async function example() {
     listingId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // 7 | 30 | 90 (optional)
     days: 56,
+    // boolean | All recorded activity for the caller\'s store through today in Asia/Manila, starting with its earliest recorded product view, product order request or surviving confirmed product sale. With no activity, returns today with zero measures. Cannot be combined with days, from or to; conflicting filters return 422 ANALYTICS_DATE_RANGE_INVALID. This mode is not limited to 366 days. No previous-period comparison applies. Forecasts, unusual days and co-ordering retain their independent 90-day history. (optional)
+    allTime: true,
     // Date | Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history. (optional)
     from: 2013-10-20,
     // Date | Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history. (optional)
@@ -154,7 +159,8 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **listingId** | `string` |  | [Defaults to `undefined`] |
-| **days** | `7`, `30`, `90` |  | [Optional] [Defaults to `30`] [Enum: 7, 30, 90] |
+| **days** | `7`, `30`, `90` |  | [Optional] [Defaults to `undefined`] [Enum: 7, 30, 90] |
+| **allTime** | `boolean` | All recorded activity for the caller\&#39;s store through today in Asia/Manila, starting with its earliest recorded product view, product order request or surviving confirmed product sale. With no activity, returns today with zero measures. Cannot be combined with days, from or to; conflicting filters return 422 ANALYTICS_DATE_RANGE_INVALID. This mode is not limited to 366 days. No previous-period comparison applies. Forecasts, unusual days and co-ordering retain their independent 90-day history. | [Optional] [Defaults to `false`] |
 | **from** | `Date` | Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history. | [Optional] [Defaults to `undefined`] |
 | **to** | `Date` | Inclusive Asia/Manila calendar date (up to 366 days in all). Views use the view day; orders use their first confirmation day; forecasts and co-ordering keep an independent 90-day history. | [Optional] [Defaults to `undefined`] |
 

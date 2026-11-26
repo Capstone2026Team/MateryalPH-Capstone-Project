@@ -23,7 +23,7 @@
 .mp-queue-surface > footer { padding: 0 16px 12px; }
 .mp-queue-section-links { display: flex; flex-wrap: wrap; gap: 0 20px; min-width: 0; border-block: 1px solid var(--mp-color-border-default); }
 .mp-queue-section-links a { display: flex; min-height: 44px; align-items: center; color: var(--mp-color-text-secondary); font-size: 12px; font-weight: 500; }
-.mp-queue-section-links a:hover { color: var(--mp-color-action-primary); }
+.mp-queue-section-links a:hover { color: var(--mp-color-text-action); }
 .mp-queue-section-links a:focus-visible { outline: 2px solid var(--mp-color-focus-ring); outline-offset: 2px; }
 .mp-queue-workspace :is(section[id], aside[id]) { scroll-margin-top: 16px; }
 .mp-queue-workspace [role="region"][tabindex="0"]:focus-visible { outline: 2px solid var(--mp-color-focus-ring); outline-offset: -2px; }

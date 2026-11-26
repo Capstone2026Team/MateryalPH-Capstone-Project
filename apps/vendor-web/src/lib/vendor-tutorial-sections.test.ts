@@ -35,11 +35,11 @@ test('a Finance or Products feature tour continues through its authorized relate
 
 test('user listings, invoice identifiers, chat names and closed chart tables are never tutorial topics', () => {
   document.body.innerHTML = `<main id="main-content"><h1>Products</h1><ul><li class="mp-product-listing"><h3>PRIVATE VENDOR PRODUCT</h3></li></ul>
-    <section class="mp-dashboard-panel"><header><h2>Deductions and commission</h2></header><details><summary>View as table</summary><div><table><caption>Deductions and commission per day</caption></table></div></details></section>
+    <section class="mp-dashboard-panel"><header><h2>Sales and collections</h2></header><details><summary>View as table</summary><div><table><caption>Sales and collections per day</caption></table></div></details></section>
     <section class="mp-invoice-sheet" aria-label="Invoice details"><h2>PRIVATE ORDER NUMBER</h2></section>
     <div class="chat-thread"><h2>PRIVATE BUYER NAME</h2></div></main>`
   const steps = collectVendorGuideSteps(dashboard)
-  expect(steps.map(step => step.title)).toEqual(['Dashboard', 'Deductions and commission', 'Invoice details', 'Conversation and quotations'])
+  expect(steps.map(step => step.title)).toEqual(['Dashboard', 'Sales and collections', 'Invoice details', 'Conversation and quotations'])
   expect(JSON.stringify(steps)).not.toContain('PRIVATE')
 })
 
@@ -69,13 +69,13 @@ test('page collection includes each metric, graph, section and search while excl
 })
 
 test('preparing a chapter selects only its existing tab and never invokes a save or commercial action', async () => {
-  document.body.innerHTML = `<main id="main-content" data-vendor-guide-path="/dashboard"><h1>Dashboard</h1><div role="tablist" aria-label="Workspace sections"><button role="tab" aria-selected="false">Traffic &amp; Volume</button></div><section aria-label="Demand funnel"><h2>Demand funnel</h2></section><button id="save">Save</button></main>`
+  document.body.innerHTML = `<main id="main-content" data-vendor-guide-path="/dashboard"><h1>Dashboard</h1><div role="tablist" aria-label="Workspace sections"><button role="tab" aria-selected="false">Traffic &amp; Volume</button></div><section aria-label="Order mix"><h2>Order mix</h2></section><button id="save">Save</button></main>`
   const tab = findGuideTab('Traffic & Volume', 'Workspace sections')!
   tab.onclick = () => tab.setAttribute('aria-selected', 'true')
   const save = vi.fn(); document.getElementById('save')!.onclick = save
   const navigate = vi.fn()
   const steps = await prepareVendorGuideChapter({ guide: dashboard, tab: 'Traffic & Volume' }, { navigate, route: () => '/dashboard', signal: new AbortController().signal })
-  expect(steps?.some(step => step.title === 'Demand funnel')).toBe(true)
+  expect(steps?.some(step => step.title === 'Order mix')).toBe(true)
   expect(navigate).not.toHaveBeenCalled(); expect(save).not.toHaveBeenCalled()
 })
 

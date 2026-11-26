@@ -22,8 +22,10 @@ class ProductThumbnail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final placeholder = ColoredBox(
-      color: BuyerTheme.canvas,
-      child: Center(child: Icon(fallbackIcon, color: BuyerTheme.muted)),
+      color: BuyerTheme.of(context).canvas,
+      child: Center(
+        child: Icon(fallbackIcon, color: BuyerTheme.of(context).muted),
+      ),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
@@ -89,14 +91,14 @@ class ProductSummaryRow extends StatelessWidget {
                 Text(
                   specifications.map(specificationText).join(' · '),
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                   ),
                 ),
               if (details?.isNotEmpty == true)
                 Text(
                   details!,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                   ),
                 ),
               if (price != null)
@@ -115,7 +117,9 @@ class ProductSummaryRow extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: BuyerTheme.successStrong.withValues(alpha: 0.08),
+                      color: BuyerTheme.of(
+                        context,
+                      ).successStrong.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Row(
@@ -125,14 +129,14 @@ class ProductSummaryRow extends StatelessWidget {
                         Icon(
                           LucideIcons.circleCheck,
                           size: 16,
-                          color: BuyerTheme.successStrong,
+                          color: BuyerTheme.of(context).successStrong,
                         ),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
                             status!,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: BuyerTheme.successStrong,
+                              color: BuyerTheme.of(context).successStrong,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -144,7 +148,7 @@ class ProductSummaryRow extends StatelessWidget {
                   Text(
                     status!,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: BuyerTheme.actionPressed,
+                      color: BuyerTheme.of(context).actionPressed,
                     ),
                   ),
             ],

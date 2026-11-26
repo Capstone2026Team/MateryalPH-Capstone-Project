@@ -22,9 +22,10 @@ final class VendorProductAnalyticsController extends Controller
 {
     public function overview(Request $request, VendorProductAnalytics $analytics): JsonResponse
     {
-        $this->only($request, ['days', 'from', 'to', 'sort', 'page']);
+        $this->only($request, ['days', 'from', 'to', 'all_time', 'sort', 'page']);
         $input = $request->validate([
             'days' => ['sometimes', 'integer', Rule::in(VendorProductAnalytics::PERIODS)],
+            'all_time' => ['sometimes', Rule::in(['true', 'false', '1', '0'])],
             'sort' => ['sometimes', Rule::in(VendorProductAnalytics::SORTS)],
             'page' => ['sometimes', 'integer', 'min:1', 'max:1000'],
         ] + PortalDateRange::rules($request));
@@ -34,8 +35,11 @@ final class VendorProductAnalyticsController extends Controller
 
     public function product(Request $request, string $listingId, VendorProductAnalytics $analytics): JsonResponse
     {
-        $this->only($request, ['days', 'from', 'to']);
-        $input = $request->validate(['days' => ['sometimes', 'integer', Rule::in(VendorProductAnalytics::PERIODS)]] + PortalDateRange::rules($request));
+        $this->only($request, ['days', 'from', 'to', 'all_time']);
+        $input = $request->validate([
+            'days' => ['sometimes', 'integer', Rule::in(VendorProductAnalytics::PERIODS)],
+            'all_time' => ['sometimes', Rule::in(['true', 'false', '1', '0'])],
+        ] + PortalDateRange::rules($request));
 
         return ApiResponse::success($analytics->product($request, $listingId, $input));
     }

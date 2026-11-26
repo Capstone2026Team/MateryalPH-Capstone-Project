@@ -190,7 +190,7 @@ void main() {
           isA<BuyerAuthException>().having(
             (error) => error.message,
             'safe guidance',
-            contains('Use a different Google account'),
+            contains('This Buyer account cannot sign in right now'),
           ),
         ),
       );

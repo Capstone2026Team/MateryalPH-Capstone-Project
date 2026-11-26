@@ -41,8 +41,8 @@ class RankingExplanation extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           '#$position in your Best Deal results',
-          style: const TextStyle(
-            color: BuyerTheme.action,
+          style: TextStyle(
+            color: BuyerTheme.of(context).action,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -64,7 +64,7 @@ class RankingExplanation extends StatelessWidget {
                   child: Icon(
                     _icon(component.key),
                     size: 20,
-                    color: BuyerTheme.action,
+                    color: BuyerTheme.of(context).action,
                   ),
                 ),
               ),
@@ -80,12 +80,12 @@ class RankingExplanation extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       _summary(component),
-                      style: const TextStyle(color: BuyerTheme.muted),
+                      style: TextStyle(color: BuyerTheme.of(context).muted),
                     ),
                     if (component.weightPercent == 0)
-                      const Text(
+                      Text(
                         'Not used in your ranking preferences.',
-                        style: TextStyle(color: BuyerTheme.muted),
+                        style: TextStyle(color: BuyerTheme.of(context).muted),
                       ),
                   ],
                 ),
@@ -94,9 +94,9 @@ class RankingExplanation extends StatelessWidget {
           ),
         ),
       const Divider(height: 24),
-      const Text(
+      Text(
         'Best Deal balances your preferences. It may not be the cheapest option.',
-        style: TextStyle(color: BuyerTheme.muted),
+        style: TextStyle(color: BuyerTheme.of(context).muted),
       ),
       const SizedBox(height: 8),
       ExpansionTile(
@@ -117,9 +117,9 @@ class RankingExplanation extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Each factor gets a score out of 100. Your preferences decide how much it counts toward the total.',
-                style: TextStyle(color: BuyerTheme.muted),
+                style: TextStyle(color: BuyerTheme.of(context).muted),
               ),
               const SizedBox(height: 12),
               for (final component in card.components)
@@ -134,14 +134,14 @@ class RankingExplanation extends StatelessWidget {
                       ),
                       Text(
                         component.basis,
-                        style: const TextStyle(color: BuyerTheme.muted),
+                        style: TextStyle(color: BuyerTheme.of(context).muted),
                       ),
                     ],
                   ),
                 ),
-              const Text(
+              Text(
                 'Among equally close search matches, higher totals appear first. If totals are equal, the nearer option comes first, then the lower price. Any remaining tie uses a fixed product order.',
-                style: TextStyle(color: BuyerTheme.muted),
+                style: TextStyle(color: BuyerTheme.of(context).muted),
               ),
             ],
           ),

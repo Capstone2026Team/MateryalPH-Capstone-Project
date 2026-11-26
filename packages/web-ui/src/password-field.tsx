@@ -56,7 +56,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
         <ul aria-label="Requirements for this password" className="grid gap-1.5 text-sm font-normal" id={listId}>
           {requirements.map(requirement => (
             <li className={`flex items-start gap-2 ${requirement.met ? 'text-text-strong' : 'text-text-secondary'}`} key={requirement.id}>
-              <span aria-hidden="true" className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border ${requirement.met ? 'border-status-success bg-status-success text-white' : 'border-border-default'}`}>
+              <span aria-hidden="true" className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border ${requirement.met ? 'border-action-success bg-action-success text-white' : 'border-border-default'}`}>
                 {requirement.met && <Check size={11} strokeWidth={3.5} />}
               </span>
               <span>{requirement.label}<span className="sr-only">{requirement.met ? ' (met)' : ' (not met)'}</span></span>

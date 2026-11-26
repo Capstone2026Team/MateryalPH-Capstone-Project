@@ -11,6 +11,7 @@ use App\Domain\Identity\AuthenticationException;
 use App\Domain\Identity\EmailOtpService;
 use App\Domain\Identity\OtpCodeGenerator;
 use App\Domain\Identity\TokenSessionService;
+use App\Domain\Vendors\IssueVendorInvitation;
 use App\Models\AuthSession;
 use App\Models\EmailOtp;
 use App\Models\User;
@@ -173,7 +174,7 @@ final class PhaseTwoAdministrationTest extends TestCase
             $existing->update(['account_status' => $status]);
             $this->postJson('/api/v1/auth/vendor-invitations/accept', $payload)->assertUnprocessable()->assertJsonPath('errors.0.code', 'VENDOR_INVITATION_INVALID');
         }
-        $existing->update(['account_type' => 'BUYER', 'account_status' => 'PENDING_VERIFICATION']);
+        $existing->update(['account_type' => 'ADMIN', 'account_status' => 'PENDING_VERIFICATION']);
         $this->postJson('/api/v1/auth/vendor-invitations/accept', $payload)->assertUnprocessable()->assertJsonPath('errors.0.code', 'VENDOR_INVITATION_INVALID');
         $existing->update(['account_type' => 'VENDOR']);
         $organizationId = DB::table('vendor_invitations')->where('id', $id)->value('vendor_organization_id');
@@ -206,6 +207,32 @@ final class PhaseTwoAdministrationTest extends TestCase
         self::assertNotNull(DB::table('vendor_invitations')->where('id', $id)->value('accepted_at'));
         self::assertSame('PENDING_VERIFICATION', $existing->refresh()->account_status);
         self::assertSame(1, EmailOtp::query()->where('user_id', $existing->getKey())->whereNull('invalidated_at')->count());
+    }
+
+    public function test_buyer_email_can_receive_and_accept_a_separate_vendor_staff_invitation(): void
+    {
+        [, , $owner] = $this->vendorInvitation();
+        $buyer = User::factory()->create(['email' => 'invited@example.test', 'account_type' => 'BUYER', 'account_status' => 'ACTIVE']);
+        $before = $buyer->refresh()->getRawOriginal();
+        $request = Request::create('/api/v1/vendors/account/invitations', 'POST');
+        $request->headers->set('Idempotency-Key', (string) Str::uuid7());
+        $request->attributes->set('correlation_id', (string) Str::uuid7());
+        $request->setUserResolver(fn () => $owner);
+        $result = app(IssueVendorInvitation::class)->handle($request,
+            ['email' => $buyer->email, 'invitee_name' => 'Invited Buyer', 'role' => 'STORE_STAFF']);
+        $event = DB::table('outbox_events')->where('aggregate_id', $result['invitation_id'])->sole();
+        $envelope = json_decode($event->payload, true, flags: JSON_THROW_ON_ERROR);
+        $mail = json_decode(Crypt::decryptString($envelope['sealed_payload']), true, flags: JSON_THROW_ON_ERROR);
+        parse_str(parse_url($mail['invitation_url'], PHP_URL_QUERY), $query);
+        $this->postJson('/api/v1/auth/vendor-invitations/accept', ['token' => $query['token'], 'email' => strtoupper($buyer->email),
+            'full_name' => 'Invited Buyer', 'password' => 'NewVendorPassword123', 'password_confirmation' => 'NewVendorPassword123'])
+            ->assertCreated()->assertJsonPath('data.next', 'VERIFY_EMAIL_AND_SIGN_IN');
+        $vendor = User::query()->where('email', $buyer->email)->where('account_type', 'VENDOR')->sole();
+        self::assertSame($before, $buyer->refresh()->getRawOriginal());
+        self::assertNotSame($buyer->id, $vendor->id);
+        self::assertSame('PENDING_VERIFICATION', $vendor->account_status);
+        $this->assertDatabaseHas('vendor_memberships', ['user_id' => $vendor->id, 'role' => 'STORE_STAFF', 'status' => 'ACTIVE']);
+        $this->assertDatabaseMissing('vendor_memberships', ['user_id' => $buyer->id]);
     }
 
     public function test_acceptance_rechecks_manager_delegation_and_preserves_role_at_acceptance(): void
@@ -310,10 +337,10 @@ final class PhaseTwoAdministrationTest extends TestCase
         $reviewer->update(['name' => 'Finance Reviewer']);
         $support = $this->admin('ADMIN_SUPPORT');
         $policy = app(FinancePolicy::class);
-        self::assertFalse($policy->review($preparer, 'finance.review_tax', $preparer->getKey()));
-        self::assertTrue($policy->review($reviewer, 'finance.review_tax', $preparer->getKey()));
+        self::assertFalse($policy->review($preparer, 'finance.approve_statements', $preparer->getKey()));
         self::assertTrue($policy->review($reviewer, 'finance.approve_statements', $preparer->getKey()));
-        self::assertFalse($policy->review($support, 'finance.review_tax', $preparer->getKey()));
+        self::assertTrue($policy->review($reviewer, 'finance.approve_statements', $preparer->getKey()));
+        self::assertFalse($policy->review($support, 'finance.approve_statements', $preparer->getKey()));
         self::assertFalse(app(AccountAccess::class)->allows($support, 'materials_analytics.inspect_sources'));
     }
 

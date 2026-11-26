@@ -110,7 +110,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
     }
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       appBar: buyerAppBar(context, '', onBack: widget.onBack),
       body: SafeArea(
         top: false,
@@ -122,9 +122,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
+                  Text(
                     'Welcome to MateryalPH',
-                    style: TextStyle(color: BuyerTheme.muted),
+                    style: TextStyle(color: BuyerTheme.of(context).muted),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -134,9 +134,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Create your account, then verify your email. It only takes a few steps.',
-                    style: TextStyle(color: BuyerTheme.muted),
+                    style: TextStyle(color: BuyerTheme.of(context).muted),
                   ),
                   const SizedBox(height: 24),
                   TextFormField(
@@ -270,7 +270,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   const SizedBox(height: 20),
                   Text(
                     'Terms of Service · Version ${widget.authRepository.reviewedTerms!.version} reviewed and accepted',
-                    style: const TextStyle(color: BuyerTheme.muted),
+                    style: TextStyle(color: BuyerTheme.of(context).muted),
                   ),
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
@@ -291,12 +291,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       _submitting ? 'Creating account…' : 'Create account',
                     ),
                   ),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: 16),
                     child: Text(
                       'Or sign up with',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: BuyerTheme.muted),
+                      style: TextStyle(color: BuyerTheme.of(context).muted),
                     ),
                   ),
                   GoogleSignInButton(

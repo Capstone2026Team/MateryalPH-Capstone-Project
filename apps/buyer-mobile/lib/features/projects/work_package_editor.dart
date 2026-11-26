@@ -388,9 +388,9 @@ class _WorkPackageEditorState extends State<WorkPackageEditor> {
               const SizedBox(height: CompactDensity.gap),
               Text(
                 'Finalize saves this Work Package as a Draft. Activate it from the package screen when you are ready for Vendor scanning.',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
             ],
           ),
@@ -446,7 +446,7 @@ class _WorkPackageEditorState extends State<WorkPackageEditor> {
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: BuyerTheme.border),
+              border: Border.all(color: BuyerTheme.of(context).border),
             ),
             child: Column(
               children: [
@@ -481,7 +481,7 @@ class _WorkPackageEditorState extends State<WorkPackageEditor> {
               '${lines.length}/100',
               semanticsLabel: '${lines.length} of 100 materials',
               style: theme.textTheme.bodySmall?.copyWith(
-                color: BuyerTheme.muted,
+                color: BuyerTheme.of(context).muted,
               ),
             ),
           ],
@@ -534,7 +534,7 @@ class _WorkPackageEditorState extends State<WorkPackageEditor> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodyMedium?.copyWith(
-                              color: BuyerTheme.muted,
+                              color: BuyerTheme.of(context).muted,
                             ),
                           ),
                       ],
@@ -681,7 +681,7 @@ class _WorkPackageEditorState extends State<WorkPackageEditor> {
           'Average prices from nearby Vendors for your listed materials.',
           style: Theme.of(
             context,
-          ).textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+          ).textTheme.bodySmall?.copyWith(color: BuyerTheme.of(context).muted),
         ),
         value: estimateOn,
         onChanged: _toggleEstimate,
@@ -712,7 +712,7 @@ class _EditorCard extends StatelessWidget {
     color: Theme.of(context).colorScheme.surface,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(CompactDensity.cardRadius),
-      side: const BorderSide(color: BuyerTheme.border),
+      side: BorderSide(color: BuyerTheme.of(context).border),
     ),
     child: Padding(
       padding: const EdgeInsets.all(CompactDensity.cardPadding),

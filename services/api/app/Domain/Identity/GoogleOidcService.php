@@ -120,6 +120,7 @@ final class GoogleOidcService
             $identity = ExternalIdentity::query()
                 ->where('provider', 'GOOGLE')
                 ->where('provider_subject', $claims['sub'])
+                ->where('account_type', $portal)
                 ->first();
             if ($identity !== null) {
                 $user = User::query()->lockForUpdate()->findOrFail($identity->user_id);
@@ -136,7 +137,7 @@ final class GoogleOidcService
                 }
             }
 
-            $user = User::query()->whereRaw('LOWER(email) = ?', [$email])->lockForUpdate()->first();
+            $user = AccountEmail::conflicts($email, $portal)->lockForUpdate()->first();
             if ($user !== null && $portal === 'BUYER' && $flow['mode'] === 'SIGN_UP' && app(ReleaseDeletedBuyerIdentity::class)->release($user)) {
                 $user = null;
             }
@@ -182,6 +183,7 @@ final class GoogleOidcService
             ExternalIdentity::query()->create([
                 'user_id' => $user->getKey(),
                 'provider' => 'GOOGLE',
+                'account_type' => $portal,
                 'provider_subject' => (string) $claims['sub'],
                 'email_at_link' => $email,
                 'linked_at' => now(),

@@ -13,6 +13,7 @@ Name | Type
 `viewers` | number
 `orders` | number
 `conversion` | [DashboardRate](DashboardRate.md)
+`productRating` | [ProductRatingSummary](ProductRatingSummary.md)
 `dailyViews` | Array&lt;number&gt;
 
 ## Example
@@ -29,6 +30,7 @@ const example = {
   "viewers": null,
   "orders": null,
   "conversion": null,
+  "productRating": null,
   "dailyViews": null,
 } satisfies VendorProductAnalyticsSummariesItemsInner
 

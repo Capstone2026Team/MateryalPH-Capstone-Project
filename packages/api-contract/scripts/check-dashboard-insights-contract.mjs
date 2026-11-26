@@ -79,9 +79,33 @@ for (const money of ['gross_sales_centavos', 'net_sales_centavos', 'average_orde
   assert.ok(kpis[money].oneOf?.some(s => s.type === 'null') || (Array.isArray(kpis[money].type) && kpis[money].type.includes('null')), `${money} is nullable for roles without finance.view`)
 }
 assert.deepEqual(schemas.VendorDashboardInsights.properties.traffic.properties.store_visits.properties.tracked, { type: 'boolean' })
+const visits = schemas.VendorDashboardInsights.properties.traffic.properties.store_visits
+assert.ok(visits.required.includes('count'))
+assert.deepEqual(visits.properties.count.type, ['integer', 'null'])
+assert.equal(visits.properties.count.minimum, 0)
+assert.match(visits.properties.count.description, /Null without orders.confirm/)
+const viewPath = '/buyers/stores/{storeId}/view'
+const viewOperation = spec.paths[viewPath].put
+assert.equal(viewOperation.operationId, 'recordStoreView')
+assert.deepEqual(viewOperation.security, [{ passportBearer: [] }])
+assert.equal(viewOperation.requestBody, undefined)
+const viewRoute = routes.find(route => route.uri === `api/v1${viewPath}` && route.method === 'PUT')
+assert.ok(viewRoute)
+for (const [alias, resolved] of [
+  ['auth.transport:MOBILE', 'App\\Http\\Middleware\\SetAuthTransport:MOBILE'],
+  ['auth:api', 'Illuminate\\Auth\\Middleware\\Authenticate:api'],
+  ['account.access:BUYER', 'App\\Http\\Middleware\\RequireAccountAccess:BUYER'],
+]) {
+  assert.ok(viewRoute.middleware.includes(alias) || viewRoute.middleware.includes(resolved), `Store view recording requires ${alias}`)
+}
+const { VendorDashboardInsightsTrafficStoreVisitsFromJSON, VendorDashboardInsightsTrafficStoreVisitsToJSON } = createRequire(import.meta.url)('../generated/typescript/dist/index.js')
+for (const count of [0, 142, null]) {
+  const wire = { tracked: true, reason: 'One Buyer per Manila day.', count }
+  assert.deepEqual(VendorDashboardInsightsTrafficStoreVisitsToJSON(VendorDashboardInsightsTrafficStoreVisitsFromJSON(wire)), wire)
+}
 const admin = schemas.AdminDashboardInsights.properties
 assert.ok(nullableRef(admin.marketplace, 'AdminDashboardMarketplace') && nullableRef(admin.vendor_health, 'AdminDashboardVendorHealth'))
 assert.deepEqual(schemas.DashboardClassification.properties.class.enum, ['BUILDING_TRACK_RECORD', 'BELOW_WATCH_LEVEL', 'WATCH', 'HEALTHY'])
 const text = JSON.stringify(Object.fromEntries(Object.entries(schemas).filter(([name]) => /^(Dashboard|VendorProductSalesBreakdown|VendorDashboard|AdminDashboard(Insights|Marketplace|Series|Activity|Area|Categories|VendorHealth))/.test(name))))
 assert.ok(!/latitude|longitude|"location"|buyer_key|buyer_profile_id|email|phone|"tin"|tax_evidence/i.test(text), 'Dashboard schemas expose no coordinates, Buyer identity, contact data, TIN or tax evidence')
-console.log('Dashboard insights contract checks passed (2 operations).')
+console.log('Dashboard insights and Store viewership contract checks passed (3 operations).')

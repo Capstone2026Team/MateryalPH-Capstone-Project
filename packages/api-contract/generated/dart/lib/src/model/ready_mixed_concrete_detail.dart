@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:materyalph_api_client/src/model/ready_mixed_concrete_site_inspection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -18,7 +17,6 @@ part 'ready_mixed_concrete_detail.g.dart';
 /// * [strengthLabel]
 /// * [deliveryVehicle]
 /// * [siteDeliveryOnly]
-/// * [siteInspection]
 /// * [notice]
 @BuiltValue()
 abstract class ReadyMixedConcreteDetail implements Built<ReadyMixedConcreteDetail, ReadyMixedConcreteDetailBuilder> {
@@ -38,9 +36,6 @@ abstract class ReadyMixedConcreteDetail implements Built<ReadyMixedConcreteDetai
 
   @BuiltValueField(wireName: r'site_delivery_only')
   bool get siteDeliveryOnly;
-
-  @BuiltValueField(wireName: r'site_inspection')
-  ReadyMixedConcreteSiteInspection get siteInspection;
 
   @BuiltValueField(wireName: r'notice')
   String get notice;
@@ -92,11 +87,6 @@ class _$ReadyMixedConcreteDetailSerializer implements PrimitiveSerializer<ReadyM
     yield serializers.serialize(
       object.siteDeliveryOnly,
       specifiedType: const FullType(bool),
-    );
-    yield r'site_inspection';
-    yield serializers.serialize(
-      object.siteInspection,
-      specifiedType: const FullType(ReadyMixedConcreteSiteInspection),
     );
     yield r'notice';
     yield serializers.serialize(
@@ -160,13 +150,6 @@ class _$ReadyMixedConcreteDetailSerializer implements PrimitiveSerializer<ReadyM
             specifiedType: const FullType(bool),
           ) as bool;
           result.siteDeliveryOnly = valueDes;
-          break;
-        case r'site_inspection':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(ReadyMixedConcreteSiteInspection),
-          ) as ReadyMixedConcreteSiteInspection;
-          result.siteInspection.replace(valueDes);
           break;
         case r'notice':
           final valueDes = serializers.deserialize(

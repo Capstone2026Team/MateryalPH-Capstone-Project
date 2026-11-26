@@ -266,7 +266,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   Widget build(BuildContext context) {
     final order = _order;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       appBar: buyerAppBar(
         context,
         'Order details',
@@ -993,7 +993,10 @@ class _CaseAndInvoiceEntry extends StatelessWidget {
           if (dispute?.filingNote != null)
             Text(
               dispute!.filingNote!,
-              style: const TextStyle(fontSize: 13, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 13,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
           const SizedBox(height: 6),
           OutlinedButton.icon(
@@ -1001,11 +1004,14 @@ class _CaseAndInvoiceEntry extends StatelessWidget {
             icon: const Icon(LucideIcons.messageSquareWarning, size: 18),
             label: const Text('File a dispute'),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 4),
             child: Text(
               'Filing opens a case. It does not refund automatically.',
-              style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 12,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
           ),
         ],
@@ -1055,7 +1061,7 @@ class _PaymentSection extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -1123,7 +1129,7 @@ class _PaymentSection extends StatelessWidget {
                         'Confirmed',
                         style: TextStyle(
                           fontSize: 12,
-                          color: BuyerTheme.successStrong,
+                          color: BuyerTheme.of(context).successStrong,
                         ),
                       ),
                   ],
@@ -1133,7 +1139,10 @@ class _PaymentSection extends StatelessWidget {
           if (payment.notice != null)
             Text(
               payment.notice!,
-              style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 12,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
         ],
       ),
@@ -1158,7 +1167,7 @@ class _PaymentLine extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: BuyerTheme.ink),
+        Icon(icon, size: 18, color: BuyerTheme.of(context).ink),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -1167,7 +1176,10 @@ class _PaymentLine extends StatelessWidget {
               Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
               Text(
                 detail,
-                style: const TextStyle(fontSize: 13, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
             ],
           ),
@@ -1187,9 +1199,9 @@ class _Bar extends StatelessWidget {
     top: false,
     child: Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: BuyerTheme.border)),
+      decoration: BoxDecoration(
+        color: BuyerTheme.of(context).surface,
+        border: Border(top: BorderSide(color: BuyerTheme.of(context).border)),
       ),
       child: Row(children: children),
     ),
@@ -1225,9 +1237,13 @@ class _Bullet extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: 3),
-          child: Icon(LucideIcons.dot, size: 14, color: BuyerTheme.action),
+          child: Icon(
+            LucideIcons.dot,
+            size: 14,
+            color: BuyerTheme.of(context).action,
+          ),
         ),
         const SizedBox(width: 6),
         Expanded(child: Text(text)),
@@ -1245,16 +1261,20 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: BuyerTheme.canvas,
+      color: BuyerTheme.of(context).canvas,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Icon(LucideIcons.store, size: 18, color: BuyerTheme.action),
+            Icon(
+              LucideIcons.store,
+              size: 18,
+              color: BuyerTheme.of(context).action,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -1286,7 +1306,7 @@ class _Header extends StatelessWidget {
         if (order.submittedAt != null)
           Text(
             'Submitted ${formatManilaDateTime(order.submittedAt!)}',
-            style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
           ),
       ],
     ),
@@ -1303,12 +1323,12 @@ class _Tag extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 14, color: BuyerTheme.muted),
+      Icon(icon, size: 14, color: BuyerTheme.of(context).muted),
       const SizedBox(width: 4),
       Flexible(
         child: Text(
           text,
-          style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         ),
       ),
     ],
@@ -1424,10 +1444,10 @@ class _LineTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BuyerTheme.of(context).surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: changed ? BuyerTheme.action : BuyerTheme.border,
+          color: changed ? BuyerTheme.action : BuyerTheme.of(context).border,
         ),
       ),
       child: Row(
@@ -1438,15 +1458,18 @@ class _LineTile extends StatelessWidget {
             child: Container(
               width: 52,
               height: 52,
-              color: BuyerTheme.canvas,
+              color: BuyerTheme.of(context).canvas,
               child: line.imageUrl == null
-                  ? const Icon(LucideIcons.package, color: BuyerTheme.muted)
+                  ? Icon(
+                      LucideIcons.package,
+                      color: BuyerTheme.of(context).muted,
+                    )
                   : Image.network(
                       line.imageUrl!,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const Icon(
+                      errorBuilder: (_, _, _) => Icon(
                         LucideIcons.package,
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
             ),
@@ -1463,9 +1486,9 @@ class _LineTile extends StatelessWidget {
                 if (line.variantLabel != null)
                   Text(
                     line.variantLabel!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                     ),
                   ),
                 const SizedBox(height: 4),
@@ -1475,9 +1498,9 @@ class _LineTile extends StatelessWidget {
                       if (changed)
                         TextSpan(
                           text: '${formatQuantity(line.requestedQuantity)} ',
-                          style: const TextStyle(
+                          style: TextStyle(
                             decoration: TextDecoration.lineThrough,
-                            color: BuyerTheme.muted,
+                            color: BuyerTheme.of(context).muted,
                           ),
                         ),
                       TextSpan(
@@ -1489,8 +1512,8 @@ class _LineTile extends StatelessWidget {
                               ? FontWeight.w700
                               : FontWeight.w400,
                           color: changed
-                              ? BuyerTheme.actionPressed
-                              : BuyerTheme.ink,
+                              ? BuyerTheme.of(context).actionPressed
+                              : BuyerTheme.of(context).ink,
                         ),
                       ),
                     ],
@@ -1501,7 +1524,10 @@ class _LineTile extends StatelessWidget {
                     line.vatLabel,
                     if (line.volumeTierApplied) 'volume price',
                   ].join(' · '),
-                  style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
               ],
             ),
@@ -1559,7 +1585,9 @@ class _FulfillmentSection extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: emphasize ? BuyerTheme.action : BuyerTheme.muted,
+              color: emphasize
+                  ? BuyerTheme.of(context).action
+                  : BuyerTheme.of(context).muted,
             ),
           ),
           Text(
@@ -1569,7 +1597,10 @@ class _FulfillmentSection extends StatelessWidget {
           if (value?.formattedAddress != null)
             Text(
               value!.formattedAddress!,
-              style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 12,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
         ],
       ),
@@ -1577,9 +1608,9 @@ class _FulfillmentSection extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BuyerTheme.of(context).surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1592,7 +1623,7 @@ class _FulfillmentSection extends StatelessWidget {
             if (destination?.storeAddress != null)
               Text(
                 destination!.storeAddress!,
-                style: const TextStyle(color: BuyerTheme.muted),
+                style: TextStyle(color: BuyerTheme.of(context).muted),
               ),
             const SizedBox(height: 6),
             Text(
@@ -1611,19 +1642,25 @@ class _FulfillmentSection extends StatelessWidget {
                 emphasize: true,
               )
             else
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(bottom: 8),
                 child: Text(
                   'Vehicles drop off at the intended destination.',
-                  style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
               ),
             if (destination.accessInstructions != null)
               Text(
                 'Access: ${destination.accessInstructions}',
-                style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
-            const Divider(height: 20, color: BuyerTheme.border),
+            Divider(height: 20, color: BuyerTheme.of(context).border),
             if (confirmed == null && order.recommendedVehicles.isNotEmpty) ...[
               for (final vehicle in order.recommendedVehicles)
                 vehicleCard(
@@ -1659,7 +1696,10 @@ class _FulfillmentSection extends StatelessWidget {
                 ),
               Text(
                 'Route ${(confirmed.distanceMeters / 1000).toStringAsFixed(1)} km to the ${confirmed.endpoint == 'ALTERNATE_DROP_OFF' ? 'alternate drop-off' : 'intended destination'}',
-                style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
               if (confirmed.fulfillmentDate != null)
                 Text(
@@ -1668,7 +1708,10 @@ class _FulfillmentSection extends StatelessWidget {
               if (confirmed.arrangement != null)
                 Text(
                   confirmed.arrangement!,
-                  style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
               if (confirmed.changeReason != null) ...[
                 const SizedBox(height: 8),
@@ -1710,9 +1753,9 @@ class _NrpcSummary extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: BuyerTheme.of(context).surface,
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: BuyerTheme.border),
+      border: Border.all(color: BuyerTheme.of(context).border),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1739,7 +1782,7 @@ class _NrpcSummary extends StatelessWidget {
                 : 'Accepted ${formatManilaDateTime(nrpc.acceptedAt!)}',
           'REJECTED' => 'Rejected',
           _ => 'Waiting for your decision',
-        }, style: const TextStyle(fontSize: 12, color: BuyerTheme.muted)),
+        }, style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted)),
         if (nrpc.flagged)
           const Padding(
             padding: EdgeInsets.only(top: 6),
@@ -1773,12 +1816,12 @@ class _EventTile extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: 4),
           child: Icon(
             LucideIcons.circleDot,
             size: 12,
-            color: BuyerTheme.action,
+            color: BuyerTheme.of(context).action,
           ),
         ),
         const SizedBox(width: 10),
@@ -1800,7 +1843,10 @@ class _EventTile extends StatelessWidget {
                     _ => 'System',
                   },
                 ].join(' · '),
-                style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
             ],
           ),

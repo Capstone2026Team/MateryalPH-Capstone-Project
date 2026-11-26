@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { AnalyticsSummary } from '../../../../packages/web-ui/src/analytics-layout'
 
@@ -23,6 +23,20 @@ test('summary keeps the heading, metric values, hints and decorative icons', () 
   expect(summary.getByTestId('orders-icon').parentElement).toHaveAttribute('aria-hidden', 'true')
   expect(summary.getByText('Increase:')).toBeInTheDocument()
   expect(summary.getByText('Decrease:')).toBeInTheDocument()
+})
+
+test('the existing summary cards retain metric explanations and keyboard dismissal', () => {
+  render(<AnalyticsSummary title="Product overview"
+    featured={{ label: 'Product views', value: '17', calculation: 'One signed-in Buyer per product per day.' }}
+    metrics={[{ label: 'Orders', value: '4' }, { label: 'Conversion', value: '20%' }]} />)
+  const summary = within(screen.getByRole('region', { name: 'At a glance' }))
+  expect(summary.getAllByRole('term')).toHaveLength(3)
+  const explanation = summary.getByRole('button', { name: 'How this is calculated: Product views' })
+  fireEvent.click(explanation)
+  expect(summary.getByRole('dialog', { name: 'Product views' })).toHaveTextContent('One signed-in Buyer per product per day.')
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(summary.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(explanation).toHaveFocus()
 })
 
 test.each([

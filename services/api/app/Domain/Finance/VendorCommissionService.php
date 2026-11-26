@@ -29,21 +29,36 @@ final class VendorCommissionService
                 COALESCE(SUM(outstanding_centavos) FILTER (WHERE state = 'DRAFT'), 0) AS draft", [CarbonImmutable::now('Asia/Manila')->toDateString()])->first();
         $collected = (int) CommissionService::collections($organizationId)->sum('a.amount_centavos');
         $refunded = (int) CommissionService::feeRefunds($organizationId)->sum('r.amount_centavos');
-        $total = (clone $assessments)->count();
         $now = CarbonImmutable::now('Asia/Manila');
         $yearStart = $now->startOfYear();
         $monthStart = $now->startOfMonth();
+        $occurredAt = 'COALESCE(fee_assessments.earned_at, fee_assessments.created_at)';
+        $monthAssessments = (clone $assessments)->whereRaw($occurredAt.' >= ?', [$monthStart->utc()])
+            ->whereRaw($occurredAt.' < ?', [$monthStart->addMonth()->utc()]);
+        $total = (clone $monthAssessments)->count();
+        $orderTotals = (clone $monthAssessments)->selectRaw("COALESCE(SUM(commission_basis_centavos), 0) AS materials,
+            COALESCE(SUM(CASE WHEN state = 'ESTIMATED' THEN earned_target_centavos ELSE 0 END), 0) AS estimated,
+            COALESCE(SUM(earned_centavos - credited_centavos), 0) AS final")->first();
+        $monthly = (clone $assessments)->where('state', 'EARNED')->whereNull('billed_at')
+            ->where('earned_at', '>=', $monthStart->utc())->where('earned_at', '<', $monthStart->addMonth()->utc())
+            ->selectRaw('COALESCE(SUM(earned_centavos - credited_centavos) FILTER (WHERE NOT dispute_hold), 0) AS accrued,
+                COALESCE(SUM(earned_centavos - credited_centavos) FILTER (WHERE dispute_hold), 0) AS held')->first();
 
         return ['data' => ['current_policy' => CommissionPolicyService::present(CommissionPolicyService::current()), 'next_policy' => CommissionPolicyService::present(CommissionPolicyService::next()),
             'terms_accepted' => app(StoreActivationGate::class)->commissionAccepted($organizationId, $owner['user_id']),
+            'current_month' => ['label' => $monthStart->format('F Y'), 'ends_on' => $monthStart->endOfMonth()->toDateString(),
+                'bills_at' => $monthStart->addMonth()->addMinutes(5)->toIso8601String(),
+                'accrued_centavos' => (int) $monthly->accrued, 'held_centavos' => (int) $monthly->held],
             'annual_payments' => $this->payments($organizationId, $yearStart, $yearStart->addYear(), $yearStart->format('Y')),
             'monthly_payments' => $this->payments($organizationId, $monthStart, $monthStart->addMonth(), $monthStart->format('F Y')),
             'payment_history' => $this->history($organizationId, $yearStart, $historyPage),
+            'assessment_totals' => ['materials_value_centavos' => (int) $orderTotals->materials,
+                'estimated_commission_centavos' => (int) $orderTotals->estimated, 'final_commission_centavos' => (int) $orderTotals->final],
             'summary' => ['estimated_centavos' => (int) $totals->estimated, 'earned_centavos' => (int) $totals->earned, 'credited_centavos' => (int) $totals->credited,
                 'net_earned_centavos' => (int) $totals->earned - (int) $totals->credited, 'unbilled_centavos' => (int) $totals->unbilled, 'draft_centavos' => (int) $statements->draft,
                 'outstanding_centavos' => (int) $statements->outstanding, 'overdue_centavos' => (int) $statements->overdue,
                 'collected_centavos' => $collected, 'refunded_centavos' => $refunded, 'net_collected_centavos' => $collected - $refunded],
-            'assessments' => $assessments->join('orders as o', 'o.id', '=', 'fee_assessments.order_id')->orderByDesc('fee_assessments.created_at')->orderByDesc('fee_assessments.id')
+            'assessments' => $monthAssessments->join('orders as o', 'o.id', '=', 'fee_assessments.order_id')->orderByRaw($occurredAt.' DESC')->orderByDesc('fee_assessments.id')
                 ->forPage($page, 20)->get(['fee_assessments.*', 'o.reference'])->map(static fn (object $row): array => [
                     'id' => (string) $row->id, 'order_reference' => (string) $row->reference, 'state' => (string) $row->state,
                     'commission_basis_centavos' => (int) $row->commission_basis_centavos, 'commission_basis_points' => (int) $row->commission_basis_points,

@@ -57,12 +57,19 @@ class TrendText extends StatelessWidget {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(LucideIcons.minus, size: 16, color: BuyerTheme.muted),
+          Icon(
+            LucideIcons.minus,
+            size: 16,
+            color: BuyerTheme.of(context).muted,
+          ),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
               trend.label ?? 'Insufficient Local Data',
-              style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 12,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
           ),
         ],
@@ -87,7 +94,7 @@ class TrendText extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: BuyerTheme.ink),
+            Icon(icon, size: 16, color: BuyerTheme.of(context).ink),
             const SizedBox(width: 4),
             Flexible(
               child: Text(
@@ -103,7 +110,7 @@ class TrendText extends StatelessWidget {
         if (!compact && trend.startDate != null && trend.endDate != null)
           Text(
             '${analyticsDayLabel(trend.startDate!, year: true)} → ${analyticsDayLabel(trend.endDate!, year: true)}',
-            style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
           ),
         if (trend.compositionChanged == true)
           Text(
@@ -111,7 +118,7 @@ class TrendText extends StatelessWidget {
                 ? 'Sellers changed'
                 : (trend.compositionNote ??
                       'Participating sellers changed between the dates.'),
-            style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
           ),
       ],
     );
@@ -138,16 +145,20 @@ class AnalyticsNullCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: BuyerTheme.canvas,
+        color: BuyerTheme.of(context).canvas,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.eyeOff, size: 18, color: BuyerTheme.muted),
+              Icon(
+                LucideIcons.eyeOff,
+                size: 18,
+                color: BuyerTheme.of(context).muted,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -160,7 +171,7 @@ class AnalyticsNullCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             reason,
-            style: const TextStyle(fontSize: 13, color: BuyerTheme.muted),
+            style: TextStyle(fontSize: 13, color: BuyerTheme.of(context).muted),
           ),
         ],
       ),
@@ -246,7 +257,11 @@ class _PriceTrendPanelState extends State<PriceTrendPanel> {
               },
               child: CustomPaint(
                 size: Size(constraints.maxWidth, 200),
-                painter: _TrendPainter(points: points, focused: _focused),
+                painter: _TrendPainter(
+                  points: points,
+                  focused: _focused,
+                  colors: BuyerTheme.of(context),
+                ),
               ),
             ),
           ),
@@ -260,7 +275,9 @@ class _PriceTrendPanelState extends State<PriceTrendPanel> {
                 : '${analyticsDayLabel(focus.date, year: true)} · ${focus.hasValue ? '${pesoDecimal(focus.average)} per ${widget.unit}${focus.vendorCount == null ? '' : ' · ${focus.vendorCount} seller${focus.vendorCount == 1 ? '' : 's'}'}' : (focus.label ?? 'No value for this date')}${focus.participantsChanged == true ? ' · Sellers changed' : ''}',
             style: TextStyle(
               fontSize: 13,
-              color: focus == null ? BuyerTheme.muted : BuyerTheme.ink,
+              color: focus == null
+                  ? BuyerTheme.of(context).muted
+                  : BuyerTheme.of(context).ink,
             ),
           ),
         ),
@@ -321,7 +338,9 @@ class _PriceTrendPanelState extends State<PriceTrendPanel> {
                 onTap: () => setState(() => _focused = point.date),
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 44),
-                  color: point.date == _focused ? BuyerTheme.brandSoft : null,
+                  color: point.date == _focused
+                      ? BuyerTheme.of(context).brandSoft
+                      : null,
                   padding: const EdgeInsets.symmetric(
                     vertical: 8,
                     horizontal: 4,
@@ -356,9 +375,9 @@ class _PriceTrendPanelState extends State<PriceTrendPanel> {
                             if (point.participantsChanged == true)
                               'Sellers changed',
                           ].where((text) => text.isNotEmpty).join(' · '),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: BuyerTheme.muted,
+                            color: BuyerTheme.of(context).muted,
                           ),
                         ),
                       ),
@@ -391,7 +410,7 @@ class _SortButton extends StatelessWidget {
     onPressed: onPressed,
     style: TextButton.styleFrom(
       minimumSize: const Size(44, 44),
-      foregroundColor: BuyerTheme.ink,
+      foregroundColor: BuyerTheme.of(context).ink,
     ),
     icon: Icon(
       active
@@ -408,7 +427,12 @@ class _SortButton extends StatelessWidget {
 }
 
 class _TrendPainter extends CustomPainter {
-  _TrendPainter({required this.points, required this.focused});
+  _TrendPainter({
+    required this.points,
+    required this.focused,
+    required this.colors,
+  });
+  final BuyerPalette colors;
 
   final List<AnalyticsPointView> points;
   final String? focused;
@@ -432,12 +456,12 @@ class _TrendPainter extends CustomPainter {
         (points.length == 1 ? width / 2 : index * width / (points.length - 1));
     double y(double value) => top + (1 - (value - low) / (high - low)) * height;
     final grid = Paint()
-      ..color = BuyerTheme.border
+      ..color = colors.border
       ..strokeWidth = 1;
-    final textStyle = const TextStyle(
+    final textStyle = TextStyle(
       fontFamily: 'Inter',
       fontSize: 10,
-      color: BuyerTheme.muted,
+      color: colors.muted,
     );
     for (final tick in [low, (low + high) / 2, high]) {
       canvas.drawLine(
@@ -455,7 +479,7 @@ class _TrendPainter extends CustomPainter {
       painter.paint(canvas, Offset(0, y(tick) - 6));
     }
     final hatch = Paint()
-      ..color = BuyerTheme.border
+      ..color = colors.border
       ..strokeWidth = 2;
     for (var index = 0; index < points.length; index++) {
       if (values[index] != null) continue;
@@ -468,7 +492,7 @@ class _TrendPainter extends CustomPainter {
       }
     }
     final line = Paint()
-      ..color = BuyerTheme.action
+      ..color = colors.action
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
@@ -486,7 +510,7 @@ class _TrendPainter extends CustomPainter {
           : (path..lineTo(x(index), y(value)));
     }
     if (path != null) canvas.drawPath(path, line);
-    final fill = Paint()..color = Colors.white;
+    final fill = Paint()..color = colors.surface;
     for (var index = 0; index < points.length; index++) {
       final value = values[index];
       if (value == null) continue;
@@ -500,7 +524,7 @@ class _TrendPainter extends CustomPainter {
           ..lineTo(center.dx + 5, center.dy - 8)
           ..lineTo(center.dx - 5, center.dy - 8)
           ..close();
-        canvas.drawPath(marker, Paint()..color = BuyerTheme.ink);
+        canvas.drawPath(marker, Paint()..color = colors.ink);
       }
     }
     final labelEvery = math.max(1, (points.length / 4).ceil());
@@ -531,7 +555,7 @@ class _TrendPainter extends CustomPainter {
         Offset(x(focusIndex), top),
         Offset(x(focusIndex), top + height),
         Paint()
-          ..color = BuyerTheme.muted
+          ..color = colors.muted
           ..strokeWidth = 1,
       );
     }
@@ -539,5 +563,7 @@ class _TrendPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TrendPainter oldDelegate) =>
-      oldDelegate.points != points || oldDelegate.focused != focused;
+      oldDelegate.colors.isDark != colors.isDark ||
+      oldDelegate.points != points ||
+      oldDelegate.focused != focused;
 }

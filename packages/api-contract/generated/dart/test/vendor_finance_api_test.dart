@@ -14,6 +14,13 @@ void main() {
       // TODO
     });
 
+    // Owner-only with vendor.payment.configure, recent account authentication and current PAYMENT_CONFIGURATION authority. Repeats provider and verified-email checks from verifyVendorXenditAccount before taking locks. Requires explicit confirmation, current connection lock_version and Idempotency-Key. Atomically claims the account for this Vendor, changes the current TEST association, audits masked suffixes and sends an Owner-only notice through the post-commit outbox. Historical claims cannot be reused by another Vendor. Existing payment attempts and refunds retain their original provider_account_id; balances are not transferred. Does not migrate accounts at Xendit, collect vendor credentials, enable live-money mode or modify payment/refund history. No-store response. Six requests per minute.
+    //
+    //Future<ChangeVendorXenditAccount200Response> changeVendorXenditAccount(String idempotencyKey, ChangeVendorXenditAccountRequest changeVendorXenditAccountRequest) async
+    test('test changeVendorXenditAccount', () async {
+      // TODO
+    });
+
     // Owner, Store Manager or Store Staff (payments.record_physical) confirm the cash Fulfillment Staff reported at Delivered or Picked up. Records one COLLECTION for the reported amount capped at the outstanding balance, with the handover photo (or the attached receipt) as evidence and the handover time as the received time. Once per handover; 409 HANDOVER_CASH_NOT_PENDING or PHYSICAL_PAYMENT_NOT_OPEN when nothing waits.
     //
     //Future<PhysicalPaymentSummaryEnvelope> confirmVendorHandoverCash(String orderId, String idempotencyKey, { MultipartFile file }) async
@@ -35,7 +42,7 @@ void main() {
       // TODO
     });
 
-    // Owner-only FIN-11 Earnings with separate sales, confirmed online refunds, net online collections, charges, simulated CWT and commission. Confirmed refunds adjust the original payment and assessment date buckets; pending and failed refunds leave collections unchanged. Posted provider charges, CWT and FIN-04A thresholds remain unchanged; estimated remittance cash deducts confirmed refunds without deducting refunds already included in the assessment twice.
+    // Owner-only operational earnings. Online collections equal verified payment principal minus completed principal refunds, using the original payment date in Asia/Manila. Pending or failed refunds remain counted. Buyer-paid processing fees, physical receipts, commercial sales, VAT and monthly commission charges are separate. Trends and previous-period comparisons use the same sources and dates as their totals.
     //
     //Future<VendorEarningsEnvelope> getVendorEarnings({ Date from, Date to }) async
     test('test getVendorEarnings', () async {
@@ -56,37 +63,44 @@ void main() {
       // TODO
     });
 
-    // Owner-only. Separate Xendit connection, Vendor Tax Profile summary, withholding arrangement (Production assignment unconfirmed), FIN-04A threshold panel, Commission Terms, online channels, physical payments and refund capability. Every simulated figure is DEMO.
+    // Owner-only. Separate Xendit connection, Vendor Tax Profile summary arrangement (Production assignment unconfirmed), FIN-04A threshold panel, Commission Terms, online channels, physical payments and refund capability. Every simulated figure is DEMO.
     //
     //Future<VendorFinanceOverviewEnvelope> getVendorFinanceOverview() async
     test('test getVendorFinanceOverview', () async {
       // TODO
     });
 
-    // Owner-only paginated retained payments from the current taxpayer-year POSTED merchant assessments. Completed full principal refunds are omitted; completed partial refunds reduce the returned principal, fee and collection amounts once. Pending and failed refunds do not reduce amounts. Totals describe current retained payments, not a rewrite of the posted annual tax basis or crossed-threshold status. Own-store order references only; other stores sharing the taxpayer are aggregate-only without identities. VOIDED assessments, other years, direct COD and In-Store cash are excluded. Read-only TEST records.
+    // Owner-only calendar-year collections, independent of overview date filters and Xendit connection or balance. Returns twelve months in Asia/Manila, including zero-activity months. Each total equals verified online order principal less completed principal refunds by original paid_at, plus recorded physical COLLECTION receipts by recorded_at, using the Finance overview sources. Physical receipts exclude unconfirmed and cancelled orders. Online balance credits are counted only as online payments, never as physical receipts. Pending and failed refunds, Buyer processing fees, platform-fee payments and late captures are excluded. Commission is billed separately. payment_count counts online payments plus physical collection records. This TEST operational report makes no provider calls and changes no financial records. Response is no-store.
     //
-    //Future<VendorThresholdPaymentsEnvelope> listVendorThresholdPayments({ int page }) async
-    test('test listVendorThresholdPayments', () async {
+    //Future<GetVendorMonthlyEarnings200Response> getVendorMonthlyEarnings({ int year }) async
+    test('test getVendorMonthlyEarnings', () async {
       // TODO
     });
 
-    // Owner-only read-only Transaction History (former Wallet label). PAYMENTS is the unified list of payments and their recorded remittance/withholding assessments, with unlinked historical assessments retained as separate records. No balance, wallet or escrow.
+    // Owner-only read of the existing Store Setup Xendit TEST sub-account CASH balance in PHP. The account comes exclusively from the authenticated Vendor association, never request input. Unconnected accounts and provider failures have a null balance, never a calculated fallback or zero. Returns exactly twelve monthly earnings records for the requested calendar year in Asia/Manila, including zero-activity months. Earnings are verified online order principal by original paid_at, less completed principal refunds; exclude processing fees, cash, platform-fee payments and late captures. Monthly activity is independent of the current provider balance. Owner-only allowlisted account metadata is included. This read does not create accounts, withdraw funds or alter payment/refund records. Response is no-store.
+    //
+    //Future<GetVendorXenditWallet200Response> getVendorXenditWallet({ int year }) async
+    test('test getVendorXenditWallet', () async {
+      // TODO
+    });
+
+    // Owner-only, paginated transaction history. PAYMENTS includes online payment attempts and physical payment obligations; successful payments show principal, completed principal refunds and net collected principal. Buyer-paid processing fees remain separate. STATEMENTS and REFUNDS preserve their independent records and filters. No remittance assessment or tax deduction fields are returned.
     //
     //Future<FinanceTransactionListEnvelope> listVendorTransactions({ String tab, int page, String status, String statementState, Date from, Date to }) async
     test('test listVendorTransactions', () async {
       // TODO
     });
 
-    // Owner-only PLATFORM_FEE_PAYMENT to the platform TEST account, 45-minute attempt, optional installment amount. No auto debit or split. Open attempts are reconciled first.
+    // Owner-only PLATFORM_FEE_PAYMENT to the platform TEST account, 45-minute attempt, optional installment amount. No auto debit or split. A bill is payable only after its period_end day has ended in Asia/Manila; an early request returns COMMISSION_MONTH_NOT_ENDED (409). Open attempts are reconciled first.
     //
     //Future<PaymentAttemptEnvelope> payVendorFeeStatement(String statementId, String idempotencyKey, StatementPaymentRequest statementPaymentRequest) async
     test('test payVendorFeeStatement', () async {
       // TODO
     });
 
-    // Owner, Store Manager or Store Staff (payments.record_physical) record cash received with private evidence. Partial collection leaves an outstanding balance; never above it; never an online success.
+    // Owner, Store Manager or Store Staff (payments.record_physical) record cash received with optional private receipt evidence. Partial collection leaves an outstanding balance; never above it; never an online success.
     //
-    //Future<PhysicalPaymentSummaryEnvelope> recordVendorPhysicalPayment(String orderId, String idempotencyKey, int amountCentavos, MultipartFile file, { DateTime receivedAt, String note }) async
+    //Future<PhysicalPaymentSummaryEnvelope> recordVendorPhysicalPayment(String orderId, String idempotencyKey, int amountCentavos, { DateTime receivedAt, String note, MultipartFile file }) async
     test('test recordVendorPhysicalPayment', () async {
       // TODO
     });
@@ -109,6 +123,13 @@ void main() {
     //
     //Future<PhysicalPaymentSettingsEnvelope> updateVendorPhysicalPayments(PhysicalPaymentSettingsUpdate physicalPaymentSettingsUpdate) async
     test('test updateVendorPhysicalPayments', () async {
+      // TODO
+    });
+
+    // Owner-only with vendor.payment.configure and current PAYMENT_CONFIGURATION authority. Verifies an existing Philippine MANAGED account through the server TEST platform key. The account must already be linked to this platform by Xendit, ready (provider LIVE in TEST), and use the Owner's verified email or the verified store email. Denies another Vendor's current or historical account. No account creation, provider migration or local association change occurs. Login alone does not authorize access. Returns only allowlisted metadata after eligibility succeeds. Throttled to six requests per minute and never cached.
+    //
+    //Future<VerifyVendorXenditAccount200Response> verifyVendorXenditAccount(VerifyVendorXenditAccountRequest verifyVendorXenditAccountRequest) async
+    test('test verifyVendorXenditAccount', () async {
       // TODO
     });
 

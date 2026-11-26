@@ -30,15 +30,8 @@ void main() {
 
     // finance.view. Read-only statement detail, all-rate aggregate breakdown, separately paginated lines and payments (25 per page), and Owner email delivery activity without recipient contacts. Includes can_resend and can_export permissions.
     //
-    //Future<GenericDataEnvelope> getAdminCommissionStatement(String statementId, { int page, int paymentsPage }) async
+    //Future<GetAdminCommissionStatement200Response> getAdminCommissionStatement(String statementId, { int page, int paymentsPage }) async
     test('test getAdminCommissionStatement', () async {
-      // TODO
-    });
-
-    // finance.view. Figures, prior-year position, declaration year, overlap, breach, reason code and status-event history. Raw TIN never returned.
-    //
-    //Future<WithholdingAccumulatorDetailEnvelope> getWithholdingAccumulator(String accumulatorId) async
-    test('test getWithholdingAccumulator', () async {
       // TODO
     });
 
@@ -77,17 +70,10 @@ void main() {
       // TODO
     });
 
-    // finance.view. Reconciliation exceptions, payment mismatches, late captures, unresolved overlap, threshold adjustments, base reviews, overdue statements and manual fee-credit proposals. Executed dispute awards create automatic credits without review items.
+    // finance.view. Current payment, refund and commission exceptions only. Retired tax work items remain historical and are excluded. Executed dispute awards create automatic credits without review items.
     //
     //Future<FinanceReviewItemListEnvelope> listFinanceReviewItems({ int page, String state, String kind, Date from, Date to }) async
     test('test listFinanceReviewItems', () async {
-      // TODO
-    });
-
-    // finance.view. FIN-04A accumulators.
-    //
-    //Future<WithholdingAccumulatorListEnvelope> listWithholdingAccumulators({ int page, String status, int taxableYear }) async
-    test('test listWithholdingAccumulators', () async {
       // TODO
     });
 
@@ -98,7 +84,7 @@ void main() {
       // TODO
     });
 
-    // finance.review_tax. Prepare a manual FIN-03 correction from returned exclusive value after completion. Executed dispute awards are credited automatically.
+    // finance.propose_fee_credits. Prepare a manual FIN-03 correction from returned exclusive value after completion. Executed dispute awards are credited automatically.
     //
     //Future<FinanceActionResultEnvelope> proposeFeeCredit(FeeCreditProposalRequest feeCreditProposalRequest) async
     test('test proposeFeeCredit', () async {
@@ -130,13 +116,6 @@ void main() {
     //
     //Future<FinanceActionResultEnvelope> resolveFinanceReviewItem(String itemId, ReviewResolveRequest reviewResolveRequest) async
     test('test resolveFinanceReviewItem', () async {
-      // TODO
-    });
-
-    // finance.review_tax. Record the outside-platform overlap of an UNDER_REVIEW accumulator; a total above the limit breaches.
-    //
-    //Future<WithholdingAccumulatorDetailEnvelope> resolveWithholdingOverlap(String accumulatorId, OverlapResolveRequest overlapResolveRequest) async
-    test('test resolveWithholdingOverlap', () async {
       // TODO
     });
 

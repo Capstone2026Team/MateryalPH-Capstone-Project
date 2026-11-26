@@ -7,17 +7,18 @@ import './analytics-layout.css'
 import './kpi-card.css'
 import './portal-card.css'
 
-export type AnalyticsMetric = { label: string; value: ReactNode; hint?: ReactNode; icon?: ReactNode; changePercent?: number | null | undefined; comparison?: string; comparisonUnavailable?: string; calculation?: ReactNode }
+export type AnalyticsMetric = { label: string; value: ReactNode; hint?: ReactNode; hintPlacement?: 'bottom'; icon?: ReactNode; changePercent?: number | null | undefined; comparison?: string; comparisonUnavailable?: string; calculation?: ReactNode }
 
 /** Headline metrics share the same grouped surface as the rest of the portals. */
-export function AnalyticsSummary({ featured, metrics, context, title, actions, embedded = false, density = 'comfortable' }: { featured: AnalyticsMetric; metrics: AnalyticsMetric[]; context?: ReactNode; title?: string; actions?: ReactNode; embedded?: boolean; density?: 'comfortable' | 'compact' }) {
-  return <section aria-label="At a glance" data-density={density} data-embedded={embedded || undefined} className={`${embedded ? '' : 'mp-card mp-card-group '}mp-analytics-summary mp-viz`}>
+export function AnalyticsSummary({ featured, metrics, context, title, actions, footer, embedded = false, density = 'comfortable' }: { featured?: AnalyticsMetric | undefined; metrics: AnalyticsMetric[]; context?: ReactNode; title?: string; actions?: ReactNode; footer?: ReactNode; embedded?: boolean; density?: 'comfortable' | 'compact' }) {
+  const rows = (featured ? [featured, ...metrics] : metrics).map((metric, index) => <dl key={metric.label} className={index === 0 ? 'mp-metric-card mp-metric-card-accent mp-analytics-feature' : 'mp-metric-card mp-analytics-stat'}>
+    <dt className="mp-kpi-label"><span>{metric.label}</span><MetricHeadingActions title={metric.label} icon={metric.icon} calculation={metric.calculation} /></dt><dd className="mp-kpi-value mp-analytics-stat-value">{metric.value}</dd>
+    {metric.hint && <dd data-placement={metric.hintPlacement} className="mp-kpi-hint mp-analytics-metric-hint">{metric.hint}</dd>}<MetricChange metric={metric} />
+  </dl>)
+  return <section aria-label="At a glance" data-density={density} data-metric-count={rows.length} data-embedded={embedded || undefined} className={`${embedded ? '' : 'mp-card mp-card-group '}mp-analytics-summary mp-viz`}>
     {(title || context || actions) && <header className="mp-analytics-summary-heading">{title && <h2>{title}</h2>}{context && <p>{context}</p>}{actions && <div className="mp-analytics-summary-actions">{actions}</div>}</header>}
-    <dl className="mp-metric-card mp-metric-card-accent mp-analytics-feature"><dt className="mp-kpi-label"><span>{featured.label}</span><MetricHeadingActions title={featured.label} icon={featured.icon} calculation={featured.calculation} /></dt><dd className="mp-kpi-value mp-analytics-stat-value">{featured.value}</dd>{featured.hint && <dd className="mp-kpi-hint mp-analytics-metric-hint">{featured.hint}</dd>}<MetricChange metric={featured} /></dl>
-    {metrics.map(metric => <dl key={metric.label} className="mp-metric-card mp-analytics-stat">
-      <dt className="mp-kpi-label"><span>{metric.label}</span><MetricHeadingActions title={metric.label} icon={metric.icon} calculation={metric.calculation} /></dt><dd className="mp-kpi-value mp-analytics-stat-value">{metric.value}</dd>
-      {metric.hint && <dd className="mp-kpi-hint mp-analytics-metric-hint">{metric.hint}</dd>}<MetricChange metric={metric} />
-    </dl>)}
+    {rows}
+    {footer && <div className="mp-analytics-summary-footer">{footer}</div>}
   </section>
 }
 
@@ -42,8 +43,8 @@ export function AnalyticsControls({ title, children }: { title: string; children
   </details>
 }
 
-export function AnalyticsChartCard({ title, description, details, calculation, children, wide = false }: { title: string; description?: string; details?: ReactNode; calculation?: ReactNode; children: ReactNode; wide?: boolean }) {
-  return <DashboardPanel density="compact" wide={wide} title={title} {...(description ? { description } : {})} action={details ? <AnalyticsControls title={title}>{details}</AnalyticsControls> : undefined} calculation={calculation}>{children}</DashboardPanel>
+export function AnalyticsChartCard({ title, description, details, calculation, children, wide = false, embedded = false }: { embedded?: boolean; title: string; description?: string; details?: ReactNode; calculation?: ReactNode; children: ReactNode; wide?: boolean }) {
+  return <DashboardPanel embedded={embedded} density="compact" wide={wide} title={title} {...(description ? { description } : {})} action={details ? <AnalyticsControls title={title}>{details}</AnalyticsControls> : undefined} calculation={calculation}>{children}</DashboardPanel>
 }
 
 /** The reference's two-column chart area and narrower operations column. Both stack in reading order. */

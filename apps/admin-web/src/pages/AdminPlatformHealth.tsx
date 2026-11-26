@@ -21,7 +21,7 @@ export function AdminPlatformHealth() {
   return <DashboardPanel density="compact" title="Platform health" description="Latest reported status of API services and integrations." calculation={<>
     <p>Each service uses its latest server-reported configuration and recorded operational events. The graph counts services by reported status; it is a snapshot, not uptime or a live connectivity test.</p>
     <p>Healthy does not guarantee provider availability. Simulated services use a test adapter, and unconfigured services remain visibly separate. This snapshot is independent of the marketplace date filter.</p>
-  </>} footer={data && !denied ? <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-secondary"><span>Checked {formatManilaDateTime(data.generatedAt)}</span><Link to="/integrations" className="inline-flex min-h-11 items-center gap-1 font-medium text-action-primary">Service details<ArrowRight size={14} aria-hidden="true" /></Link></div> : undefined}>
+  </>} footer={data && !denied ? <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-secondary"><span>Checked {formatManilaDateTime(data.generatedAt)}</span><Link to="/integrations" className="inline-flex min-h-11 items-center gap-1 font-medium text-text-action">Service details<ArrowRight size={14} aria-hidden="true" /></Link></div> : undefined}>
     {denied ? <p className="text-sm text-text-secondary">Platform health is outside your role scope. Integration monitoring access is required.</p>
       : !data && !error ? <AsyncLoading compact label="Loading platform health…" />
         : <div className="grid gap-4">

@@ -10,7 +10,6 @@ use App\Domain\Catalog\MarketplaceDiscoverability;
 use App\Domain\Catalog\RentalServicePolicy;
 use App\Domain\Finance\CommissionPolicyService;
 use App\Domain\Finance\TaxpayerIdentityHash;
-use App\Domain\Finance\WithholdingThresholdService;
 use App\Domain\Identity\AuditRecorder;
 use App\Domain\Identity\AuthenticationException;
 use App\Domain\Identity\EmailOtpService;
@@ -35,13 +34,14 @@ final class VendorOnboardingService
 
     public const SUPPLIER_TYPES = ['WHOLESALER_DISTRIBUTOR', 'RETAIL_HARDWARE_STORE', 'SPECIALIZED_SUPPLIER'];
 
+    public const TAX_DETAIL_FIELDS = ['vat_declared', 'vat_verified', 'fiscal_year', 'taxable_year_start', 'taxable_year_end', 'business_type', 'registered_identity'];
+
     public const SUPPLIER_NICHES = ['Construction Materials', 'Electrical Supplies', 'Plumbing and Sanitary', 'Tools and Equipment', 'Finishing Materials', 'Fasteners and Hardware', 'Cement and Concrete', 'Roofing Materials', 'Formworks and Scaffolding', 'Wood and Lumber', 'Landscaping and Exterior', 'Steel and Reinforcement', 'Tools and Accessories', 'Masonry', 'Insulation and Waterproofing', 'Aggregates', 'Drainage and Septic Materials', 'Construction Chemicals', 'Flooring Materials', 'Wall and Ceiling Materials', 'HVAC Materials', 'Sanitary Fixtures', 'Fire Protection Materials', 'Paints and Finishes', 'Adhesives and Sealants', 'Doors, Windows, and Glass', 'Other Category'];
 
     public const DOCUMENTS = [
         'business_registration' => 'Primary business registration',
         'lgu_permit' => 'LGU business permit',
         'bir_cor' => 'BIR Certificate of Registration',
-        'tax_relief_evidence' => 'BIR-received Sworn Declaration',
         'authority_to_act' => 'Authority to Act for the Organization',
         'representative_identity' => 'Representative government ID — front',
         'representative_identity_back' => 'Representative government ID — back',
@@ -69,7 +69,6 @@ final class VendorOnboardingService
             'lgu_permit' => ['label' => 'LGU permit evidence', 'level' => 'REQUIRED'],
             'bir_cor' => ['label' => 'BIR COR evidence', 'level' => 'REQUIRED'],
             'tax_profile' => ['label' => 'Tax profile', 'level' => 'REQUIRED'],
-            'tax_relief_evidence' => ['label' => 'Tax relief evidence', 'level' => 'CONDITIONALLY_REQUIRED'],
             'commission_terms' => ['label' => 'Commission terms', 'level' => 'REQUIRED'],
             'privacy_acknowledgement' => ['label' => 'Privacy acknowledgement', 'level' => 'REQUIRED'],
         ],
@@ -251,9 +250,6 @@ final class VendorOnboardingService
     {
         $this->requireVendorPermission($request, 'vendor.onboarding.manage');
         $organizationId = $this->organizationId($request);
-        if (array_key_exists('declaration_claim', $input)) {
-            $input['declaration_claim'] = (bool) $input['declaration_claim'];
-        }
         $input['authority_from_registration'] = $this->authority->registrationCanEstablishAuthority($organizationId, [
             'relationship' => $input['representative_role'] ?? null,
             'authority_evidence_version_id' => $input['authority_evidence_version_id'] ?? null,
@@ -711,9 +707,6 @@ final class VendorOnboardingService
             throw new AuthenticationException('DOCUMENT_TYPE_UNAVAILABLE', 'This evidence type is not available for Store Verification.', 422);
         }
         $organizationId = $this->organizationId($request);
-        if ($requirementKey === 'tax_relief_evidence' && $file->getMimeType() !== 'application/pdf') {
-            throw new AuthenticationException('FILE_VALIDATION_FAILED', 'Upload the BIR-received Sworn Declaration as a PDF.', 422);
-        }
         $maxKb = min((int) config('materyalph.files.max_document_kb', 10240), PlatformSettings::current()->uploadKb('vendor_document'));
         $this->ensureBlueprint($organizationId);
         if ($file->getSize() > $maxKb * 1024 || ! in_array(mb_strtolower((string) $file->getMimeType()), ['image/jpeg', 'image/png', 'application/pdf'], true)) {
@@ -773,7 +766,7 @@ final class VendorOnboardingService
     private function discardPendingFile(string $fileId): void
     {
         $file = DB::table('files')->where('id', $fileId)->first();
-        if ($file !== null && ! DB::table('vendor_document_versions')->where('file_id', $fileId)->exists() && ! DB::table('vendor_pending_documents')->where('file_id', $fileId)->exists()) {
+        if ($file !== null && ! DB::table('vendor_document_versions')->where('file_id', $fileId)->exists() && ! DB::table('vendor_pending_documents')->where('file_id', $fileId)->exists() && ! DB::table('vendor_identity_extractions')->where('file_id', $fileId)->exists()) {
             if (Storage::disk($this->disk())->delete($file->object_key)) {
                 DB::table('files')->where('id', $fileId)->delete();
             }
@@ -799,17 +792,6 @@ final class VendorOnboardingService
             }
             $organization = DB::table('vendor_organizations')->where('id', $organizationId)->first(['business_type']);
             $taxVersionId = null;
-            if ($requirementKey === 'tax_relief_evidence') {
-                $taxProfile = DB::table('vendor_tax_profiles as p')
-                    ->join('vendor_tax_profile_versions as v', 'v.id', '=', 'p.current_version_id')
-                    ->where('p.vendor_organization_id', $organizationId)
-                    ->first(['v.id as version_id', 'v.tax_details']);
-                $taxDetails = $taxProfile === null ? [] : (is_string($taxProfile->tax_details) ? (json_decode($taxProfile->tax_details, true) ?: []) : (is_array($taxProfile->tax_details) ? $taxProfile->tax_details : []));
-                if ($taxProfile === null || ! is_string($taxProfile->version_id) || ($taxDetails['tax_relief_claimed'] ?? null) !== true || empty($taxDetails['declaration_year'])) {
-                    throw new AuthenticationException('TAX_RELIEF_NOT_DECLARED', 'Declare the Sworn Declaration claim and taxable year before uploading the BIR-received PDF.', 422);
-                }
-                $taxVersionId = $taxProfile->version_id;
-            }
             if (str_starts_with($requirementKey, 'representative_identity') || $requirementKey === 'authority_to_act') {
                 $representative = $this->authority->current($organizationId);
                 if ($representative === null) {
@@ -831,14 +813,6 @@ final class VendorOnboardingService
             $checksum = $file->checksum_sha256;
             DB::table('vendor_document_versions')->insert(['id' => $versionId, 'business_document_id' => $documentId, 'file_id' => $fileId, 'version' => $version, 'uploaded_by_user_id' => $request->user()->getKey(), 'content_hash' => $checksum, 'mime_type' => $file->content_type, 'byte_size' => $file->byte_size, 'content_validation_state' => 'VALID', 'scan_state' => 'CLEAN', 'vendor_metadata' => $metadata === [] ? null : json_encode($this->safeMetadata($metadata), JSON_THROW_ON_ERROR), 'supersedes_version_id' => $previous === null ? null : $previous->id, 'submitted_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
             DB::table('vendor_documents')->where('id', $documentId)->update(['review_submitted' => true, 'superseded_at' => null, 'document_type' => $documentType, 'current_version_id' => $versionId, 'status' => 'SUBMITTED', 'lock_version' => DB::raw('lock_version + 1'), 'updated_at' => now()]);
-            if ($requirementKey === 'tax_relief_evidence') {
-                $safeMetadata = $this->safeMetadata($metadata);
-                $evidenceId = (string) Str::uuid7();
-                $actorId = (int) $request->user()->getKey();
-                // FIN-04A: a declaration stored after this year's crossing is acknowledged once and changes nothing.
-                DB::afterCommit(static fn () => app(WithholdingThresholdService::class)->declarationRecorded($organizationId, $evidenceId, 'VENDOR', $actorId, (string) Str::uuid7()));
-                DB::table('tax_evidence')->insert(['id' => $evidenceId, 'vendor_tax_profile_version_id' => $taxVersionId, 'file_id' => $fileId, 'evidence_type' => 'TAX_RELIEF_DECLARATION', 'origin' => 'VENDOR_UPLOAD', 'document_hash' => $checksum, 'valid_from' => $this->metadataDate($safeMetadata['valid_from'] ?? null), 'valid_until' => $this->metadataDate($safeMetadata['valid_until'] ?? null), 'review_state' => 'PENDING', 'created_at' => now(), 'updated_at' => now()]);
-            }
             $this->setStep($organizationId, 'STORE_VERIFICATION', $requirementKey, 'PENDING_VERIFICATION');
             $this->audit->account($request, 'VENDOR_EVIDENCE_SUBMITTED', 'BUSINESS_DOCUMENT_VERSION', $versionId, after: ['requirement_key' => $requirementKey, 'version' => $version]);
             DB::table('vendor_pending_documents')->where('id', $pending->id)->delete();
@@ -911,6 +885,112 @@ final class VendorOnboardingService
         });
 
         return $this->snapshot($request);
+    }
+
+    /** @return array<string, mixed> */
+    public function extractIdentity(Request $request, string $fileId, string $idType, IdentityTextExtractor $extractor): array
+    {
+        $this->requireVendorPermission($request, 'vendor.onboarding.manage');
+        $this->requireVendorPermission($request, 'vendor.onboarding.private_documents');
+        $file = $this->authorizedFile($request, $fileId);
+        $organizationId = $this->organizationId($request);
+        $pending = DB::table('vendor_pending_documents')->where('vendor_organization_id', $organizationId)->where('file_id', $fileId)
+            ->whereIn('requirement_key', ['identity_evidence', 'identity_back_evidence', 'representative_identity', 'representative_identity_back'])->exists();
+        if (! $pending) {
+            throw new AuthenticationException('RESOURCE_NOT_FOUND', 'Select and save an ID document before reading its details.', 404);
+        }
+        $existing = DB::table('vendor_identity_extractions')->where('file_id', $fileId)->where('id_type', $idType)->where('status', 'EXTRACTED')->first();
+        if ($existing !== null) {
+            return ['id' => $existing->id, 'file_id' => $fileId, 'id_type' => $idType, 'source' => 'OCR', 'provider' => $existing->provider,
+                'status' => $existing->status, 'confidence' => $existing->confidence === null ? null : (float) $existing->confidence,
+                'suggestions' => (object) json_decode(Crypt::decryptString($existing->suggestions_encrypted), true, flags: JSON_THROW_ON_ERROR)];
+        }
+        $result = $this->readPrivateOcrFile($file, fn (string $path, string $contentType): array => $extractor->extract($path, $contentType, $idType));
+        $id = (string) Str::uuid7();
+        DB::transaction(function () use ($request, $organizationId, $fileId, $idType, $result, $id): void {
+            $request->user()->refresh();
+            $this->requireVendorPermission($request, 'vendor.onboarding.manage');
+            $this->requireVendorPermission($request, 'vendor.onboarding.private_documents');
+            DB::table('vendor_organizations')->where('id', $organizationId)->lockForUpdate()->firstOrFail();
+            $this->authorizedFile($request, $fileId);
+            if (! DB::table('vendor_pending_documents')->where('vendor_organization_id', $organizationId)->where('file_id', $fileId)->exists()) {
+                throw new AuthenticationException('RESOURCE_NOT_FOUND', 'The selected ID is no longer pending.', 404);
+            }
+            DB::table('vendor_identity_extractions')->insert(['id' => $id, 'vendor_organization_id' => $organizationId, 'file_id' => $fileId,
+                'requested_by_user_id' => $request->user()->getKey(), 'id_type' => $idType, 'provider' => 'TESSERACT', 'status' => $result['status'],
+                'confidence' => $result['confidence'], 'suggestions_encrypted' => Crypt::encryptString(json_encode($result['suggestions'], JSON_THROW_ON_ERROR)), 'created_at' => now()]);
+            $this->audit->account($request, 'VENDOR_IDENTITY_EXTRACTED', 'VENDOR_IDENTITY_EXTRACTION', $id, after: ['file_id' => $fileId, 'id_type' => $idType, 'status' => $result['status']]);
+        });
+
+        return ['id' => $id, 'file_id' => $fileId, 'id_type' => $idType, 'source' => 'OCR', 'provider' => 'TESSERACT',
+            'status' => $result['status'], 'confidence' => $result['confidence'], 'suggestions' => (object) $result['suggestions']];
+    }
+
+    /** @return array<string, mixed> */
+    public function extractBusinessEvidence(Request $request, string $fileId, BusinessEvidenceTextExtractor $extractor): array
+    {
+        $this->requireVendorPermission($request, 'vendor.onboarding.manage');
+        $this->requireVendorPermission($request, 'vendor.onboarding.private_documents');
+        $file = $this->authorizedFile($request, $fileId);
+        $organizationId = $this->organizationId($request);
+        $pending = DB::table('vendor_pending_documents')->where('vendor_organization_id', $organizationId)
+            ->where('file_id', $fileId)->whereIn('requirement_key', BusinessEvidenceTextParser::REQUIREMENTS);
+        $requirement = $pending->value('requirement_key');
+        if (! is_string($requirement)) {
+            throw new AuthenticationException('RESOURCE_NOT_FOUND', 'Select and save an eligible business document before scanning.', 404);
+        }
+        $result = $this->readPrivateOcrFile($file, fn (string $path, string $contentType): array => $extractor->extract($path, $contentType, $requirement));
+        $request->user()->refresh();
+        $this->requireVendorPermission($request, 'vendor.onboarding.manage');
+        $this->requireVendorPermission($request, 'vendor.onboarding.private_documents');
+        $this->authorizedFile($request, $fileId);
+        if (! $pending->exists()) {
+            throw new AuthenticationException('RESOURCE_NOT_FOUND', 'The selected document is no longer pending.', 404);
+        }
+
+        return ['file_id' => $fileId, 'requirement_key' => $requirement, 'status' => $result['status'],
+            'confidence' => $result['confidence'], 'suggestions' => (object) $result['suggestions']];
+    }
+
+    /**
+     * @template T
+     *
+     * @param  callable(string, string): T  $extract
+     * @return T
+     */
+    private function readPrivateOcrFile(object $file, callable $extract): mixed
+    {
+        $metadata = is_string($file->metadata) ? json_decode($file->metadata, true) : [];
+        $temporary = tempnam(sys_get_temp_dir(), 'verification-ocr-');
+        if ($temporary === false) {
+            throw new AuthenticationException('FILE_UNAVAILABLE', 'The document could not be read. Try again or enter its details manually.', 503);
+        }
+        $stream = null;
+        $destination = null;
+        try {
+            $stream = Storage::disk($metadata['disk'] ?? $this->disk())->readStream($file->object_key);
+            $destination = fopen($temporary, 'wb');
+            if (! is_resource($stream) || ! is_resource($destination)) {
+                throw new AuthenticationException('FILE_UNAVAILABLE', 'The private document is temporarily unavailable.', 503);
+            }
+            $limit = 10 * 1024 * 1024;
+            $bytes = stream_copy_to_stream($stream, $destination, $limit + 1);
+            if ($bytes === false || $bytes < 1 || $bytes > $limit) {
+                throw new AuthenticationException('FILE_VALIDATION_FAILED', 'Select a document up to 10 MB.', 422);
+            }
+            fclose($destination);
+            $destination = null;
+
+            return $extract($temporary, (string) $file->content_type);
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+            if (is_resource($destination)) {
+                fclose($destination);
+            }
+            @unlink($temporary);
+        }
     }
 
     /** @return array{url: string, expires_at: string} */
@@ -1256,7 +1336,7 @@ final class VendorOnboardingService
     {
         $groups = [
             'STORE_VERIFICATION' => [
-                'V1' => ['business_type', 'business_information', 'legal_identity', 'identity_evidence', 'identity_back_evidence', 'authority_to_act', 'representative_identity', 'representative_identity_back', 'business_registration', 'lgu_permit', 'bir_cor', 'tax_profile', 'tax_relief_evidence'],
+                'V1' => ['business_type', 'business_information', 'legal_identity', 'identity_evidence', 'identity_back_evidence', 'authority_to_act', 'representative_identity', 'representative_identity_back', 'business_registration', 'lgu_permit', 'bir_cor', 'tax_profile'],
                 'V2' => ['registered_business_address'],
                 'V3' => ['supplier_classification'],
                 'V4' => ['commission_terms', 'privacy_acknowledgement'],
@@ -1563,6 +1643,13 @@ final class VendorOnboardingService
         DB::table('vendor_addresses')->where('id', $addressId)->update(['current_version_id' => $id, 'lock_version' => DB::raw('lock_version + 1'), 'updated_at' => now()]);
     }
 
+    /** @param array<string, mixed> $tax
+     * @return array<string, mixed> */
+    private function taxDetails(array $tax): array
+    {
+        return array_intersect_key($tax, array_flip(self::TAX_DETAIL_FIELDS));
+    }
+
     /** @param array<string, mixed> $tax */
     private function saveTaxProfile(Request $request, string $organizationId, array $tax): void
     {
@@ -1599,7 +1686,7 @@ final class VendorOnboardingService
         $combinedTin = $tin === '' ? (empty($tinEncrypted) ? '' : Crypt::decryptString($tinEncrypted)) : $tinDigits;
         $birCorReference = trim((string) ($tax['bir_cor_reference'] ?? ($current->bir_cor_reference ?? '')));
         $currentDetails = $current === null ? [] : (is_string($current->tax_details) ? (json_decode($current->tax_details, true) ?: []) : (is_array($current->tax_details) ? $current->tax_details : []));
-        $details = array_merge($currentDetails, $this->taxDetails($tax));
+        $details = array_merge($this->taxDetails($currentDetails), $this->taxDetails($tax));
         unset($details['head_office'], $details['branch_code_length']);
         $details['vat_declared'] = array_key_exists('vat_category', $tax) || ($currentDetails['vat_declared'] ?? $current !== null);
         $businessType = DB::table('vendor_organizations')->where('id', $organizationId)->value('business_type');
@@ -1613,11 +1700,6 @@ final class VendorOnboardingService
         $registrationCategory = (string) ($tax['registration_category'] ?? ($current->registration_category ?? 'OTHER'));
         $vatCategory = (string) ($tax['vat_category'] ?? ($current->vat_category ?? 'NON_VAT'));
         $fiscalYearStartMonth = (int) ($tax['fiscal_year_start_month'] ?? ($current->fiscal_year_start_month ?? 1));
-        $withholdingScenario = strtoupper(trim((string) ($tax['withholding_scenario'] ?? ($details['withholding_scenario'] ?? 'DEMO_PLATFORM_WITHHOLDER'))));
-        if (! in_array($withholdingScenario, ['DEMO_PLATFORM_WITHHOLDER', 'DEMO_PROVIDER_WITHHOLDER'], true)) {
-            throw new AuthenticationException('WITHHOLDING_SCENARIO_INVALID', 'Choose an approved DEMO withholding scenario.', 422);
-        }
-        $details['withholding_scenario'] = $withholdingScenario;
         $content = json_encode(['key_hash' => $keyHash, 'tin_hash' => $tinHash, 'tin' => $combinedTin, 'bir_cor_reference' => $birCorReference, 'entity_class' => $entityClass, 'registration_category' => $registrationCategory, 'vat_category' => $vatCategory, 'fiscal_year_start_month' => $fiscalYearStartMonth, 'details' => $details], JSON_THROW_ON_ERROR);
         // PostgreSQL JSONB reorders object keys. Compare stored business values,
         // not serialization order, so attestation does not reopen unchanged evidence.
@@ -1643,35 +1725,8 @@ final class VendorOnboardingService
         $version = ($current === null ? 0 : (int) $current->version) + 1;
         $versionId = (string) Str::uuid7();
         $attestedAt = $ownerAttested ? now() : null;
-        DB::table('vendor_tax_profile_versions')->insert(['id' => $versionId, 'vendor_tax_profile_id' => $profileId, 'version' => $version, 'representative_version_id' => $representativeVersionId, 'taxpayer_key_hash' => $keyHash, 'taxpayer_key_encrypted' => $key === '' ? ($current->taxpayer_key_encrypted ?? null) : Crypt::encryptString($key), 'entity_class' => $entityClass, 'registration_category' => $registrationCategory, 'vat_category' => $vatCategory, 'tin_encrypted' => $tinEncrypted, 'tin_hash' => $tinHash !== '' ? $tinHash : null, 'declaration_claim' => $details['tax_relief_claimed'] ?? null, 'taxable_year' => $details['declaration_year'] ?? null, 'bir_cor_reference' => $birCorReference !== '' ? $birCorReference : null, 'vat_verified_category' => null, 'fiscal_year_start_month' => $fiscalYearStartMonth, 'effective_from' => now(), 'submitted_by_user_id' => $request->user()->getKey(), 'content_hash' => hash('sha256', $content), 'taxpayer_key_last4' => $key !== '' ? substr($key, -4) : $previousTaxpayerKeyLast4, 'tin_last4' => $tin !== '' ? substr($coreTin, -4) : $previousTinLast4, 'tax_details' => json_encode($details, JSON_THROW_ON_ERROR), 'drafted_by_user_id' => $request->user()->getKey(), 'owner_attested_at' => $attestedAt, 'owner_attested_by_user_id' => $ownerAttested ? $request->user()->getKey() : null, 'created_at' => now(), 'updated_at' => now()]);
-        $rule = DB::table('tax_rule_versions')->where('environment', 'DEMO')->where('code', $withholdingScenario)->where('version', 1)->first(['id', 'rules']);
-        if ($rule === null) {
-            throw new AuthenticationException('WITHHOLDING_RULE_UNAVAILABLE', 'The approved DEMO withholding fixture is unavailable.', 503);
-        }
-        $ruleValues = is_string($rule->rules) ? (json_decode($rule->rules, true) ?: []) : (is_array($rule->rules) ? $rule->rules : []);
-        $rateBasisPoints = $ruleValues['rate_basis_points'] ?? null;
-        if (! is_numeric($rateBasisPoints) || (int) $rateBasisPoints < 0) {
-            throw new AuthenticationException('WITHHOLDING_RULE_INVALID', 'The approved DEMO withholding fixture is invalid.', 503);
-        }
-        DB::table('withholding_assignments')->insert(['id' => (string) Str::uuid7(), 'vendor_tax_profile_version_id' => $versionId, 'tax_rule_version_id' => $rule->id, 'atc_code' => null, 'rate_basis_points' => (int) $rateBasisPoints, 'effective_from' => now(), 'effective_until' => null, 'reason' => 'DEMO fixture selected during Vendor Onboarding; not evidence of LIVE withholding responsibility.', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('vendor_tax_profile_versions')->insert(['id' => $versionId, 'vendor_tax_profile_id' => $profileId, 'version' => $version, 'representative_version_id' => $representativeVersionId, 'taxpayer_key_hash' => $keyHash, 'taxpayer_key_encrypted' => $key === '' ? ($current->taxpayer_key_encrypted ?? null) : Crypt::encryptString($key), 'entity_class' => $entityClass, 'registration_category' => $registrationCategory, 'vat_category' => $vatCategory, 'tin_encrypted' => $tinEncrypted, 'tin_hash' => $tinHash !== '' ? $tinHash : null, 'bir_cor_reference' => $birCorReference !== '' ? $birCorReference : null, 'vat_verified_category' => null, 'fiscal_year_start_month' => $fiscalYearStartMonth, 'effective_from' => now(), 'submitted_by_user_id' => $request->user()->getKey(), 'content_hash' => hash('sha256', $content), 'taxpayer_key_last4' => $key !== '' ? substr($key, -4) : $previousTaxpayerKeyLast4, 'tin_last4' => $tin !== '' ? substr($coreTin, -4) : $previousTinLast4, 'tax_details' => json_encode($details, JSON_THROW_ON_ERROR), 'drafted_by_user_id' => $request->user()->getKey(), 'owner_attested_at' => $attestedAt, 'owner_attested_by_user_id' => $ownerAttested ? $request->user()->getKey() : null, 'created_at' => now(), 'updated_at' => now()]);
         DB::table('vendor_tax_profiles')->where('id', $profileId)->update(['current_version_id' => $versionId, 'status' => 'INCOMPLETE', 'attested_at' => $attestedAt, 'attested_by_user_id' => $ownerAttested ? $request->user()->getKey() : null, 'updated_at' => now()]);
-    }
-
-    /**
-     * @param  array<string, mixed>  $tax
-     * @return array<string, mixed>
-     */
-    private function taxDetails(array $tax): array
-    {
-        $allowed = ['vat_declared', 'vat_verified', 'fiscal_year', 'taxable_year_start', 'taxable_year_end', 'prior_year_amount_centavos', 'declaration', 'declaration_type', 'threshold_position', 'submission_date', 'declaration_year', 'receipt_reference', 'valid_from', 'valid_until', 'outside_platform_amount_centavos', 'outside_platform_period', 'outside_platform_as_of', 'outside_platform_overlap', 'withholding_scenario', 'tax_relief_claimed'];
-        $details = array_intersect_key($tax, array_flip($allowed));
-        foreach (['prior_year_amount_centavos', 'outside_platform_amount_centavos'] as $key) {
-            if (array_key_exists($key, $details)) {
-                $details[$key] = (int) $details[$key];
-            }
-        }
-
-        return $details;
     }
 
     private function currentTaxVersion(?string $versionId): ?object
@@ -1698,15 +1753,6 @@ final class VendorOnboardingService
         };
     }
 
-    private function metadataDate(mixed $value): ?string
-    {
-        if (! is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
-            return null;
-        }
-
-        return $value;
-    }
-
     private function markDraftProgress(string $organizationId): void
     {
         $organization = DB::table('vendor_organizations')->where('id', $organizationId)->first();
@@ -1729,11 +1775,6 @@ final class VendorOnboardingService
         if ($taxVersion !== null) {
             $taxDetails = is_string($taxVersion->tax_details) ? (json_decode($taxVersion->tax_details, true) ?: []) : (is_array($taxVersion->tax_details) ? $taxVersion->tax_details : []);
             $this->markUnreviewedStep($organizationId, 'STORE_VERIFICATION', 'tax_profile', 'IN_PROGRESS');
-            if (array_key_exists('tax_relief_claimed', $taxDetails) && (bool) $taxDetails['tax_relief_claimed']) {
-                $this->markUnreviewedStep($organizationId, 'STORE_VERIFICATION', 'tax_relief_evidence', 'IN_PROGRESS');
-            } elseif (array_key_exists('tax_relief_claimed', $taxDetails)) {
-                $this->markUnreviewedStep($organizationId, 'STORE_VERIFICATION', 'tax_relief_evidence', 'NOT_APPLICABLE', 'No tax relief is claimed; applicable withholding remains governed by the approved tax rules.');
-            }
         }
     }
 
@@ -1757,6 +1798,19 @@ final class VendorOnboardingService
             return [];
         }
         if ($masked) {
+            $savedFields = [];
+            foreach (['tin', 'identity_id_number', 'representative_id_number'] as $name) {
+                $value = $state[$name][0] ?? '';
+                if (is_string($value) && trim($value) !== '' && ($name === 'tin'
+                    ? preg_match('/^(?:[0-9]{12,14}|[0-9]{3}-[0-9]{3}-[0-9]{3}-[0-9]{3,5})$/D', $value) === 1
+                    : mb_strlen($value) <= 64)) {
+                    $savedFields[] = $name;
+                }
+            }
+            unset($state['saved_private_fields']);
+            if ($savedFields !== []) {
+                $state['saved_private_fields'] = $savedFields;
+            }
             unset($state['tin'], $state['identity_id_number'], $state['representative_id_number']);
         }
 
@@ -1836,21 +1890,12 @@ final class VendorOnboardingService
         if (! ($taxDetails['vat_declared'] ?? false)) {
             $blockers[] = ['key' => 'tax_profile.vat_category', 'reason' => 'Declare VAT Registered or Non-VAT Registered.'];
         }
-        if (! array_key_exists('tax_relief_claimed', $taxDetails)) {
-            $blockers[] = ['key' => 'tax_relief_claimed', 'reason' => 'Declare whether the Vendor is claiming tax relief; missing evidence never implies zero withholding.'];
-        }
-        if (($taxDetails['tax_relief_claimed'] ?? false) === true && empty($taxDetails['declaration_year'])) {
-            $blockers[] = ['key' => 'tax_profile.declaration_year', 'reason' => 'Record the Sworn Declaration taxable year.'];
-        }
         $requiredDocuments = ['business_registration', 'lgu_permit', 'bir_cor'];
         if (($this->authority->snapshot($organizationId)['authority_evidence_source'] ?? null) === 'SEPARATE_AUTHORITY_DOCUMENT' && $this->authority->required($organizationId)) {
             $requiredDocuments[] = 'authority_to_act';
         }
         if ($this->individualIdentityRequired((string) $organization->business_type)) {
             $requiredDocuments[] = 'identity_evidence';
-        }
-        if (($taxDetails['tax_relief_claimed'] ?? false) === true) {
-            $requiredDocuments[] = 'tax_relief_evidence';
         }
         $additional = DB::table('vendor_onboarding_steps')->where('vendor_organization_id', $organizationId)->where('is_current', true)->whereIn('requirement_key', ['identity_back_evidence', 'representative_identity', 'representative_identity_back'])->where('status', '!=', 'NOT_APPLICABLE')->pluck('requirement_key')->all();
         $requiredDocuments = array_merge($requiredDocuments, $additional);
@@ -2204,7 +2249,7 @@ final class VendorOnboardingService
     /** @return array<string, mixed> */
     private function tax(object $tax): array
     {
-        return ['status' => $tax->status, 'environment' => $tax->environment, 'version' => $tax->version === null ? null : (int) $tax->version, 'entity_class' => $tax->entity_class, 'registration_category' => $tax->registration_category, 'vat_category' => $tax->vat_category, 'vat_verified_category' => $tax->vat_verified_category, 'declaration_claim' => $tax->declaration_claim, 'taxable_year' => $tax->taxable_year, 'bir_cor_reference' => $tax->bir_cor_reference, 'fiscal_year_start_month' => $tax->fiscal_year_start_month === null ? null : (int) $tax->fiscal_year_start_month, 'taxpayer_key_last4' => $tax->taxpayer_key_last4, 'tin_last4' => $tax->tin_last4, 'details' => array_diff_key(is_string($tax->tax_details) ? (json_decode($tax->tax_details, true) ?: []) : (is_array($tax->tax_details) ? $tax->tax_details : []), array_flip(['head_office', 'branch_code_length'])), 'owner_attested' => $tax->owner_attested_at !== null];
+        return ['status' => $tax->status, 'environment' => $tax->environment, 'version' => $tax->version === null ? null : (int) $tax->version, 'entity_class' => $tax->entity_class, 'registration_category' => $tax->registration_category, 'vat_category' => $tax->vat_category, 'vat_verified_category' => $tax->vat_verified_category, 'bir_cor_reference' => $tax->bir_cor_reference, 'fiscal_year_start_month' => $tax->fiscal_year_start_month === null ? null : (int) $tax->fiscal_year_start_month, 'taxpayer_key_last4' => $tax->taxpayer_key_last4, 'tin_last4' => $tax->tin_last4, 'details' => $this->taxDetails(is_string($tax->tax_details) ? (json_decode($tax->tax_details, true) ?: []) : (is_array($tax->tax_details) ? $tax->tax_details : [])), 'owner_attested' => $tax->owner_attested_at !== null];
     }
 
     /** @return array<string, mixed> */

@@ -129,34 +129,22 @@ All URIs are relative to */api/v1*
 *AdminFinanceApi* | [**approveFeeStatement**](docs/AdminFinanceApi.md#approvefeestatement) | **POST** /admin/finance/statements/{statementId}/approve |
 *AdminFinanceApi* | [**draftFeeStatements**](docs/AdminFinanceApi.md#draftfeestatements) | **POST** /admin/finance/statements/draft |
 *AdminFinanceApi* | [**getAdminCommissionStatement**](docs/AdminFinanceApi.md#getadmincommissionstatement) | **GET** /admin/finance/statements/{statementId} |
-*AdminFinanceApi* | [**getWithholdingAccumulator**](docs/AdminFinanceApi.md#getwithholdingaccumulator) | **GET** /admin/finance/withholding-accumulators/{accumulatorId} |
 *AdminFinanceApi* | [**listAdminPayments**](docs/AdminFinanceApi.md#listadminpayments) | **GET** /admin/finance/payments |
 *AdminFinanceApi* | [**listChannelFees**](docs/AdminFinanceApi.md#listchannelfees) | **GET** /admin/finance/channel-fees |
 *AdminFinanceApi* | [**listCommissionPolicies**](docs/AdminFinanceApi.md#listcommissionpolicies) | **GET** /admin/finance/commission-policies |
 *AdminFinanceApi* | [**listCommissionTransactions**](docs/AdminFinanceApi.md#listcommissiontransactions) | **GET** /admin/finance/commission-transactions |
 *AdminFinanceApi* | [**listFeeStatements**](docs/AdminFinanceApi.md#listfeestatements) | **GET** /admin/finance/statements |
 *AdminFinanceApi* | [**listFinanceReviewItems**](docs/AdminFinanceApi.md#listfinancereviewitems) | **GET** /admin/finance/review-items |
-*AdminFinanceApi* | [**listWithholdingAccumulators**](docs/AdminFinanceApi.md#listwithholdingaccumulators) | **GET** /admin/finance/withholding-accumulators |
 *AdminFinanceApi* | [**previewCommissionPolicy**](docs/AdminFinanceApi.md#previewcommissionpolicy) | **POST** /admin/finance/commission-policies/preview |
 *AdminFinanceApi* | [**proposeFeeCredit**](docs/AdminFinanceApi.md#proposefeecredit) | **POST** /admin/finance/fee-credits |
 *AdminFinanceApi* | [**publishCommissionPolicy**](docs/AdminFinanceApi.md#publishcommissionpolicy) | **POST** /admin/finance/commission-policies |
 *AdminFinanceApi* | [**resendCommissionEmail**](docs/AdminFinanceApi.md#resendcommissionemail) | **POST** /admin/finance/commission-emails/{eventId}/resend |
 *AdminFinanceApi* | [**resendFailedCommissionEmails**](docs/AdminFinanceApi.md#resendfailedcommissionemails) | **POST** /admin/finance/commission-policies/{policyId}/resend-failed |
 *AdminFinanceApi* | [**resolveFinanceReviewItem**](docs/AdminFinanceApi.md#resolvefinancereviewitem) | **POST** /admin/finance/review-items/{itemId}/resolve |
-*AdminFinanceApi* | [**resolveWithholdingOverlap**](docs/AdminFinanceApi.md#resolvewithholdingoverlap) | **POST** /admin/finance/withholding-accumulators/{accumulatorId}/overlap |
 *AdminFinanceApi* | [**runPaymentReconciliation**](docs/AdminFinanceApi.md#runpaymentreconciliation) | **POST** /admin/finance/reconciliation/run |
 *AdminFinanceApi* | [**updateFeeStatementInvoice**](docs/AdminFinanceApi.md#updatefeestatementinvoice) | **PUT** /admin/finance/statements/{statementId}/invoice |
-*AdminFinanceOperationsApi* | [**approveRemittanceReconciliation**](docs/AdminFinanceOperationsApi.md#approveremittancereconciliation) | **POST** /admin/finance/remittances/{assessmentId}/approve-reconciliation |
+*AdminFinanceOperationsApi* | [**getAdminXenditWallet**](docs/AdminFinanceOperationsApi.md#getadminxenditwallet) | **GET** /admin/finance/xendit-wallet |
 *AdminFinanceOperationsApi* | [**getFinanceKpis**](docs/AdminFinanceOperationsApi.md#getfinancekpis) | **GET** /admin/finance/kpis |
-*AdminFinanceOperationsApi* | [**getWithholdingRegister**](docs/AdminFinanceOperationsApi.md#getwithholdingregister) | **GET** /admin/finance/withholding-register |
-*AdminFinanceOperationsApi* | [**getWithholdingVendor**](docs/AdminFinanceOperationsApi.md#getwithholdingvendor) | **GET** /admin/finance/withholding-register/{vendorId} |
-*AdminFinanceOperationsApi* | [**listRemittanceQueue**](docs/AdminFinanceOperationsApi.md#listremittancequeue) | **GET** /admin/finance/remittances |
-*AdminFinanceOperationsApi* | [**listTaxAdjustments**](docs/AdminFinanceOperationsApi.md#listtaxadjustments) | **GET** /admin/finance/tax-adjustments |
-*AdminFinanceOperationsApi* | [**listTaxEvidenceQueue**](docs/AdminFinanceOperationsApi.md#listtaxevidencequeue) | **GET** /admin/finance/evidence |
-*AdminFinanceOperationsApi* | [**listTaxIssues**](docs/AdminFinanceOperationsApi.md#listtaxissues) | **GET** /admin/finance/tax-issues |
-*AdminFinanceOperationsApi* | [**postTaxAdjustment**](docs/AdminFinanceOperationsApi.md#posttaxadjustment) | **POST** /admin/finance/tax-adjustments/{adjustmentId}/post |
-*AdminFinanceOperationsApi* | [**prepareTaxAdjustment**](docs/AdminFinanceOperationsApi.md#preparetaxadjustment) | **POST** /admin/finance/tax-adjustments/{adjustmentId}/prepare |
-*AdminFinanceOperationsApi* | [**reviewTaxAdjustment**](docs/AdminFinanceOperationsApi.md#reviewtaxadjustment) | **POST** /admin/finance/tax-adjustments/{adjustmentId}/review |
 *AdminGeographicAnalyticsApi* | [**getGeoAnalyticsDashboard**](docs/AdminGeographicAnalyticsApi.md#getgeoanalyticsdashboard) | **GET** /admin/geo-analytics |
 *AdminGeographicAnalyticsApi* | [**getGeoBoundaries**](docs/AdminGeographicAnalyticsApi.md#getgeoboundaries) | **GET** /admin/geo-analytics/boundaries |
 *AdminGeographicAnalyticsApi* | [**getGeoDemandHeatmap**](docs/AdminGeographicAnalyticsApi.md#getgeodemandheatmap) | **GET** /admin/geo-analytics/demand |
@@ -394,11 +382,9 @@ All URIs are relative to */api/v1*
 *BuyerReviewsApi* | [**submitBuyerOrderReviews**](docs/BuyerReviewsApi.md#submitbuyerorderreviews) | **POST** /buyers/orders/{orderId}/reviews |
 *MessagingApi* | [**archiveChatConversation**](docs/MessagingApi.md#archivechatconversation) | **PUT** /{messagingPortal}/conversations/{conversationId}/archive |
 *MessagingApi* | [**authorizeChatChannel**](docs/MessagingApi.md#authorizechatchannel) | **POST** /{messagingPortal}/messaging/auth |
-*MessagingApi* | [**cancelSiteInspection**](docs/MessagingApi.md#cancelsiteinspection) | **POST** /{messagingPortal}/conversations/{conversationId}/site-inspections/{inspectionId}/cancel |
 *MessagingApi* | [**chooseChatAutomatedResponse**](docs/MessagingApi.md#choosechatautomatedresponse) | **POST** /buyers/conversations/{conversationId}/automated-response |
 *MessagingApi* | [**createConversation**](docs/MessagingApi.md#createconversation) | **POST** /{messagingPortal}/conversations |
 *MessagingApi* | [**decideChatQuotation**](docs/MessagingApi.md#decidechatquotation) | **POST** /{messagingPortal}/conversations/{conversationId}/quotation/{action} |
-*MessagingApi* | [**decideSiteInspection**](docs/MessagingApi.md#decidesiteinspection) | **POST** /{messagingPortal}/conversations/{conversationId}/site-inspections/{inspectionId}/{action} |
 *MessagingApi* | [**downloadChatAttachment**](docs/MessagingApi.md#downloadchatattachment) | **GET** /{messagingPortal}/conversations/{conversationId}/attachments/{attachmentId} |
 *MessagingApi* | [**getAutomatedResponseSettings**](docs/MessagingApi.md#getautomatedresponsesettings) | **GET** /vendor/messaging/automated-response |
 *MessagingApi* | [**getChatAvatar**](docs/MessagingApi.md#getchatavatar) | **GET** /{messagingPortal}/conversations/{conversationId}/avatars/{userId} |
@@ -417,7 +403,6 @@ All URIs are relative to */api/v1*
 *MessagingApi* | [**previewChatQuotationDelivery**](docs/MessagingApi.md#previewchatquotationdelivery) | **POST** /vendor/conversations/{conversationId}/quotation/delivery-plan |
 *MessagingApi* | [**publishChatQuotation**](docs/MessagingApi.md#publishchatquotation) | **POST** /{messagingPortal}/conversations/{conversationId}/quotation/publish |
 *MessagingApi* | [**readChatMessages**](docs/MessagingApi.md#readchatmessages) | **POST** /{messagingPortal}/conversations/{conversationId}/read |
-*MessagingApi* | [**requestSiteInspection**](docs/MessagingApi.md#requestsiteinspection) | **POST** /{messagingPortal}/site-inspections |
 *MessagingApi* | [**restoreChatConversation**](docs/MessagingApi.md#restorechatconversation) | **DELETE** /{messagingPortal}/conversations/{conversationId}/archive |
 *MessagingApi* | [**saveAutomatedResponseSettings**](docs/MessagingApi.md#saveautomatedresponsesettings) | **PUT** /vendor/messaging/automated-response |
 *MessagingApi* | [**saveChatQuotationDraft**](docs/MessagingApi.md#savechatquotationdraft) | **PUT** /{messagingPortal}/conversations/{conversationId}/quotation/draft |
@@ -448,16 +433,12 @@ All URIs are relative to */api/v1*
 *PublicFinanceApi* | [**getPublicCommissionPolicy**](docs/PublicFinanceApi.md#getpubliccommissionpolicy) | **GET** /commission-policy |
 *ReportingApi* | [**downloadDocumentExport**](docs/ReportingApi.md#downloaddocumentexport) | **GET** /{audience}/reports/{exportId}/download | download Document Export
 *ReportingApi* | [**downloadOrderDocument**](docs/ReportingApi.md#downloadorderdocument) | **GET** /{audience}/orders/{orderId}/documents/{kind}/download | Download an already generated order PDF
-*ReportingApi* | [**getTaxPackage**](docs/ReportingApi.md#gettaxpackage) | **GET** /admin/reports/tax/{packageId} | get Tax Package
 *ReportingApi* | [**listDocumentExports**](docs/ReportingApi.md#listdocumentexports) | **GET** /{audience}/reports | list Document Exports
 *ReportingApi* | [**listOrderDocuments**](docs/ReportingApi.md#listorderdocuments) | **GET** /{audience}/orders/{orderId}/documents | List automatically issued order documents
-*ReportingApi* | [**listTaxPackages**](docs/ReportingApi.md#listtaxpackages) | **GET** /admin/reports/tax | list Tax Packages
-*ReportingApi* | [**prepareTaxPackage**](docs/ReportingApi.md#preparetaxpackage) | **POST** /admin/reports/tax | prepare Tax Package
-*ReportingApi* | [**recordTaxSimulation**](docs/ReportingApi.md#recordtaxsimulation) | **POST** /admin/reports/tax/{packageId}/simulation | record Tax Simulation
 *ReportingApi* | [**requestDocumentExport**](docs/ReportingApi.md#requestdocumentexport) | **POST** /{audience}/reports | request Document Export
-*ReportingApi* | [**reviewTaxPackage**](docs/ReportingApi.md#reviewtaxpackage) | **POST** /admin/reports/tax/{packageId}/review | review Tax Package
 *StoresApi* | [**getPublicStoreProfile**](docs/StoresApi.md#getpublicstoreprofile) | **GET** /stores/{storeId}/profile |
 *StoresApi* | [**listPublicStores**](docs/StoresApi.md#listpublicstores) | **GET** /stores |
+*StoresApi* | [**recordStoreView**](docs/StoresApi.md#recordstoreview) | **PUT** /buyers/stores/{storeId}/view |
 *SupportApi* | [**createSupportTicket**](docs/SupportApi.md#createsupportticket) | **POST** /support/{supportPortal}/tickets |
 *SupportApi* | [**downloadSupportAttachment**](docs/SupportApi.md#downloadsupportattachment) | **GET** /support/{supportPortal}/tickets/{ticketId}/attachments/{fileId} |
 *SupportApi* | [**exchangeSupportAccess**](docs/SupportApi.md#exchangesupportaccess) | **POST** /support/guest/access |
@@ -519,6 +500,7 @@ All URIs are relative to */api/v1*
 *VendorDisputesApi* | [**respondVendorDispute**](docs/VendorDisputesApi.md#respondvendordispute) | **POST** /vendor/disputes/{caseId}/respond |
 *VendorDisputesApi* | [**sendVendorDisputeMessage**](docs/VendorDisputesApi.md#sendvendordisputemessage) | **POST** /vendor/disputes/{caseId}/messages |
 *VendorFinanceApi* | [**approveVendorOnlineBalance**](docs/VendorFinanceApi.md#approvevendoronlinebalance) | **POST** /vendor/orders/{orderId}/online-balance/approve |
+*VendorFinanceApi* | [**changeVendorXenditAccount**](docs/VendorFinanceApi.md#changevendorxenditaccountoperation) | **PUT** /vendor/finance/xendit-account |
 *VendorFinanceApi* | [**confirmVendorHandoverCash**](docs/VendorFinanceApi.md#confirmvendorhandovercash) | **POST** /vendor/orders/{orderId}/physical-payments/handover-confirmation |
 *VendorFinanceApi* | [**exportVendorTransactions**](docs/VendorFinanceApi.md#exportvendortransactions) | **GET** /vendor/finance/transactions/export |
 *VendorFinanceApi* | [**getVendorCommissionMonitoring**](docs/VendorFinanceApi.md#getvendorcommissionmonitoring) | **GET** /vendor/finance/commissions |
@@ -526,13 +508,15 @@ All URIs are relative to */api/v1*
 *VendorFinanceApi* | [**getVendorFeePayment**](docs/VendorFinanceApi.md#getvendorfeepayment) | **GET** /vendor/finance/payments/{paymentId} |
 *VendorFinanceApi* | [**getVendorFeeStatement**](docs/VendorFinanceApi.md#getvendorfeestatement) | **GET** /vendor/finance/statements/{statementId} |
 *VendorFinanceApi* | [**getVendorFinanceOverview**](docs/VendorFinanceApi.md#getvendorfinanceoverview) | **GET** /vendor/finance |
-*VendorFinanceApi* | [**listVendorThresholdPayments**](docs/VendorFinanceApi.md#listvendorthresholdpayments) | **GET** /vendor/finance/threshold-payments |
+*VendorFinanceApi* | [**getVendorMonthlyEarnings**](docs/VendorFinanceApi.md#getvendormonthlyearnings) | **GET** /vendor/finance/monthly-earnings |
+*VendorFinanceApi* | [**getVendorXenditWallet**](docs/VendorFinanceApi.md#getvendorxenditwallet) | **GET** /vendor/finance/xendit-wallet |
 *VendorFinanceApi* | [**listVendorTransactions**](docs/VendorFinanceApi.md#listvendortransactions) | **GET** /vendor/finance/transactions |
 *VendorFinanceApi* | [**payVendorFeeStatement**](docs/VendorFinanceApi.md#payvendorfeestatement) | **POST** /vendor/finance/statements/{statementId}/payments |
 *VendorFinanceApi* | [**recordVendorPhysicalPayment**](docs/VendorFinanceApi.md#recordvendorphysicalpayment) | **POST** /vendor/orders/{orderId}/physical-payments |
 *VendorFinanceApi* | [**refreshVendorFeePayment**](docs/VendorFinanceApi.md#refreshvendorfeepayment) | **POST** /vendor/finance/payments/{paymentId}/refresh |
 *VendorFinanceApi* | [**revealVendorTin**](docs/VendorFinanceApi.md#revealvendortin) | **POST** /vendor/tax-profile/tin/reveal |
 *VendorFinanceApi* | [**updateVendorPhysicalPayments**](docs/VendorFinanceApi.md#updatevendorphysicalpayments) | **PUT** /vendor/finance/physical-payments |
+*VendorFinanceApi* | [**verifyVendorXenditAccount**](docs/VendorFinanceApi.md#verifyvendorxenditaccountoperation) | **POST** /vendor/finance/xendit-account/verify |
 *VendorFinanceReviewsApi* | [**getVendorFinanceReviews**](docs/VendorFinanceReviewsApi.md#getvendorfinancereviews) | **GET** /vendor/finance/reviews |
 *VendorFleetApi* | [**downloadFleetVehicleImage**](docs/VendorFleetApi.md#downloadfleetvehicleimage) | **GET** /fleet-files/{fileId}/content |
 *VendorFleetApi* | [**getFleetVehicleImageUrl**](docs/VendorFleetApi.md#getfleetvehicleimageurl) | **GET** /vendor/fleet/vehicle-images/{fileId} |
@@ -583,6 +567,8 @@ All URIs are relative to */api/v1*
 *VendorOnboardingApi* | [**connectVendorPayment**](docs/VendorOnboardingApi.md#connectvendorpayment) | **POST** /vendors/onboarding/payment-connection |
 *VendorOnboardingApi* | [**dismissVendorOnboardingWelcome**](docs/VendorOnboardingApi.md#dismissvendoronboardingwelcome) | **POST** /vendors/onboarding/welcome/dismiss |
 *VendorOnboardingApi* | [**downloadVendorOnboardingFile**](docs/VendorOnboardingApi.md#downloadvendoronboardingfile) | **GET** /vendor-onboarding-files/{fileId}/content |
+*VendorOnboardingApi* | [**extractVendorBusinessEvidence**](docs/VendorOnboardingApi.md#extractvendorbusinessevidence) | **POST** /vendors/onboarding/documents/{fileId}/extract-business-evidence |
+*VendorOnboardingApi* | [**extractVendorIdentity**](docs/VendorOnboardingApi.md#extractvendoridentity) | **POST** /vendors/onboarding/documents/{fileId}/extract-identity |
 *VendorOnboardingApi* | [**getAuthoritativeVendorOnboarding**](docs/VendorOnboardingApi.md#getauthoritativevendoronboarding) | **GET** /vendor/onboarding |
 *VendorOnboardingApi* | [**getVendorOnboarding**](docs/VendorOnboardingApi.md#getvendoronboarding) | **GET** /vendors/onboarding |
 *VendorOnboardingApi* | [**getVendorPrivateFileUrl**](docs/VendorOnboardingApi.md#getvendorprivatefileurl) | **GET** /vendors/onboarding/files/{fileId} |
@@ -721,6 +707,7 @@ All URIs are relative to */api/v1*
 - [AdminVendorVerificationDetailEnvelope](docs/AdminVendorVerificationDetailEnvelope.md)
 - [AdminVendorVerificationQueueEnvelope](docs/AdminVendorVerificationQueueEnvelope.md)
 - [AdminVendorVerificationQueueItem](docs/AdminVendorVerificationQueueItem.md)
+- [AdminXenditWallet](docs/AdminXenditWallet.md)
 - [Agreement](docs/Agreement.md)
 - [AgreementListEnvelope](docs/AgreementListEnvelope.md)
 - [AnalyticsCategoryRef](docs/AnalyticsCategoryRef.md)
@@ -739,8 +726,6 @@ All URIs are relative to */api/v1*
 - [AnalyticsUnit](docs/AnalyticsUnit.md)
 - [AnalyticsWindow](docs/AnalyticsWindow.md)
 - [ApiError](docs/ApiError.md)
-- [AssessedOnlinePayment](docs/AssessedOnlinePayment.md)
-- [AssessedOnlinePaymentTotals](docs/AssessedOnlinePaymentTotals.md)
 - [AuditActionListEnvelope](docs/AuditActionListEnvelope.md)
 - [AuditEvent](docs/AuditEvent.md)
 - [AuditEventDetail](docs/AuditEventDetail.md)
@@ -908,6 +893,9 @@ All URIs are relative to */api/v1*
 - [CatalogVariantsSave](docs/CatalogVariantsSave.md)
 - [CatalogVolumeTier](docs/CatalogVolumeTier.md)
 - [CatalogVolumeTierInput](docs/CatalogVolumeTierInput.md)
+- [ChangeVendorXenditAccount200Response](docs/ChangeVendorXenditAccount200Response.md)
+- [ChangeVendorXenditAccount200ResponseData](docs/ChangeVendorXenditAccount200ResponseData.md)
+- [ChangeVendorXenditAccountRequest](docs/ChangeVendorXenditAccountRequest.md)
 - [ChannelFeeVersion](docs/ChannelFeeVersion.md)
 - [ChannelFeeVersionListEnvelope](docs/ChannelFeeVersionListEnvelope.md)
 - [ChatAttachment](docs/ChatAttachment.md)
@@ -967,7 +955,9 @@ All URIs are relative to */api/v1*
 - [CheckoutSubmissionEnvelope](docs/CheckoutSubmissionEnvelope.md)
 - [CheckoutSubmitRequest](docs/CheckoutSubmitRequest.md)
 - [CheckoutVendorRef](docs/CheckoutVendorRef.md)
+- [CommissionBillingMonth](docs/CommissionBillingMonth.md)
 - [CommissionEmailSummary](docs/CommissionEmailSummary.md)
+- [CommissionOrderTotals](docs/CommissionOrderTotals.md)
 - [CommissionPaymentHistory](docs/CommissionPaymentHistory.md)
 - [CommissionPaymentPeriod](docs/CommissionPaymentPeriod.md)
 - [CommissionPolicies](docs/CommissionPolicies.md)
@@ -977,6 +967,7 @@ All URIs are relative to */api/v1*
 - [CommissionPolicyPreview](docs/CommissionPolicyPreview.md)
 - [CommissionPolicyPreviewEnvelope](docs/CommissionPolicyPreviewEnvelope.md)
 - [CommissionPolicyPublishRequest](docs/CommissionPolicyPublishRequest.md)
+- [CommissionStatementTaxBreakdown](docs/CommissionStatementTaxBreakdown.md)
 - [CommissionTrendPoint](docs/CommissionTrendPoint.md)
 - [ComparableGroupCreate](docs/ComparableGroupCreate.md)
 - [ComparableGroupEnvelope](docs/ComparableGroupEnvelope.md)
@@ -1238,10 +1229,15 @@ All URIs are relative to */api/v1*
 - [GeoScope](docs/GeoScope.md)
 - [GeoScopePsgcVersion](docs/GeoScopePsgcVersion.md)
 - [GeoTrendPoint](docs/GeoTrendPoint.md)
+- [GetAdminCommissionStatement200Response](docs/GetAdminCommissionStatement200Response.md)
+- [GetAdminCommissionStatement200ResponseAllOfData](docs/GetAdminCommissionStatement200ResponseAllOfData.md)
+- [GetAdminXenditWallet200Response](docs/GetAdminXenditWallet200Response.md)
 - [GetNavigationUpdates200Response](docs/GetNavigationUpdates200Response.md)
 - [GetNotificationPreferences200Response](docs/GetNotificationPreferences200Response.md)
 - [GetNotificationUnreadCount200Response](docs/GetNotificationUnreadCount200Response.md)
+- [GetVendorMonthlyEarnings200Response](docs/GetVendorMonthlyEarnings200Response.md)
 - [GetVendorNavigationUpdates200Response](docs/GetVendorNavigationUpdates200Response.md)
+- [GetVendorXenditWallet200Response](docs/GetVendorXenditWallet200Response.md)
 - [GoogleContentAuthor](docs/GoogleContentAuthor.md)
 - [GoogleMobileExchangeRequest](docs/GoogleMobileExchangeRequest.md)
 - [GoogleOidcStartRequest](docs/GoogleOidcStartRequest.md)
@@ -1249,6 +1245,7 @@ All URIs are relative to */api/v1*
 - [GooglePlacePhoto](docs/GooglePlacePhoto.md)
 - [GooglePlaceReview](docs/GooglePlaceReview.md)
 - [GoogleRating](docs/GoogleRating.md)
+- [GovernmentIdType](docs/GovernmentIdType.md)
 - [HealthEnvelope](docs/HealthEnvelope.md)
 - [HealthEnvelopeAllOfData](docs/HealthEnvelopeAllOfData.md)
 - [IntegrationOverview](docs/IntegrationOverview.md)
@@ -1293,7 +1290,6 @@ All URIs are relative to */api/v1*
 - [ListNotificationFailures200Response](docs/ListNotificationFailures200Response.md)
 - [ListNotifications200Response](docs/ListNotifications200Response.md)
 - [ListOrderDocuments200Response](docs/ListOrderDocuments200Response.md)
-- [ListTaxPackages200Response](docs/ListTaxPackages200Response.md)
 - [ListingAttributeLabel](docs/ListingAttributeLabel.md)
 - [ListingCategoryRef](docs/ListingCategoryRef.md)
 - [ListingCompliance](docs/ListingCompliance.md)
@@ -1418,7 +1414,6 @@ All URIs are relative to */api/v1*
 - [OrderTimelineEvent](docs/OrderTimelineEvent.md)
 - [OrderVendorRef](docs/OrderVendorRef.md)
 - [OrderVolumeTier](docs/OrderVolumeTier.md)
-- [OverlapResolveRequest](docs/OverlapResolveRequest.md)
 - [OwnReview](docs/OwnReview.md)
 - [PageMeta](docs/PageMeta.md)
 - [PasswordRecoveryEnvelope](docs/PasswordRecoveryEnvelope.md)
@@ -1453,7 +1448,6 @@ All URIs are relative to */api/v1*
 - [PlatformSettingListMeta](docs/PlatformSettingListMeta.md)
 - [PlatformSettingUpdateRequest](docs/PlatformSettingUpdateRequest.md)
 - [PlatformSettingVersion](docs/PlatformSettingVersion.md)
-- [PrepareTaxPackage201Response](docs/PrepareTaxPackage201Response.md)
 - [PriceHistoryEntry](docs/PriceHistoryEntry.md)
 - [PriceHistoryEnvelope](docs/PriceHistoryEnvelope.md)
 - [ProblemResolveRequest](docs/ProblemResolveRequest.md)
@@ -1568,10 +1562,7 @@ All URIs are relative to */api/v1*
 - [RankingPreferencesUpdate](docs/RankingPreferencesUpdate.md)
 - [RankingWeightSet](docs/RankingWeightSet.md)
 - [ReadyMixedConcreteDetail](docs/ReadyMixedConcreteDetail.md)
-- [ReadyMixedConcreteOpenInspection](docs/ReadyMixedConcreteOpenInspection.md)
-- [ReadyMixedConcreteSiteInspection](docs/ReadyMixedConcreteSiteInspection.md)
 - [ReasonedVersionRequest](docs/ReasonedVersionRequest.md)
-- [RecordTaxSimulation200Response](docs/RecordTaxSimulation200Response.md)
 - [RefundTimelineItem](docs/RefundTimelineItem.md)
 - [RegisterNotificationDevice201Response](docs/RegisterNotificationDevice201Response.md)
 - [RegisterRequest](docs/RegisterRequest.md)
@@ -1579,11 +1570,6 @@ All URIs are relative to */api/v1*
 - [RegistrationEnvelopeAllOfData](docs/RegistrationEnvelopeAllOfData.md)
 - [RegulatedMaterialRule](docs/RegulatedMaterialRule.md)
 - [ReimbursementTimelineItem](docs/ReimbursementTimelineItem.md)
-- [RemittanceQueueEnvelope](docs/RemittanceQueueEnvelope.md)
-- [RemittanceQueueRow](docs/RemittanceQueueRow.md)
-- [RemittanceReconciliationApproval](docs/RemittanceReconciliationApproval.md)
-- [RemittanceReconciliationDecision](docs/RemittanceReconciliationDecision.md)
-- [RemittanceReconciliationDecisionEnvelope](docs/RemittanceReconciliationDecisionEnvelope.md)
 - [RequestDocumentExport202Response](docs/RequestDocumentExport202Response.md)
 - [ResendBotChallengeRequest](docs/ResendBotChallengeRequest.md)
 - [ResolveNotification200Response](docs/ResolveNotification200Response.md)
@@ -1610,18 +1596,6 @@ All URIs are relative to */api/v1*
 - [ScoreHistoryPoint](docs/ScoreHistoryPoint.md)
 - [ScoreLabel](docs/ScoreLabel.md)
 - [ScoreMetric](docs/ScoreMetric.md)
-- [SiteInspection](docs/SiteInspection.md)
-- [SiteInspectionActions](docs/SiteInspectionActions.md)
-- [SiteInspectionCreate](docs/SiteInspectionCreate.md)
-- [SiteInspectionCreatedResponse](docs/SiteInspectionCreatedResponse.md)
-- [SiteInspectionCreatedResponseData](docs/SiteInspectionCreatedResponseData.md)
-- [SiteInspectionDecision](docs/SiteInspectionDecision.md)
-- [SiteInspectionListResponse](docs/SiteInspectionListResponse.md)
-- [SiteInspectionListResponseData](docs/SiteInspectionListResponseData.md)
-- [SiteInspectionListing](docs/SiteInspectionListing.md)
-- [SiteInspectionSite](docs/SiteInspectionSite.md)
-- [SiteInspectionVariant](docs/SiteInspectionVariant.md)
-- [SiteInspectionVersion](docs/SiteInspectionVersion.md)
 - [StaleListing](docs/StaleListing.md)
 - [StatementApproveRequest](docs/StatementApproveRequest.md)
 - [StatementInvoiceUpdateRequest](docs/StatementInvoiceUpdateRequest.md)
@@ -1671,17 +1645,7 @@ All URIs are relative to */api/v1*
 - [SupportTicketResponse](docs/SupportTicketResponse.md)
 - [SupportUpdate](docs/SupportUpdate.md)
 - [SupportUserType](docs/SupportUserType.md)
-- [TaxAdjustment](docs/TaxAdjustment.md)
-- [TaxAdjustmentEnvelope](docs/TaxAdjustmentEnvelope.md)
-- [TaxAdjustmentListEnvelope](docs/TaxAdjustmentListEnvelope.md)
-- [TaxAdjustmentPrepareRequest](docs/TaxAdjustmentPrepareRequest.md)
-- [TaxAdjustmentReviewRequest](docs/TaxAdjustmentReviewRequest.md)
 - [TaxCategory](docs/TaxCategory.md)
-- [TaxEvidenceQueueEnvelope](docs/TaxEvidenceQueueEnvelope.md)
-- [TaxEvidenceRow](docs/TaxEvidenceRow.md)
-- [TaxPackage](docs/TaxPackage.md)
-- [TaxPackageInput](docs/TaxPackageInput.md)
-- [TaxPackageReview](docs/TaxPackageReview.md)
 - [ThresholdStatusEvent](docs/ThresholdStatusEvent.md)
 - [TutorialAcknowledgment](docs/TutorialAcknowledgment.md)
 - [TutorialProgress](docs/TutorialProgress.md)
@@ -1702,6 +1666,9 @@ All URIs are relative to */api/v1*
 - [VendorAnalyticsPoint](docs/VendorAnalyticsPoint.md)
 - [VendorAnalyticsRow](docs/VendorAnalyticsRow.md)
 - [VendorBotProtectionEvidence](docs/VendorBotProtectionEvidence.md)
+- [VendorBusinessEvidenceExtraction](docs/VendorBusinessEvidenceExtraction.md)
+- [VendorBusinessEvidenceExtractionEnvelope](docs/VendorBusinessEvidenceExtractionEnvelope.md)
+- [VendorBusinessEvidenceSuggestions](docs/VendorBusinessEvidenceSuggestions.md)
 - [VendorBuyerRatingRequest](docs/VendorBuyerRatingRequest.md)
 - [VendorCancelRequest](docs/VendorCancelRequest.md)
 - [VendorCancellationPreview](docs/VendorCancellationPreview.md)
@@ -1766,6 +1733,10 @@ All URIs are relative to */api/v1*
 - [VendorFinanceReviews](docs/VendorFinanceReviews.md)
 - [VendorFinanceReviewsEnvelope](docs/VendorFinanceReviewsEnvelope.md)
 - [VendorFinanceReviewsOpenReviewsInner](docs/VendorFinanceReviewsOpenReviewsInner.md)
+- [VendorIdentityExtraction](docs/VendorIdentityExtraction.md)
+- [VendorIdentityExtractionEnvelope](docs/VendorIdentityExtractionEnvelope.md)
+- [VendorIdentityExtractionInput](docs/VendorIdentityExtractionInput.md)
+- [VendorIdentitySuggestions](docs/VendorIdentitySuggestions.md)
 - [VendorInvitation](docs/VendorInvitation.md)
 - [VendorInvitationAcceptance](docs/VendorInvitationAcceptance.md)
 - [VendorInvitationEnvelope](docs/VendorInvitationEnvelope.md)
@@ -1779,6 +1750,8 @@ All URIs are relative to */api/v1*
 - [VendorMaterialsAnalyticsList](docs/VendorMaterialsAnalyticsList.md)
 - [VendorMaterialsAnalyticsListEnvelope](docs/VendorMaterialsAnalyticsListEnvelope.md)
 - [VendorMediaEnvelope](docs/VendorMediaEnvelope.md)
+- [VendorMonthlyEarnings](docs/VendorMonthlyEarnings.md)
+- [VendorMonthlyEarningsMonthsInner](docs/VendorMonthlyEarningsMonthsInner.md)
 - [VendorNavigationUpdates](docs/VendorNavigationUpdates.md)
 - [VendorOnboardingEnvelope](docs/VendorOnboardingEnvelope.md)
 - [VendorOnboardingSection](docs/VendorOnboardingSection.md)
@@ -1790,6 +1763,7 @@ All URIs are relative to */api/v1*
 - [VendorOrderDeclineRequest](docs/VendorOrderDeclineRequest.md)
 - [VendorOrderInvoices](docs/VendorOrderInvoices.md)
 - [VendorOrderInvoicesEnvelope](docs/VendorOrderInvoicesEnvelope.md)
+- [VendorOrderItemPreview](docs/VendorOrderItemPreview.md)
 - [VendorOrderPermissions](docs/VendorOrderPermissions.md)
 - [VendorOrderPrimaryAction](docs/VendorOrderPrimaryAction.md)
 - [VendorOrderReviews](docs/VendorOrderReviews.md)
@@ -1852,8 +1826,6 @@ All URIs are relative to */api/v1*
 - [VendorTeamQuotationPerformance](docs/VendorTeamQuotationPerformance.md)
 - [VendorTeamReplyTime](docs/VendorTeamReplyTime.md)
 - [VendorTeamSalesPerformance](docs/VendorTeamSalesPerformance.md)
-- [VendorThresholdPayments](docs/VendorThresholdPayments.md)
-- [VendorThresholdPaymentsEnvelope](docs/VendorThresholdPaymentsEnvelope.md)
 - [VendorTinReveal](docs/VendorTinReveal.md)
 - [VendorTinRevealEnvelope](docs/VendorTinRevealEnvelope.md)
 - [VendorVerificationDraft](docs/VendorVerificationDraft.md)
@@ -1868,9 +1840,15 @@ All URIs are relative to */api/v1*
 - [VendorWorkstreamsDiscoverability](docs/VendorWorkstreamsDiscoverability.md)
 - [VendorWorkstreamsProviderReadiness](docs/VendorWorkstreamsProviderReadiness.md)
 - [VendorWorkstreamsVerification](docs/VendorWorkstreamsVerification.md)
+- [VendorXenditAccountDetails](docs/VendorXenditAccountDetails.md)
+- [VendorXenditWallet](docs/VendorXenditWallet.md)
+- [VendorXenditWalletMonthsInner](docs/VendorXenditWalletMonthsInner.md)
 - [VerifiedVendorSummary](docs/VerifiedVendorSummary.md)
 - [VerifyBotChallengeRequest](docs/VerifyBotChallengeRequest.md)
 - [VerifyEmailRequest](docs/VerifyEmailRequest.md)
+- [VerifyVendorXenditAccount200Response](docs/VerifyVendorXenditAccount200Response.md)
+- [VerifyVendorXenditAccount200ResponseData](docs/VerifyVendorXenditAccount200ResponseData.md)
+- [VerifyVendorXenditAccountRequest](docs/VerifyVendorXenditAccountRequest.md)
 - [VerifyWebPasswordRecoveryRequest](docs/VerifyWebPasswordRecoveryRequest.md)
 - [VolumeTier](docs/VolumeTier.md)
 - [WebPasswordRecoveryEnvelope](docs/WebPasswordRecoveryEnvelope.md)
@@ -1878,23 +1856,6 @@ All URIs are relative to */api/v1*
 - [WebPasswordRecoveryPortal](docs/WebPasswordRecoveryPortal.md)
 - [WebResendBotChallengeRequest](docs/WebResendBotChallengeRequest.md)
 - [WebVerifyBotChallengeRequest](docs/WebVerifyBotChallengeRequest.md)
-- [WithholdingAccumulatorDetail](docs/WithholdingAccumulatorDetail.md)
-- [WithholdingAccumulatorDetailEnvelope](docs/WithholdingAccumulatorDetailEnvelope.md)
-- [WithholdingAccumulatorListEnvelope](docs/WithholdingAccumulatorListEnvelope.md)
-- [WithholdingAccumulatorView](docs/WithholdingAccumulatorView.md)
-- [WithholdingCalculation](docs/WithholdingCalculation.md)
-- [WithholdingCalculationBreakdown](docs/WithholdingCalculationBreakdown.md)
-- [WithholdingPaymentCalculation](docs/WithholdingPaymentCalculation.md)
-- [WithholdingRecordedPayment](docs/WithholdingRecordedPayment.md)
-- [WithholdingRegister](docs/WithholdingRegister.md)
-- [WithholdingRegisterEnvelope](docs/WithholdingRegisterEnvelope.md)
-- [WithholdingThresholdCalculation](docs/WithholdingThresholdCalculation.md)
-- [WithholdingThresholdPanel](docs/WithholdingThresholdPanel.md)
-- [WithholdingVendorDetail](docs/WithholdingVendorDetail.md)
-- [WithholdingVendorDetailEnvelope](docs/WithholdingVendorDetailEnvelope.md)
-- [WithholdingVendorDetailEnvelopeMeta](docs/WithholdingVendorDetailEnvelopeMeta.md)
-- [WithholdingVendorRow](docs/WithholdingVendorRow.md)
-- [WithholdingYearLimit](docs/WithholdingYearLimit.md)
 - [WorkPackageAlternative](docs/WorkPackageAlternative.md)
 - [WorkPackageAlternativePage](docs/WorkPackageAlternativePage.md)
 - [WorkPackageAlternativePageExcluded](docs/WorkPackageAlternativePageExcluded.md)

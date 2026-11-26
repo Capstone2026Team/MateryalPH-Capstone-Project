@@ -195,7 +195,7 @@ class _BuyerAccountScreenState extends State<BuyerAccountScreen> {
             FilledButton(
               style: FilledButton.styleFrom(
                 minimumSize: const Size(88, 48),
-                backgroundColor: Theme.of(context).colorScheme.error,
+                backgroundColor: BuyerTheme.of(context).token('action-danger'),
               ),
               onPressed: () => Navigator.pop(context, true),
               child: const Text('Confirm'),
@@ -460,7 +460,7 @@ class _BuyerAccountScreenState extends State<BuyerAccountScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       appBar: buyerAccountBar(
         context,
         _section == 'Profile'
@@ -684,10 +684,10 @@ class _BuyerAccountScreenState extends State<BuyerAccountScreen> {
           const SizedBox(height: 16),
           Row(
             children: [
-              const Icon(
+              Icon(
                 LucideIcons.calendarDays,
                 size: 16,
-                color: BuyerTheme.muted,
+                color: BuyerTheme.of(context).muted,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -695,9 +695,9 @@ class _BuyerAccountScreenState extends State<BuyerAccountScreen> {
                   createdAt == null
                       ? 'Account created: Not available'
                       : 'Account created ${formatManilaDateTime(createdAt)}',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: BuyerTheme.of(context).muted,
+                  ),
                 ),
               ),
             ],
@@ -743,9 +743,9 @@ class _BuyerAccountScreenState extends State<BuyerAccountScreen> {
             label: const Text('Send email verification instead'),
           ),
         ] else ...[
-          const Text(
+          Text(
             'Enter the 6-digit code we sent to your current email.',
-            style: TextStyle(color: BuyerTheme.ink, height: 1.45),
+            style: TextStyle(color: BuyerTheme.of(context).ink, height: 1.45),
           ),
           const SizedBox(height: 16),
           _codeField(_reauthenticationCode, 'Email verification code'),

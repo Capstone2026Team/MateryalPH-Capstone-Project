@@ -1,5 +1,7 @@
 # Vendor commission payment periods
 
+> The annual/monthly paid-total presentation below is historical. The 2026-11-24 Commission monitoring update replaces it with a current-month accrued amount and issued bills. The payment period API projections remain for compatibility; see `vendor-commission-month-end-2026-11-24.md` for current acceptance.
+
 The Owner-requested Commission monitoring update replaces the all-time charge headline with Annual total commission payment and the mixed billing/payment panel with Monthly commission payment. Both show confirmed statement allocations less completed fee refunds in the current Asia/Manila calendar period. The amount is paid commission, not accrued charges or a wallet balance.
 
 Annual history retains completed years with payment/refund activity using original financial records. No destructive reset, scheduled reset job, migration or additional setup is required. A refund counts in its completion period, even for an earlier-year payment. Outstanding debt carries forward in Current commission balances. Existing all-time API summary fields and paid-statement history retain their meaning.

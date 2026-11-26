@@ -36,7 +36,7 @@ export function TutorialPractice({ title, steps, step, onStep, onClose, onNext, 
     <div className="flex flex-wrap justify-end gap-2"><Button variant="secondary" disabled={step === 0} onClick={() => onStep(step - 1)}><ArrowLeft size={16} aria-hidden="true" />Back</Button><Button onClick={() => { if (onNext && !onNext()) { setError('Complete the highlighted sample fields or action before continuing.'); return }; if (step === steps.length - 1) onClose(true); else onStep(step + 1) }}>{current.nextLabel ?? (step === steps.length - 1 ? 'Finish' : 'Next')}{step === steps.length - 1 ? <Check size={16} aria-hidden="true" /> : <ArrowRight size={16} aria-hidden="true" />}</Button></div>
   </div>}>
     <aside className="mp-practice-coach" aria-label="Practice instructions">
-      <p className="flex items-center gap-2 text-xs font-semibold text-action-primary"><FlaskConical size={16} aria-hidden="true" />Practice · {step + 1} of {steps.length}</p>
+      <p className="flex items-center gap-2 text-xs font-semibold text-text-action"><FlaskConical size={16} aria-hidden="true" />Practice · {step + 1} of {steps.length}</p>
       <div className="mp-practice-progress" role="progressbar" aria-label="Practice progress" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={step + 1}><span style={{ width: `${(step + 1) / steps.length * 100}%` }} /></div>
       <h3 ref={heading} tabIndex={-1} className="text-lg font-semibold">{current.title}</h3>
       <p className="text-sm leading-6 text-text-secondary">{current.description}</p>

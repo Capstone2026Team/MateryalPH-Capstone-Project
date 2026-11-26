@@ -10,6 +10,7 @@ import 'package:dio/dio.dart';
 import 'package:materyalph_api_client/src/api_util.dart';
 import 'package:materyalph_api_client/src/model/public_store_list_envelope.dart';
 import 'package:materyalph_api_client/src/model/public_store_profile_envelope.dart';
+import 'package:materyalph_api_client/src/model/success_envelope.dart';
 
 class StoresApi {
 
@@ -163,6 +164,87 @@ class StoresApi {
     }
 
     return Response<PublicStoreListEnvelope>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// recordStoreView
+  /// Records a signed-in Buyer&#39;s successful Store Profile visit once per Buyer, store and Asia/Manila calendar day. Repeated calls are naturally idempotent through the unique daily key. The Buyer identity and date come from the authenticated session and server clock; neither can be supplied. Only currently public, discoverable Tier 2 stores qualify. No location, IP, device or session data is stored. Vendors receive aggregate counts only.
+  ///
+  /// Parameters:
+  /// * [storeId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [SuccessEnvelope] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<SuccessEnvelope>> recordStoreView({
+    required String storeId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/buyers/stores/{storeId}/view'.replaceAll('{' r'storeId' '}', encodeQueryParameter(_serializers, storeId, const FullType(String)).toString());
+    final _options = Options(
+      method: r'PUT',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'passportBearer',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    SuccessEnvelope? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(SuccessEnvelope),
+      ) as SuccessEnvelope;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SuccessEnvelope>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

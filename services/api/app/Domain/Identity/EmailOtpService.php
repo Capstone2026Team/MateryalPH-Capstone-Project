@@ -30,6 +30,7 @@ final class EmailOtpService
             $latest = EmailOtp::query()
                 ->where('normalized_email', $normalizedEmail)
                 ->where('purpose', $purpose)
+                ->where('user_id', $user?->getKey())
                 ->latest('created_at')
                 ->lockForUpdate()
                 ->first();
@@ -44,6 +45,7 @@ final class EmailOtpService
             EmailOtp::query()
                 ->where('normalized_email', $normalizedEmail)
                 ->where('purpose', $purpose)
+                ->where('user_id', $user?->getKey())
                 ->whereNull('consumed_at')
                 ->whereNull('invalidated_at')
                 ->update(['invalidated_at' => now()]);
@@ -64,6 +66,7 @@ final class EmailOtpService
                 'code' => $code,
                 'purpose' => $purpose,
                 'ttl_minutes' => $ttl,
+                'account_type' => $user?->account_type,
             ]);
 
             return $otp;
@@ -84,9 +87,10 @@ final class EmailOtpService
             && hash_equals($otp->code_hash, $this->hash($recipient, $purpose, $code));
     }
 
-    public function verify(string $email, string $purpose, string $code): EmailOtp
+    /** @param list<string>|null $accountTypes */
+    public function verify(string $email, string $purpose, string $code, ?array $accountTypes = null): EmailOtp
     {
-        return $this->verifyMatching($email, $purpose, $code, null);
+        return $this->verifyMatching($email, $purpose, $code, null, accountTypes: $accountTypes);
     }
 
     public function verifyForBotRiskChallenge(string $email, string $code, string $challengeId): EmailOtp
@@ -99,11 +103,12 @@ final class EmailOtpService
         return $this->verifyMatching($email, $purpose, $code, null, $otpId);
     }
 
-    private function verifyMatching(string $email, string $purpose, string $code, ?string $challengeId, ?string $otpId = null): EmailOtp
+    /** @param list<string>|null $accountTypes */
+    private function verifyMatching(string $email, string $purpose, string $code, ?string $challengeId, ?string $otpId = null, ?array $accountTypes = null): EmailOtp
     {
         $normalizedEmail = $this->normalize($email);
 
-        $result = DB::transaction(function () use ($normalizedEmail, $purpose, $code, $challengeId, $otpId): EmailOtp|string {
+        $result = DB::transaction(function () use ($normalizedEmail, $purpose, $code, $challengeId, $otpId, $accountTypes): EmailOtp|string {
             $query = EmailOtp::query()
                 ->where('normalized_email', $normalizedEmail)
                 ->where('purpose', $purpose)
@@ -114,6 +119,10 @@ final class EmailOtpService
             }
             if ($otpId !== null) {
                 $query->whereKey($otpId);
+            }
+            if ($accountTypes !== null) {
+                $query->whereIn('user_id', User::query()->select('id')->whereIn('account_type', $accountTypes)
+                    ->whereRaw('LOWER(email) = ?', [$normalizedEmail]));
             }
             $otp = $query
                 ->latest('created_at')

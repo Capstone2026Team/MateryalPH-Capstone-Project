@@ -284,7 +284,7 @@ class _MapHomeScreenState extends State<MapHomeScreen>
     final media = MediaQuery.of(context);
     final listMode = _listMode ?? media.accessibleNavigation;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: BuyerTheme.of(context).surface,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -384,8 +384,8 @@ class _MapHomeScreenState extends State<MapHomeScreen>
     margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: BuyerTheme.canvas,
-      border: Border.all(color: BuyerTheme.border),
+      color: BuyerTheme.of(context).canvas,
+      border: Border.all(color: BuyerTheme.of(context).border),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Column(
@@ -413,10 +413,10 @@ class _MapHomeScreenState extends State<MapHomeScreen>
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           'Choose a location to see suppliers near it.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: BuyerTheme.muted),
+          style: TextStyle(color: BuyerTheme.of(context).muted),
         ),
         const SizedBox(height: 16),
         FilledButton.icon(
@@ -728,26 +728,33 @@ class _BaseMapOption extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 88),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: selected ? BuyerTheme.brandSoft : Colors.white,
+          color: selected
+              ? BuyerTheme.of(context).brandSoft
+              : BuyerTheme.of(context).surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? BuyerTheme.action : BuyerTheme.border,
+            color: selected ? BuyerTheme.action : BuyerTheme.of(context).border,
             width: selected ? 2 : 1,
           ),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: selected ? BuyerTheme.action : BuyerTheme.ink),
+            Icon(
+              icon,
+              color: selected
+                  ? BuyerTheme.of(context).action
+                  : BuyerTheme.of(context).ink,
+            ),
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (selected) ...[
-                  const Icon(
+                  Icon(
                     LucideIcons.check,
                     size: 16,
-                    color: BuyerTheme.action,
+                    color: BuyerTheme.of(context).action,
                   ),
                   const SizedBox(width: 4),
                 ],
@@ -939,10 +946,10 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                 ),
                 children: [
                   if (_filters.tierSpecific) ...[
-                    const Text(
+                    Text(
                       'Directory Suppliers are hidden while supplier type or material category filters are active.',
                       style: TextStyle(
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                         fontSize: 13,
                         height: 1.4,
                       ),
@@ -981,10 +988,10 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Google ratings apply only to Directory Suppliers.',
                     style: TextStyle(
-                      color: BuyerTheme.muted,
+                      color: BuyerTheme.of(context).muted,
                       fontSize: 13,
                       height: 1.4,
                     ),
@@ -995,8 +1002,10 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
           ),
         ),
         Container(
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: BuyerTheme.border)),
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(color: BuyerTheme.of(context).border),
+            ),
           ),
           padding: const EdgeInsets.all(16),
           child: Row(

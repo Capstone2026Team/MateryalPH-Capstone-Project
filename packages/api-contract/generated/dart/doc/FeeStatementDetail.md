@@ -8,6 +8,8 @@ import 'package:materyalph_api_client/api.dart';
 ## Properties
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
+**taxBreakdown** | [**CommissionStatementTaxBreakdown**](CommissionStatementTaxBreakdown.md) |  |
+**payable** | **bool** | True only for an issued or partially paid bill with a positive outstanding amount after its period_end day ends in Asia/Manila. |
 **id** | **String** |  |
 **reference** | **String** |  |
 **state** | **String** |  |

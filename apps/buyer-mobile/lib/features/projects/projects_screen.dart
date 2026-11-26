@@ -304,7 +304,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               ),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.error,
+                  backgroundColor: BuyerTheme.of(
+                    context,
+                  ).token('action-danger'),
                   foregroundColor: Theme.of(context).colorScheme.onError,
                 ),
                 onPressed: () => Navigator.pop(context, true),
@@ -578,7 +580,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           children: [
             Text(
               'Plan materials, compare Vendors and track your budget.',
-              style: const TextStyle(color: BuyerTheme.muted),
+              style: TextStyle(color: BuyerTheme.of(context).muted),
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
@@ -608,7 +610,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   color: Theme.of(context).colorScheme.surface,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
-                    side: const BorderSide(color: BuyerTheme.border),
+                    side: BorderSide(color: BuyerTheme.of(context).border),
                   ),
                   margin: EdgeInsets.zero,
                   clipBehavior: Clip.antiAlias,
@@ -621,9 +623,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                         children: [
                           Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.folder_outlined,
-                                color: BuyerTheme.action,
+                                color: BuyerTheme.of(context).action,
                               ),
                               const SizedBox(width: 10),
                               Expanded(
@@ -640,9 +642,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                           const SizedBox(height: 8),
                           Text(
                             projectStatus(p.status),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w600,
-                              color: BuyerTheme.muted,
+                              color: BuyerTheme.of(context).muted,
                             ),
                           ),
                           if (p.startsOn != null)
@@ -766,7 +768,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       ),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: BuyerTheme.border),
+                        border: Border.all(
+                          color: BuyerTheme.of(context).border,
+                        ),
                       ),
                       child: Column(
                         children: [
@@ -878,7 +882,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       trailing: Text(
                         '${packages.items.toList().length}${packages.hasMore == true ? '+' : ''}',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: BuyerTheme.muted,
+                          color: BuyerTheme.of(context).muted,
                         ),
                       ),
                     ),
@@ -1164,7 +1168,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
             margin: const EdgeInsets.only(bottom: 8),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: BuyerTheme.border),
+              border: Border.all(color: BuyerTheme.of(context).border),
             ),
             child: ListTile(
               leading: Icon(
@@ -1172,8 +1176,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                     ? LucideIcons.circleCheck
                     : LucideIcons.triangleAlert,
                 color: m['waived_by_user_id'] != null
-                    ? BuyerTheme.successStrong
-                    : BuyerTheme.actionPressed,
+                    ? BuyerTheme.of(context).successStrong
+                    : BuyerTheme.of(context).actionPressed,
               ),
               title: Text(
                 'Missing: ${m['name']} · ${materialQuantity(m['quantity'])}',
@@ -1287,17 +1291,17 @@ class ProjectBudgetCard extends StatelessWidget {
       (
         'Pending incomplete orders',
         projectInt(budget.pendingCentavos),
-        Color.lerp(BuyerTheme.action, Colors.white, 0.55)!,
+        Color.lerp(BuyerTheme.of(context).action, Colors.white, 0.55)!,
       ),
       (
         'Actual completed / retained cost',
         projectInt(budget.actualCentavos),
-        BuyerTheme.action,
+        BuyerTheme.of(context).action,
       ),
       (
         'Paid cancelled amount awaiting recovery',
         projectInt(budget.awaitingRecoveryCentavos),
-        BuyerTheme.ink,
+        BuyerTheme.of(context).ink,
       ),
     ];
     return Container(
@@ -1305,7 +1309,7 @@ class ProjectBudgetCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: BuyerTheme.border),
+        border: Border.all(color: BuyerTheme.of(context).border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1316,7 +1320,7 @@ class ProjectBudgetCard extends StatelessWidget {
                 child: Text(
                   over ? 'Over budget by' : 'Remaining',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: BuyerTheme.muted,
+                    color: BuyerTheme.of(context).muted,
                   ),
                 ),
               ),
@@ -1331,7 +1335,9 @@ class ProjectBudgetCard extends StatelessWidget {
               projectMoney(remaining.abs()),
               style: theme.textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.w700,
-                color: over ? theme.colorScheme.error : BuyerTheme.ink,
+                color: over
+                    ? theme.colorScheme.error
+                    : BuyerTheme.of(context).ink,
               ),
             ),
           ),
@@ -1354,7 +1360,7 @@ class ProjectBudgetCard extends StatelessWidget {
               Text(
                 'of ${projectMoney(total)}${percent.isEmpty ? '' : ' · ${percent.replaceFirst(RegExp(r'\.?0+$'), '')}%'}',
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: BuyerTheme.muted,
+                  color: BuyerTheme.of(context).muted,
                 ),
               ),
             ],
@@ -1363,7 +1369,7 @@ class ProjectBudgetCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
-              color: BuyerTheme.canvas,
+              color: BuyerTheme.of(context).canvas,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
@@ -1401,7 +1407,7 @@ class _BudgetBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
         child: Container(
           height: 10,
-          color: BuyerTheme.border,
+          color: BuyerTheme.of(context).border,
           child: total <= 0 || used <= 0
               ? null
               : Row(
@@ -1450,9 +1456,9 @@ class _BudgetLine extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: BuyerTheme.muted),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: BuyerTheme.of(context).muted,
+            ),
           ),
         ),
         const SizedBox(width: 12),

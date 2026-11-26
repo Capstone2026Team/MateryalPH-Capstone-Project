@@ -473,7 +473,9 @@ class _ProjectArrangementScreenState extends State<ProjectArrangementScreen> {
                     padding: const EdgeInsets.only(top: 12),
                     child: Text(
                       'Group requests submitted. Review each vendor’s confirmation below.',
-                      style: TextStyle(color: BuyerTheme.successStrong),
+                      style: TextStyle(
+                        color: BuyerTheme.of(context).successStrong,
+                      ),
                     ),
                   ),
                 for (final vendor in vendors) _vendor(vendor),
@@ -795,7 +797,7 @@ class _ProjectArrangementScreenState extends State<ProjectArrangementScreen> {
         if (vendor['order_state'] != null)
           Text(
             'Order · ${projectStatus(vendor['order_state'])}',
-            style: TextStyle(color: BuyerTheme.successStrong),
+            style: TextStyle(color: BuyerTheme.of(context).successStrong),
           ),
         if (vendor['quotation_state'] != null)
           Text(
@@ -984,7 +986,9 @@ class ProjectArrangementCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.textTheme.bodySmall?.copyWith(color: BuyerTheme.muted);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: BuyerTheme.of(context).muted,
+    );
     final vendors = projectRows(option.vendors);
     final coverage = projectObject(option.coverage);
     final fulfilled = projectInt(coverage['lines_fulfilled']);
@@ -993,8 +997,8 @@ class ProjectArrangementCard extends StatelessWidget {
     final complete = total > 0 && fulfilled == total;
     final single = vendors.length == 1 && complete;
     final coverageColor = complete
-        ? BuyerTheme.successStrong
-        : BuyerTheme.actionPressed;
+        ? BuyerTheme.of(context).successStrong
+        : BuyerTheme.of(context).actionPressed;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
@@ -1072,7 +1076,7 @@ class ProjectArrangementCard extends StatelessWidget {
                           Icon(
                             single ? LucideIcons.store : LucideIcons.layers,
                             size: 16,
-                            color: BuyerTheme.muted,
+                            color: BuyerTheme.of(context).muted,
                           ),
                           const SizedBox(width: 6),
                           Expanded(
@@ -1081,7 +1085,7 @@ class ProjectArrangementCard extends StatelessWidget {
                                   ? 'One Vendor for all materials'
                                   : 'Quotation group · ${vendors.length} vendor${vendors.length == 1 ? '' : 's'}',
                               style: theme.textTheme.labelMedium?.copyWith(
-                                color: BuyerTheme.muted,
+                                color: BuyerTheme.of(context).muted,
                               ),
                             ),
                           ),
@@ -1262,17 +1266,17 @@ class _ArrangementVendorRow extends StatelessWidget {
                           fulfillmentLabel(vendor['fulfillment_method']),
                       ].join(' · '),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(
+              Icon(
                 LucideIcons.chevronRight,
                 size: 18,
-                color: BuyerTheme.muted,
+                color: BuyerTheme.of(context).muted,
               ),
             ],
           ),

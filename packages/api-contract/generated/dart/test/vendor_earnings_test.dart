@@ -55,33 +55,6 @@ void main() {
       // TODO
     });
 
-    // int providerChargesCentavos
-    test('to test the property `providerChargesCentavos`', () async {
-      // TODO
-    });
-
-    // int simulatedCwtCentavos
-    test('to test the property `simulatedCwtCentavos`', () async {
-      // TODO
-    });
-
-    // int estimatedRemittanceCashCentavos
-    test('to test the property `estimatedRemittanceCashCentavos`', () async {
-      // TODO
-    });
-
-    // Original collected amounts, including Buyer processing fees, of POSTED assessments and confirmed fully refunded VOIDED assessments in the selected assessment-date range. Fully refunded amounts appear in both collections and refunds and cancel out; their provider charge, CWT and net cash remain zero.
-    // int remittanceCollectionsCentavos
-    test('to test the property `remittanceCollectionsCentavos`', () async {
-      // TODO
-    });
-
-    // Refund allocations already applied to remittances plus subsequent confirmed full and partial refunds, counted once and allocated up to the original collection. Includes fully refunded VOIDED assessments, so refund visibility is preserved without counting refunded money as earnings. Pending and failed refunds do not reduce cash. Uses the same assessment-date range as estimated_remittance_cash_centavos.
-    // int remittanceRefundsCentavos
-    test('to test the property `remittanceRefundsCentavos`', () async {
-      // TODO
-    });
-
     // Signed commission earnings less approved credits, by earned_at and approved_at respectively; shared with Admin Finance. Can be negative in a credit-only period.
     // int earnedCommissionCentavos
     test('to test the property `earnedCommissionCentavos`', () async {

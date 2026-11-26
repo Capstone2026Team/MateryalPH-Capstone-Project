@@ -8,6 +8,8 @@ import 'package:materyalph_api_client/src/model/vendor_commission_summary.dart';
 import 'package:materyalph_api_client/src/model/commission_payment_history.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:materyalph_api_client/src/model/commission_payment_period.dart';
+import 'package:materyalph_api_client/src/model/commission_billing_month.dart';
+import 'package:materyalph_api_client/src/model/commission_order_totals.dart';
 import 'package:materyalph_api_client/src/model/vendor_commission_assessment.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -21,10 +23,12 @@ part 'vendor_commission_monitoring.g.dart';
 /// * [currentPolicy]
 /// * [nextPolicy]
 /// * [summary]
+/// * [currentMonth]
+/// * [assessmentTotals]
 /// * [annualPayments]
 /// * [monthlyPayments]
 /// * [paymentHistory]
-/// * [assessments]
+/// * [assessments] - Current Philippine calendar month only
 @BuiltValue()
 abstract class VendorCommissionMonitoring implements Built<VendorCommissionMonitoring, VendorCommissionMonitoringBuilder> {
   /// Current Owner acceptance and applicable authority approval for the effective versioned terms.
@@ -40,6 +44,12 @@ abstract class VendorCommissionMonitoring implements Built<VendorCommissionMonit
   @BuiltValueField(wireName: r'summary')
   VendorCommissionSummary get summary;
 
+  @BuiltValueField(wireName: r'current_month')
+  CommissionBillingMonth get currentMonth;
+
+  @BuiltValueField(wireName: r'assessment_totals')
+  CommissionOrderTotals get assessmentTotals;
+
   @BuiltValueField(wireName: r'annual_payments')
   CommissionPaymentPeriod get annualPayments;
 
@@ -49,6 +59,7 @@ abstract class VendorCommissionMonitoring implements Built<VendorCommissionMonit
   @BuiltValueField(wireName: r'payment_history')
   CommissionPaymentHistory get paymentHistory;
 
+  /// Current Philippine calendar month only
   @BuiltValueField(wireName: r'assessments')
   BuiltList<VendorCommissionAssessment> get assessments;
 
@@ -98,6 +109,16 @@ class _$VendorCommissionMonitoringSerializer implements PrimitiveSerializer<Vend
     yield serializers.serialize(
       object.summary,
       specifiedType: const FullType(VendorCommissionSummary),
+    );
+    yield r'current_month';
+    yield serializers.serialize(
+      object.currentMonth,
+      specifiedType: const FullType(CommissionBillingMonth),
+    );
+    yield r'assessment_totals';
+    yield serializers.serialize(
+      object.assessmentTotals,
+      specifiedType: const FullType(CommissionOrderTotals),
     );
     yield r'annual_payments';
     yield serializers.serialize(
@@ -171,6 +192,20 @@ class _$VendorCommissionMonitoringSerializer implements PrimitiveSerializer<Vend
             specifiedType: const FullType(VendorCommissionSummary),
           ) as VendorCommissionSummary;
           result.summary.replace(valueDes);
+          break;
+        case r'current_month':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CommissionBillingMonth),
+          ) as CommissionBillingMonth;
+          result.currentMonth.replace(valueDes);
+          break;
+        case r'assessment_totals':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CommissionOrderTotals),
+          ) as CommissionOrderTotals;
+          result.assessmentTotals.replace(valueDes);
           break;
         case r'annual_payments':
           final valueDes = serializers.deserialize(

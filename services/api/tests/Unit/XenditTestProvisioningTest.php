@@ -130,7 +130,7 @@ final class XenditTestProvisioningTest extends TestCase
             'id' => 'acct_test_123', 'type' => 'OWNED', 'status' => 'REGISTERED',
         ])]);
         self::assertSame(
-            ['provider_account_id' => 'acct_test_123', 'status' => 'REGISTERED', 'capabilities' => []],
+            ['provider_account_id' => 'acct_test_123', 'status' => 'REGISTERED', 'capabilities' => [], 'profile' => ['business_name' => null, 'email' => null, 'type' => 'OWNED', 'country' => null, 'created_at' => null]],
             app(ConfiguredXenditAccountVerificationGateway::class)->reconcile('acct_test_123'),
         );
         Http::assertSent(fn ($request) => $request->method() === 'GET' && $request->url() === 'https://api.xendit.co/v2/accounts/acct_test_123');
@@ -144,5 +144,13 @@ final class XenditTestProvisioningTest extends TestCase
         ])]);
         $this->expectException(XenditProviderUnavailable::class);
         app(ConfiguredXenditAccountVerificationGateway::class)->reconcile('acct_test_123');
+    }
+
+    public function test_reconcile_only_returns_allowlisted_account_details(): void
+    {
+        Http::fake(['https://api.xendit.co/v2/accounts/5cafeb170a2b18519b1b8763' => Http::response($this->payload() + ['private_configuration' => 'must not leave adapter'])]);
+        $result = app(ConfiguredXenditAccountVerificationGateway::class)->reconcile('5cafeb170a2b18519b1b8763');
+        self::assertSame(['business_name' => 'Test store', 'email' => 'owner@example.test', 'type' => 'OWNED', 'country' => 'PH', 'created_at' => '2026-09-25T01:00:00Z'], $result['profile']);
+        self::assertArrayNotHasKey('private_configuration', $result);
     }
 }

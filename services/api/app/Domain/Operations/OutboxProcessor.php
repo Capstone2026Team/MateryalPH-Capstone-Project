@@ -11,9 +11,6 @@ use App\Domain\Catalog\EligibleOfferQuery;
 use App\Domain\Disputes\DisputeAccess;
 use App\Domain\Disputes\DisputeChannel;
 use App\Domain\Disputes\DisputeExportService;
-use App\Domain\Finance\RemittanceAssessmentService;
-use App\Domain\Finance\RemittanceReconciliationService;
-use App\Domain\Finance\WithholdingThresholdService;
 use App\Domain\Identity\AuthenticationException;
 use App\Domain\Identity\DeletedAccountPhotoCleanup;
 use App\Domain\Identity\EmailOtpService;
@@ -174,9 +171,8 @@ final class OutboxProcessor
     /** @param array<string, mixed> $payload */
     private function deliver(string $eventType, #[SensitiveParameter] array $payload, string $requestedAt): void
     {
-        if ($eventType === 'REMITTANCE_RECONCILIATION_REQUESTED') {
-            app(RemittanceReconciliationService::class)->reconcile($this->requiredString($payload, 'assessment_id'));
-
+        // Pending events from the retired tax flow are acknowledged without creating new records.
+        if (in_array($eventType, ['REMITTANCE_RECONCILIATION_REQUESTED', 'WITHHOLDING_ACCUMULATOR_POSTED'], true)) {
             return;
         }
         if ($eventType === 'DELETED_ACCOUNT_PHOTO_CLEANUP') {
@@ -276,6 +272,7 @@ final class OutboxProcessor
                 $this->requiredString($payload, 'code'),
                 $this->requiredString($payload, 'purpose'),
                 $this->requiredInteger($payload, 'ttl_minutes'),
+                is_string($payload['account_type'] ?? null) ? $payload['account_type'] : null,
             ),
             'ADMIN_BOOTSTRAP_INVITATION_REQUESTED', 'ADMIN_INVITATION_REQUESTED' => new AdminInvitationMail(
                 $this->requiredString($payload, 'invitation_url'),
@@ -306,7 +303,7 @@ final class OutboxProcessor
     }
 
     /**
-     * Phase 11 post-commit work: webhook processing, merchant-remittance assessment after a verified capture,
+     * Phase 11 post-commit work: webhook processing, verified capture acknowledgements,
      * technical-compensation refunds and best-effort provider session cancellation. None of it runs under a lock
      * held by the transaction that published it.
      *
@@ -321,17 +318,6 @@ final class OutboxProcessor
 
                 return true;
             case 'PAYMENT_CAPTURED':
-                $paymentId = $this->requiredString($payload, 'payment_id');
-                if (($payload['purpose'] ?? null) !== 'PLATFORM_FEE_PAYMENT') {
-                    try {
-                        app(RemittanceAssessmentService::class)->assessCollection($paymentId, is_string($payload['correlation_id'] ?? null) ? $payload['correlation_id'] : null);
-                    } catch (AuthenticationException $exception) {
-                        $payment = DB::table('payments')->where('id', $paymentId)->first(['vendor_organization_id']);
-                        app(WithholdingThresholdService::class)->reviewItem('TEST', $payment?->vendor_organization_id, 'BASE_REVIEW_REQUIRED', $paymentId, $exception->errorCode,
-                            'The verified collection could not be assessed automatically: '.$exception->getMessage(), [], [], 'PAYMENT');
-                    }
-                }
-
                 return true;
             case 'PAYMENT_REFUND_REQUESTED':
                 // Initiation only; REFUNDED waits for a verified provider event or reconciliation.

@@ -75,7 +75,9 @@ class QuotationSummaryLine extends StatelessWidget {
     final requested = requestedDetails(line);
     final short =
         (double.tryParse(projectText(line['missing_quantity'])) ?? 0) > 0;
-    final muted = theme.textTheme.bodySmall?.copyWith(color: BuyerTheme.muted);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: BuyerTheme.of(context).muted,
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
@@ -137,7 +139,7 @@ class QuotationSummaryLine extends StatelessWidget {
               child: Text(
                 _gapNote(unit),
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: BuyerTheme.actionPressed,
+                  color: BuyerTheme.of(context).actionPressed,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -185,7 +187,7 @@ class _ChoiceNeeded extends StatelessWidget {
     margin: const EdgeInsets.only(top: 8),
     padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
     decoration: BoxDecoration(
-      color: BuyerTheme.brandSoft,
+      color: BuyerTheme.of(context).brandSoft,
       borderRadius: BorderRadius.circular(12),
     ),
     child: Column(
@@ -195,7 +197,7 @@ class _ChoiceNeeded extends StatelessWidget {
           '$count specifications fit your request. Choose one before you select or message this Vendor; until then the price shown is the lowest.',
           style: Theme.of(
             context,
-          ).textTheme.bodySmall?.copyWith(color: BuyerTheme.ink),
+          ).textTheme.bodySmall?.copyWith(color: BuyerTheme.of(context).ink),
         ),
         TextButton.icon(
           onPressed: busy ? null : onChoose,
@@ -304,7 +306,9 @@ class _SpecificationChoice extends StatelessWidget {
         Text(
           '${projectText(line['name'])} · ${materialQuantity(line['quantity'])} $unit from $storeName. '
           'Each option matches what you stated; pick the one your project needs.',
-          style: theme.textTheme.bodySmall?.copyWith(color: BuyerTheme.muted),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: BuyerTheme.of(context).muted,
+          ),
         ),
         if (requested.isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -350,7 +354,7 @@ class _OptionTile extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: selected ? BuyerTheme.action : BuyerTheme.border,
+          color: selected ? BuyerTheme.action : BuyerTheme.of(context).border,
           width: selected ? 2 : 1,
         ),
       ),
@@ -374,7 +378,9 @@ class _OptionTile extends StatelessWidget {
                       Icon(
                         selected ? LucideIcons.circleCheck : LucideIcons.circle,
                         size: 20,
-                        color: selected ? BuyerTheme.action : BuyerTheme.muted,
+                        color: selected
+                            ? BuyerTheme.of(context).action
+                            : BuyerTheme.of(context).muted,
                       ),
                       const SizedBox(width: 8),
                       ProductThumbnail(
@@ -416,8 +422,8 @@ class _OptionTile extends StatelessWidget {
                           ].join(' · '),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: full
-                                ? BuyerTheme.successStrong
-                                : BuyerTheme.actionPressed,
+                                ? BuyerTheme.of(context).successStrong
+                                : BuyerTheme.of(context).actionPressed,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -479,7 +485,7 @@ class ProjectSupplierFulfillment extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: BuyerTheme.canvas,
+            color: BuyerTheme.of(context).canvas,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
@@ -502,7 +508,7 @@ class ProjectSupplierFulfillment extends StatelessWidget {
                           ? 'Collect from this supplier'
                           : 'Delivery to the Work Package site',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: BuyerTheme.muted,
+                        color: BuyerTheme.of(context).muted,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -521,7 +527,7 @@ class ProjectSupplierFulfillment extends StatelessWidget {
                       Text(
                         'Ready-mixed concrete requires a mixer truck. All items in this supplier request use site delivery.',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: BuyerTheme.muted,
+                          color: BuyerTheme.of(context).muted,
                         ),
                       ),
                     ],

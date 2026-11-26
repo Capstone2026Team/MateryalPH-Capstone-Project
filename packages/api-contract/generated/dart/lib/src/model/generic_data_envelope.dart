@@ -16,8 +16,8 @@ part 'generic_data_envelope.g.dart';
 /// * [data]
 /// * [meta]
 /// * [errors]
-@BuiltValue()
-abstract class GenericDataEnvelope implements Built<GenericDataEnvelope, GenericDataEnvelopeBuilder> {
+@BuiltValue(instantiable: false)
+abstract class GenericDataEnvelope  {
   @BuiltValueField(wireName: r'data')
   BuiltMap<String, JsonObject?> get data;
 
@@ -27,20 +27,13 @@ abstract class GenericDataEnvelope implements Built<GenericDataEnvelope, Generic
   @BuiltValueField(wireName: r'errors')
   BuiltList<BuiltMap<String, JsonObject?>> get errors;
 
-  GenericDataEnvelope._();
-
-  factory GenericDataEnvelope([void updates(GenericDataEnvelopeBuilder b)]) = _$GenericDataEnvelope;
-
-  @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(GenericDataEnvelopeBuilder b) => b;
-
   @BuiltValueSerializer(custom: true)
   static Serializer<GenericDataEnvelope> get serializer => _$GenericDataEnvelopeSerializer();
 }
 
 class _$GenericDataEnvelopeSerializer implements PrimitiveSerializer<GenericDataEnvelope> {
   @override
-  final Iterable<Type> types = const [GenericDataEnvelope, _$GenericDataEnvelope];
+  final Iterable<Type> types = const [GenericDataEnvelope];
 
   @override
   final String wireName = r'GenericDataEnvelope';
@@ -74,6 +67,47 @@ class _$GenericDataEnvelopeSerializer implements PrimitiveSerializer<GenericData
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+  }
+
+  @override
+  GenericDataEnvelope deserialize(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    return serializers.deserialize(serialized, specifiedType: FullType($GenericDataEnvelope)) as $GenericDataEnvelope;
+  }
+}
+
+
+/// a concrete implementation of [GenericDataEnvelope], since [GenericDataEnvelope] is not instantiable
+@BuiltValue(instantiable: true)
+abstract class $GenericDataEnvelope implements GenericDataEnvelope, Built<$GenericDataEnvelope, $GenericDataEnvelopeBuilder> {
+  $GenericDataEnvelope._();
+
+  factory $GenericDataEnvelope([void Function($GenericDataEnvelopeBuilder)? updates]) = _$$GenericDataEnvelope;
+
+  @BuiltValueHook(initializeBuilder: true)
+  static void _defaults($GenericDataEnvelopeBuilder b) => b;
+
+  @BuiltValueSerializer(custom: true)
+  static Serializer<$GenericDataEnvelope> get serializer => _$$GenericDataEnvelopeSerializer();
+}
+
+class _$$GenericDataEnvelopeSerializer implements PrimitiveSerializer<$GenericDataEnvelope> {
+  @override
+  final Iterable<Type> types = const [$GenericDataEnvelope, _$$GenericDataEnvelope];
+
+  @override
+  final String wireName = r'$GenericDataEnvelope';
+
+  @override
+  Object serialize(
+    Serializers serializers,
+    $GenericDataEnvelope object, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    return serializers.serialize(object, specifiedType: FullType(GenericDataEnvelope))!;
   }
 
   void _deserializeProperties(
@@ -118,12 +152,12 @@ class _$GenericDataEnvelopeSerializer implements PrimitiveSerializer<GenericData
   }
 
   @override
-  GenericDataEnvelope deserialize(
+  $GenericDataEnvelope deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = GenericDataEnvelopeBuilder();
+    final result = $GenericDataEnvelopeBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(
@@ -137,5 +171,4 @@ class _$GenericDataEnvelopeSerializer implements PrimitiveSerializer<GenericData
     return result.build();
   }
 }
-
 

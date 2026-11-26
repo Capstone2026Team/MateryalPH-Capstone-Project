@@ -156,11 +156,14 @@ class _SearchResultsScreenState extends State<SearchResultsScreen>
                 title: Text('Within $km km'),
                 onTap: () => Navigator.pop(context, km),
               ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Text(
                 'The same radius is used on the Map.',
-                style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: BuyerTheme.of(context).muted,
+                ),
               ),
             ),
           ],
@@ -220,7 +223,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen>
     final title = _title;
     final canPop = ModalRoute.of(context)?.canPop ?? false;
     return ColoredBox(
-      color: Colors.white,
+      color: BuyerTheme.of(context).surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -273,10 +276,10 @@ class _SearchResultsScreenState extends State<SearchResultsScreen>
                   icon: Badge(
                     isLabelVisible: personalized,
                     smallSize: 8,
-                    backgroundColor: BuyerTheme.ink,
-                    child: const Icon(
+                    backgroundColor: BuyerTheme.of(context).ink,
+                    child: Icon(
                       LucideIcons.slidersHorizontal,
-                      color: BuyerTheme.action,
+                      color: BuyerTheme.of(context).action,
                     ),
                   ),
                 ),
@@ -405,7 +408,10 @@ class _SearchResultsScreenState extends State<SearchResultsScreen>
           if (page != null && _controller.searchPhase == LoadPhase.ready)
             Text(
               '${page.total} result${page.total == 1 ? '' : 's'} within ${_controller.radiusKm} km · ${sort.label} · updated ${formatManilaTimestamp(page.currentAsOf)}',
-              style: const TextStyle(fontSize: 12, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 12,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
           if (personalized &&
               (sort == ListingSort.bestDeal ||
@@ -615,11 +621,11 @@ class ListingCard extends StatelessWidget {
     final sold = card.uniqueBuyers;
     final delivery = card.delivery != 'NOT_OFFERED';
     return Material(
-      color: Colors.white,
+      color: BuyerTheme.of(context).surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: BuyerTheme.border),
+        side: BorderSide(color: BuyerTheme.of(context).border),
       ),
       child: Semantics(
         button: true,
@@ -634,21 +640,21 @@ class ListingCard extends StatelessWidget {
                   AspectRatio(
                     aspectRatio: 1.15,
                     child: ColoredBox(
-                      color: BuyerTheme.canvas,
+                      color: BuyerTheme.of(context).canvas,
                       child: card.imageUrl == null
-                          ? const Icon(
+                          ? Icon(
                               LucideIcons.package,
                               size: 36,
-                              color: BuyerTheme.muted,
+                              color: BuyerTheme.of(context).muted,
                             )
                           : Image.network(
                               card.imageUrl!,
                               fit: BoxFit.cover,
                               cacheWidth: 480,
                               semanticLabel: card.imageAlt,
-                              errorBuilder: (_, _, _) => const Icon(
+                              errorBuilder: (_, _, _) => Icon(
                                 LucideIcons.imageOff,
-                                color: BuyerTheme.muted,
+                                color: BuyerTheme.of(context).muted,
                               ),
                             ),
                     ),
@@ -711,9 +717,9 @@ class ListingCard extends StatelessWidget {
                           ].join(' · '),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: BuyerTheme.muted,
+                            color: BuyerTheme.of(context).muted,
                           ),
                         ),
                       const SizedBox(height: 4),
@@ -736,15 +742,15 @@ class ListingCard extends StatelessWidget {
                             ),
                           ],
                         ),
-                        style: const TextStyle(color: BuyerTheme.action),
+                        style: TextStyle(color: BuyerTheme.of(context).action),
                       ),
                       Text(
                         card.normalizedUnitPrice == null
                             ? '${card.vatLabel} · Not Yet Comparable'
                             : '${card.vatLabel} · ₱${double.parse(card.normalizedUnitPrice!).toStringAsFixed(2)} per ${card.canonicalUnitCode}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: BuyerTheme.muted,
+                          color: BuyerTheme.of(context).muted,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -789,9 +795,9 @@ class ListingCard extends StatelessWidget {
                             '${card.vendorScore} · ${formatDistance(card.distanceMeters)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: BuyerTheme.muted,
+                          color: BuyerTheme.of(context).muted,
                         ),
                       ),
                       const Spacer(),
@@ -820,9 +826,9 @@ class ListingCard extends StatelessWidget {
                       ),
                       Text(
                         'Stock confirmed ${formatManilaTimestamp(card.stockConfirmedAt)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
-                          color: BuyerTheme.muted,
+                          color: BuyerTheme.of(context).muted,
                         ),
                       ),
                     ],
@@ -863,7 +869,7 @@ class _Fulfillment extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 13, color: BuyerTheme.successStrong),
+      Icon(icon, size: 13, color: BuyerTheme.of(context).successStrong),
       const SizedBox(width: 3),
       Flexible(
         child: Text(
@@ -871,7 +877,7 @@ class _Fulfillment extends StatelessWidget {
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: BuyerTheme.successStrong,
+            color: BuyerTheme.of(context).successStrong,
           ),
         ),
       ),

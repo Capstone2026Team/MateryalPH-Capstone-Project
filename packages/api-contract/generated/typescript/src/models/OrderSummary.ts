@@ -13,6 +13,13 @@
  */
 
 import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
+import type { VendorOrderItemPreview } from './VendorOrderItemPreview';
+import {
+    VendorOrderItemPreviewFromJSON,
+    VendorOrderItemPreviewFromJSONTyped,
+    VendorOrderItemPreviewToJSON,
+    VendorOrderItemPreviewToJSONTyped,
+} from './VendorOrderItemPreview';
 import type { OrderDeadline } from './OrderDeadline';
 import {
     OrderDeadlineFromJSON,
@@ -71,7 +78,7 @@ import {
 } from './OrderFirstLine';
 
 /**
- * Buyer rows add next_action, payment_retryable and the My Orders card fields (fulfillment_conversation, card_actions, return_refund_due_at, dispute_case_id, payment_channel_name, closure_reason); Vendor rows add buyer, primary_action and nrpc_indicator.
+ * Buyer rows add next_action, payment_retryable and the My Orders card fields (fulfillment_conversation, card_actions, return_refund_due_at, dispute_case_id, payment_channel_name, closure_reason); Vendor rows add buyer, primary_action, nrpc_indicator and item_previews.
  * @export
  * @interface OrderSummary
  */
@@ -120,6 +127,10 @@ export interface OrderSummary {
      *
      */
     firstLine: OrderFirstLine;
+    /**
+     * Vendor list only. Every ordered line in line-number order, with its saved item name and the current listing's first READY, PUBLIC, CLEAN image. Removed listings or unavailable current media have a null image; historical snapshot photos are never substituted. Commercial snapshots and Buyer order responses remain unchanged.
+     */
+    itemPreviews?: Array<VendorOrderItemPreview>;
     /**
      *
      */
@@ -298,6 +309,7 @@ export function OrderSummaryFromJSONTyped(json: any, ignoreDiscriminator: boolea
         'paymentMethod': json['payment_method'],
         'lineCount': json['line_count'],
         'firstLine': OrderFirstLineFromJSON(json['first_line']),
+        'itemPreviews': json['item_previews'] == null ? undefined : ((json['item_previews'] as Array<any>).map(VendorOrderItemPreviewFromJSON)),
         'materialsCentavos': json['materials_centavos'],
         'deliveryCentavos': json['delivery_centavos'],
         'commercialTotalCentavos': json['commercial_total_centavos'],
@@ -340,6 +352,7 @@ export function OrderSummaryToJSONTyped(value?: OrderSummary | null, ignoreDiscr
         'payment_method': value['paymentMethod'],
         'line_count': value['lineCount'],
         'first_line': OrderFirstLineToJSON(value['firstLine']),
+        'item_previews': value['itemPreviews'] == null ? undefined : ((value['itemPreviews'] as Array<any>).map(VendorOrderItemPreviewToJSON)),
         'materials_centavos': value['materialsCentavos'],
         'delivery_centavos': value['deliveryCentavos'],
         'commercial_total_centavos': value['commercialTotalCentavos'],

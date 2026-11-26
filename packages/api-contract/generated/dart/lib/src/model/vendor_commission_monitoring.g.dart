@@ -16,6 +16,10 @@ class _$VendorCommissionMonitoring extends VendorCommissionMonitoring {
   @override
   final VendorCommissionSummary summary;
   @override
+  final CommissionBillingMonth currentMonth;
+  @override
+  final CommissionOrderTotals assessmentTotals;
+  @override
   final CommissionPaymentPeriod annualPayments;
   @override
   final CommissionPaymentPeriod monthlyPayments;
@@ -33,6 +37,8 @@ class _$VendorCommissionMonitoring extends VendorCommissionMonitoring {
       this.currentPolicy,
       this.nextPolicy,
       required this.summary,
+      required this.currentMonth,
+      required this.assessmentTotals,
       required this.annualPayments,
       required this.monthlyPayments,
       required this.paymentHistory,
@@ -55,6 +61,8 @@ class _$VendorCommissionMonitoring extends VendorCommissionMonitoring {
         currentPolicy == other.currentPolicy &&
         nextPolicy == other.nextPolicy &&
         summary == other.summary &&
+        currentMonth == other.currentMonth &&
+        assessmentTotals == other.assessmentTotals &&
         annualPayments == other.annualPayments &&
         monthlyPayments == other.monthlyPayments &&
         paymentHistory == other.paymentHistory &&
@@ -68,6 +76,8 @@ class _$VendorCommissionMonitoring extends VendorCommissionMonitoring {
     _$hash = $jc(_$hash, currentPolicy.hashCode);
     _$hash = $jc(_$hash, nextPolicy.hashCode);
     _$hash = $jc(_$hash, summary.hashCode);
+    _$hash = $jc(_$hash, currentMonth.hashCode);
+    _$hash = $jc(_$hash, assessmentTotals.hashCode);
     _$hash = $jc(_$hash, annualPayments.hashCode);
     _$hash = $jc(_$hash, monthlyPayments.hashCode);
     _$hash = $jc(_$hash, paymentHistory.hashCode);
@@ -83,6 +93,8 @@ class _$VendorCommissionMonitoring extends VendorCommissionMonitoring {
           ..add('currentPolicy', currentPolicy)
           ..add('nextPolicy', nextPolicy)
           ..add('summary', summary)
+          ..add('currentMonth', currentMonth)
+          ..add('assessmentTotals', assessmentTotals)
           ..add('annualPayments', annualPayments)
           ..add('monthlyPayments', monthlyPayments)
           ..add('paymentHistory', paymentHistory)
@@ -119,6 +131,18 @@ class VendorCommissionMonitoringBuilder
   set summary(VendorCommissionSummaryBuilder? summary) =>
       _$this._summary = summary;
 
+  CommissionBillingMonthBuilder? _currentMonth;
+  CommissionBillingMonthBuilder get currentMonth =>
+      _$this._currentMonth ??= CommissionBillingMonthBuilder();
+  set currentMonth(CommissionBillingMonthBuilder? currentMonth) =>
+      _$this._currentMonth = currentMonth;
+
+  CommissionOrderTotalsBuilder? _assessmentTotals;
+  CommissionOrderTotalsBuilder get assessmentTotals =>
+      _$this._assessmentTotals ??= CommissionOrderTotalsBuilder();
+  set assessmentTotals(CommissionOrderTotalsBuilder? assessmentTotals) =>
+      _$this._assessmentTotals = assessmentTotals;
+
   CommissionPaymentPeriodBuilder? _annualPayments;
   CommissionPaymentPeriodBuilder get annualPayments =>
       _$this._annualPayments ??= CommissionPaymentPeriodBuilder();
@@ -154,6 +178,8 @@ class VendorCommissionMonitoringBuilder
       _currentPolicy = $v.currentPolicy?.toBuilder();
       _nextPolicy = $v.nextPolicy?.toBuilder();
       _summary = $v.summary.toBuilder();
+      _currentMonth = $v.currentMonth.toBuilder();
+      _assessmentTotals = $v.assessmentTotals.toBuilder();
       _annualPayments = $v.annualPayments.toBuilder();
       _monthlyPayments = $v.monthlyPayments.toBuilder();
       _paymentHistory = $v.paymentHistory.toBuilder();
@@ -186,6 +212,8 @@ class VendorCommissionMonitoringBuilder
             currentPolicy: _currentPolicy?.build(),
             nextPolicy: _nextPolicy?.build(),
             summary: summary.build(),
+            currentMonth: currentMonth.build(),
+            assessmentTotals: assessmentTotals.build(),
             annualPayments: annualPayments.build(),
             monthlyPayments: monthlyPayments.build(),
             paymentHistory: paymentHistory.build(),
@@ -200,6 +228,10 @@ class VendorCommissionMonitoringBuilder
         _nextPolicy?.build();
         _$failedField = 'summary';
         summary.build();
+        _$failedField = 'currentMonth';
+        currentMonth.build();
+        _$failedField = 'assessmentTotals';
+        assessmentTotals.build();
         _$failedField = 'annualPayments';
         annualPayments.build();
         _$failedField = 'monthlyPayments';

@@ -39,7 +39,7 @@ function SelectedFile({ file, onRemove, disabled, compact }: { file: File; onRem
       : <div className="grid h-32 place-content-center justify-items-center gap-2 rounded-control bg-surface-canvas text-text-secondary"><FileText size={28} aria-hidden="true" /><span className="text-xs">{failed ? 'Image preview unavailable' : file.type === 'application/pdf' ? 'PDF document' : 'Preview unavailable'}</span></div>}
     <div className="min-w-0"><p className="break-all text-sm font-semibold">{file.name}</p><p className="mt-1 text-xs text-text-secondary">{(file.size / 1024 / 1024).toFixed(2)} MB · Selected</p></div>
     <div className="flex flex-wrap items-center justify-between gap-2">
-      {url && <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Preview ${file.name}`} className="inline-flex min-h-11 items-center rounded-control px-2 text-sm font-semibold text-action-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">Preview file</a>}
+      {url && <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Preview ${file.name}`} className="inline-flex min-h-11 items-center rounded-control px-2 text-sm font-semibold text-text-action underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">Preview file</a>}
       <Button variant="quiet" disabled={disabled} aria-label={`Remove ${file.name}`} onClick={onRemove}>Remove</Button>
     </div>
   </div>

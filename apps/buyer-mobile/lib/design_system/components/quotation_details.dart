@@ -73,15 +73,18 @@ class _MaterialLine extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             '${_quantity(line.quantity)} ${line.unitCode} × ${_money(line.unitPriceCentavos)}',
-            style: const TextStyle(color: BuyerTheme.muted),
+            style: TextStyle(color: BuyerTheme.of(context).muted),
           ),
           const SizedBox(height: 8),
           if (details.isNotEmpty)
             SpecificationChips(details: details)
           else
-            const Text(
+            Text(
               'Technical details not recorded for this quotation.',
-              style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+              style: TextStyle(
+                fontSize: 12,
+                color: BuyerTheme.of(context).muted,
+              ),
             ),
         ],
       ),
@@ -179,9 +182,9 @@ class QuotationPaymentBreakdown extends StatelessWidget {
                 : 'Delivery',
             _money(money.deliveryCentavos),
           ),
-        const Text(
+        Text(
           'VAT is already included in the materials amount.',
-          style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         ),
         const Divider(height: 28),
         _QuotationRow(
@@ -198,14 +201,14 @@ class QuotationPaymentBreakdown extends StatelessWidget {
           directPhysical
               ? 'No online processing fee for this payment method.'
               : 'Calculated when a payment channel is selected.',
-          style: TextStyle(fontSize: 12, color: BuyerTheme.muted),
+          style: TextStyle(fontSize: 12, color: BuyerTheme.of(context).muted),
         ),
         if (money.nrpcCentavos > 0) ...[
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
             decoration: BoxDecoration(
-              color: BuyerTheme.canvas,
+              color: BuyerTheme.of(context).canvas,
               borderRadius: BorderRadius.circular(8),
             ),
             child: _QuotationRow(
@@ -282,7 +285,7 @@ class _QuotationRow extends StatelessWidget {
     final style = TextStyle(
       fontSize: strong ? 17 : 14,
       fontWeight: strong ? FontWeight.w700 : FontWeight.w400,
-      color: muted ? BuyerTheme.muted : BuyerTheme.ink,
+      color: muted ? BuyerTheme.of(context).muted : BuyerTheme.of(context).ink,
     );
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),

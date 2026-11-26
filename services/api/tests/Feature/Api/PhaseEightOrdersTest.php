@@ -85,6 +85,43 @@ final class PhaseEightOrdersTest extends TestCase
         $this->getJson('/api/v1/vendor/orders?from=2026-02-30')->assertUnprocessable();
     }
 
+    public function test_closed_vendor_cards_show_every_saved_item_name_and_current_safe_photos_without_rewriting_history(): void
+    {
+        [$store, $owner, $listing] = $this->pickupStore('Current order photos');
+        $secondListing = $this->orderListing('PREVIEW-CEMENT');
+        $fileId = DB::table('listing_media')->where('vendor_listing_id', $listing)->value('file_id');
+        DB::table('files')->where('id', $fileId)->update(['metadata' => json_encode(['public_url' => 'https://example.test/old-photo.png'])]);
+        $buyer = $this->buyer();
+        $this->addToCart($listing, '1');
+        $this->addToCart($secondListing, '1');
+        $id = $this->submitCheckout([$store->id])->assertCreated()->json('data.orders.0.id');
+        $saved = DB::table('order_lines')->where('order_id', $id)->orderBy('line_number')->pluck('snapshot')->all();
+        $names = array_map(static fn (string $snapshot): string => json_decode($snapshot, true)['display_name'], $saved);
+        DB::table('orders')->where('id', $id)->update(['order_state' => 'CANCELLED', 'closed_at' => now()]);
+        DB::table('files')->where('id', $fileId)->update(['metadata' => json_encode(['public_url' => 'https://example.test/current-photo.png'])]);
+
+        $this->signInStoreMember($owner);
+        $card = $this->getJson('/api/v1/vendor/orders?group=CLOSED')->assertOk()->assertJsonCount(2, 'data.0.item_previews')->json('data.0');
+        self::assertSame($names, array_column($card['item_previews'], 'display_name'));
+        self::assertContains('https://example.test/current-photo.png', array_column(array_filter(array_column($card['item_previews'], 'image')), 'url'));
+        self::assertNotContains('https://example.test/old-photo.png', array_column(array_filter(array_column($card['item_previews'], 'image')), 'url'));
+        self::assertSame($saved, DB::table('order_lines')->where('order_id', $id)->orderBy('line_number')->pluck('snapshot')->all());
+
+        // An unavailable or unsafe current image must never revive the historical thumbnail.
+        DB::table('files')->where('id', $fileId)->update(['scan_state' => 'PENDING']);
+        $cards = $this->getJson('/api/v1/vendor/orders?group=CLOSED')->assertOk()->json('data.0.item_previews');
+        self::assertNull(collect($cards)->firstWhere('display_name', $names[0])['image']);
+        DB::table('files')->where('id', $fileId)->update(['scan_state' => 'CLEAN']);
+        DB::table('vendor_listings')->where('id', $listing)->update(['removed_at' => now()]);
+        $this->getJson('/api/v1/vendor/orders?group=CLOSED')->assertOk()->assertJsonCount(2, 'data.0.item_previews');
+
+        $this->signInBuyer($buyer);
+        $this->getJson('/api/v1/buyers/orders')->assertOk()->assertJsonMissingPath('data.0.item_previews');
+        [, $foreignOwner] = $this->pickupStore('Other order photos');
+        $this->signInStoreMember($foreignOwner);
+        $this->getJson('/api/v1/vendor/orders?group=CLOSED')->assertOk()->assertJsonPath('meta.total', 0);
+    }
+
     // ── Submission ──────────────────────────────────────────────────────────────────────────────────
 
     public function test_submission_creates_one_parent_and_one_child_per_vendor_without_reserving_and_is_idempotent(): void

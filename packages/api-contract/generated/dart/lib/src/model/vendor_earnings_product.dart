@@ -18,6 +18,8 @@ part 'vendor_earnings_product.g.dart';
 /// * [orders]
 /// * [valueCentavos]
 /// * [vatCentavos]
+/// * [deliveryCentavos] - This product's sum of per-order delivery allocations, in centavos. Reporting only; does not alter saved order fees.
+/// * [totalCentavos] - Product sales value plus allocated delivery, before partial refunds.
 @BuiltValue()
 abstract class VendorEarningsProduct implements Built<VendorEarningsProduct, VendorEarningsProductBuilder> {
   @BuiltValueField(wireName: r'listing_id')
@@ -40,6 +42,14 @@ abstract class VendorEarningsProduct implements Built<VendorEarningsProduct, Ven
 
   @BuiltValueField(wireName: r'vat_centavos')
   int get vatCentavos;
+
+  /// This product's sum of per-order delivery allocations, in centavos. Reporting only; does not alter saved order fees.
+  @BuiltValueField(wireName: r'delivery_centavos')
+  int get deliveryCentavos;
+
+  /// Product sales value plus allocated delivery, before partial refunds.
+  @BuiltValueField(wireName: r'total_centavos')
+  int get totalCentavos;
 
   VendorEarningsProduct._();
 
@@ -97,6 +107,16 @@ class _$VendorEarningsProductSerializer implements PrimitiveSerializer<VendorEar
     yield r'vat_centavos';
     yield serializers.serialize(
       object.vatCentavos,
+      specifiedType: const FullType(int),
+    );
+    yield r'delivery_centavos';
+    yield serializers.serialize(
+      object.deliveryCentavos,
+      specifiedType: const FullType(int),
+    );
+    yield r'total_centavos';
+    yield serializers.serialize(
+      object.totalCentavos,
       specifiedType: const FullType(int),
     );
   }
@@ -172,6 +192,20 @@ class _$VendorEarningsProductSerializer implements PrimitiveSerializer<VendorEar
             specifiedType: const FullType(int),
           ) as int;
           result.vatCentavos = valueDes;
+          break;
+        case r'delivery_centavos':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.deliveryCentavos = valueDes;
+          break;
+        case r'total_centavos':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.totalCentavos = valueDes;
           break;
         default:
           unhandled.add(key);

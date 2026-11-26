@@ -132,7 +132,7 @@ final class BotProtectionService
             }
 
             if ($challenge->delivery_allowed) {
-                $user = User::query()->whereRaw('LOWER(email) = ?', [$normalized])->first();
+                $user = User::query()->whereRaw('LOWER(email) = ?', [$normalized])->where('account_type', $expectedPortal)->first();
                 $this->otps->issue(
                     $normalized,
                     'BOT_RISK_STEP_UP',

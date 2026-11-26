@@ -425,6 +425,8 @@ class _$OrderSummary extends OrderSummary {
   @override
   final OrderFirstLine firstLine;
   @override
+  final BuiltList<VendorOrderItemPreview>? itemPreviews;
+  @override
   final int materialsCentavos;
   @override
   final int? deliveryCentavos;
@@ -474,6 +476,7 @@ class _$OrderSummary extends OrderSummary {
       required this.paymentMethod,
       required this.lineCount,
       required this.firstLine,
+      this.itemPreviews,
       required this.materialsCentavos,
       this.deliveryCentavos,
       required this.commercialTotalCentavos,
@@ -514,6 +517,7 @@ class _$OrderSummary extends OrderSummary {
         paymentMethod == other.paymentMethod &&
         lineCount == other.lineCount &&
         firstLine == other.firstLine &&
+        itemPreviews == other.itemPreviews &&
         materialsCentavos == other.materialsCentavos &&
         deliveryCentavos == other.deliveryCentavos &&
         commercialTotalCentavos == other.commercialTotalCentavos &&
@@ -547,6 +551,7 @@ class _$OrderSummary extends OrderSummary {
     _$hash = $jc(_$hash, paymentMethod.hashCode);
     _$hash = $jc(_$hash, lineCount.hashCode);
     _$hash = $jc(_$hash, firstLine.hashCode);
+    _$hash = $jc(_$hash, itemPreviews.hashCode);
     _$hash = $jc(_$hash, materialsCentavos.hashCode);
     _$hash = $jc(_$hash, deliveryCentavos.hashCode);
     _$hash = $jc(_$hash, commercialTotalCentavos.hashCode);
@@ -582,6 +587,7 @@ class _$OrderSummary extends OrderSummary {
           ..add('paymentMethod', paymentMethod)
           ..add('lineCount', lineCount)
           ..add('firstLine', firstLine)
+          ..add('itemPreviews', itemPreviews)
           ..add('materialsCentavos', materialsCentavos)
           ..add('deliveryCentavos', deliveryCentavos)
           ..add('commercialTotalCentavos', commercialTotalCentavos)
@@ -662,6 +668,12 @@ class OrderSummaryBuilder
       _$this._firstLine ??= OrderFirstLineBuilder();
   set firstLine(OrderFirstLineBuilder? firstLine) =>
       _$this._firstLine = firstLine;
+
+  ListBuilder<VendorOrderItemPreview>? _itemPreviews;
+  ListBuilder<VendorOrderItemPreview> get itemPreviews =>
+      _$this._itemPreviews ??= ListBuilder<VendorOrderItemPreview>();
+  set itemPreviews(ListBuilder<VendorOrderItemPreview>? itemPreviews) =>
+      _$this._itemPreviews = itemPreviews;
 
   int? _materialsCentavos;
   int? get materialsCentavos => _$this._materialsCentavos;
@@ -769,6 +781,7 @@ class OrderSummaryBuilder
       _paymentMethod = $v.paymentMethod;
       _lineCount = $v.lineCount;
       _firstLine = $v.firstLine.toBuilder();
+      _itemPreviews = $v.itemPreviews?.toBuilder();
       _materialsCentavos = $v.materialsCentavos;
       _deliveryCentavos = $v.deliveryCentavos;
       _commercialTotalCentavos = $v.commercialTotalCentavos;
@@ -826,6 +839,7 @@ class OrderSummaryBuilder
             lineCount: BuiltValueNullFieldError.checkNotNull(
                 lineCount, r'OrderSummary', 'lineCount'),
             firstLine: firstLine.build(),
+            itemPreviews: _itemPreviews?.build(),
             materialsCentavos: BuiltValueNullFieldError.checkNotNull(
                 materialsCentavos, r'OrderSummary', 'materialsCentavos'),
             deliveryCentavos: deliveryCentavos,
@@ -860,6 +874,8 @@ class OrderSummaryBuilder
 
         _$failedField = 'firstLine';
         firstLine.build();
+        _$failedField = 'itemPreviews';
+        _itemPreviews?.build();
 
         _$failedField = 'deadline';
         _deadline?.build();

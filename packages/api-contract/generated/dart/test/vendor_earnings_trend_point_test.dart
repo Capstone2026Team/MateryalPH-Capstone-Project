@@ -40,21 +40,6 @@ void main() {
       // TODO
     });
 
-    // int providerChargesCentavos
-    test('to test the property `providerChargesCentavos`', () async {
-      // TODO
-    });
-
-    // int simulatedCwtCentavos
-    test('to test the property `simulatedCwtCentavos`', () async {
-      // TODO
-    });
-
-    // int estimatedRemittanceCashCentavos
-    test('to test the property `estimatedRemittanceCashCentavos`', () async {
-      // TODO
-    });
-
     // int earnedCommissionCentavos
     test('to test the property `earnedCommissionCentavos`', () async {
       // TODO

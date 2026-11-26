@@ -12,12 +12,6 @@ class _$VendorFinanceOverview extends VendorFinanceOverview {
   @override
   final BuiltMap<String, JsonObject?> xenditConnection;
   @override
-  final BuiltMap<String, JsonObject?> taxProfile;
-  @override
-  final BuiltMap<String, JsonObject?> withholdingArrangement;
-  @override
-  final WithholdingThresholdPanel? threshold;
-  @override
   final BuiltMap<String, JsonObject?> commissionTerms;
   @override
   final BuiltMap<String, JsonObject?> onlineChannels;
@@ -37,9 +31,6 @@ class _$VendorFinanceOverview extends VendorFinanceOverview {
   _$VendorFinanceOverview._(
       {required this.demoLabel,
       required this.xenditConnection,
-      required this.taxProfile,
-      required this.withholdingArrangement,
-      this.threshold,
       required this.commissionTerms,
       required this.onlineChannels,
       required this.physicalPayments,
@@ -62,9 +53,6 @@ class _$VendorFinanceOverview extends VendorFinanceOverview {
     return other is VendorFinanceOverview &&
         demoLabel == other.demoLabel &&
         xenditConnection == other.xenditConnection &&
-        taxProfile == other.taxProfile &&
-        withholdingArrangement == other.withholdingArrangement &&
-        threshold == other.threshold &&
         commissionTerms == other.commissionTerms &&
         onlineChannels == other.onlineChannels &&
         physicalPayments == other.physicalPayments &&
@@ -78,9 +66,6 @@ class _$VendorFinanceOverview extends VendorFinanceOverview {
     var _$hash = 0;
     _$hash = $jc(_$hash, demoLabel.hashCode);
     _$hash = $jc(_$hash, xenditConnection.hashCode);
-    _$hash = $jc(_$hash, taxProfile.hashCode);
-    _$hash = $jc(_$hash, withholdingArrangement.hashCode);
-    _$hash = $jc(_$hash, threshold.hashCode);
     _$hash = $jc(_$hash, commissionTerms.hashCode);
     _$hash = $jc(_$hash, onlineChannels.hashCode);
     _$hash = $jc(_$hash, physicalPayments.hashCode);
@@ -96,9 +81,6 @@ class _$VendorFinanceOverview extends VendorFinanceOverview {
     return (newBuiltValueToStringHelper(r'VendorFinanceOverview')
           ..add('demoLabel', demoLabel)
           ..add('xenditConnection', xenditConnection)
-          ..add('taxProfile', taxProfile)
-          ..add('withholdingArrangement', withholdingArrangement)
-          ..add('threshold', threshold)
           ..add('commissionTerms', commissionTerms)
           ..add('onlineChannels', onlineChannels)
           ..add('physicalPayments', physicalPayments)
@@ -122,25 +104,6 @@ class VendorFinanceOverviewBuilder
       _$this._xenditConnection ??= MapBuilder<String, JsonObject?>();
   set xenditConnection(MapBuilder<String, JsonObject?>? xenditConnection) =>
       _$this._xenditConnection = xenditConnection;
-
-  MapBuilder<String, JsonObject?>? _taxProfile;
-  MapBuilder<String, JsonObject?> get taxProfile =>
-      _$this._taxProfile ??= MapBuilder<String, JsonObject?>();
-  set taxProfile(MapBuilder<String, JsonObject?>? taxProfile) =>
-      _$this._taxProfile = taxProfile;
-
-  MapBuilder<String, JsonObject?>? _withholdingArrangement;
-  MapBuilder<String, JsonObject?> get withholdingArrangement =>
-      _$this._withholdingArrangement ??= MapBuilder<String, JsonObject?>();
-  set withholdingArrangement(
-          MapBuilder<String, JsonObject?>? withholdingArrangement) =>
-      _$this._withholdingArrangement = withholdingArrangement;
-
-  WithholdingThresholdPanelBuilder? _threshold;
-  WithholdingThresholdPanelBuilder get threshold =>
-      _$this._threshold ??= WithholdingThresholdPanelBuilder();
-  set threshold(WithholdingThresholdPanelBuilder? threshold) =>
-      _$this._threshold = threshold;
 
   MapBuilder<String, JsonObject?>? _commissionTerms;
   MapBuilder<String, JsonObject?> get commissionTerms =>
@@ -187,9 +150,6 @@ class VendorFinanceOverviewBuilder
     if ($v != null) {
       _demoLabel = $v.demoLabel;
       _xenditConnection = $v.xenditConnection.toBuilder();
-      _taxProfile = $v.taxProfile.toBuilder();
-      _withholdingArrangement = $v.withholdingArrangement.toBuilder();
-      _threshold = $v.threshold?.toBuilder();
       _commissionTerms = $v.commissionTerms.toBuilder();
       _onlineChannels = $v.onlineChannels.toBuilder();
       _physicalPayments = $v.physicalPayments.toBuilder();
@@ -222,9 +182,6 @@ class VendorFinanceOverviewBuilder
             demoLabel: BuiltValueNullFieldError.checkNotNull(
                 demoLabel, r'VendorFinanceOverview', 'demoLabel'),
             xenditConnection: xenditConnection.build(),
-            taxProfile: taxProfile.build(),
-            withholdingArrangement: withholdingArrangement.build(),
-            threshold: _threshold?.build(),
             commissionTerms: commissionTerms.build(),
             onlineChannels: onlineChannels.build(),
             physicalPayments: physicalPayments.build(),
@@ -237,12 +194,6 @@ class VendorFinanceOverviewBuilder
       try {
         _$failedField = 'xenditConnection';
         xenditConnection.build();
-        _$failedField = 'taxProfile';
-        taxProfile.build();
-        _$failedField = 'withholdingArrangement';
-        withholdingArrangement.build();
-        _$failedField = 'threshold';
-        _threshold?.build();
         _$failedField = 'commissionTerms';
         commissionTerms.build();
         _$failedField = 'onlineChannels';

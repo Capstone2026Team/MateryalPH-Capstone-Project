@@ -6,7 +6,20 @@ part of 'generic_data_envelope.dart';
 // BuiltValueGenerator
 // **************************************************************************
 
-class _$GenericDataEnvelope extends GenericDataEnvelope {
+abstract class GenericDataEnvelopeBuilder {
+  void replace(GenericDataEnvelope other);
+  void update(void Function(GenericDataEnvelopeBuilder) updates);
+  MapBuilder<String, JsonObject?> get data;
+  set data(MapBuilder<String, JsonObject?>? data);
+
+  MapBuilder<String, JsonObject?> get meta;
+  set meta(MapBuilder<String, JsonObject?>? meta);
+
+  ListBuilder<BuiltMap<String, JsonObject?>> get errors;
+  set errors(ListBuilder<BuiltMap<String, JsonObject?>>? errors);
+}
+
+class _$$GenericDataEnvelope extends $GenericDataEnvelope {
   @override
   final BuiltMap<String, JsonObject?> data;
   @override
@@ -14,26 +27,26 @@ class _$GenericDataEnvelope extends GenericDataEnvelope {
   @override
   final BuiltList<BuiltMap<String, JsonObject?>> errors;
 
-  factory _$GenericDataEnvelope(
-          [void Function(GenericDataEnvelopeBuilder)? updates]) =>
-      (GenericDataEnvelopeBuilder()..update(updates))._build();
+  factory _$$GenericDataEnvelope(
+          [void Function($GenericDataEnvelopeBuilder)? updates]) =>
+      ($GenericDataEnvelopeBuilder()..update(updates))._build();
 
-  _$GenericDataEnvelope._(
+  _$$GenericDataEnvelope._(
       {required this.data, required this.meta, required this.errors})
       : super._();
   @override
-  GenericDataEnvelope rebuild(
-          void Function(GenericDataEnvelopeBuilder) updates) =>
+  $GenericDataEnvelope rebuild(
+          void Function($GenericDataEnvelopeBuilder) updates) =>
       (toBuilder()..update(updates)).build();
 
   @override
-  GenericDataEnvelopeBuilder toBuilder() =>
-      GenericDataEnvelopeBuilder()..replace(this);
+  $GenericDataEnvelopeBuilder toBuilder() =>
+      $GenericDataEnvelopeBuilder()..replace(this);
 
   @override
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
-    return other is GenericDataEnvelope &&
+    return other is $GenericDataEnvelope &&
         data == other.data &&
         meta == other.meta &&
         errors == other.errors;
@@ -51,7 +64,7 @@ class _$GenericDataEnvelope extends GenericDataEnvelope {
 
   @override
   String toString() {
-    return (newBuiltValueToStringHelper(r'GenericDataEnvelope')
+    return (newBuiltValueToStringHelper(r'$GenericDataEnvelope')
           ..add('data', data)
           ..add('meta', meta)
           ..add('errors', errors))
@@ -59,31 +72,35 @@ class _$GenericDataEnvelope extends GenericDataEnvelope {
   }
 }
 
-class GenericDataEnvelopeBuilder
-    implements Builder<GenericDataEnvelope, GenericDataEnvelopeBuilder> {
-  _$GenericDataEnvelope? _$v;
+class $GenericDataEnvelopeBuilder
+    implements
+        Builder<$GenericDataEnvelope, $GenericDataEnvelopeBuilder>,
+        GenericDataEnvelopeBuilder {
+  _$$GenericDataEnvelope? _$v;
 
   MapBuilder<String, JsonObject?>? _data;
   MapBuilder<String, JsonObject?> get data =>
       _$this._data ??= MapBuilder<String, JsonObject?>();
-  set data(MapBuilder<String, JsonObject?>? data) => _$this._data = data;
+  set data(covariant MapBuilder<String, JsonObject?>? data) =>
+      _$this._data = data;
 
   MapBuilder<String, JsonObject?>? _meta;
   MapBuilder<String, JsonObject?> get meta =>
       _$this._meta ??= MapBuilder<String, JsonObject?>();
-  set meta(MapBuilder<String, JsonObject?>? meta) => _$this._meta = meta;
+  set meta(covariant MapBuilder<String, JsonObject?>? meta) =>
+      _$this._meta = meta;
 
   ListBuilder<BuiltMap<String, JsonObject?>>? _errors;
   ListBuilder<BuiltMap<String, JsonObject?>> get errors =>
       _$this._errors ??= ListBuilder<BuiltMap<String, JsonObject?>>();
-  set errors(ListBuilder<BuiltMap<String, JsonObject?>>? errors) =>
+  set errors(covariant ListBuilder<BuiltMap<String, JsonObject?>>? errors) =>
       _$this._errors = errors;
 
-  GenericDataEnvelopeBuilder() {
-    GenericDataEnvelope._defaults(this);
+  $GenericDataEnvelopeBuilder() {
+    $GenericDataEnvelope._defaults(this);
   }
 
-  GenericDataEnvelopeBuilder get _$this {
+  $GenericDataEnvelopeBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
       _data = $v.data.toBuilder();
@@ -95,23 +112,23 @@ class GenericDataEnvelopeBuilder
   }
 
   @override
-  void replace(GenericDataEnvelope other) {
-    _$v = other as _$GenericDataEnvelope;
+  void replace(covariant $GenericDataEnvelope other) {
+    _$v = other as _$$GenericDataEnvelope;
   }
 
   @override
-  void update(void Function(GenericDataEnvelopeBuilder)? updates) {
+  void update(void Function($GenericDataEnvelopeBuilder)? updates) {
     if (updates != null) updates(this);
   }
 
   @override
-  GenericDataEnvelope build() => _build();
+  $GenericDataEnvelope build() => _build();
 
-  _$GenericDataEnvelope _build() {
-    _$GenericDataEnvelope _$result;
+  _$$GenericDataEnvelope _build() {
+    _$$GenericDataEnvelope _$result;
     try {
       _$result = _$v ??
-          _$GenericDataEnvelope._(
+          _$$GenericDataEnvelope._(
             data: data.build(),
             meta: meta.build(),
             errors: errors.build(),
@@ -127,7 +144,7 @@ class GenericDataEnvelopeBuilder
         errors.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
-            r'GenericDataEnvelope', _$failedField, e.toString());
+            r'$GenericDataEnvelope', _$failedField, e.toString());
       }
       rethrow;
     }
