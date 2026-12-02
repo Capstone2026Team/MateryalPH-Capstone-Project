@@ -4,7 +4,8 @@ import { ConfirmDialog } from './confirm-dialog'
 import { FormDialog } from './form-dialog'
 import { Button } from './button'
 import { Field } from './field'
-import { ImagePlus, Pencil, Plus, Truck, Upload, Trash2 } from 'lucide-react'
+import { ImagePlus, Pencil, Plus, Truck, Trash2 } from 'lucide-react'
+import { UploadStateIcon } from './upload-state'
 
 export type VehicleCapacitySource = { id: string; label: string; volumeM3: string; kgPerM3: string }
 
@@ -84,7 +85,7 @@ function VehicleImage({ vehicle, upload, resolve, onChange, onPending }: { onPen
       {(localUrl || url) ? <img src={localUrl || url} alt={`Vehicle image preview${vehicle.name ? `: ${vehicle.name}` : ''}`} className="h-full w-full object-contain" /> : <div className="grid justify-items-center gap-3 px-3 text-center"><ImagePlus size={32} strokeWidth={1.5} className="text-text-secondary" aria-hidden="true" /><p className="text-sm font-semibold">Add a vehicle image</p><p className="text-sm leading-6 text-text-secondary">Choose a clear photo of your vehicle to review here.</p></div>}
     </div>
     <input ref={fileInput} id={id} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} className="sr-only" tabIndex={-1} onChange={event => { const selected = event.target.files?.[0]; if (selected) void send(selected); event.target.value = '' }} />
-    <Button className="justify-self-start text-sm" type="button" variant="secondary" disabled={busy} onClick={() => fileInput.current?.click()}><Upload size={16} aria-hidden="true" />{busy ? 'Uploading…' : localUrl || url || vehicle.imageId ? 'Change image' : 'Select image'}</Button>
+    <Button className="justify-self-start text-sm" type="button" variant="secondary" disabled={busy} onClick={() => fileInput.current?.click()}><UploadStateIcon state={busy ? 'uploading' : vehicle.imageId ? 'uploaded' : 'idle'} />{busy ? 'Uploading…' : vehicle.imageId ? 'Uploaded · Change image' : localUrl || url ? 'Change image' : 'Select image'}</Button>
     <p className="text-sm leading-6 text-text-secondary">JPEG, PNG or WebP, up to 20 MB. Review your image before continuing.</p>
     {busy && <p role="status" className="text-sm text-text-secondary">Uploading vehicle image…</p>}
     {error && <p role="alert" className="text-sm text-status-error">{error}</p>}
@@ -110,7 +111,7 @@ function VehicleThumbnail({ vehicle, resolve }: { vehicle: DeliveryVehicleDraft;
   </div>
 }
 
-export function DeliveryVehicles({ vehicles, onChange, uploadImage, resolveImage, onImagePending, errors = {}, operational = false, notices = {}, disabled = false, editorActions, editorFeedback, capacitySources = [], initialEditorKey, resetEditorRevision, onEditorChange, inlineEditor = false }: {
+export function DeliveryVehicles({ vehicles, onChange, uploadImage, resolveImage, onImagePending, errors = {}, operational = false, notices = {}, disabled = false, editorActions, editorFeedback, capacitySources = [], initialEditorKey, resetEditorRevision, onEditorChange, inlineEditor = false, embedded = false }: {
   onImagePending?: (key: string, pending: boolean) => void;
   errors?: Record<string, Record<string, string>>;
   vehicles: DeliveryVehicleDraft[]; onChange: (vehicles: DeliveryVehicleDraft[]) => void;
@@ -119,6 +120,7 @@ export function DeliveryVehicles({ vehicles, onChange, uploadImage, resolveImage
   operational?: boolean; notices?: Record<string, ReactNode>; disabled?: boolean
   editorActions?: ReactNode; editorFeedback?: ReactNode; capacitySources?: VehicleCapacitySource[]; initialEditorKey?: string | null
   resetEditorRevision?: number; onEditorChange?: (editing: boolean) => void; inlineEditor?: boolean
+  embedded?: boolean
 }) {
   const currentVehicles = useRef(vehicles)
   currentVehicles.current = vehicles
@@ -162,11 +164,11 @@ export function DeliveryVehicles({ vehicles, onChange, uploadImage, resolveImage
       const detail = vehicle.category && vehicle.type
       const input = (label: string, field: keyof DeliveryVehicleDraft, type = 'text', hint?: string) => <Field label={label} error={issues[field] ?? ''} name={`${prefix}-${field}`} value={String(vehicle[field] ?? '')} onChange={event => update(vehicle.key, { [field]: event.target.value, ...(field === 'mixer' ? { capacityReviewRequired: false } : {}) })} type={type} {...(type === 'number' ? { min: field === 'count' || field === 'maxDistance' ? '1' : '0.0001', step: field === 'count' || field === 'maxDistance' ? '1' : '0.0001' } : {})} hint={hint} />
       return <fieldset key={vehicle.key} data-vehicle-editor={vehicle.key} disabled={disabled} className="min-w-0"><legend className="sr-only">Vehicle {index + 1}{vehicle.name ? ` — ${vehicle.name}` : ''}</legend>
-        {!operational && <div className="mb-5 flex items-center justify-between gap-3"><h3 className="text-lg font-semibold">Vehicle {index + 1}{vehicle.name ? ` — ${vehicle.name}` : ''}</h3><Button type="button" variant="quiet" aria-label={`Remove vehicle ${index + 1}`} onClick={() => remove(vehicle)}><Trash2 size={16} aria-hidden="true" />Remove</Button></div>}
+        {!operational && <div className="mb-3 flex items-center justify-between gap-3 border-t border-border-default pt-3"><h4 className="break-words text-base font-semibold">Vehicle {index + 1}{vehicle.name ? ` — ${vehicle.name}` : ''}</h4><Button type="button" variant="quiet" aria-label={`Remove vehicle ${index + 1}`} onClick={() => remove(vehicle)}><Trash2 size={16} aria-hidden="true" />Remove</Button></div>}
         {notices[vehicle.key] && <div className="mb-4">{notices[vehicle.key]}</div>}
         <div className="grid min-w-0 items-start gap-6 md:grid-cols-[minmax(0,1fr)_15rem]">
           <div className="grid min-w-0 gap-4">
-            <h3 className="font-semibold">Vehicle details</h3>
+            {operational && <h3 className="font-semibold">Vehicle details</h3>}
             <div className="grid min-w-0 gap-4 sm:grid-cols-2">
               <Select id={`${prefix}-category`} label="Vehicle Category" error={issues.category} value={vehicle.category} options={vehicleCategories} onChange={category => update(vehicle.key, { category, type: category === 'MOTORCYCLE' ? 'MOTORCYCLE' : '', customType: '', mixer: '', capacityReviewRequired: false })} />
               {vehicle.category && vehicle.category !== 'MOTORCYCLE' && <Select id={`${prefix}-type`} label="Vehicle Type" error={issues.type} value={vehicle.type} options={[...(vehicleTypes[vehicle.category] ?? []), customType]} onChange={type => update(vehicle.key, { type, capacityReviewRequired: false })} />}
@@ -191,12 +193,12 @@ export function DeliveryVehicles({ vehicles, onChange, uploadImage, resolveImage
         </div>}
       </fieldset>
     })}</div>
-  return <section ref={panel} aria-label="Delivery Configuration" className="mp-card mp-card-padded">
-    <div className="flex flex-wrap items-start justify-between gap-4">
+  return <section ref={panel} aria-label={embedded ? undefined : 'Delivery Configuration'} className={embedded ? 'min-w-0' : 'mp-card mp-card-padded'}>
+    {!embedded && <><div className="flex flex-wrap items-start justify-between gap-4">
       <div><h3 data-vehicle-overview className="text-lg font-semibold">{operational ? 'Your vehicles' : 'Delivery Configuration'}</h3>{operational && <p className="mt-1 text-sm text-text-secondary">{visible.length} {visible.length === 1 ? 'configuration' : 'configurations'} · Capacity and rates per vehicle</p>}</div>
       {operational && visible.length > 0 && !(inlineEditor && selected) && <Button disabled={disabled} onClick={() => { const vehicle = emptyDeliveryVehicle(); onChange([...vehicles, vehicle]); edit(vehicle.key) }}><Plus size={18} aria-hidden="true" />Add vehicle</Button>}
     </div>
-    <p className={operational ? 'sr-only' : 'mt-2 max-w-3xl text-sm leading-6 text-text-secondary'}>{operational ? 'Changes apply to future delivery proposals. Accepted orders keep their confirmed vehicle, rate and address.' : 'Configure the vehicles your store operates or legitimately controls. At least one eligible vehicle is required for Vendor Delivery before Store Activation.'}</p>
+    <p className={operational ? 'sr-only' : 'mt-2 max-w-3xl text-sm leading-6 text-text-secondary'}>{operational ? 'Changes apply to future delivery proposals. Accepted orders keep their confirmed vehicle, rate and address.' : 'Configure the vehicles your store operates or legitimately controls. At least one eligible vehicle is required for Vendor Delivery before Store Activation.'}</p></>}
     <ConfirmDialog open={pendingRemoval !== null} title="Remove this vehicle?" confirmLabel="Remove vehicle" onCancel={() => setPendingRemoval(null)} onConfirm={() => { if (pendingRemoval) { update(pendingRemoval.key, { removed: true }); onImagePending?.(pendingRemoval.key, false) }; edit(null); setPendingRemoval(null) }}>
       <p>“{pendingRemoval?.name || 'This vehicle'}” will no longer be offered for future deliveries after you save. Accepted orders keep their confirmed vehicle. To stop using it for a while instead, turn off “Available now”.</p>
     </ConfirmDialog>

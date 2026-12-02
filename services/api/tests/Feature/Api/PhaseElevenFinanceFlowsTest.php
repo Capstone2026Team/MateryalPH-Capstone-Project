@@ -598,6 +598,63 @@ final class PhaseElevenFinanceFlowsTest extends TestCase
         $this->getJson($url)->assertForbidden();
     }
 
+    public function test_admin_commission_report_uses_the_original_billing_month_for_bills_payments_and_refunds(): void
+    {
+        [$owner, $assessmentId, $october, $preparer, $reviewer] = $this->issuedCommission();
+        $this->signInStoreMember($owner);
+        $payment = $this->postJson('/api/v1/vendor/finance/statements/'.$october->id.'/payments', ['channel_code' => 'GCASH', 'amount_centavos' => 10000], ['Idempotency-Key' => (string) Str::uuid7()])->assertCreated()->json('data');
+        $this->completePayment($payment['id'])->assertOk();
+        self::assertSame(10000, (int) DB::table('fee_payment_allocations')->where('payment_id', $payment['id'])->value('amount_centavos'));
+
+        [$store, , $buyer, $orderId] = $this->awaitingPayment('November Commission Store');
+        $orderPayment = $this->startPayment($buyer, $orderId);
+        $this->completePayment($orderPayment['id'])->assertOk();
+        DB::table('orders')->where('id', $orderId)->update(['order_state' => 'COMPLETED', 'fulfillment_state' => 'PICKED_UP', 'closed_at' => now()]);
+        app(FeeAssessmentService::class)->earnOnCompletion($orderId, (string) Str::uuid7());
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-02 10:00:00', 'Asia/Manila'));
+        Carbon::setTestNow(CarbonImmutable::now());
+        app(StatementService::class)->draftMonthly(CarbonImmutable::now());
+        $november = DB::table('fee_statements')->where('vendor_organization_id', $store->id)->sole();
+        app(StatementService::class)->approve((string) $november->id, (int) $reviewer->id, 1);
+
+        $this->signInAdmin($reviewer);
+        $report = '/api/v1/admin/finance/commission-billing-report';
+        $this->getJson($report.'?year=2026')->assertOk()->assertJsonCount(12, 'data.months')
+            ->assertJsonPath('data.months.9.month', '2026-10')->assertJsonPath('data.months.9.collected_centavos', 10000)
+            ->assertJsonPath('data.months.10.month', '2026-11')->assertJsonPath('data.months.10.billed_centavos', (int) $november->charges_centavos)
+            ->assertJsonPath('data.months.10.outstanding_centavos', (int) $november->charges_centavos)
+            ->assertJsonPath('data.months.10.collected_centavos', 0)->assertJsonPath('data.months.11.billed_centavos', 0);
+        $this->getJson($report.'?year=invalid')->assertUnprocessable();
+
+        $bills = '/api/v1/admin/finance/statements?date_basis=BILLING_PERIOD';
+        $payments = '/api/v1/admin/finance/commission-transactions?date_basis=BILLING_PERIOD';
+        $this->getJson($bills.'&from=2026-11-01&to=2026-11-30')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', (string) $november->id);
+        $this->getJson($bills.'&from=2026-12-01&to=2026-12-31')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson($payments.'&from=2026-10-01&to=2026-10-31')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $payment['id'])->assertJsonPath('data.0.period_start', '2026-10-01')->assertJsonPath('data.0.period_end', '2026-10-31');
+        $this->getJson($payments.'&from=2026-11-01&to=2026-11-30')->assertOk()->assertJsonCount(0, 'data');
+
+        $export = $this->postJson('/api/v1/admin/reports', ['type' => 'TRANSACTION_HISTORY', 'format' => 'CSV', 'purpose' => 'Review October commission payments',
+            'filters' => ['date_basis' => 'BILLING_PERIOD', 'from' => '2026-10-01', 'to' => '2026-10-31', 'statuses' => 'PAID']], ['Idempotency-Key' => (string) Str::uuid7()])->assertAccepted()->json('data');
+        app(DocumentExportService::class)->process($export['id']);
+        $csv = $this->get('/api/v1/admin/reports/'.$export['id'].'/download')->assertOk()->streamedContent();
+        self::assertStringContainsString('2026-10-01,2026-10-31', $csv);
+
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-01-05 10:00:00', 'Asia/Manila'));
+        Carbon::setTestNow(CarbonImmutable::now());
+        $adjustmentId = $this->approveReturn($assessmentId, 600000, $preparer, $reviewer);
+        $refund = DB::table('refunds')->where('fee_adjustment_id', $adjustmentId)->sole();
+        $this->getJson($report.'?year=2026')->assertOk()->assertJsonPath('data.months.9.refunded_centavos', 0);
+        $this->confirmFeeRefund($refund);
+
+        $this->signInAdmin($reviewer);
+        $this->getJson($report.'?year=2026')->assertOk()->assertJsonPath('data.months.9.collected_centavos', 10000)
+            ->assertJsonPath('data.months.9.refunded_centavos', (int) $refund->amount_centavos);
+        $this->getJson($report.'?year=2027')->assertOk()->assertJsonPath('data.months.0.refunded_centavos', 0);
+        $this->signInAdmin($this->admin('ADMIN_SUPPORT'));
+        $this->getJson($report.'?year=2026')->assertForbidden();
+    }
+
     public function test_paid_statement_history_filters_before_pagination_and_exports_with_owner_scope(): void
     {
         Queue::fake();

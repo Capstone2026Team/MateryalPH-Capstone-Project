@@ -11,6 +11,7 @@ Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**acceptVendorCommission**](VendorOnboardingApi.md#acceptvendorcommission) | **POST** /vendors/onboarding/verification/commission |
 [**activateVendorStore**](VendorOnboardingApi.md#activatevendorstore) | **POST** /vendors/onboarding/activation |
+[**autocompleteVendorAddress**](VendorOnboardingApi.md#autocompletevendoraddress) | **POST** /vendors/onboarding/address/autocomplete |
 [**changeVendorStaffDisputes**](VendorOnboardingApi.md#changevendorstaffdisputes) | **PATCH** /vendors/account/staff-disputes |
 [**completeVendorSetup**](VendorOnboardingApi.md#completevendorsetup) | **POST** /vendors/onboarding/setup/complete |
 [**confirmVendorStoreEmailVerification**](VendorOnboardingApi.md#confirmvendorstoreemailverification) | **POST** /vendors/onboarding/store-email/confirm |
@@ -23,9 +24,11 @@ Method | HTTP request | Description
 [**getVendorOnboarding**](VendorOnboardingApi.md#getvendoronboarding) | **GET** /vendors/onboarding |
 [**getVendorPrivateFileUrl**](VendorOnboardingApi.md#getvendorprivatefileurl) | **GET** /vendors/onboarding/files/{fileId} |
 [**getVendorTeamPerformance**](VendorOnboardingApi.md#getvendorteamperformance) | **GET** /vendors/account/activity/performance |
+[**getVendorVerificationPrivateDraft**](VendorOnboardingApi.md#getvendorverificationprivatedraft) | **GET** /vendors/onboarding/verification/private-draft |
 [**inviteVendorTeamMember**](VendorOnboardingApi.md#invitevendorteammember) | **POST** /vendors/account/invitations |
 [**listVendorTeamActivity**](VendorOnboardingApi.md#listvendorteamactivity) | **GET** /vendors/account/activity |
 [**listVendorTeamInvitations**](VendorOnboardingApi.md#listvendorteaminvitations) | **GET** /vendors/account/invitations |
+[**locateVendorAddressPlace**](VendorOnboardingApi.md#locatevendoraddressplace) | **POST** /vendors/onboarding/address/place |
 [**previewVendorRequirements**](VendorOnboardingApi.md#previewvendorrequirements) | **GET** /vendors/onboarding/requirements |
 [**receiveXenditAccountVerificationWebhook**](VendorOnboardingApi.md#receivexenditaccountverificationwebhook) | **POST** /webhooks/xendit/account-verification |
 [**reconcileVendorPaymentConnection**](VendorOnboardingApi.md#reconcilevendorpaymentconnection) | **POST** /vendors/onboarding/payment-connection/reconcile |
@@ -141,6 +144,57 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **autocompleteVendorAddress**
+> LocationSuggestionEnvelope autocompleteVendorAddress(locationAutocompleteRequest)
+
+
+
+Up to five Philippine Google Maps results for a business, address or landmark. Owner only. Results are not stored.
+
+### Example
+```dart
+import 'package:materyalph_api_client/api.dart';
+// TODO Configure API key authorization: accessCookie
+//defaultApiClient.getAuthentication<ApiKeyAuth>('accessCookie').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('accessCookie').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: webCsrf
+//defaultApiClient.getAuthentication<ApiKeyAuth>('webCsrf').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('webCsrf').apiKeyPrefix = 'Bearer';
+
+final api = MateryalphApiClient().getVendorOnboardingApi();
+final LocationAutocompleteRequest locationAutocompleteRequest = ; // LocationAutocompleteRequest |
+
+try {
+    final response = api.autocompleteVendorAddress(locationAutocompleteRequest);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling VendorOnboardingApi->autocompleteVendorAddress: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **locationAutocompleteRequest** | [**LocationAutocompleteRequest**](LocationAutocompleteRequest.md)|  |
+
+### Return type
+
+[**LocationSuggestionEnvelope**](LocationSuggestionEnvelope.md)
+
+### Authorization
+
+[accessCookie](../README.md#accessCookie), [webCsrf](../README.md#webCsrf)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
  - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -444,7 +498,7 @@ Name | Type | Description  | Notes
 
 
 
-Reads owned, content-validated, malware-scanned pending BIR, registration, or permit evidence locally from an image or the first page of a PDF. Requires onboarding manage and private-document permissions. Returns transient editable suggestions without changing verification status. Responses are private and no-store.
+Reads owned, content-validated, malware-scanned pending BIR, registration, or permit evidence locally from an image or the rendered first page of a PDF. Bounded enhancement retries require the applicable readable fields before returning EXTRACTED. BIR requires a readable full TIN with branch code. VAT classification is extracted when printed, and an explicitly printed VAT status must be readable. Layouts that omit VAT classification keep the Vendor's required VAT selection for Admin review, without marking it as matched to OCR. Unreadable optional trade names or certificate references are omitted from suggestions. Suggestions are encrypted and tied to the current evidence, independently of Admin review. Requires onboarding manage and private-document permissions. Responses are private and no-store.
 
 ### Example
 ```dart
@@ -495,7 +549,7 @@ Name | Type | Description  | Notes
 
 
 
-Reads an owned, content-validated, malware-scanned pending ID image or the first page of a PDF locally. Requires onboarding manage and private-document permissions. Returns labelled editable suggestions only, never raw text or an approval. Suggestions are encrypted in a separate immutable record; audit logs contain no ID values. Successful extraction is reused for the same file and ID type. Failed attempts can be retried. Responses are private and no-store.
+Reads the front of an owned, content-validated, malware-scanned pending ID image or the first page of a PDF locally. Requires onboarding manage and private-document permissions. Returns labelled editable suggestions only, never raw text or an approval. Suggestions are encrypted in a separate immutable record; audit logs contain no ID values. Each request uses bounded local enhancement retries. EXTRACTED requires a readable ID number, surname and first name, with a middle name if readable and present. A two-sided ID needs an uploaded, safe back before OCR reads its front. Passports require the data page. If either required side changes during extraction, the attempt is discarded. Responses are private and no-store.
 
 ### Example
 ```dart
@@ -723,6 +777,49 @@ Name | Type | Description  | Notes
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
+# **getVendorVerificationPrivateDraft**
+> VendorVerificationPrivateDraftEnvelope getVendorVerificationPrivateDraft()
+
+
+
+Restores the organization's saved ID numbers and TIN in the editable Store Verification form. Requires onboarding manage and private-document permissions. Values are omitted when absent or when verification is pending review. Responses are private and no-store.
+
+### Example
+```dart
+import 'package:materyalph_api_client/api.dart';
+// TODO Configure API key authorization: accessCookie
+//defaultApiClient.getAuthentication<ApiKeyAuth>('accessCookie').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('accessCookie').apiKeyPrefix = 'Bearer';
+
+final api = MateryalphApiClient().getVendorOnboardingApi();
+
+try {
+    final response = api.getVendorVerificationPrivateDraft();
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling VendorOnboardingApi->getVendorVerificationPrivateDraft: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**VendorVerificationPrivateDraftEnvelope**](VendorVerificationPrivateDraftEnvelope.md)
+
+### Authorization
+
+[accessCookie](../README.md#accessCookie)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
 # **inviteVendorTeamMember**
 > VendorInvitationEnvelope inviteVendorTeamMember(idempotencyKey, vendorInvitationRequest)
 
@@ -876,6 +973,57 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **locateVendorAddressPlace**
+> VendorAddressPlaceEnvelope locateVendorAddressPlace(vendorAddressPlaceRequest)
+
+
+
+Shows the suggested point on the map for the owner to confirm or adjust. No address is saved.
+
+### Example
+```dart
+import 'package:materyalph_api_client/api.dart';
+// TODO Configure API key authorization: accessCookie
+//defaultApiClient.getAuthentication<ApiKeyAuth>('accessCookie').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('accessCookie').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: webCsrf
+//defaultApiClient.getAuthentication<ApiKeyAuth>('webCsrf').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('webCsrf').apiKeyPrefix = 'Bearer';
+
+final api = MateryalphApiClient().getVendorOnboardingApi();
+final VendorAddressPlaceRequest vendorAddressPlaceRequest = ; // VendorAddressPlaceRequest |
+
+try {
+    final response = api.locateVendorAddressPlace(vendorAddressPlaceRequest);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling VendorOnboardingApi->locateVendorAddressPlace: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **vendorAddressPlaceRequest** | [**VendorAddressPlaceRequest**](VendorAddressPlaceRequest.md)|  |
+
+### Return type
+
+[**VendorAddressPlaceEnvelope**](VendorAddressPlaceEnvelope.md)
+
+### Authorization
+
+[accessCookie](../README.md#accessCookie), [webCsrf](../README.md#webCsrf)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
  - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -1479,7 +1627,7 @@ Name | Type | Description  | Notes
 
 
 
-An unchanged successful request replays with the same Idempotency-Key before revalidating transient map confirmation tokens. Changed or expired idempotency requests return a conflict. First submissions validate the current draft and atomically submit evidence for manual review.
+An unchanged successful request replays with the same Idempotency-Key before revalidating transient map confirmation tokens. Changed or expired idempotency requests return a conflict. First submissions require complete, readable OCR for current pending identity fronts, BIR certificates, registration certificates and permits. Mismatched declared fields are rejected with 422 and the accepted scan is linked to the submitted version. Admin review remains a separate decision.
 
 ### Example
 ```dart
@@ -1581,7 +1729,7 @@ Name | Type | Description  | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **uploadVendorVerificationDocument**
-> VendorDocumentEnvelope uploadVendorVerificationDocument(requirementKey, file, metadata)
+> VendorDocumentEnvelope uploadVendorVerificationDocument(requirementKey, file, metadata, draftLockVersion)
 
 
 
@@ -1601,9 +1749,10 @@ final api = MateryalphApiClient().getVendorOnboardingApi();
 final String requirementKey = requirementKey_example; // String |
 final MultipartFile file = BINARY_DATA_HERE; // MultipartFile |
 final BuiltMap<String, String> metadata = Object; // BuiltMap<String, String> |
+final int draftLockVersion = 56; // int | Store Verification draft version. A stale attachment upload returns 409.
 
 try {
-    final response = api.uploadVendorVerificationDocument(requirementKey, file, metadata);
+    final response = api.uploadVendorVerificationDocument(requirementKey, file, metadata, draftLockVersion);
     print(response);
 } on DioException catch (e) {
     print('Exception when calling VendorOnboardingApi->uploadVendorVerificationDocument: $e\n');
@@ -1617,6 +1766,7 @@ Name | Type | Description  | Notes
  **requirementKey** | **String**|  |
  **file** | **MultipartFile**|  |
  **metadata** | [**BuiltMap&lt;String, String&gt;**](BuiltMap.md)|  | [optional]
+ **draftLockVersion** | **int**| Store Verification draft version. A stale attachment upload returns 409. | [optional]
 
 ### Return type
 

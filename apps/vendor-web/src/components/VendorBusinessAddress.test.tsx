@@ -1,126 +1,154 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { VendorBusinessAddress } from './VendorBusinessAddress'
 import * as api from '../lib/onboarding-api'
-vi.mock('../lib/onboarding-api', () => ({ searchAddressAreas: vi.fn(), resolveAddressSelection: vi.fn(), resolveAddressPin: vi.fn(), readableOnboardingError: async () => 'Lookup failed. Retry.' }))
-vi.mock('./VendorAddressMapSelector', () => ({ VendorAddressMapSelector: ({ onCoordinatesChange }: { onCoordinatesChange: (point: { latitude: number; longitude: number }) => void }) => <button type="button" onClick={() => onCoordinatesChange({ latitude: 14.65, longitude: 121.02 })}>Select test pin</button> }))
-const address = { province_code: '1300000000', province: 'NCR', city_code: '1381300000', city_municipality: 'Quezon City', psgc_code: '1381300001', barangay: 'Alicia', street: '1 Test Street', unit: '', postal_code: '1100', latitude: 14.65, longitude: 121.02 }
-beforeEach(() => { vi.clearAllMocks(); vi.mocked(api.resolveAddressPin).mockResolvedValue({ address, pin_token: 'test-pin', message: 'Review your pin' }); vi.mocked(api.resolveAddressSelection).mockResolvedValue({ address, resolution_token: 'test-resolution' }); vi.mocked(api.searchAddressAreas).mockResolvedValue({ items: [], hasMore: false, page: 1, versionId: 'test' }) })
-test('pin fills editable fields without PSGC selectors and saves a token instead of coordinates', async () => {
-  const { container } = render(<VendorBusinessAddress initial={{}} active onDirty={vi.fn()} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Select test pin' }))
-  await waitFor(() => expect(screen.getByRole('textbox', { name: /City/ })).toHaveValue('Quezon City'))
-  expect(screen.getByRole('textbox', { name: /Barangay/ })).toHaveValue('Alicia')
-  expect(screen.getByRole('textbox', { name: 'Street address' })).toHaveValue('1 Test Street')
-  expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
-  await screen.findByText('Map location confirmed. Review the address details before continuing.')
-  expect(api.resolveAddressSelection).toHaveBeenCalledWith(expect.objectContaining({ pinToken: 'test-pin' }))
-  const payload = () => JSON.parse((container.querySelector('[name=address_payload]') as HTMLInputElement).value)
-  expect(payload()).toMatchObject({ resolution_token: 'test-resolution', barangay: 'Alicia' })
-  expect(payload()).not.toHaveProperty('psgc_code')
-  expect(payload()).not.toHaveProperty('latitude')
-  fireEvent.change(screen.getByRole('textbox', { name: /Province/ }), { target: { value: 'unmatched' } })
-  expect(payload().resolution_token).toBe('')
-  expect(screen.getByRole('textbox', { name: /City/ })).toBeEnabled()
-  expect(screen.queryByLabelText('Latitude')).not.toBeInTheDocument()
-  expect(screen.queryByLabelText('Longitude')).not.toBeInTheDocument()
-})
-test('pin failure leaves no usable address resolution', async () => {
-  vi.mocked(api.resolveAddressPin).mockRejectedValue(new Error('unavailable'))
-  const { container } = render(<VendorBusinessAddress initial={{}} active onDirty={vi.fn()} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Select test pin' }))
-  await screen.findByText('Lookup failed. Retry.')
-  expect(JSON.parse((container.querySelector('[name=address_payload]') as HTMLInputElement).value).resolution_token).toBe('')
+
+vi.mock('../lib/onboarding-api', () => ({
+  autocompleteBusinessAddress: vi.fn(), locateBusinessAddress: vi.fn(), resolveAddressSelection: vi.fn(), resolveAddressPin: vi.fn(),
+  readableOnboardingError: async (cause: Error) => cause.message,
+}))
+vi.mock('./VendorAddressMapSelector', () => ({ VendorAddressMapSelector: ({ latitude, longitude, onCoordinatesChange }: { latitude?: number; longitude?: number; onCoordinatesChange?: (point: { latitude: number; longitude: number }) => void }) => onCoordinatesChange ? <>
+  <button type="button" onClick={() => onCoordinatesChange({ latitude: 14.65, longitude: 121.02 })}>Select test pin</button>
+  <button type="button" onClick={() => onCoordinatesChange({ latitude: 14.66, longitude: 121.03 })}>Move test pin</button>
+</> : <div aria-label="Business address map preview" data-latitude={latitude} data-longitude={longitude} /> }))
+
+const point = { latitude: 14.65, longitude: 121.02 }
+const address = { ...point, province: 'Metro Manila', city_municipality: 'Quezon City', barangay: 'Alicia', street: '1 Test Street', unit: '', postal_code: '1100' }
+const option = { placeId: 'test-place', title: 'Test Hardware', subtitle: 'Quezon City, Metro Manila' }
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.mocked(api.autocompleteBusinessAddress).mockResolvedValue([option])
+  vi.mocked(api.locateBusinessAddress).mockResolvedValue(point)
+  vi.mocked(api.resolveAddressPin).mockResolvedValue({ address, pin_token: 'test-pin' })
+  vi.mocked(api.resolveAddressSelection).mockResolvedValue({ address, resolution_token: 'test-resolution' })
 })
 
+function chooseOnMap() {
+  expect(screen.getByRole('button', { name: 'Use this location' })).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', { name: 'Select test pin' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Use this location' }))
+}
 
-test('manual address completion uses no pin or geocoding and submits no coordinates', () => {
-  const { container } = render(<VendorBusinessAddress initial={address} active onDirty={vi.fn()} />)
-  fireEvent.change(screen.getByRole('textbox', { name: 'Street address' }), { target: { value: '2 Manual Street' } })
-  const payload = JSON.parse((container.querySelector('[name=address_payload]') as HTMLInputElement).value)
-  expect(payload).toMatchObject({ source: 'MANUAL', street: '2 Manual Street', city_municipality: 'Quezon City' })
-  expect(payload).not.toHaveProperty('psgc_code')
-  expect(payload).not.toHaveProperty('resolution_token')
-  expect(payload).not.toHaveProperty('latitude')
-  expect(api.resolveAddressSelection).not.toHaveBeenCalled()
+function payload(container: HTMLElement) {
+  return JSON.parse(container.querySelector<HTMLInputElement>('[name=address_payload]')!.value)
+}
+
+test('keyboard-selects a Google Maps suggestion, confirms the pin and reviews the structured address', async () => {
+  const { container } = render(<VendorBusinessAddress initial={{}} active onDirty={vi.fn()} />)
+  const steps = within(screen.getByRole('list', { name: 'Address steps' }))
+  expect(steps.getAllByRole('listitem')).toHaveLength(2)
+  expect(steps.getByText('Find location').closest('li')).toHaveAttribute('aria-current', 'step')
+  const search = screen.getByRole('combobox', { name: 'Search Google Maps' })
+  expect(search).toHaveAttribute('placeholder', 'Business name, street or landmark')
+  expect(screen.getByRole('button', { name: 'Select test pin' })).toBeVisible()
+  expect(screen.queryByRole('textbox', { name: 'Street address' })).not.toBeInTheDocument()
+  fireEvent.change(search, { target: { value: 'Test Hardware Quezon City' } })
+  expect(await screen.findByRole('option', { name: /Test Hardware/ })).toBeVisible()
+  expect(screen.getByText('Google Maps', { exact: true })).toBeVisible()
+  fireEvent.keyDown(search, { key: 'ArrowDown' })
+  fireEvent.keyDown(search, { key: 'Enter' })
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Map pin' })).toHaveFocus())
+  expect(search).toBeVisible()
+  expect(steps.getByText('Find location').closest('li')).toHaveAttribute('aria-current', 'step')
+  expect(api.locateBusinessAddress).toHaveBeenCalledWith(option.placeId, vi.mocked(api.autocompleteBusinessAddress).mock.calls[0]?.[1])
   expect(api.resolveAddressPin).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Use this location' }))
+  expect(await screen.findByRole('textbox', { name: 'Street address' })).toHaveValue('1 Test Street')
+  expect(steps.getByText('Review address').closest('li')).toHaveAttribute('aria-current', 'step')
+  expect(screen.getByLabelText('Business address map preview')).toHaveAttribute('data-latitude', '14.65')
+  expect(screen.queryByRole('button', { name: 'Move test pin' })).not.toBeInTheDocument()
+  await screen.findByText(/Location confirmed/)
+  expect(api.resolveAddressSelection).toHaveBeenCalledWith(expect.objectContaining({ pinToken: 'test-pin' }))
+  expect(payload(container)).toEqual({ source: 'MAP', resolution_token: 'test-resolution', province: 'Metro Manila', city_municipality: 'Quezon City', barangay: 'Alicia', street: '1 Test Street', unit: '', postal_code: '1100' })
 })
 
-test('a provider failure can switch to manual completion without losing structured fields', async () => {
-  vi.mocked(api.resolveAddressSelection).mockRejectedValue(new Error('unavailable'))
-  const { container } = render(<VendorBusinessAddress initial={{ ...address, source: 'MAP' }} active onDirty={vi.fn()} />)
-  fireEvent.change(screen.getByRole('textbox', { name: 'Street address' }), { target: { value: '2 Manual Street' } })
-  await screen.findByText('Lookup failed. Retry.')
-  fireEvent.click(screen.getByRole('button', { name: 'Enter address manually' }))
-  expect(JSON.parse((container.querySelector('[name=address_payload]') as HTMLInputElement).value)).toMatchObject({ source: 'MANUAL', street: '2 Manual Street' })
-  expect(screen.queryByLabelText('Latitude')).not.toBeInTheDocument()
-  expect(screen.queryByLabelText('Longitude')).not.toBeInTheDocument()
+test('an empty or unavailable dropdown explains how to recover', async () => {
+  vi.mocked(api.autocompleteBusinessAddress).mockRejectedValueOnce(new Error('Unavailable')).mockResolvedValueOnce([])
+  render(<VendorBusinessAddress initial={{}} active onDirty={vi.fn()} />)
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Unknown place' } })
+  await screen.findByText('Location suggestions could not be loaded.')
+  fireEvent.click(screen.getByRole('button', { name: 'Retry locations' }))
+  await screen.findByText(/No matching places/)
+  expect(screen.getByRole('button', { name: 'Select test pin' })).toBeVisible()
 })
 
-test('a late pin result cannot overwrite a newer pin', async () => {
+test('a failed pin can be retried at the same point without replacing saved details', async () => {
+  vi.mocked(api.resolveAddressPin).mockRejectedValueOnce(new Error('Google Maps found no address at this pin.'))
+  const { container } = render(<VendorBusinessAddress initial={{}} active onDirty={vi.fn()} />)
+  chooseOnMap()
+  await screen.findByText('Google Maps found no address at this pin.')
+  expect(container.querySelector('[name=address_payload]')).toHaveValue('')
+  fireEvent.click(screen.getByRole('button', { name: 'Retry pin lookup' }))
+  await screen.findByText(/Location confirmed/)
+  expect(vi.mocked(api.resolveAddressPin).mock.calls).toEqual([[point], [point]])
+})
+
+test('a late pin result cannot overwrite the newly confirmed pin', async () => {
   let first!: (value: Record<string, unknown>) => void
   vi.mocked(api.resolveAddressPin).mockImplementationOnce(() => new Promise(resolve => { first = resolve }))
   render(<VendorBusinessAddress initial={{}} active onDirty={vi.fn()} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Select test pin' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Select test pin' }))
+  chooseOnMap()
+  fireEvent.click(screen.getByRole('button', { name: 'Move test pin' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Use this location' }))
   await screen.findByDisplayValue('1 Test Street')
-  first({ address: { ...address, street: 'Stale street' }, pin_token: 'stale' })
-  await waitFor(() => expect(screen.getByRole('textbox', { name: 'Street address' })).toHaveValue('1 Test Street'))
+  await act(async () => first({ address: { ...address, street: 'Stale street' }, pin_token: 'stale' }))
+  expect(screen.getByRole('textbox', { name: 'Street address' })).toHaveValue('1 Test Street')
 })
 
-test('incomplete reverse geocode lets the vendor type missing address details', async () => {
-  vi.mocked(api.resolveAddressPin).mockResolvedValue({ address: { ...address, psgc_code: null, barangay: '', postal_code: '' }, pin_token: 'partial' })
+test('vendors can complete missing reverse geocode fields while keeping the confirmed pin', async () => {
+  vi.mocked(api.resolveAddressPin).mockResolvedValue({ address: { ...address, barangay: '', postal_code: '' }, pin_token: 'partial' })
   const { container } = render(<VendorBusinessAddress initial={{}} active onDirty={vi.fn()} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Select test pin' }))
+  chooseOnMap()
   await screen.findByDisplayValue('Quezon City')
   expect(screen.getByRole('textbox', { name: 'Barangay' })).toHaveValue('')
-  expect(JSON.parse((container.querySelector('[name=address_payload]') as HTMLInputElement).value).resolution_token).toBe('')
   expect(api.resolveAddressSelection).not.toHaveBeenCalled()
-  fireEvent.change(screen.getByRole('textbox', { name: 'Barangay' }), { target: { value: 'Ali' } })
   fireEvent.change(screen.getByRole('textbox', { name: 'Barangay' }), { target: { value: 'Alicia' } })
-  fireEvent.change(screen.getByRole('textbox', { name: 'Postal code' }), { target: { value: '11' } })
   fireEvent.change(screen.getByRole('textbox', { name: 'Postal code' }), { target: { value: '1100' } })
-  await screen.findByText('Map location confirmed. Review the address details before continuing.')
+  await screen.findByText(/Location confirmed/)
   expect(api.resolveAddressSelection).toHaveBeenCalledWith(expect.objectContaining({ pinToken: 'partial', barangay: 'Alicia' }))
-  expect(screen.queryByLabelText('Latitude')).not.toBeInTheDocument()
-  expect(screen.queryByLabelText('Longitude')).not.toBeInTheDocument()
+  fireEvent.change(screen.getByRole('textbox', { name: 'Street address' }), { target: { value: '7 Test Street' } })
+  expect(payload(container).resolution_token).toBe('')
+  await waitFor(() => expect(api.resolveAddressSelection).toHaveBeenLastCalledWith(expect.objectContaining({ pinToken: 'partial', street: '7 Test Street' })))
 })
 
-test('a failed pin lookup can retry without address search controls', async () => {
-  vi.mocked(api.resolveAddressPin).mockRejectedValueOnce(new Error('unavailable'))
-  const { container } = render(<VendorBusinessAddress initial={{}} active onDirty={vi.fn()} />)
-  expect(screen.queryByRole('textbox', { name: 'Search for your business address' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Find on Google Maps' })).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Select test pin' }))
-  await screen.findByText('Lookup failed. Retry.')
-  fireEvent.click(screen.getByRole('button', { name: 'Retry address lookup' }))
-  await screen.findByDisplayValue('Quezon City')
-  await screen.findByText('Map location confirmed. Review the address details before continuing.')
-  expect(api.resolveAddressPin).toHaveBeenCalledTimes(2)
-  expect(JSON.parse((container.querySelector('[name=address_payload]') as HTMLInputElement).value)).toMatchObject({ source: 'MAP', resolution_token: 'test-resolution', city_municipality: 'Quezon City' })
+test('an existing legacy address remains on file and can be changed through search', () => {
+  const { container } = render(<VendorBusinessAddress initial={{ ...address, source: 'MANUAL', latitude: null, longitude: null }} active onDirty={vi.fn()} />)
+  expect(screen.getByRole('heading', { name: 'Address on file' })).toBeVisible()
+  expect(screen.getByText(/1 Test Street, Alicia/)).toBeVisible()
+  expect(screen.getByText('No map pin is available for this address.')).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Change location' }))
+  expect(screen.getByRole('combobox', { name: 'Search Google Maps' })).toBeVisible()
+  expect(container.querySelector('[name=address_payload]')).toHaveValue('')
 })
 
-test('manual entry from an empty form needs no directory or map lookup', () => {
-  const { container } = render(<VendorBusinessAddress initial={{}} active onDirty={vi.fn()} />)
-  fireEvent.click(screen.getByRole('radio', { name: 'Enter address manually' }))
-  for (const [name, value] of [['Street address', '2 Manual Street'], ['Barangay', 'Alicia'], ['City / Municipality', 'Quezon City'], ['Province / Metro Manila', 'Metro Manila'], ['Postal code', '1100']] as const) {
-    fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } })
-  }
-  expect(screen.queryByRole('button', { name: 'Select test pin' })).not.toBeInTheDocument()
-  expect(JSON.parse((container.querySelector('[name=address_payload]') as HTMLInputElement).value)).toMatchObject({ source: 'MANUAL', city_municipality: 'Quezon City', province: 'Metro Manila' })
-  expect(api.resolveAddressSelection).not.toHaveBeenCalled()
+test('a restored review shows the confirmed draft pin after cancelling an unconfirmed move', () => {
+  const { latitude: _latitude, longitude: _longitude, ...fields } = address
+  const { container } = render(<VendorBusinessAddress initial={{ ...fields, source: 'MAP', resolution_token: 'test-resolution' }} restoreDraft initialMapPreview={JSON.stringify(point)} active onDirty={vi.fn()} />)
+  expect(screen.getByLabelText('Business address map preview')).toHaveAttribute('data-longitude', '121.02')
+  fireEvent.click(screen.getByRole('button', { name: 'Change location' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Move test pin' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Back to address details' }))
+  expect(screen.getByLabelText('Business address map preview')).toHaveAttribute('data-longitude', '121.02')
+  expect(payload(container)).toMatchObject({ street: '1 Test Street', resolution_token: 'test-resolution' })
+  expect(payload(container)).not.toHaveProperty('latitude')
   expect(api.resolveAddressPin).not.toHaveBeenCalled()
-  expect(api.searchAddressAreas).not.toHaveBeenCalled()
 })
 
-test('a pending pin cannot overwrite manual edits after switching modes', async () => {
-  let finish!: (value: Record<string, unknown>) => void
-  vi.mocked(api.resolveAddressPin).mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
-  const { container } = render(<VendorBusinessAddress initial={{}} active onDirty={vi.fn()} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Select test pin' }))
-  fireEvent.click(screen.getByRole('radio', { name: 'Enter address manually' }))
-  fireEvent.change(screen.getByRole('textbox', { name: 'Street address' }), { target: { value: 'My manual address' } })
-  finish({ address, pin_token: 'late-pin' })
-  await waitFor(() => expect(screen.getByRole('textbox', { name: 'Street address' })).toHaveValue('My manual address'))
-  expect(JSON.parse((container.querySelector('[name=address_payload]') as HTMLInputElement).value).source).toBe('MANUAL')
+test('an expired draft displays its recovered pin and keeps edited details when the vendor confirms it again', async () => {
+  const { container } = render(<VendorBusinessAddress
+    initial={{ ...address, street: 'Corrected street', source: 'MAP', resolution_token: 'expired-resolution' }}
+    initialMapPreview={JSON.stringify({ ...point, resolution_expired: true })}
+    restoreDraft active onDirty={vi.fn()}
+  />)
+  expect(screen.getByLabelText('Business address map preview')).toHaveAttribute('data-latitude', '14.65')
+  expect(screen.getByText(/confirm your saved pin before submitting/i)).toBeVisible()
+  expect(screen.queryByText(/Location confirmed/)).not.toBeInTheDocument()
+  expect(payload(container)).toMatchObject({ street: 'Corrected street', resolution_token: '' })
+  expect(api.resolveAddressPin).not.toHaveBeenCalled()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm saved pin' }))
+  await screen.findByText(/Location confirmed/)
+  expect(api.resolveAddressPin).toHaveBeenCalledWith(point)
+  expect(api.resolveAddressSelection).toHaveBeenCalledWith(expect.objectContaining({ street: 'Corrected street', pinToken: 'test-pin' }))
 })

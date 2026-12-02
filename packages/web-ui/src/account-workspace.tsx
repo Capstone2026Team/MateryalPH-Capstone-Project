@@ -1,6 +1,6 @@
 import { BackNavigation } from './back-navigation'
 import { PageHeader, FilterTabs } from './page-patterns'
-import { CalendarDays, Clock, FileCheck2, ImagePlus, Info, KeyRound, Laptop, LogOut, Mail, Send, ShieldCheck, Store, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Clock, FileCheck2, Info, KeyRound, Laptop, LogOut, Mail, Send, ShieldCheck, Store, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { AccountsApi, ResponseError, type AccountProfile, type AccountSession, type AccountAgreement, type AccountRole, type AccountAdministrator } from '@materyalph/api-client-ts'
 import { AccountVerificationDialog } from './account-verification-dialog'
@@ -10,6 +10,7 @@ import { Field } from './field'
 import { Select } from './filter-controls'
 import { StatusBadge } from './portal-shell'
 import { AuthenticatorCodeField } from './authenticator-code-field'
+import { UploadStateIcon } from './upload-state'
 import { StatusMessage } from './status-message'
 import { rateLimitMessage, clearWebSessionTransport, signOutWebSession, createWebApiConfiguration } from './web-api-session'
 
@@ -22,6 +23,7 @@ export function AccountWorkspace({ portal: accountPortal, basePath, loginPath, r
   const loadedProfile = useRef<AccountProfile | null>(null)
   const [section, setSection] = useState<Section>(() => ['Profile', 'Account', 'Security', 'Sessions', 'Agreements'].includes(window.location.hash.slice(1)) ? window.location.hash.slice(1) as Section : 'Profile')
   const [busy, setBusy] = useState(false)
+  const [photoUploading, setPhotoUploading] = useState(false)
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null)
   const [denied, setDenied] = useState(false)
   const [sessions, setSessions] = useState<AccountSession[]>([])
@@ -126,7 +128,7 @@ export function AccountWorkspace({ portal: accountPortal, basePath, loginPath, r
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-text-secondary"><span className="break-all">{profile.email}</span><span className="rounded-pill border border-border-default bg-surface-primary px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-text-strong">{profile.role.replaceAll('_', ' ')}</span></p>
               <h3 className="mt-4 text-sm font-semibold">Profile picture</h3>
               <p className="mt-1 max-w-lg text-sm leading-6 text-text-secondary">Personal account photo, separate from your store logo. JPEG, PNG or WebP up to 2 MB. The image is security-scanned and cropped to a square.</p>
-              <label className={`mt-3 inline-flex min-h-12 items-center rounded-control border border-border-default bg-surface-primary px-4 text-sm font-semibold transition-colors duration-150 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus-ring motion-reduce:transition-none sm:min-h-11 ${busy ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:border-brand-orange-300 hover:bg-surface-canvas'}`}><ImagePlus size={18} className="mr-2" aria-hidden="true" />{busy ? 'Processing…' : profile.avatarUrl ? 'Change profile picture' : 'Upload profile picture'}<input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (!file) return; if (file.size > 2 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { setMessage({ error: true, text: 'Choose a JPEG, PNG or WebP image up to 2 MB.' }); return } void act(client => client.uploadAccountPhoto({ webAccountPortal: accountPortal, photo: file, lockVersion: profile.lockVersion }), 'Profile picture saved.') }} /></label>
+              <label className={`mt-3 inline-flex min-h-12 items-center gap-2 rounded-control border border-border-default bg-surface-primary px-4 text-sm font-semibold transition-colors duration-150 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus-ring motion-reduce:transition-none sm:min-h-11 ${busy ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:border-brand-orange-300 hover:bg-surface-canvas'}`}><UploadStateIcon state={photoUploading ? 'uploading' : profile.avatarUrl ? 'uploaded' : 'idle'} size={18} />{photoUploading ? 'Uploading…' : profile.avatarUrl ? 'Change profile picture' : 'Upload profile picture'}<input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (!file) return; if (file.size > 2 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { setMessage({ error: true, text: 'Choose a JPEG, PNG or WebP image up to 2 MB.' }); return } setPhotoUploading(true); void act(client => client.uploadAccountPhoto({ webAccountPortal: accountPortal, photo: file, lockVersion: profile.lockVersion }), 'Profile picture saved.').finally(() => setPhotoUploading(false)) }} /></label>
             </div>
           </div>
           <SecuritySetting title="Personal details" description="Your full name as it appears on your account.">

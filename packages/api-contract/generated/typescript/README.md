@@ -143,6 +143,7 @@ All URIs are relative to */api/v1*
 *AdminFinanceApi* | [**resolveFinanceReviewItem**](docs/AdminFinanceApi.md#resolvefinancereviewitem) | **POST** /admin/finance/review-items/{itemId}/resolve |
 *AdminFinanceApi* | [**runPaymentReconciliation**](docs/AdminFinanceApi.md#runpaymentreconciliation) | **POST** /admin/finance/reconciliation/run |
 *AdminFinanceApi* | [**updateFeeStatementInvoice**](docs/AdminFinanceApi.md#updatefeestatementinvoice) | **PUT** /admin/finance/statements/{statementId}/invoice |
+*AdminFinanceOperationsApi* | [**getAdminCommissionBillingReport**](docs/AdminFinanceOperationsApi.md#getadmincommissionbillingreport) | **GET** /admin/finance/commission-billing-report |
 *AdminFinanceOperationsApi* | [**getAdminXenditWallet**](docs/AdminFinanceOperationsApi.md#getadminxenditwallet) | **GET** /admin/finance/xendit-wallet |
 *AdminFinanceOperationsApi* | [**getFinanceKpis**](docs/AdminFinanceOperationsApi.md#getfinancekpis) | **GET** /admin/finance/kpis |
 *AdminGeographicAnalyticsApi* | [**getGeoAnalyticsDashboard**](docs/AdminGeographicAnalyticsApi.md#getgeoanalyticsdashboard) | **GET** /admin/geo-analytics |
@@ -561,6 +562,7 @@ All URIs are relative to */api/v1*
 *VendorMaterialsAnalyticsApi* | [**listVendorMaterialsAnalytics**](docs/VendorMaterialsAnalyticsApi.md#listvendormaterialsanalytics) | **GET** /vendor/materials-analytics |
 *VendorOnboardingApi* | [**acceptVendorCommission**](docs/VendorOnboardingApi.md#acceptvendorcommission) | **POST** /vendors/onboarding/verification/commission |
 *VendorOnboardingApi* | [**activateVendorStore**](docs/VendorOnboardingApi.md#activatevendorstore) | **POST** /vendors/onboarding/activation |
+*VendorOnboardingApi* | [**autocompleteVendorAddress**](docs/VendorOnboardingApi.md#autocompletevendoraddress) | **POST** /vendors/onboarding/address/autocomplete |
 *VendorOnboardingApi* | [**changeVendorStaffDisputes**](docs/VendorOnboardingApi.md#changevendorstaffdisputes) | **PATCH** /vendors/account/staff-disputes |
 *VendorOnboardingApi* | [**completeVendorSetup**](docs/VendorOnboardingApi.md#completevendorsetup) | **POST** /vendors/onboarding/setup/complete |
 *VendorOnboardingApi* | [**confirmVendorStoreEmailVerification**](docs/VendorOnboardingApi.md#confirmvendorstoreemailverification) | **POST** /vendors/onboarding/store-email/confirm |
@@ -573,9 +575,11 @@ All URIs are relative to */api/v1*
 *VendorOnboardingApi* | [**getVendorOnboarding**](docs/VendorOnboardingApi.md#getvendoronboarding) | **GET** /vendors/onboarding |
 *VendorOnboardingApi* | [**getVendorPrivateFileUrl**](docs/VendorOnboardingApi.md#getvendorprivatefileurl) | **GET** /vendors/onboarding/files/{fileId} |
 *VendorOnboardingApi* | [**getVendorTeamPerformance**](docs/VendorOnboardingApi.md#getvendorteamperformance) | **GET** /vendors/account/activity/performance |
+*VendorOnboardingApi* | [**getVendorVerificationPrivateDraft**](docs/VendorOnboardingApi.md#getvendorverificationprivatedraft) | **GET** /vendors/onboarding/verification/private-draft |
 *VendorOnboardingApi* | [**inviteVendorTeamMember**](docs/VendorOnboardingApi.md#invitevendorteammember) | **POST** /vendors/account/invitations |
 *VendorOnboardingApi* | [**listVendorTeamActivity**](docs/VendorOnboardingApi.md#listvendorteamactivity) | **GET** /vendors/account/activity |
 *VendorOnboardingApi* | [**listVendorTeamInvitations**](docs/VendorOnboardingApi.md#listvendorteaminvitations) | **GET** /vendors/account/invitations |
+*VendorOnboardingApi* | [**locateVendorAddressPlace**](docs/VendorOnboardingApi.md#locatevendoraddressplace) | **POST** /vendors/onboarding/address/place |
 *VendorOnboardingApi* | [**previewVendorRequirements**](docs/VendorOnboardingApi.md#previewvendorrequirements) | **GET** /vendors/onboarding/requirements |
 *VendorOnboardingApi* | [**receiveXenditAccountVerificationWebhook**](docs/VendorOnboardingApi.md#receivexenditaccountverificationwebhook) | **POST** /webhooks/xendit/account-verification |
 *VendorOnboardingApi* | [**reconcileVendorPaymentConnection**](docs/VendorOnboardingApi.md#reconcilevendorpaymentconnection) | **POST** /vendors/onboarding/payment-connection/reconcile |
@@ -656,6 +660,9 @@ All URIs are relative to */api/v1*
 - [AdminAnalyticsRow](docs/AdminAnalyticsRow.md)
 - [AdminCancellationRequestListEnvelope](docs/AdminCancellationRequestListEnvelope.md)
 - [AdminCancellationRequestRow](docs/AdminCancellationRequestRow.md)
+- [AdminCommissionBillingMonth](docs/AdminCommissionBillingMonth.md)
+- [AdminCommissionBillingReport](docs/AdminCommissionBillingReport.md)
+- [AdminCommissionBillingReportEnvelope](docs/AdminCommissionBillingReportEnvelope.md)
 - [AdminDashboardActivityPoint](docs/AdminDashboardActivityPoint.md)
 - [AdminDashboardAreaSegment](docs/AdminDashboardAreaSegment.md)
 - [AdminDashboardAreas](docs/AdminDashboardAreas.md)
@@ -704,6 +711,8 @@ All URIs are relative to */api/v1*
 - [AdminScoreRow](docs/AdminScoreRow.md)
 - [AdminVendorVerificationDecision](docs/AdminVendorVerificationDecision.md)
 - [AdminVendorVerificationDetail](docs/AdminVendorVerificationDetail.md)
+- [AdminVendorVerificationDetailDocumentsInner](docs/AdminVendorVerificationDetailDocumentsInner.md)
+- [AdminVendorVerificationDetailDocumentsInnerOcrFields](docs/AdminVendorVerificationDetailDocumentsInnerOcrFields.md)
 - [AdminVendorVerificationDetailEnvelope](docs/AdminVendorVerificationDetailEnvelope.md)
 - [AdminVendorVerificationQueueEnvelope](docs/AdminVendorVerificationQueueEnvelope.md)
 - [AdminVendorVerificationQueueItem](docs/AdminVendorVerificationQueueItem.md)
@@ -1662,6 +1671,8 @@ All URIs are relative to */api/v1*
 - [VendorActivationSnapshot](docs/VendorActivationSnapshot.md)
 - [VendorAddressGeocode](docs/VendorAddressGeocode.md)
 - [VendorAddressGeocodeEnvelope](docs/VendorAddressGeocodeEnvelope.md)
+- [VendorAddressPlaceEnvelope](docs/VendorAddressPlaceEnvelope.md)
+- [VendorAddressPlaceRequest](docs/VendorAddressPlaceRequest.md)
 - [VendorAddressSelection](docs/VendorAddressSelection.md)
 - [VendorAnalyticsPoint](docs/VendorAnalyticsPoint.md)
 - [VendorAnalyticsRow](docs/VendorAnalyticsRow.md)
@@ -1833,6 +1844,8 @@ All URIs are relative to */api/v1*
 - [VendorVerificationDraftLegalIdentity](docs/VendorVerificationDraftLegalIdentity.md)
 - [VendorVerificationDraftRepresentative](docs/VendorVerificationDraftRepresentative.md)
 - [VendorVerificationDraftTaxProfile](docs/VendorVerificationDraftTaxProfile.md)
+- [VendorVerificationPrivateDraft](docs/VendorVerificationPrivateDraft.md)
+- [VendorVerificationPrivateDraftEnvelope](docs/VendorVerificationPrivateDraftEnvelope.md)
 - [VendorVerificationSubmit](docs/VendorVerificationSubmit.md)
 - [VendorWebhookEnvelope](docs/VendorWebhookEnvelope.md)
 - [VendorWorkstreams](docs/VendorWorkstreams.md)

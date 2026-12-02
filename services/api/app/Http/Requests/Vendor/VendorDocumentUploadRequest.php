@@ -48,6 +48,7 @@ final class VendorDocumentUploadRequest extends FormRequest
         return [
             'requirement_key' => ['required', Rule::in(array_keys(VendorOnboardingService::DOCUMENTS))],
             'file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'extensions:jpg,jpeg,png,pdf', 'max:10240'],
+            'draft_lock_version' => ['sometimes', 'integer', 'min:0'],
             'metadata' => ['sometimes', 'array', 'max:20'],
             'metadata.*' => ['bail', 'nullable', 'string', 'max:255'],
         ];

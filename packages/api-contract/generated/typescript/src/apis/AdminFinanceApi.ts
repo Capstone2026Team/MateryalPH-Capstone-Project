@@ -186,6 +186,10 @@ export interface ListCommissionTransactionsRequest {
     /**
      *
      */
+    dateBasis?: ListCommissionTransactionsDateBasisEnum;
+    /**
+     *
+     */
     status?: ListCommissionTransactionsStatusEnum;
     /**
      *
@@ -198,6 +202,10 @@ export interface ListCommissionTransactionsRequest {
 }
 
 export interface ListFeeStatementsRequest {
+    /**
+     *
+     */
+    dateBasis?: ListFeeStatementsDateBasisEnum;
     /**
      *
      */
@@ -708,6 +716,10 @@ export class AdminFinanceApi extends runtime.BaseAPI {
             queryParameters['to'] = runtime.serializeDate(requestParameters['to'] as any);
         }
 
+        if (requestParameters['dateBasis'] != null) {
+            queryParameters['date_basis'] = requestParameters['dateBasis'];
+        }
+
         if (requestParameters['status'] != null) {
             queryParameters['status'] = requestParameters['status'];
         }
@@ -738,7 +750,7 @@ export class AdminFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * finance.view. Paginated successful PLATFORM_FEE_PAYMENT captures to the platform account, excluding late captures. Dates and descending order use paid_at in Asia/Manila. Original captures remain visible after refunds; refunded_centavos and net_collected_centavos distinguish gross payments from retained collections. Gateway mode and evidence origin are retained. Optional status filters apply before pagination and exports.
+     * finance.view. Paginated successful PLATFORM_FEE_PAYMENT captures to the platform account, excluding late captures. Dates default to paid_at in Asia/Manila. With date_basis=BILLING_PERIOD, from and to filter the original statement\'s period_start and rows include period_start and period_end as YYYY-MM-DD dates. Results are ordered by paid_at descending. Original captures remain visible after refunds; refunded_centavos and net_collected_centavos distinguish gross payments from retained collections. Gateway mode and evidence origin are retained. Optional status filters apply before pagination and exports.
      */
     async listCommissionTransactionsRaw(requestParameters: ListCommissionTransactionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AdminPaymentListEnvelope>> {
         const requestOptions = await this.listCommissionTransactionsRequestOpts(requestParameters);
@@ -748,7 +760,7 @@ export class AdminFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * finance.view. Paginated successful PLATFORM_FEE_PAYMENT captures to the platform account, excluding late captures. Dates and descending order use paid_at in Asia/Manila. Original captures remain visible after refunds; refunded_centavos and net_collected_centavos distinguish gross payments from retained collections. Gateway mode and evidence origin are retained. Optional status filters apply before pagination and exports.
+     * finance.view. Paginated successful PLATFORM_FEE_PAYMENT captures to the platform account, excluding late captures. Dates default to paid_at in Asia/Manila. With date_basis=BILLING_PERIOD, from and to filter the original statement\'s period_start and rows include period_start and period_end as YYYY-MM-DD dates. Results are ordered by paid_at descending. Original captures remain visible after refunds; refunded_centavos and net_collected_centavos distinguish gross payments from retained collections. Gateway mode and evidence origin are retained. Optional status filters apply before pagination and exports.
      */
     async listCommissionTransactions(requestParameters: ListCommissionTransactionsRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AdminPaymentListEnvelope> {
         const response = await this.listCommissionTransactionsRaw(requestParameters, initOverrides);
@@ -760,6 +772,10 @@ export class AdminFinanceApi extends runtime.BaseAPI {
      */
     async listFeeStatementsRequestOpts(requestParameters: ListFeeStatementsRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
+
+        if (requestParameters['dateBasis'] != null) {
+            queryParameters['date_basis'] = requestParameters['dateBasis'];
+        }
 
         if (requestParameters['search'] != null) {
             queryParameters['search'] = requestParameters['search'];
@@ -807,7 +823,7 @@ export class AdminFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * finance.view. Monthly commission statements shared with Vendor Finance. Inclusive Manila dates filter issued_on. overdue=true returns only issued/partially paid positive balances past the due date; drafts, settled and voided statements are excluded. Approved credits reduce debt on the original statement and any paid excess becomes a separate original-payment refund payable.
+     * finance.view. Monthly commission statements shared with Vendor Finance. Inclusive Manila dates filter issued_on by default, or period_start with date_basis=BILLING_PERIOD. overdue=true returns only issued/partially paid positive balances past the due date; drafts, settled and voided statements are excluded. Approved credits reduce debt on the original statement and any paid excess becomes a separate original-payment refund payable.
      */
     async listFeeStatementsRaw(requestParameters: ListFeeStatementsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<FeeStatementListEnvelope>> {
         const requestOptions = await this.listFeeStatementsRequestOpts(requestParameters);
@@ -817,7 +833,7 @@ export class AdminFinanceApi extends runtime.BaseAPI {
     }
 
     /**
-     * finance.view. Monthly commission statements shared with Vendor Finance. Inclusive Manila dates filter issued_on. overdue=true returns only issued/partially paid positive balances past the due date; drafts, settled and voided statements are excluded. Approved credits reduce debt on the original statement and any paid excess becomes a separate original-payment refund payable.
+     * finance.view. Monthly commission statements shared with Vendor Finance. Inclusive Manila dates filter issued_on by default, or period_start with date_basis=BILLING_PERIOD. overdue=true returns only issued/partially paid positive balances past the due date; drafts, settled and voided statements are excluded. Approved credits reduce debt on the original statement and any paid excess becomes a separate original-payment refund payable.
      */
     async listFeeStatements(requestParameters: ListFeeStatementsRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FeeStatementListEnvelope> {
         const response = await this.listFeeStatementsRaw(requestParameters, initOverrides);
@@ -1385,6 +1401,13 @@ export type ListAdminPaymentsReconciliationStateEnum = typeof ListAdminPaymentsR
 /**
  * @export
  */
+export const ListCommissionTransactionsDateBasisEnum = {
+    BillingPeriod: 'BILLING_PERIOD',
+} as const;
+export type ListCommissionTransactionsDateBasisEnum = typeof ListCommissionTransactionsDateBasisEnum[keyof typeof ListCommissionTransactionsDateBasisEnum];
+/**
+ * @export
+ */
 export const ListCommissionTransactionsStatusEnum = {
     Paid: 'PAID',
     PaidPartiallyRefunded: 'PAID_PARTIALLY_REFUNDED',
@@ -1393,6 +1416,13 @@ export const ListCommissionTransactionsStatusEnum = {
     PaidRefundFailed: 'PAID_REFUND_FAILED',
 } as const;
 export type ListCommissionTransactionsStatusEnum = typeof ListCommissionTransactionsStatusEnum[keyof typeof ListCommissionTransactionsStatusEnum];
+/**
+ * @export
+ */
+export const ListFeeStatementsDateBasisEnum = {
+    BillingPeriod: 'BILLING_PERIOD',
+} as const;
+export type ListFeeStatementsDateBasisEnum = typeof ListFeeStatementsDateBasisEnum[keyof typeof ListFeeStatementsDateBasisEnum];
 /**
  * @export
  */

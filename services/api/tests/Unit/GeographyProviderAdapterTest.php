@@ -9,6 +9,8 @@ use App\Domain\Geography\GeographyProviderUnavailable;
 use App\Domain\Geography\GeographyScope;
 use App\Domain\Geography\PsgcNames;
 use App\Domain\Geography\RadiusPolicy;
+use App\Domain\Vendors\AddressProviderUnavailable;
+use App\Infrastructure\Geography\ConfiguredGoogleMapsGeocoder;
 use App\Infrastructure\Geography\GooglePlacesProvider;
 use App\Infrastructure\Geography\GoogleRoutesProvider;
 use Illuminate\Http\Client\ConnectionException;
@@ -30,6 +32,28 @@ final class GeographyProviderAdapterTest extends TestCase
         config()->set('services.google_maps.routes.max_calls_per_day', 100);
         config()->set('services.google_maps.places.included_types', ['hardware_store', 'home_improvement_store', 'bad type!']);
         Cache::flush();
+    }
+
+    public function test_reverse_geocode_finds_the_philippine_result_and_keeps_ncr_separate_from_the_city(): void
+    {
+        Http::fake(['maps.googleapis.com/*' => Http::sequence()->push(['status' => 'OK', 'results' => [
+            ['formatted_address' => 'Plus code'],
+            ['formatted_address' => 'Sample address', 'address_components' => [
+                ['long_name' => 'Philippines', 'short_name' => 'PH', 'types' => ['country']],
+                ['long_name' => 'National Capital Region', 'types' => ['administrative_area_level_1']],
+                ['long_name' => 'Metro Manila', 'types' => ['administrative_area_level_2']],
+                ['long_name' => 'Quezon City', 'types' => ['locality']],
+            ]],
+        ]])->push(['status' => 'ZERO_RESULTS', 'results' => []])->push(['status' => 'REQUEST_DENIED', 'results' => []])]);
+        $geocoder = app(ConfiguredGoogleMapsGeocoder::class);
+        $result = $geocoder->reverse(14.65, 121.02);
+        self::assertSame('Quezon City', $result['city_municipality'] ?? null);
+        self::assertSame('Metro Manila', $result['province'] ?? null);
+        self::assertNull($result['postal_code'] ?? null);
+        self::assertNull($geocoder->reverse(14.65, 121.02));
+
+        $this->expectException(AddressProviderUnavailable::class);
+        $geocoder->reverse(14.65, 121.02);
     }
 
     public function test_text_search_pages_are_bounded_filtered_and_charged_per_page(): void

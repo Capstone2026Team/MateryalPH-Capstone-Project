@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Check, Pause } from 'lucide-react'
-import { Button, Field, FormDialog, ProfileDetails, ProfileSplitPanel, PrivateEvidenceButton, RevealableValue, StatusBadge, StatusMessage, manilaToday } from '@materyalph/web-ui'
+import { Button, Field, FormDialog, ProfileDetails, ProfileSplitPanel, PrivateEvidenceButton, RevealableValue, StatusBadge, StatusMessage, businessPermitLabel, businessRegistrationLabel, manilaToday } from '@materyalph/web-ui'
 import { revealTin } from '../lib/finance-api'
 import { getVendorPrivateFileUrl, readableOnboardingError, saveVendorSetupDraft, type VendorOnboardingSnapshot } from '../lib/onboarding-api'
 import { VendorAddressMapSelector } from './VendorAddressMapSelector'
@@ -14,6 +14,10 @@ const label = (value: unknown) => text(value).replaceAll('_', ' ').toLowerCase()
 const list = (value: unknown): Record<string, unknown>[] => Array.isArray(value) ? value.map(data) : []
 const manilaDate = (value: string) => new Date(`${value}T00:00:00+08:00`).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' })
 const joined = (value: unknown) => Array.isArray(value) ? value.map(String).join(', ') : 'Not recorded'
+
+function reviewedDate(value: unknown): string {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ''
+}
 
 export function StoreBusinessInformation({ snapshot, renderEditor }: { snapshot: VendorOnboardingSnapshot; renderEditor: () => ReactNode }) {
   const [editing, setEditing] = useState(false)
@@ -29,19 +33,58 @@ export function StoreBusinessInformation({ snapshot, renderEditor }: { snapshot:
   const classification = data(verification.classification)
   const documents = list(verification.documents).filter(doc => !doc.supersededAt)
   const keys = ['identity_evidence', 'identity_back_evidence', 'representative_identity', 'representative_identity_back', 'authority_to_act', 'bir_cor', 'business_registration', 'lgu_permit', 'optional_certification']
-  const requirements = snapshot.sections.STORE_VERIFICATION?.steps.filter(step => keys.includes(step.key) && step.status !== 'NOT_APPLICABLE') ?? []
+  const requirements = (snapshot.sections.STORE_VERIFICATION?.steps ?? []).filter(step => keys.includes(step.key) && step.status !== 'NOT_APPLICABLE').map(step => {
+    const document = documents.find(item => item.requirementKey === step.key)
+    const review = data(document?.review)
+    const title = step.key === 'business_registration' ? businessRegistrationLabel(text(org.businessType))
+      : step.key === 'lgu_permit' ? businessPermitLabel : step.label
+    const expiresOn = review.expirationKind === 'DATE' && review.decision === 'APPROVED' ? reviewedDate(review.verifiedExpirationDate) : ''
+    return { ...step, title, document, review, expiresOn }
+  })
+  const renewals = requirements.filter(requirement => requirement.expiresOn && !['identity_back_evidence', 'representative_identity_back'].includes(requirement.key))
+    .sort((first, second) => first.expiresOn.localeCompare(second.expiresOn))
   if (editing && verification.status !== 'PENDING_VERIFICATION') return <div className="space-y-5"><h2 className="text-xl font-semibold">Update business information and documents</h2><p className="text-sm text-text-secondary">Submit changes for Admin review. Previous evidence is retained. Critical changes may restrict store capabilities until approved.</p>{renderEditor()}</div>
   return <div className="space-y-6"><div className="flex flex-wrap items-start justify-between gap-4 border-b border-border-default pb-5"><div className="min-w-0"><h2 className="text-xl font-semibold">Business information</h2><p className="mt-1 text-sm text-text-secondary">Private registration details and evidence for your store.</p></div><div className="flex flex-wrap items-center gap-3"><StatusBadge label={label(verification.status)} /><Button disabled={verification.status === 'PENDING_VERIFICATION'} onClick={() => setEditing(true)}>Update information or documents</Button></div></div>
+    {requirements.length > 0 && <section className="space-y-3 border-b border-border-default pb-5" aria-labelledby="document-renewal-title">
+      <div>
+        <h3 id="document-renewal-title" className="text-lg font-semibold">Document renewals</h3>
+        <p className="mt-1 text-sm text-text-secondary">Use these Admin-verified expiration dates to plan renewals with the issuing authority.</p>
+      </div>
+      {renewals.length ? <dl className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{renewals.map(({ key, title, expiresOn }) => <div key={key} className="min-w-0 rounded-control border border-border-default px-3 py-2">
+        <dt className="break-words text-sm font-medium">{title}</dt>
+        <dd className="mt-1 text-sm text-text-secondary"><time dateTime={expiresOn}>{manilaDate(expiresOn)}</time></dd>
+      </div>)}</dl> : <p className="text-sm text-text-secondary">No expiration dates have been verified for current documents.</p>}
+    </section>}
     <ProfileSplitPanel details={<>
       <ProfileDetails appearance="card" title="Business registration" items={[["Store name", text(org.storeName)], ["Business type", label(org.businessType)], ["Legal business name", text(org.legalBusinessName, text(org.legalName))], ["Company registered name", text(identity.companyRegisteredName, text(org.registeredName))], ["Established", text(org.dateEstablished)], ["Registered individual", [identity.firstName, identity.middleName, identity.surname, identity.suffix].filter(Boolean).join(' ')]]} />
       <ProfileDetails appearance="card" title="Store contacts and representative" items={[["Store email", text(org.storeEmail)], ["Store phone", text(org.storePhone)], ["Representative", text(representative.fullName)], ["Relationship", label(representative.relationship)], ["Authority review", label(authority.decision)], ["Approved authority scope", label(authority.scope)]]} />
       <ProfileDetails appearance="card" title="Registered location" items={[["Complete address", text(address.formattedAddress, [address.unit, address.street, address.barangay, address.cityMunicipality, address.province, address.postalCode].filter(Boolean).join(', '))], ["Address review", label(address.reviewState)], ["Government ID type", label(identity.idType)], ["ID number (last four digits)", identity.idNumberLast4 ? `•••• ${text(identity.idNumberLast4)}` : 'Not recorded']]} />
       <ProfileDetails appearance="card" title="Supplier classification" items={[["Supplier type", label(classification.supplierType)], ["Niches", joined(classification.niches)], ["Custom classifications", joined(classification.customLabels)]]} />
       <ProfileDetails appearance="card" title="Tax registration" items={[["TIN", tin], ["Declared VAT status", label(tax.vatCategory)], ["Admin-verified VAT status", label(tax.vatVerifiedCategory)], ["BIR COR reference", text(tax.birCorReference)], ["Tax profile status", label(tax.status)], ["Evidence environment", text(tax.environment)], ["Registration category", label(tax.registrationCategory)] ]} />
-    </>} documents={<><div className="border-b border-border-default pb-4"><h2 className="text-lg font-semibold">Documents and Admin review</h2><p className="mt-1 text-sm text-text-secondary">Private evidence. Verified dates and remarks come from Admin review.</p></div>{requirements.length === 0 && <p className="text-sm text-text-secondary">No document requirements are available.</p>}{requirements.map(requirement => {
-      const doc = documents.find(item => item.requirementKey === requirement.key)
-      const review = data(doc?.review)
-      return <section key={requirement.key} className="space-y-4 rounded-control border border-border-default p-4"><div className="flex flex-wrap items-start justify-between gap-2"><h3 className="min-w-0 font-semibold">{requirement.label}</h3><StatusBadge label={label(requirement.status)} /></div>{requirement.reason && <p className="text-sm text-text-secondary">{requirement.reason}</p>}{doc ? <><div className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-surface-canvas px-3 py-2"><p className="min-w-0 break-all text-sm">{text(doc.originalName)} · Version {String(doc.version)}</p><PrivateEvidenceButton apiBasePath={import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'} loadUrl={() => getVendorPrivateFileUrl(text(doc.fileId))}>View document</PrivateEvidenceButton></div><dl className="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">{[['Verified document number', text(review.verifiedDocumentNumber, 'Not verified')], ['Issue date', text(review.verifiedIssueDate, 'Not verified')], ['Expiration date', review.expirationKind === 'NO_EXPIRATION' ? 'Not applicable' : text(review.verifiedExpirationDate, 'Not verified')], ['Evidence source', text(review.evidenceSource, 'Not verified')], ['Admin remarks', text(review.remarks, text(review.reason, 'No remarks'))]].map(([name, value]) => <div className="min-w-0" key={name}><dt className="text-xs font-medium text-text-secondary">{name}</dt><dd className="mt-1 break-words font-semibold">{value}</dd></div>)}</dl></> : <p className="text-sm text-text-secondary">No document on file.</p>}</section>
+    </>} documents={<><div className="border-b border-border-default pb-4"><h2 className="text-lg font-semibold">Documents and Admin review</h2><p className="mt-1 text-sm text-text-secondary">Private evidence. Verified dates and remarks come from Admin review.</p></div>{requirements.length === 0 && <p className="text-sm text-text-secondary">No document requirements are available.</p>}{requirements.map(({ key, title, status, reason, document, review, expiresOn }) => {
+      const issuedOn = reviewedDate(review.verifiedIssueDate)
+      const expiry = expiresOn ? <time dateTime={expiresOn}>{manilaDate(expiresOn)}</time>
+        : review.decision === 'APPROVED' && review.expirationKind === 'NO_EXPIRATION' ? 'No expiration' : 'Not verified'
+      const fields: [string, ReactNode][] = [
+        ['Verified document number', text(review.verifiedDocumentNumber, 'Not verified')],
+        ['Issue date', issuedOn ? <time key="issue-date" dateTime={issuedOn}>{manilaDate(issuedOn)}</time> : 'Not verified'],
+        ['Expiration date', expiry],
+        ['Evidence source', text(review.evidenceSource, 'Not verified')],
+        ['Admin remarks', text(review.remarks, text(review.reason, 'No remarks'))],
+      ]
+      return <section key={key} className="space-y-4 rounded-control border border-border-default p-4">
+        <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="min-w-0 font-semibold">{title}</h3><StatusBadge label={label(status)} /></div>
+        {reason && <p className="text-sm text-text-secondary">{reason}</p>}
+        {document ? <>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-surface-canvas px-3 py-2">
+            <p className="min-w-0 break-all text-sm">{text(document.originalName)} · Version {String(document.version)}</p>
+            <PrivateEvidenceButton apiBasePath={import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'} loadUrl={() => getVendorPrivateFileUrl(text(document.fileId))}>View document</PrivateEvidenceButton>
+          </div>
+          <dl className="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">{fields.map(([name, value]) => <div className="min-w-0" key={name}>
+            <dt className="text-xs font-medium text-text-secondary">{name}</dt><dd className="mt-1 break-words font-semibold">{value}</dd>
+          </div>)}</dl>
+        </> : <p className="text-sm text-text-secondary">No document on file.</p>}
+      </section>
     })}</>} />
   </div>
 }

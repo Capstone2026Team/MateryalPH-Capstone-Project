@@ -76,7 +76,7 @@ final class AdminFinanceController extends Controller
 
     public function commissionTransactions(Request $request): JsonResponse
     {
-        $filters = $request->validate(['page' => ['sometimes', 'integer', 'between:1,1000'], 'search' => ['sometimes', 'string', 'max:120'], 'statuses' => ['sometimes', 'string', 'max:160'], 'status' => ['sometimes', Rule::in(AdminFinanceService::COMMISSION_PAYMENT_STATUSES)]] + PortalDateRange::rules($request));
+        $filters = $request->validate(['page' => ['sometimes', 'integer', 'between:1,1000'], 'search' => ['sometimes', 'string', 'max:120'], 'statuses' => ['sometimes', 'string', 'max:160'], 'status' => ['sometimes', Rule::in(AdminFinanceService::COMMISSION_PAYMENT_STATUSES)], 'date_basis' => ['sometimes', Rule::in(['BILLING_PERIOD'])]] + PortalDateRange::rules($request));
 
         return $this->paged($this->finance->payments($request, $filters + ['commission_only' => true]));
     }
@@ -110,7 +110,7 @@ final class AdminFinanceController extends Controller
         if (in_array($request->query('overdue'), ['true', 'false'], true)) {
             $request->merge(['overdue' => $request->query('overdue') === 'true']);
         }
-        $filters = $request->validate(['state' => ['sometimes', Rule::in(['DRAFT', 'ISSUED', 'PARTIALLY_PAID', 'PAID', 'VOIDED'])], 'states' => ['sometimes', 'string', 'max:100'], 'search' => ['sometimes', 'string', 'max:120'], 'overdue' => ['sometimes', 'boolean'], 'page' => ['sometimes', 'integer', 'between:1,1000']] + PortalDateRange::rules($request));
+        $filters = $request->validate(['state' => ['sometimes', Rule::in(['DRAFT', 'ISSUED', 'PARTIALLY_PAID', 'PAID', 'VOIDED'])], 'states' => ['sometimes', 'string', 'max:100'], 'search' => ['sometimes', 'string', 'max:120'], 'overdue' => ['sometimes', 'boolean'], 'page' => ['sometimes', 'integer', 'between:1,1000'], 'date_basis' => ['sometimes', Rule::in(['BILLING_PERIOD'])]] + PortalDateRange::rules($request));
 
         return $this->paged($this->finance->statementsList($request, $filters));
     }

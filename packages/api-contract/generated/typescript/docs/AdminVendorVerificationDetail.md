@@ -7,6 +7,7 @@ Documents the Phase 16 keys of the free-form Phase 3E case payload (AdminVendorV
 
 Name | Type
 ------------ | -------------
+`documents` | [Array&lt;AdminVendorVerificationDetailDocumentsInner&gt;](AdminVendorVerificationDetailDocumentsInner.md)
 `workstreams` | [VendorWorkstreams](VendorWorkstreams.md)
 `activationRestrictions` | [ActivationRestrictions](ActivationRestrictions.md)
 `readiness` | { [key: string]: any; }
@@ -18,6 +19,7 @@ import type { AdminVendorVerificationDetail } from '@materyalph/api-client-ts'
 
 // TODO: Update the object below with actual values
 const example = {
+  "documents": null,
   "workstreams": null,
   "activationRestrictions": null,
   "readiness": null,

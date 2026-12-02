@@ -1,6 +1,4 @@
 import { expect, test, type Page } from '@playwright/test'
-import { mkdirSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
 const address = { street: '12 Test Street', unit: '', barangay: 'Alicia', city_municipality: 'Quezon City', province: 'National Capital Region (NCR)', postal_code: '1100', province_code: '1300000000', city_code: '1381300000', psgc_code: '1381300001', source: 'MANUAL' }
@@ -14,7 +12,7 @@ const requirements = [
 
 async function fixture(page: Page, reject = false) {
   let submitted = false
-  let formState: Record<string, string[]> = {}
+  let formState: Record<string, string[]> = { saved_private_fields: ['identity_id_number', 'tin'], vat_category: ['NON_VAT'] }
   const mutations: { path: string; body: Record<string, unknown> }[] = []
   const snapshot = () => ({
     step_completion: [], requirements, drafts: [], lock_version: 1,
@@ -25,6 +23,29 @@ async function fixture(page: Page, reject = false) {
       STORE_VERIFICATION: { key: 'STORE_VERIFICATION', label: 'Store Verification', status: 'IN_PROGRESS', complete: 0, total: 4, progress: { complete: 0, total: 4 }, steps: requirements },
       STORE_SETUP: { key: 'STORE_SETUP', label: 'Store Setup', status: 'NOT_STARTED', complete: 0, total: 6, progress: { complete: 0, total: 6 }, steps: [] },
     },
+  })
+  await page.addInitScript(() => {
+    let selected = 0
+    const maps = {
+      Map: class {
+        constructor(readonly element: HTMLElement) {}
+        setCenter(position: { lat: number; lng: number }) { this.element.dataset.pinLatitude = String(position.lat) }
+        setZoom() {}
+        onClick?: (event: unknown) => void
+      },
+      Marker: class {
+        constructor({ map, draggable }: { map: { element: HTMLElement; onClick?: (event: unknown) => void }; draggable: boolean }) {
+          if (!draggable) return
+          const button = document.createElement('button')
+          button.type = 'button'; button.textContent = 'Select synthetic pin'; button.style.minHeight = '44px'
+          button.onclick = () => { selected++; map.onClick?.({ latLng: { lat: () => 14.65 + selected / 1000, lng: () => 121.02 } }) }
+          map.element.appendChild(button)
+        }
+        setPosition() {}
+      },
+      event: { addListener: (target: { onClick?: (event: unknown) => void }, name: string, callback: (event: unknown) => void) => { if (name === 'click') target.onClick = callback; return { remove() { delete target.onClick } } } },
+    }
+    Object.assign(window, { google: { maps } })
   })
   await page.route('**/maps.googleapis.com/**', route => route.abort())
   await page.route('**/api/v1/**', async route => {
@@ -44,7 +65,8 @@ async function fixture(page: Page, reject = false) {
     }
     if (path.endsWith('/onboarding') || path.endsWith('/verification') || path.endsWith('/verification/submit')) data = snapshot()
     if (path.endsWith('/requirements')) data = { requirements: [] }
-    if (path.endsWith('/address/resolve')) { await route.fulfill({ status: 503, json: { data: null, meta: {}, errors: [{ code: 'PROVIDER_UNAVAILABLE', message: 'Address lookup unavailable. Use manual entry.' }] } }); return }
+    if (path.endsWith('/address/autocomplete')) data = [{ place_id: 'test-hardware-place', title: 'Test Hardware', subtitle: 'Quezon City, Metro Manila' }]
+    if (path.endsWith('/address/place')) data = { latitude: 14.65, longitude: 121.02 }
     if (path.endsWith('/address/areas')) data = { items: [], page: 1, has_more: false, version_id: 'fixture' }
     await route.fulfill({ status: submitted && path.endsWith('/submit') ? 202 : 200, json: { data, meta: {}, errors: [] } })
   })
@@ -58,22 +80,49 @@ async function fits(page: Page) {
 }
 
 async function capture(page: Page, name: string) {
-  const directory = resolve('../../docs/design/evidence/phase-3c')
-  mkdirSync(directory, { recursive: true })
-  await page.screenshot({ path: resolve(directory, `${page.viewportSize()!.width}-${name}.png`), fullPage: true })
+  await page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true })
 }
 
-test('Phase 3C manual address, classification, grouped review and confirmation', async ({ page }) => {
+test('Phase 3C Google address, classification, privacy review and confirmation', async ({ page }) => {
   const mutations = await fixture(page)
+  const resolvedAddress = { ...address, street: '34 Sample Street', source: 'MAP', latitude: 14.65, longitude: 121.02 }
+  await page.route('**/onboarding/address/pin', route => route.fulfill({ json: { data: { address: resolvedAddress, pin_token: 'test-pin' }, meta: {}, errors: [] } }))
+  await page.route('**/onboarding/address/resolve', route => route.fulfill({ json: { data: { address: resolvedAddress, resolution_token: 'test-resolution' }, meta: {}, errors: [] } }))
   await page.goto('/onboarding/verification')
   await expect(page.getByRole('heading', { name: 'Business Information', exact: true })).toBeVisible()
   await page.getByRole('button', { name: '2 Registered Business Address' }).click()
-  await expect(page.getByRole('radio', { name: 'Enter address manually' })).toBeChecked()
-  await page.getByRole('textbox', { name: 'Street address' }).fill('34 Manually Entered Street')
+  await expect(page.getByRole('heading', { name: 'Address on file' })).toBeVisible()
+  await page.getByRole('button', { name: 'Change location' }).click()
+  const search = page.getByRole('combobox', { name: 'Search Google Maps' })
+  const editMap = page.getByLabel('Interactive business address map')
+  const steps = page.getByRole('list', { name: 'Address steps' })
+  await expect(steps.getByRole('listitem')).toHaveCount(2)
+  const searchBounds = (await search.boundingBox())!
+  const editMapBounds = (await editMap.boundingBox())!
+  expect(editMapBounds.y).toBeGreaterThan(searchBounds.y + searchBounds.height)
+  expect(editMapBounds.height).toBeGreaterThanOrEqual(320)
+  await search.fill('Test Hardware Quezon City')
+  await expect(page.getByRole('option', { name: /Test Hardware/ })).toBeVisible()
+  await fits(page)
+  await capture(page, 'address-search')
+  await search.press('ArrowDown')
+  await search.press('Enter')
+  await expect(page.getByRole('heading', { name: 'Map pin' })).toBeFocused()
+  await expect(search).toBeVisible()
+  await expect(steps.getByText('Find location')).toBeVisible()
+  await page.getByRole('button', { name: 'Use this location' }).click()
+  await expect(page.getByText(/Location confirmed/)).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Latitude' })).toHaveCount(0)
   await expect(page.getByRole('textbox', { name: 'Longitude' })).toHaveCount(0)
   await expect(page.getByRole('combobox', { name: /Province|City|Barangay/ })).toHaveCount(0)
   await expect(page.getByLabel('Interactive business address map')).toHaveCount(0)
+  const preview = page.getByLabel('Business address map preview')
+  await expect(preview).toHaveAttribute('data-pin-latitude', '14.65')
+  await expect(page.getByRole('button', { name: 'Select synthetic pin' })).toHaveCount(0)
+  const previewBounds = (await preview.boundingBox())!
+  const streetBounds = (await page.getByRole('textbox', { name: 'Street address' }).boundingBox())!
+  expect(streetBounds.y).toBeGreaterThan(previewBounds.y + previewBounds.height)
+  expect(previewBounds.height).toBeGreaterThanOrEqual(288)
   await fits(page)
   await capture(page, 'address')
   await page.getByRole('button', { name: 'Next', exact: true }).click()
@@ -88,15 +137,11 @@ test('Phase 3C manual address, classification, grouped review and confirmation',
   }
   await fits(page)
   await capture(page, 'classification')
+  await expect.poll(() => mutations.some(({ path, body }) => path.endsWith('/verification') && typeof body.form_state === 'string' && JSON.parse(body.form_state).custom_labels?.includes('Reclaimed bricks'))).toBe(true)
   await page.getByRole('button', { name: 'Next', exact: true }).click()
-  const checklist = page.getByRole('region', { name: 'Verification checklist', exact: true })
-  // Business information, address, classification and privacy each have a row.
-  await expect(checklist.getByRole('listitem')).toHaveCount(4)
-  await expect(checklist.getByText('Proprietor represents the business.')).toHaveCount(0)
-  await expect(page.getByText('No unsaved edits.')).toBeVisible()
-  await expect(page.getByText('Saved progress awaiting submission')).toBeVisible()
-  await expect(page.getByText('34 Manually Entered Street', { exact: false })).toBeVisible()
-  await checklist.getByRole('button', { name: 'Review Supplier type / classification' }).click()
+  await expect(page.getByRole('region', { name: 'Verification checklist', exact: true })).toHaveCount(0)
+  await expect(page.getByText('Draft saved', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByRole('radio', { name: 'Specialized Supplier' })).toBeChecked()
   await expect(page.getByRole('list', { name: 'Added custom categories' }).getByRole('listitem')).toHaveCount(2)
   await page.getByRole('button', { name: 'Next', exact: true }).click()
@@ -109,8 +154,8 @@ test('Phase 3C manual address, classification, grouped review and confirmation',
   await page.getByRole('button', { name: 'Submit for Admin Review' }).click()
   await expect(page.getByRole('heading', { name: 'Business information and documentation successfully submitted.' })).toBeVisible()
   const submission = mutations.find(item => item.path.endsWith('/submit'))!.body
-  expect(submission).toMatchObject({ privacy_acknowledged: true, draft: { address: { source: 'MANUAL', street: '34 Manually Entered Street' }, classification: { supplier_type: 'SPECIALIZED_SUPPLIER', niches: ['Construction Materials', 'Tools and Equipment', 'Other Category'], custom_labels: ['Acoustic panels', 'Reclaimed bricks'] } } })
-  expect(mutations.filter(item => item.path.includes('/address/'))).toHaveLength(0)
+  expect(submission).toMatchObject({ privacy_acknowledged: true, draft: { address: { source: 'MAP', street: '34 Sample Street', resolution_token: 'test-resolution' }, classification: { supplier_type: 'SPECIALIZED_SUPPLIER', niches: ['Construction Materials', 'Tools and Equipment', 'Other Category'], custom_labels: ['Acoustic panels', 'Reclaimed bricks'] } } })
+  expect(submission).not.toHaveProperty('draft.address.address_map_preview')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await capture(page, 'confirmation')
   await page.getByRole('link', { name: 'Proceed to Store Setup' }).click()
@@ -118,14 +163,16 @@ test('Phase 3C manual address, classification, grouped review and confirmation',
   await expect(page.getByRole('heading', { name: 'Public Store Profile', exact: true })).toBeVisible()
 })
 
-test('Phase 3C failed geocoding permits manual fallback and classification errors remain inline', async ({ page }) => {
+test('Phase 3C failed Google search preserves the saved address and classification errors remain inline', async ({ page }) => {
   await fixture(page, true)
+  await page.route('**/onboarding/address/autocomplete', route => route.fulfill({ status: 503, json: { data: null, meta: {}, errors: [{ code: 'PLACES_UNAVAILABLE', message: 'Google Maps is temporarily unavailable.' }] } }))
   await page.goto('/onboarding/verification')
   await page.getByRole('button', { name: '2 Registered Business Address' }).click()
-  await page.getByRole('radio', { name: 'Use Google Maps' }).check()
-  await expect(page.getByText('Address lookup unavailable. Use manual entry.')).toBeVisible()
-  await page.getByRole('button', { name: 'Enter address manually' }).click()
-  await expect(page.getByRole('radio', { name: 'Enter address manually' })).toBeChecked()
+  await page.getByRole('button', { name: 'Change location' }).click()
+  await page.getByRole('combobox', { name: 'Search Google Maps' }).fill('Test Hardware')
+  await expect(page.getByText('Location suggestions could not be loaded.')).toBeVisible()
+  await page.getByRole('button', { name: 'Back to address details' }).click()
+  await expect(page.getByText('12 Test Street, Alicia, Quezon City, National Capital Region (NCR), 1100')).toBeVisible()
   await page.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByRole('checkbox', { name: /^Other Category/ }).check()
   await page.getByRole('textbox', { name: 'Other category' }).fill('Equipment Rental')
@@ -141,24 +188,6 @@ test('Phase 3C failed geocoding permits manual fallback and classification error
 
 
 test('Phase 3C pin coordinates, incomplete geocode and stale response protection', async ({ page }) => {
-  await page.addInitScript(() => {
-    const callbacks: Record<string, (event: unknown) => void> = {}
-    let selected = 0
-    const maps = {
-      Map: class {
-        constructor(element: HTMLElement) {
-          const button = document.createElement('button')
-          button.type = 'button'; button.textContent = 'Select synthetic pin'; button.style.minHeight = '44px'
-          button.onclick = () => { selected++; callbacks.click?.({ latLng: { lat: () => 14.65 + selected / 1000, lng: () => 121.02 } }) }
-          element.appendChild(button)
-        }
-        setCenter() {} setZoom() {}
-      },
-      Marker: class { setPosition() {} getPosition() { return { lat: () => 14.65, lng: () => 121.02 } } },
-      event: { addListener: (_target: unknown, name: string, callback: (event: unknown) => void) => { callbacks[name] = callback; return { remove() {} } } },
-    }
-    Object.assign(window, { google: { maps } })
-  })
   await fixture(page)
   let releaseFirst!: () => void
   let calls = 0
@@ -175,10 +204,12 @@ test('Phase 3C pin coordinates, incomplete geocode and stale response protection
   await page.goto('/onboarding/verification')
   await expect(page.getByRole('button', { name: 'Select synthetic pin' })).toHaveCount(0)
   await page.getByRole('button', { name: '2 Registered Business Address' }).click()
-  await page.getByRole('radio', { name: 'Use Google Maps' }).check()
+  await page.getByRole('button', { name: 'Change location' }).click()
   await page.getByRole('button', { name: 'Select synthetic pin' }).click()
+  await page.getByRole('button', { name: 'Use this location' }).click()
   await expect.poll(() => calls).toBe(1)
   await page.getByRole('button', { name: 'Select synthetic pin' }).click()
+  await page.getByRole('button', { name: 'Use this location' }).click()
   await expect(page.getByRole('textbox', { name: 'Street address' })).toHaveValue('Current pin street')
   await expect(page.getByRole('textbox', { name: 'Latitude' })).toHaveCount(0)
   await expect(page.getByRole('textbox', { name: 'Longitude' })).toHaveCount(0)
@@ -189,13 +220,17 @@ test('Phase 3C pin coordinates, incomplete geocode and stale response protection
   await expect(page.getByRole('textbox', { name: 'Barangay' })).toHaveValue('')
   await page.getByRole('textbox', { name: 'Barangay' }).fill('Alicia')
   await page.getByRole('textbox', { name: 'Postal code' }).fill('1100')
-  await expect(page.getByText('Map location confirmed. Review the address details before continuing.')).toBeVisible()
+  await expect(page.getByText(/Location confirmed/)).toBeVisible()
   const payload = JSON.parse(await page.locator('[name=address_payload]').inputValue())
   expect(payload).toMatchObject({ source: 'MAP', resolution_token: 'test-resolution', barangay: 'Alicia' })
   expect(payload).not.toHaveProperty('psgc_code')
   expect(payload).not.toHaveProperty('latitude')
   await fits(page)
   await capture(page, 'resolved-pin')
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.goto('/onboarding/verification?requirement=registered_business_address')
+  await expect(page.getByLabel('Business address map preview')).toHaveAttribute('data-pin-latitude', '14.652')
+  await expect(page.getByRole('textbox', { name: 'Street address' })).toHaveValue('Current pin street')
 })
 
 
@@ -209,7 +244,7 @@ test('saved private evidence previews inside the authenticated portal and releas
   })
   await page.goto('/onboarding/verification')
   await page.getByRole('button', { name: 'View saved document' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Submitted document preview' })
+  const dialog = page.getByRole('dialog', { name: 'Document preview' })
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('img')).toHaveAttribute('src', /^blob:/)
   expect(new URL(source).origin).toBe(new URL(page.url()).origin)

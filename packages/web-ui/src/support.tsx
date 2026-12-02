@@ -12,6 +12,7 @@ import { dateFilterPreset, DateFilter, type DateFilterRange } from './date-filte
 import { PrivateEvidenceButton } from './private-evidence-button'
 import { createWebApiConfiguration, webRequestErrorMessage } from './web-api-session'
 import { QueueLoadingState } from './queue-workspace'
+import { UploadStateIcon } from './upload-state'
 
 export const SUPPORT_CATEGORIES: readonly SupportCategory[] = ['GENERAL_INQUIRY', 'TECHNICAL_ISSUE', 'ACCOUNT_CONCERN', 'VERIFICATION_ISSUE', 'PAYMENT_CONCERN', 'ORDER_CONCERN', 'COMPLAINT', 'FEEDBACK_SUGGESTION', 'OTHER']
 export const SUPPORT_STATUSES: readonly SupportStatus[] = ['OPEN', 'IN_PROGRESS', 'WAITING_FOR_USER', 'RESOLVED', 'CLOSED']
@@ -66,8 +67,8 @@ const control = 'min-h-11 w-full rounded-control border border-border-default bg
 function Select({ label, name, children, error, value, onChange, disabled }: { label: string; name: string; children: ReactNode; error?: string | undefined; value?: string | undefined; onChange?: ((value: string) => void) | undefined; disabled?: boolean | undefined }) {
   return <label className="grid min-w-0 gap-2 text-sm font-semibold">{label}<select name={name} className={control} value={value} onChange={onChange ? event => onChange(event.target.value) : undefined} disabled={disabled} aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined}>{children}</select>{error && <span className="font-normal text-status-error" role="alert" id={`${name}-error`}>{error}</span>}</label>
 }
-function AttachmentField() {
-  return <Field label="Attachments (optional)" name="files" type="file" multiple accept="image/jpeg,image/png,application/pdf" hint="Up to 3 JPG, PNG or PDF files, at most 3 MB each. Files are checked and stored privately." />
+function AttachmentField({ uploading = false, uploaded = false }: { uploading?: boolean; uploaded?: boolean }) {
+  return <div className="grid gap-2"><Field label="Attachments (optional)" name="files" type="file" multiple accept="image/jpeg,image/png,application/pdf" hint="Up to 3 JPG, PNG or PDF files, at most 3 MB each. Files are checked and stored privately." />{(uploading || uploaded) && <p role="status" className="flex items-center gap-2 text-sm text-text-secondary"><UploadStateIcon state={uploading ? 'uploading' : 'uploaded'} />{uploading ? 'Uploading attachments…' : 'Attachments uploaded'}</p>}</div>
 }
 function attachments(form: FormData): File[] {
   const files = form.getAll('files').filter((file): file is File => file instanceof File && file.size > 0)
@@ -78,6 +79,7 @@ function localError(error: unknown) { return error instanceof Error && !(error i
 
 export function SupportRequestForm({ client, identity, onCreated }: { client: SupportClient; identity?: SupportIdentity | undefined; onCreated?: (receipt: SupportReceipt) => void }) {
   const [busy, setBusy] = useState(false)
+  const [uploadingAttachments, setUploadingAttachments] = useState(false)
   const processing = useRef(false)
   const key = useRef(crypto.randomUUID())
   const [failure, setFailure] = useState<{ message: string; fields: Record<string, string> } | null>(null)
@@ -89,12 +91,14 @@ export function SupportRequestForm({ client, identity, onCreated }: { client: Su
     const form = new FormData(event.currentTarget)
     processing.current = true; setBusy(true); setFailure(null)
     try {
+      const files = attachments(form)
+      setUploadingAttachments(files.length > 0)
       const referenceType = String(form.get('reference_type') ?? '') as SupportReferenceType
-      const draft: SupportDraft = { fullName: identity?.fullName ?? String(form.get('full_name')), email: identity?.email ?? String(form.get('email')), userType: identity?.userType ?? String(form.get('user_type')) as SupportUserType, category: String(form.get('category')) as SupportCategory, subject: String(form.get('subject')), message: String(form.get('message')), privacyAcknowledged: form.get('privacy_acknowledged') === 'on', website: String(form.get('website') ?? ''), files: attachments(form), ...(referenceType ? { referenceType, reference: String(form.get('reference')) } : {}) }
+      const draft: SupportDraft = { fullName: identity?.fullName ?? String(form.get('full_name')), email: identity?.email ?? String(form.get('email')), userType: identity?.userType ?? String(form.get('user_type')) as SupportUserType, category: String(form.get('category')) as SupportCategory, subject: String(form.get('subject')), message: String(form.get('message')), privacyAcknowledged: form.get('privacy_acknowledged') === 'on', website: String(form.get('website') ?? ''), files, ...(referenceType ? { referenceType, reference: String(form.get('reference')) } : {}) }
       const result = await client.create(draft, key.current)
       setReceipt(result.data); onCreated?.(result.data)
     } catch (error) { setFailure(localError(error) ? { message: localError(error)!, fields: {} } : await supportFailure(error)) }
-    finally { processing.current = false; setBusy(false) }
+    finally { processing.current = false; setBusy(false); setUploadingAttachments(false) }
   }
   if (receipt) return <StatusMessage tone="success"><p>Your support request was submitted.</p><p className="mt-2 font-semibold">Ticket {receipt.ticketNumber}</p><p className="mt-2">{identity ? 'Open My Support Requests to read responses and continue the conversation.' : 'Check your email for a secure link to read responses and send follow-ups. Keep your ticket number for requesting a fresh link.'}</p></StatusMessage>
   return <FormErrors.Provider value={failure?.fields ?? {}}><form onSubmit={submit} onChange={() => { key.current = crypto.randomUUID() }} className="grid gap-5" aria-busy={busy}>
@@ -105,11 +109,11 @@ export function SupportRequestForm({ client, identity, onCreated }: { client: Su
       <Field label="Subject" name="subject" required minLength={3} maxLength={160} />
       <label className="grid gap-2 text-sm font-semibold">Message / Description<textarea name="message" className={`${control} min-h-40`} required minLength={3} maxLength={10000} aria-invalid={Boolean(failure?.fields.message)} aria-describedby={failure?.fields.message ? 'support-message-error' : undefined} />{failure?.fields.message && <span id="support-message-error" role="alert" className="font-normal text-status-error">{failure.fields.message}</span>}</label>
       <div className="grid gap-5 sm:grid-cols-2"><Select label="Reference type (optional)" name="reference_type"><option value="">No reference</option>{['ORDER','PROJECT','WORK_PACKAGE','TRANSACTION'].map(value => <option key={value} value={value}>{supportLabel(value)}</option>)}</Select><Field label="Reference number or ID (optional)" name="reference" maxLength={120} hint="For an existing order, project, work package or transaction." /></div>
-      <AttachmentField />
+      <AttachmentField uploading={uploadingAttachments} />
       <div className="hidden" aria-hidden="true"><input name="website" tabIndex={-1} autoComplete="off" aria-label="Leave this field empty" /></div>
       <div className="border-t border-border-default pt-4"><p className="text-sm leading-6 text-text-secondary">{SUPPORT_PRIVACY} <a href="/legal/privacy-notice" className="font-semibold text-text-action underline">Privacy Notice</a></p><label className="mt-3 flex min-h-11 items-start gap-3 text-sm"><input type="checkbox" name="privacy_acknowledged" required className="mt-1 size-5 accent-action-primary" /><span>I acknowledge how my support information will be used.</span></label></div>
     </fieldset>
-    <Button type="submit" className="w-fit" disabled={busy}>{busy ? 'Submitting inquiry…' : 'Submit inquiry'}</Button>
+    <Button type="submit" className="w-fit" disabled={busy}>{uploadingAttachments ? <UploadStateIcon state="uploading" /> : null}{busy ? uploadingAttachments ? 'Uploading attachments…' : 'Submitting inquiry…' : 'Submit inquiry'}</Button>
   </form></FormErrors.Provider>
 }
 
@@ -199,6 +203,8 @@ export function SupportConversation({ client, ticketId, admin = false, navigatio
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [uploadingAttachments, setUploadingAttachments] = useState(false)
+  const [attachmentsUploaded, setAttachmentsUploaded] = useState(false)
   const revision = useRef(0)
   const key = useRef(crypto.randomUUID())
   const sendingRef = useRef(false)
@@ -223,9 +229,11 @@ export function SupportConversation({ client, ticketId, admin = false, navigatio
     const form = event.currentTarget
     const data = new FormData(form)
     sendingRef.current = true; setSending(true); setError(''); setSuccess('')
-    try { await client.reply(ticketId, String(data.get('message')), attachments(data), key.current); form.reset(); key.current = crypto.randomUUID(); setSuccess('Your reply was sent.'); await load() }
+    let files: File[] = []
+    setUploadingAttachments(false); setAttachmentsUploaded(false)
+    try { files = attachments(data); setUploadingAttachments(files.length > 0); await client.reply(ticketId, String(data.get('message')), files, key.current); setAttachmentsUploaded(files.length > 0); form.reset(); key.current = crypto.randomUUID(); setSuccess('Your reply was sent.'); await load() }
     catch (error) { if (accessLost(error)) { setTicket(null); setEntries([]) }; setError(localError(error) ?? (await supportFailure(error)).message) }
-    finally { sendingRef.current = false; setSending(false) }
+    finally { sendingRef.current = false; setSending(false); setUploadingAttachments(false) }
   }
   const Heading = admin ? 'h1' : 'h2'
   return <div className="grid min-w-0 gap-5">
@@ -265,10 +273,10 @@ export function SupportConversation({ client, ticketId, admin = false, navigatio
             </div>
           </article>)}
           <div className="p-5">
-            {ticket.status === 'CLOSED' ? <StatusMessage>This request is closed. An administrator must reopen it before another reply. You can submit a new request if you need further assistance.</StatusMessage> : <form onSubmit={reply} onChange={() => { key.current = crypto.randomUUID() }} aria-busy={sending} className="grid gap-4">
+            {ticket.status === 'CLOSED' ? <StatusMessage>This request is closed. An administrator must reopen it before another reply. You can submit a new request if you need further assistance.</StatusMessage> : <form onSubmit={reply} onChange={event => { key.current = crypto.randomUUID(); if (event.target instanceof HTMLInputElement && event.target.type === 'file') setAttachmentsUploaded(false) }} aria-busy={sending} className="grid gap-4">
               <label className="grid gap-2 text-sm font-semibold">{admin ? 'Response to the user' : 'Your follow-up message'}<textarea className={`${control} min-h-36 resize-y`} name="message" placeholder={admin ? 'Write a response to help resolve this request…' : 'Add more details about your concern…'} required minLength={3} maxLength={10000} disabled={sending} /></label>
-              <fieldset disabled={sending} className="min-w-0"><AttachmentField /></fieldset>
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-default pt-4"><p className="flex items-center gap-2 text-xs text-text-secondary"><ShieldCheck size={15} aria-hidden="true" />Visible only to the requester and authorized administrators.</p><Button className="w-full sm:w-auto" type="submit" disabled={sending || busy}><Send size={16} aria-hidden="true" />{sending ? 'Sending reply…' : 'Send reply'}</Button></div>
+              <fieldset disabled={sending} className="min-w-0"><AttachmentField uploading={uploadingAttachments} uploaded={attachmentsUploaded} /></fieldset>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-default pt-4"><p className="flex items-center gap-2 text-xs text-text-secondary"><ShieldCheck size={15} aria-hidden="true" />Visible only to the requester and authorized administrators.</p><Button className="w-full sm:w-auto" type="submit" disabled={sending || busy}>{uploadingAttachments ? <UploadStateIcon state="uploading" /> : attachmentsUploaded ? <UploadStateIcon state="uploaded" /> : <Send size={16} aria-hidden="true" />}{sending ? uploadingAttachments ? 'Uploading attachments…' : 'Sending reply…' : attachmentsUploaded ? 'Reply sent · Attachments uploaded' : 'Send reply'}</Button></div>
             </form>}
           </div>
         </section>

@@ -149,6 +149,7 @@ Class | Method | HTTP request | Description
 [*AdminFinanceApi*](doc/AdminFinanceApi.md) | [**resolveFinanceReviewItem**](doc/AdminFinanceApi.md#resolvefinancereviewitem) | **POST** /admin/finance/review-items/{itemId}/resolve |
 [*AdminFinanceApi*](doc/AdminFinanceApi.md) | [**runPaymentReconciliation**](doc/AdminFinanceApi.md#runpaymentreconciliation) | **POST** /admin/finance/reconciliation/run |
 [*AdminFinanceApi*](doc/AdminFinanceApi.md) | [**updateFeeStatementInvoice**](doc/AdminFinanceApi.md#updatefeestatementinvoice) | **PUT** /admin/finance/statements/{statementId}/invoice |
+[*AdminFinanceOperationsApi*](doc/AdminFinanceOperationsApi.md) | [**getAdminCommissionBillingReport**](doc/AdminFinanceOperationsApi.md#getadmincommissionbillingreport) | **GET** /admin/finance/commission-billing-report |
 [*AdminFinanceOperationsApi*](doc/AdminFinanceOperationsApi.md) | [**getAdminXenditWallet**](doc/AdminFinanceOperationsApi.md#getadminxenditwallet) | **GET** /admin/finance/xendit-wallet |
 [*AdminFinanceOperationsApi*](doc/AdminFinanceOperationsApi.md) | [**getFinanceKpis**](doc/AdminFinanceOperationsApi.md#getfinancekpis) | **GET** /admin/finance/kpis |
 [*AdminGeographicAnalyticsApi*](doc/AdminGeographicAnalyticsApi.md) | [**getGeoAnalyticsDashboard**](doc/AdminGeographicAnalyticsApi.md#getgeoanalyticsdashboard) | **GET** /admin/geo-analytics |
@@ -567,6 +568,7 @@ Class | Method | HTTP request | Description
 [*VendorMaterialsAnalyticsApi*](doc/VendorMaterialsAnalyticsApi.md) | [**listVendorMaterialsAnalytics**](doc/VendorMaterialsAnalyticsApi.md#listvendormaterialsanalytics) | **GET** /vendor/materials-analytics |
 [*VendorOnboardingApi*](doc/VendorOnboardingApi.md) | [**acceptVendorCommission**](doc/VendorOnboardingApi.md#acceptvendorcommission) | **POST** /vendors/onboarding/verification/commission |
 [*VendorOnboardingApi*](doc/VendorOnboardingApi.md) | [**activateVendorStore**](doc/VendorOnboardingApi.md#activatevendorstore) | **POST** /vendors/onboarding/activation |
+[*VendorOnboardingApi*](doc/VendorOnboardingApi.md) | [**autocompleteVendorAddress**](doc/VendorOnboardingApi.md#autocompletevendoraddress) | **POST** /vendors/onboarding/address/autocomplete |
 [*VendorOnboardingApi*](doc/VendorOnboardingApi.md) | [**changeVendorStaffDisputes**](doc/VendorOnboardingApi.md#changevendorstaffdisputes) | **PATCH** /vendors/account/staff-disputes |
 [*VendorOnboardingApi*](doc/VendorOnboardingApi.md) | [**completeVendorSetup**](doc/VendorOnboardingApi.md#completevendorsetup) | **POST** /vendors/onboarding/setup/complete |
 [*VendorOnboardingApi*](doc/VendorOnboardingApi.md) | [**confirmVendorStoreEmailVerification**](doc/VendorOnboardingApi.md#confirmvendorstoreemailverification) | **POST** /vendors/onboarding/store-email/confirm |
@@ -579,9 +581,11 @@ Class | Method | HTTP request | Description
 [*VendorOnboardingApi*](doc/VendorOnboardingApi.md) | [**getVendorOnboarding**](doc/VendorOnboardingApi.md#getvendoronboarding) | **GET** /vendors/onboarding |
 [*VendorOnboardingApi*](doc/VendorOnboardingApi.md) | [**getVendorPrivateFileUrl**](doc/VendorOnboardingApi.md#getvendorprivatefileurl) | **GET** /vendors/onboarding/files/{fileId} |
 [*VendorOnboardingApi*](doc/VendorOnboardingApi.md) | [**getVendorTeamPerformance**](doc/VendorOnboardingApi.md#getvendorteamperformance) | **GET** /vendors/account/activity/performance |
+[*VendorOnboardingApi*](doc/VendorOnboardingApi.md) | [**getVendorVerificationPrivateDraft**](doc/VendorOnboardingApi.md#getvendorverificationprivatedraft) | **GET** /vendors/onboarding/verification/private-draft |
 [*VendorOnboardingApi*](doc/VendorOnboardingApi.md) | [**inviteVendorTeamMember**](doc/VendorOnboardingApi.md#invitevendorteammember) | **POST** /vendors/account/invitations |
 [*VendorOnboardingApi*](doc/VendorOnboardingApi.md) | [**listVendorTeamActivity**](doc/VendorOnboardingApi.md#listvendorteamactivity) | **GET** /vendors/account/activity |
 [*VendorOnboardingApi*](doc/VendorOnboardingApi.md) | [**listVendorTeamInvitations**](doc/VendorOnboardingApi.md#listvendorteaminvitations) | **GET** /vendors/account/invitations |
+[*VendorOnboardingApi*](doc/VendorOnboardingApi.md) | [**locateVendorAddressPlace**](doc/VendorOnboardingApi.md#locatevendoraddressplace) | **POST** /vendors/onboarding/address/place |
 [*VendorOnboardingApi*](doc/VendorOnboardingApi.md) | [**previewVendorRequirements**](doc/VendorOnboardingApi.md#previewvendorrequirements) | **GET** /vendors/onboarding/requirements |
 [*VendorOnboardingApi*](doc/VendorOnboardingApi.md) | [**receiveXenditAccountVerificationWebhook**](doc/VendorOnboardingApi.md#receivexenditaccountverificationwebhook) | **POST** /webhooks/xendit/account-verification |
 [*VendorOnboardingApi*](doc/VendorOnboardingApi.md) | [**reconcileVendorPaymentConnection**](doc/VendorOnboardingApi.md#reconcilevendorpaymentconnection) | **POST** /vendors/onboarding/payment-connection/reconcile |
@@ -662,6 +666,9 @@ Class | Method | HTTP request | Description
  - [AdminAnalyticsRow](doc/AdminAnalyticsRow.md)
  - [AdminCancellationRequestListEnvelope](doc/AdminCancellationRequestListEnvelope.md)
  - [AdminCancellationRequestRow](doc/AdminCancellationRequestRow.md)
+ - [AdminCommissionBillingMonth](doc/AdminCommissionBillingMonth.md)
+ - [AdminCommissionBillingReport](doc/AdminCommissionBillingReport.md)
+ - [AdminCommissionBillingReportEnvelope](doc/AdminCommissionBillingReportEnvelope.md)
  - [AdminDashboardActivityPoint](doc/AdminDashboardActivityPoint.md)
  - [AdminDashboardAreaSegment](doc/AdminDashboardAreaSegment.md)
  - [AdminDashboardAreas](doc/AdminDashboardAreas.md)
@@ -710,6 +717,8 @@ Class | Method | HTTP request | Description
  - [AdminScoreRow](doc/AdminScoreRow.md)
  - [AdminVendorVerificationDecision](doc/AdminVendorVerificationDecision.md)
  - [AdminVendorVerificationDetail](doc/AdminVendorVerificationDetail.md)
+ - [AdminVendorVerificationDetailDocumentsInner](doc/AdminVendorVerificationDetailDocumentsInner.md)
+ - [AdminVendorVerificationDetailDocumentsInnerOcrFields](doc/AdminVendorVerificationDetailDocumentsInnerOcrFields.md)
  - [AdminVendorVerificationDetailEnvelope](doc/AdminVendorVerificationDetailEnvelope.md)
  - [AdminVendorVerificationQueueEnvelope](doc/AdminVendorVerificationQueueEnvelope.md)
  - [AdminVendorVerificationQueueItem](doc/AdminVendorVerificationQueueItem.md)
@@ -1668,6 +1677,8 @@ Class | Method | HTTP request | Description
  - [VendorActivationSnapshot](doc/VendorActivationSnapshot.md)
  - [VendorAddressGeocode](doc/VendorAddressGeocode.md)
  - [VendorAddressGeocodeEnvelope](doc/VendorAddressGeocodeEnvelope.md)
+ - [VendorAddressPlaceEnvelope](doc/VendorAddressPlaceEnvelope.md)
+ - [VendorAddressPlaceRequest](doc/VendorAddressPlaceRequest.md)
  - [VendorAddressSelection](doc/VendorAddressSelection.md)
  - [VendorAnalyticsPoint](doc/VendorAnalyticsPoint.md)
  - [VendorAnalyticsRow](doc/VendorAnalyticsRow.md)
@@ -1839,6 +1850,8 @@ Class | Method | HTTP request | Description
  - [VendorVerificationDraftLegalIdentity](doc/VendorVerificationDraftLegalIdentity.md)
  - [VendorVerificationDraftRepresentative](doc/VendorVerificationDraftRepresentative.md)
  - [VendorVerificationDraftTaxProfile](doc/VendorVerificationDraftTaxProfile.md)
+ - [VendorVerificationPrivateDraft](doc/VendorVerificationPrivateDraft.md)
+ - [VendorVerificationPrivateDraftEnvelope](doc/VendorVerificationPrivateDraftEnvelope.md)
  - [VendorVerificationSubmit](doc/VendorVerificationSubmit.md)
  - [VendorWebhookEnvelope](doc/VendorWebhookEnvelope.md)
  - [VendorWorkstreams](doc/VendorWorkstreams.md)

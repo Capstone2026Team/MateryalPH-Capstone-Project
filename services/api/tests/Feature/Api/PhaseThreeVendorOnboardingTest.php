@@ -7,11 +7,14 @@ namespace Tests\Feature\Api;
 use App\Domain\Authorization\AccountAccess;
 use App\Domain\Finance\CommissionPolicyService;
 use App\Domain\Finance\CommissionTermsTemplate;
+use App\Domain\Geography\GeographyProviderUnavailable;
+use App\Domain\Geography\PlacesProvider;
 use App\Domain\Identity\AuthenticationException;
 use App\Domain\Identity\OtpCodeGenerator;
 use App\Domain\Identity\ProfilePhotoScanner;
 use App\Domain\Identity\TokenSessionService;
 use App\Domain\Vendors\AddressGeocoder;
+use App\Domain\Vendors\AddressProviderUnavailable;
 use App\Domain\Vendors\BusinessEvidenceTextExtractor;
 use App\Domain\Vendors\ConfirmedDeliverySnapshot;
 use App\Domain\Vendors\DeliveryRecommendationService;
@@ -60,14 +63,19 @@ final class PhaseThreeVendorOnboardingTest extends TestCase
         $this->signInVendor($owner);
         $fileId = $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => 'bir_cor', 'file' => UploadedFile::fake()->image('sample-cor.png')])->assertCreated()->json('data.id');
         $idFile = $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => 'identity_evidence', 'file' => UploadedFile::fake()->image('sample-id.png')])->assertCreated()->json('data.id');
+        $profile = DB::table('vendor_tax_profiles')->where('vendor_organization_id', $organization->id);
+        $originalProfile = $profile->sole();
+        $versions = DB::table('vendor_tax_profile_versions')->where('vendor_tax_profile_id', $originalProfile->id);
+        $originalVersionCount = $versions->count();
         $this->mock(BusinessEvidenceTextExtractor::class)->shouldReceive('extract')->once()->withArgs(
             fn (string $path, string $contentType, string $requirement): bool => is_file($path) && $contentType === 'image/png' && $requirement === 'bir_cor',
-        )->andReturn(['status' => 'EXTRACTED', 'confidence' => null, 'suggestions' => ['vat_category' => 'VAT']]);
+        )->andReturn(['status' => 'EXTRACTED', 'confidence' => 0.9, 'suggestions' => ['vat_category' => 'VAT', 'tin' => '123-456-789-000']]);
         $url = '/api/v1/vendors/onboarding/documents/'.$fileId.'/extract-business-evidence';
         $this->postJson($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonPath('data.requirement_key', 'bir_cor')->assertJsonPath('data.suggestions.vat_category', 'VAT')
             ->assertJsonMissingPath('data.text');
-        $this->assertDatabaseMissing('vendor_tax_profiles', ['vendor_organization_id' => $organization->id]);
+        self::assertSame((array) $originalProfile, (array) $profile->sole());
+        self::assertSame($originalVersionCount, $versions->count());
         $this->postJson('/api/v1/vendors/onboarding/documents/'.$idFile.'/extract-business-evidence')->assertNotFound();
         DB::table('files')->where('id', $fileId)->update(['scan_state' => 'PENDING']);
         $this->postJson($url)->assertNotFound();
@@ -85,24 +93,64 @@ final class PhaseThreeVendorOnboardingTest extends TestCase
         [$organization, $owner] = $this->vendorFixture('OWNER');
         $this->signInVendor($owner);
         $fileId = $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => 'identity_evidence', 'file' => UploadedFile::fake()->image('sample-id.png')])->assertCreated()->json('data.id');
-        $this->mock(IdentityTextExtractor::class)->shouldReceive('extract')->once()->andReturn([
+        $this->mock(IdentityTextExtractor::class)->shouldReceive('extract')->twice()->andReturn([
             'status' => 'EXTRACTED', 'confidence' => 0.9, 'suggestions' => ['surname' => 'SAMPLE', 'first_name' => 'PERSON', 'id_number' => 'DEMO-1234'],
         ]);
         $url = '/api/v1/vendors/onboarding/documents/'.$fileId.'/extract-identity';
-        $this->postJson($url, ['id_type' => 'NATIONAL_ID'])->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+        $this->postJson($url, ['id_type' => 'NATIONAL_ID'])->assertConflict()->assertJsonPath('errors.0.code', 'VERIFICATION_ID_BACK_REQUIRED');
+        $back = $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => 'identity_back_evidence', 'file' => UploadedFile::fake()->image('back.png')])->assertCreated()->json('data.id');
+        DB::table('files')->where('id', $back)->update(['scan_state' => 'PENDING']);
+        $this->postJson($url, ['id_type' => 'NATIONAL_ID'])->assertConflict()->assertJsonPath('errors.0.code', 'VERIFICATION_ID_BACK_REQUIRED');
+        DB::table('files')->where('id', $back)->update(['scan_state' => 'CLEAN']);
+        $first = $this->postJson($url, ['id_type' => 'NATIONAL_ID'])->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonPath('data.suggestions.id_number', 'DEMO-1234')->assertJsonPath('data.source', 'OCR');
-        $this->postJson($url, ['id_type' => 'NATIONAL_ID'])->assertOk();
+        $second = $this->postJson($url, ['id_type' => 'NATIONAL_ID'])->assertOk();
+        self::assertNotSame($first->json('data.id'), $second->json('data.id'));
         self::assertNull($organization->refresh()->identity_id_number_encrypted);
-        $record = DB::table('vendor_identity_extractions')->where('file_id', $fileId)->sole();
+        $record = DB::table('vendor_identity_extractions')->where('id', $first->json('data.id'))->sole();
         self::assertStringNotContainsString('DEMO-1234', $record->suggestions_encrypted);
         self::assertStringContainsString('DEMO-1234', Crypt::decryptString($record->suggestions_encrypted));
-        self::assertSame(1, DB::table('vendor_identity_extractions')->where('file_id', $fileId)->count());
+        self::assertSame(2, DB::table('vendor_identity_extractions')->where('file_id', $fileId)->count());
         $audit = DB::table('audit_logs')->where('action', 'VENDOR_IDENTITY_EXTRACTED')->get()->toJson();
         self::assertStringNotContainsString('DEMO-1234', $audit);
         self::assertStringNotContainsString('PERSON', $audit);
         $this->deleteJson('/api/v1/vendors/onboarding/documents/pending/identity_evidence')->assertOk();
         $this->postJson($url, ['id_type' => 'NATIONAL_ID'])->assertNotFound();
         $this->assertDatabaseHas('vendor_identity_extractions', ['id' => $record->id]);
+    }
+
+    public function test_id_ocr_uses_passport_data_page_without_a_back_and_rejects_a_stale_type(): void
+    {
+        [$organization, $owner] = $this->vendorFixture('OWNER');
+        $this->signInVendor($owner);
+        $this->patchJson('/api/v1/vendors/onboarding/verification', [
+            'lock_version' => $organization->refresh()->lock_version,
+            'form_state' => json_encode(['identity_id_type' => ['PASSPORT']], JSON_THROW_ON_ERROR),
+        ])->assertOk();
+        $file = $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => 'identity_evidence', 'file' => UploadedFile::fake()->image('passport.png')])->assertCreated()->json('data.id');
+        $this->mock(IdentityTextExtractor::class)->shouldReceive('extract')->once()->andReturn(['status' => 'EXTRACTED', 'confidence' => 0.9, 'suggestions' => ['id_number' => 'P1234567A', 'surname' => 'SAMPLE', 'first_name' => 'PERSON']]);
+        $url = '/api/v1/vendors/onboarding/documents/'.$file.'/extract-identity';
+        $this->postJson($url, ['id_type' => 'NATIONAL_ID'])->assertConflict()->assertJsonPath('errors.0.code', 'VERIFICATION_ID_EVIDENCE_CHANGED');
+        $this->postJson($url, ['id_type' => 'PASSPORT'])->assertOk()->assertJsonPath('data.suggestions.id_number', 'P1234567A');
+    }
+
+    public function test_id_ocr_discards_a_result_if_the_back_changes_during_extraction(): void
+    {
+        [$organization, $owner] = $this->vendorFixture('OWNER');
+        $this->signInVendor($owner);
+        $upload = '/api/v1/vendors/onboarding/documents';
+        $front = $this->post($upload, ['requirement_key' => 'representative_identity', 'file' => UploadedFile::fake()->image('front.png')])->assertCreated()->json('data.id');
+        $replacement = $this->post($upload, ['requirement_key' => 'representative_identity_back', 'file' => UploadedFile::fake()->image('replacement.png')])->assertCreated()->json('data.id');
+        DB::table('vendor_pending_documents')->where('file_id', $replacement)->update(['requirement_key' => 'identity_back_evidence']);
+        $this->post($upload, ['requirement_key' => 'representative_identity_back', 'file' => UploadedFile::fake()->image('back.png')])->assertCreated();
+        $this->mock(IdentityTextExtractor::class)->shouldReceive('extract')->once()->andReturnUsing(function () use ($organization, $replacement): array {
+            DB::table('vendor_pending_documents')->where('file_id', $replacement)->delete();
+            DB::table('vendor_pending_documents')->where('vendor_organization_id', $organization->id)->where('requirement_key', 'representative_identity_back')->update(['file_id' => $replacement]);
+
+            return ['status' => 'EXTRACTED', 'confidence' => null, 'suggestions' => ['id_number' => 'DEMO-1234']];
+        });
+        $this->postJson($upload.'/'.$front.'/extract-identity', ['id_type' => 'NATIONAL_ID'])->assertConflict()->assertJsonPath('errors.0.code', 'VERIFICATION_ID_EVIDENCE_CHANGED');
+        $this->assertDatabaseMissing('vendor_identity_extractions', ['file_id' => $front]);
     }
 
     public function test_id_ocr_rejects_foreign_unsafe_non_id_files_and_unsupported_types(): void
@@ -125,6 +173,86 @@ final class PhaseThreeVendorOnboardingTest extends TestCase
         $this->signInVendor($owner);
         $registration = $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => 'business_registration', 'file' => UploadedFile::fake()->image('registration.png')])->assertCreated()->json('data.id');
         $this->postJson('/api/v1/vendors/onboarding/documents/'.$registration.'/extract-identity', ['id_type' => 'NATIONAL_ID'])->assertNotFound();
+        foreach (['identity_back_evidence', 'representative_identity_back'] as $key) {
+            $back = $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => $key, 'file' => UploadedFile::fake()->image('back.png')])->assertCreated()->json('data.id');
+            $this->postJson('/api/v1/vendors/onboarding/documents/'.$back.'/extract-identity', ['id_type' => 'NATIONAL_ID'])->assertNotFound();
+        }
+    }
+
+    public function test_private_verification_draft_restores_only_own_saved_draft_numbers(): void
+    {
+        [$organization, $owner] = $this->vendorFixture('OWNER');
+        $this->signInVendor($owner);
+        $url = '/api/v1/vendors/onboarding/verification/private-draft';
+        $state = [
+            'identity_id_type' => ['NATIONAL_ID'], 'identity_id_number' => ['DEMO-1234'],
+            'representative_id_type' => ['PASSPORT'], 'representative_id_number' => ['DEMO-5678'],
+            'tin' => ['123-456-789-000'], 'store_name' => ['Sample Store'],
+        ];
+        $this->patchJson('/api/v1/vendors/onboarding/verification', [
+            'lock_version' => $organization->refresh()->lock_version, 'form_state' => json_encode($state, JSON_THROW_ON_ERROR),
+        ])->assertOk()->assertJsonPath('data.verification.form_state.saved_private_fields', ['tin', 'identity_id_number', 'representative_id_number'])
+            ->assertJsonMissingPath('data.verification.form_state.identity_id_number')->assertJsonMissingPath('data.verification.form_state.tin');
+        $file = UploadedFile::fake()->image('front.png');
+        $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => 'identity_evidence', 'file' => $file])->assertCreated();
+        $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => 'identity_back_evidence', 'file' => UploadedFile::fake()->image('back.png')])->assertCreated();
+        $this->getJson($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertJsonPath('data', [
+            'tin' => '123-456-789-000', 'identity_id_number' => 'DEMO-1234', 'representative_id_number' => 'DEMO-5678',
+        ]);
+        $audit = DB::table('audit_logs')->where('action', 'VENDOR_VERIFICATION_PRIVATE_DRAFT_VIEWED')->get()->toJson();
+        self::assertStringContainsString('identity_id_number', $audit);
+        self::assertStringNotContainsString('DEMO-1234', $audit);
+        self::assertStringNotContainsString('123-456-789-000', $audit);
+
+        $this->deleteJson('/api/v1/vendors/onboarding/documents/pending/identity_back_evidence')->assertOk()
+            ->assertJsonPath('data.verification.pending_documents', [])->assertJsonPath('data.verification.form_state.identity_id_type', ['NATIONAL_ID']);
+        $this->getJson($url)->assertOk()->assertJsonMissingPath('data.identity_id_number')->assertJsonPath('data.tin', '123-456-789-000');
+
+        $state['identity_id_type'] = ['PASSPORT'];
+        $state['identity_id_number'] = [''];
+        $this->patchJson('/api/v1/vendors/onboarding/verification', [
+            'lock_version' => $organization->refresh()->lock_version, 'form_state' => json_encode($state, JSON_THROW_ON_ERROR),
+        ])->assertOk();
+        $this->getJson($url)->assertOk()->assertJsonMissingPath('data.identity_id_number');
+        DB::table('vendor_organizations')->where('id', $organization->id)->update(['store_verification_status' => 'PENDING_VERIFICATION']);
+        $this->getJson($url)->assertOk()->assertJsonMissingPath('data.tin');
+
+        [, $staff] = $this->vendorFixture('STORE_STAFF', $organization);
+        $this->signInVendor($staff);
+        $this->getJson($url)->assertForbidden();
+        [, $otherOwner] = $this->vendorFixture('OWNER');
+        $this->signInVendor($otherOwner);
+        $this->getJson($url)->assertOk()->assertJsonMissingPath('data.tin')->assertJsonMissingPath('data.representative_id_number');
+    }
+
+    public function test_verification_resets_clear_fields_and_pending_evidence_and_reject_stale_uploads(): void
+    {
+        [$organization, $owner] = $this->vendorFixture('OWNER');
+        $this->signInVendor($owner);
+        $draftUrl = '/api/v1/vendors/onboarding/verification';
+        $documentUrl = '/api/v1/vendors/onboarding/documents';
+        $state = ['business_type' => ['CORPORATION'], 'store_name' => ['Sample Store'], 'legal_business_name' => ['Sample Corp'],
+            'representative_name' => ['Sample Representative'], 'representative_id_type' => ['NATIONAL_ID'], 'representative_id_number' => ['DEMO-1234'],
+            'tin' => ['123-456-789-000'], 'vat_category' => ['VAT'], 'bir_cor_reference' => ['SAMPLE-2303'], 'store_phone' => ['+639171234567'], 'supplier_type' => ['RETAIL_HARDWARE_STORE']];
+        $this->patchJson($draftUrl, ['lock_version' => $organization->refresh()->lock_version, 'form_state' => json_encode($state, JSON_THROW_ON_ERROR)])->assertOk();
+        foreach (['representative_identity', 'representative_identity_back', 'bir_cor', 'business_registration'] as $key) {
+            $this->post($documentUrl, ['requirement_key' => $key, 'file' => UploadedFile::fake()->image($key.'.png'), 'draft_lock_version' => 1])->assertCreated();
+        }
+        $state['representative_id_type'] = ['PASSPORT'];
+        $this->patchJson($draftUrl, ['lock_version' => $organization->refresh()->lock_version, 'draft_lock_version' => 1, 'form_state' => json_encode($state, JSON_THROW_ON_ERROR), 'remove_pending_document_keys' => ['bir_cor']])->assertOk()
+            ->assertJsonCount(1, 'data.verification.pending_documents')->assertJsonPath('data.verification.pending_documents.0.requirement_key', 'business_registration')
+            ->assertJsonPath('data.verification.form_state.representative_id_type', ['PASSPORT'])->assertJsonPath('data.verification.form_state.representative_name', [''])
+            ->assertJsonPath('data.verification.form_state.vat_category', [''])->assertJsonMissingPath('data.verification.form_state.saved_private_fields');
+        $this->post($documentUrl, ['requirement_key' => 'representative_identity', 'file' => UploadedFile::fake()->image('stale.png'), 'draft_lock_version' => 1])
+            ->assertConflict()->assertJsonPath('errors.0.code', 'STALE_VERSION');
+        $state['business_type'] = ['SOLE_PROPRIETORSHIP'];
+        $this->patchJson($draftUrl, ['lock_version' => $organization->refresh()->lock_version, 'draft_lock_version' => 2, 'form_state' => json_encode($state, JSON_THROW_ON_ERROR)])->assertOk()
+            ->assertJsonPath('data.verification.pending_documents', [])->assertJsonCount(8, 'data.verification.form_state.reset_evidence_keys')
+            ->assertJsonPath('data.verification.form_state.store_name', [''])->assertJsonPath('data.verification.form_state.legal_business_name', [''])
+            ->assertJsonPath('data.verification.form_state.representative_id_type', [''])->assertJsonPath('data.verification.form_state.bir_cor_reference', [''])
+            ->assertJsonPath('data.verification.form_state.store_phone', ['+639171234567'])->assertJsonPath('data.verification.form_state.supplier_type', ['RETAIL_HARDWARE_STORE']);
+        $this->getJson($draftUrl.'/private-draft')->assertOk()->assertJsonMissingPath('data.tin')->assertJsonMissingPath('data.representative_id_number');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'VENDOR_VERIFICATION_EVIDENCE_RESET']);
     }
 
     public function test_vacation_mode_is_audited_versioned_and_preserves_store_hours(): void
@@ -698,6 +826,45 @@ final class PhaseThreeVendorOnboardingTest extends TestCase
         ], ['Idempotency-Key' => $key])->assertConflict()->assertJsonPath('errors.0.code', 'IDEMPOTENCY_CONFLICT');
     }
 
+    public function test_submission_requires_readable_current_scans_and_matching_declared_fields(): void
+    {
+        [$organization, $owner] = $this->vendorFixture('OWNER');
+        $this->signInVendor($owner);
+        $this->saveVerificationDraft($organization, false);
+        $fileId = $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => 'bir_cor', 'file' => $this->pdf('new-cor.pdf')])->assertCreated()->json('data.id');
+        $submit = fn (array $draft = []) => $this->postJson('/api/v1/vendors/onboarding/verification/submit', [
+            'lock_version' => $organization->refresh()->lock_version, 'privacy_acknowledged' => true, 'draft' => $draft,
+        ], ['Idempotency-Key' => (string) Str::uuid7()]);
+        $submit()->assertUnprocessable()->assertJsonPath('errors.0.code', 'VERIFICATION_DOCUMENT_UNREADABLE');
+        $this->mock(BusinessEvidenceTextExtractor::class)->shouldReceive('extract')->twice()->andReturn(
+            ['status' => 'EXTRACTED', 'confidence' => 0.9, 'suggestions' => ['vat_category' => 'VAT']],
+            ['status' => 'EXTRACTED', 'confidence' => 0.9, 'suggestions' => ['tin' => '123-456-789-00000', 'issue_date' => '2026-04-09']],
+        );
+        $scan = '/api/v1/vendors/onboarding/documents/'.$fileId.'/extract-business-evidence';
+        $this->postJson($scan)->assertOk()->assertJsonPath('data.status', 'FAILED');
+        $submit()->assertUnprocessable()->assertJsonPath('errors.0.code', 'VERIFICATION_DOCUMENT_UNREADABLE');
+        $this->postJson($scan)->assertOk()->assertJsonPath('data.status', 'EXTRACTED')->assertJsonMissingPath('data.suggestions.vat_category')
+            ->assertJsonMissingPath('data.suggestions.issue_date');
+        $submit(['tax_profile' => ['tin' => '98765432100000']])->assertUnprocessable()->assertJsonPath('errors.0.code', 'VERIFICATION_DOCUMENT_MISMATCH')
+            ->assertJsonPath('errors.0.details.blockers.0.key', 'tin');
+        $submit(['representative' => ['full_name' => 'Phase Three Owner', 'id_number' => 'P7654321A']])->assertUnprocessable()
+            ->assertJsonPath('errors.0.code', 'VERIFICATION_DOCUMENT_MISMATCH')->assertJsonPath('errors.0.details.blockers.0.key', 'representative_id_number');
+        $this->assertDatabaseCount('vendor_document_versions', 0);
+        $submit()->assertAccepted();
+        $scanId = DB::table('vendor_business_evidence_extractions')->where('file_id', $fileId)->where('status', 'EXTRACTED')->value('id');
+        $this->assertDatabaseHas('vendor_document_versions', ['file_id' => $fileId, 'business_extraction_id' => $scanId]);
+        $case = '/api/v1/admin/vendor-verification/'.$organization->id;
+        $this->signInAdmin($this->adminFixture('ADMIN_VENDOR_VERIFICATION'));
+        $documents = $this->getJson($case)->assertOk()->assertJsonFragment(['tin_last4' => '0000'])->assertJsonFragment(['first_name' => 'Phase Three'])
+            ->assertJsonFragment(['issue_date' => '2026-04-09'])
+            ->assertJsonMissing(['tin' => '123-456-789-00000'])->json('data.documents');
+        self::assertNull(collect($documents)->firstWhere('requirement_key', 'lgu_permit')['ocr_fields']);
+        DB::table('role_permissions')->where('platform_role_id', DB::table('platform_roles')->where('code', 'ADMIN_VENDOR_VERIFICATION')->value('id'))
+            ->where('permission_id', DB::table('permissions')->where('code', 'vendor_verification.view_private_documents')->value('id'))->delete();
+        $documents = $this->getJson($case)->assertOk()->json('data.documents');
+        self::assertSame([null], array_values(array_unique(array_column($documents, 'ocr_fields'))));
+    }
+
     public function test_successful_submission_replay_does_not_revalidate_an_expired_map_draft(): void
     {
         [$organization, $owner] = $this->vendorFixture('OWNER');
@@ -872,10 +1039,13 @@ final class PhaseThreeVendorOnboardingTest extends TestCase
         ], ['Idempotency-Key' => (string) Str::uuid7()])
             ->assertUnprocessable();
 
+        $expiresOn = now()->addYears(5)->toDateString();
         $response = $this->postJson('/api/v1/admin/vendor-verification/'.$organization->getKey().'/requirements/business_registration/decision', [
             'decision' => 'APPROVED',
             'lock_version' => DB::table('vendor_onboarding_steps')->where('vendor_organization_id', $organization->getKey())->where('requirement_key', 'business_registration')->value('lock_version'),
-            'expiration_kind' => 'NO_EXPIRATION',
+            'expiration_kind' => 'DATE',
+            'verified_issue_date' => now()->toDateString(),
+            'verified_expiration_date' => $expiresOn,
             'evidence_source' => 'TEST_UPLOAD',
             'remarks' => 'Evidence matched the submitted requirement.',
         ], ['Idempotency-Key' => (string) Str::uuid7()])->assertOk();
@@ -887,6 +1057,12 @@ final class PhaseThreeVendorOnboardingTest extends TestCase
             'evidence_source' => 'TEST_UPLOAD',
         ]);
         self::assertSame(1, DB::table('business_document_reviews')->where('business_document_version_id', $versionId)->count());
+
+        $this->signInVendor($owner);
+        $this->getJson('/api/v1/vendors/onboarding')->assertOk()->assertJsonFragment([
+            'expiration_kind' => 'DATE',
+            'verified_expiration_date' => $expiresOn,
+        ]);
     }
 
     public function test_same_second_document_reviews_preserve_history_latest_metadata_and_idempotency(): void
@@ -1805,6 +1981,42 @@ final class PhaseThreeVendorOnboardingTest extends TestCase
         $this->getJson('/api/v1/admin/vendor-verification?submitted_from=2026-09-18&submitted_to=2026-09-17')->assertUnprocessable();
     }
 
+    public function test_verification_queue_includes_older_approvals_and_keeps_each_vendors_queue_summary(): void
+    {
+        $approved = ['store_verification_status' => 'APPROVED', 'store_activation_status' => 'ACTIVE'];
+        [$store] = $this->vendorFixture('OWNER', organizationValues: $approved);
+        [$importedStore] = $this->vendorFixture('OWNER', organizationValues: $approved);
+        $submitted = '2026-09-17 12:00:00+00';
+        foreach ([
+            ['STORE_VERIFICATION', 'business_type', 'REQUIRED', 'APPROVED'],
+            ['STORE_VERIFICATION', 'commission_terms', 'REQUIRED', 'APPROVED'],
+            ['STORE_SETUP', 'public_store_profile', 'OPTIONAL', 'PENDING_VERIFICATION'],
+        ] as [$section, $key, $level, $status]) {
+            DB::table('vendor_onboarding_requirements')->insert([
+                'id' => (string) Str::uuid7(), 'vendor_organization_id' => $store->id, 'section' => $section,
+                'requirement_key' => $key, 'level' => $level, 'status' => $status, 'submitted_at' => $submitted,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        DB::table('vendor_payment_accounts')->insert([
+            'id' => (string) Str::uuid7(), 'vendor_organization_id' => $store->id, 'connection_status' => 'CONNECTED_TEST',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $this->signInAdmin($this->adminFixture('ADMIN_VENDOR_VERIFICATION'));
+        $queue = '/api/v1/admin/vendor-verification?status=APPROVED&activation=ACTIVE';
+        $this->getJson($queue)->assertOk()->assertJsonPath('meta.status_counts.APPROVED', 2)
+            ->assertJsonPath('meta.total', 2)->assertJsonPath('data.0.id', $store->id)
+            ->assertJsonPath('data.0.progress', ['complete' => 1, 'total' => 1])
+            ->assertJsonPath('data.0.pending_requirements', 1)->assertJsonPath('data.0.oldest_pending_at', $submitted)
+            ->assertJsonPath('data.0.provider_status', 'CONNECTED_TEST')
+            ->assertJsonPath('data.1.id', $importedStore->id)->assertJsonPath('data.1.submitted_at', null)
+            ->assertJsonPath('data.1.progress', ['complete' => 0, 'total' => 0])
+            ->assertJsonPath('data.1.pending_requirements', 0)->assertJsonPath('data.1.provider_status', 'NOT_STARTED');
+        $this->getJson($queue.'&submitted_from=2026-11-01')->assertOk()
+            ->assertJsonCount(0, 'data')->assertJsonPath('meta.status_counts.APPROVED', 0);
+    }
+
     public function test_region_directory_uses_current_hierarchy_and_excludes_future_versions(): void
     {
         $current = (string) Str::uuid7();
@@ -1921,6 +2133,34 @@ final class PhaseThreeVendorOnboardingTest extends TestCase
         foreach (['head_office' => true, 'branch_code' => '000', 'branch_code_length' => 3] as $key => $value) {
             $this->patchJson('/api/v1/vendors/onboarding/verification', ['lock_version' => $organization->refresh()->lock_version, 'tax_profile' => [$key => $value]])->assertUnprocessable();
         }
+    }
+
+    public function test_public_name_is_shared_by_verification_and_setup(): void
+    {
+        [$organization, $owner] = $this->vendorFixture('OWNER');
+        $this->signInVendor($owner);
+        $this->patchJson('/api/v1/vendors/onboarding/verification', [
+            'lock_version' => $organization->lock_version,
+            'form_state' => json_encode(['store_name' => ['Verification Supply']], JSON_THROW_ON_ERROR),
+        ])->assertOk()->assertJsonPath('data.organization.store_name', 'Verification Supply');
+
+        $setupVersion = $organization->refresh()->lock_version;
+        $this->patchJson('/api/v1/vendors/onboarding/setup', [
+            'organization_lock_version' => $setupVersion,
+            'public_store_name' => 'Setup Supply',
+        ])->assertOk()
+            ->assertJsonPath('data.organization.store_name', 'Setup Supply')
+            ->assertJsonPath('data.verification.form_state.store_name', ['Setup Supply']);
+
+        $this->patchJson('/api/v1/vendors/onboarding/verification', [
+            'lock_version' => $setupVersion,
+            'form_state' => json_encode(['store_name' => ['Stale Supply']], JSON_THROW_ON_ERROR),
+        ])->assertConflict();
+
+        $this->patchJson('/api/v1/vendors/onboarding/verification', [
+            'lock_version' => $organization->refresh()->lock_version,
+            'form_state' => json_encode(['store_name' => ['Renamed Supply']], JSON_THROW_ON_ERROR),
+        ])->assertOk()->assertJsonPath('data.setup.profile.public_store_name', 'Renamed Supply');
     }
 
     public function test_public_name_and_unchanged_draft_preserve_unrelated_approvals(): void
@@ -2144,8 +2384,52 @@ final class PhaseThreeVendorOnboardingTest extends TestCase
         [, $staff] = $this->vendorFixture('STORE_STAFF');
         $this->signInVendor($staff);
         $this->getJson('/api/v1/vendors/onboarding/address/areas?level=PROVINCE')->assertForbidden();
+        $session = (string) Str::uuid();
+        $this->postJson('/api/v1/vendors/onboarding/address/autocomplete', ['query' => 'Sample', 'session_token' => $session])->assertForbidden();
+        $this->postJson('/api/v1/vendors/onboarding/address/place', ['place_id' => 'test-place-id', 'session_token' => $session])->assertForbidden();
         $this->postJson('/api/v1/vendors/onboarding/address/pin', ['latitude' => 14.6, 'longitude' => 121])->assertForbidden();
         $this->postJson('/api/v1/vendors/onboarding/address/resolve', ['province' => 'Metro Manila', 'city_municipality' => 'Quezon City', 'barangay' => 'Alicia'])->assertForbidden();
+    }
+
+    public function test_places_suggestions_and_map_preview_do_not_save_an_address(): void
+    {
+        [$organization, $owner] = $this->vendorFixture('OWNER');
+        $this->signInVendor($owner);
+        $session = (string) Str::uuid();
+        $this->mock(PlacesProvider::class, function ($places) use ($session): void {
+            $places->shouldReceive('autocomplete')->once()->with('Hardware Quezon City', $session)->andReturn([
+                ['place_id' => 'test-place-id', 'title' => 'Test Hardware', 'subtitle' => 'Quezon City'],
+            ]);
+            $places->shouldReceive('autocomplete')->once()->with('Offline', $session)->andThrow(new GeographyProviderUnavailable('TIMEOUT'));
+            $places->shouldReceive('locate')->once()->with('test-place-id', $session)->andReturn(['latitude' => 14.65, 'longitude' => 121.02, 'formatted_address' => 'Test address']);
+            $places->shouldReceive('locate')->once()->with('missing-place-id', $session)->andReturnNull();
+        });
+
+        $this->postJson('/api/v1/vendors/onboarding/address/autocomplete', ['query' => 'Hardware Quezon City', 'session_token' => $session])
+            ->assertOk()->assertJsonPath('data.0.place_id', 'test-place-id');
+        $this->postJson('/api/v1/vendors/onboarding/address/place', ['place_id' => 'test-place-id', 'session_token' => $session])
+            ->assertOk()->assertJsonPath('data.latitude', 14.65)->assertJsonMissingPath('data.resolution_token');
+        $this->postJson('/api/v1/vendors/onboarding/address/place', ['place_id' => 'missing-place-id', 'session_token' => $session])
+            ->assertUnprocessable()->assertJsonPath('errors.0.code', 'ADDRESS_NOT_LOCATED');
+        $this->postJson('/api/v1/vendors/onboarding/address/autocomplete', ['query' => 'Offline', 'session_token' => $session])
+            ->assertServiceUnavailable()->assertJsonPath('errors.0.code', 'PLACES_UNAVAILABLE');
+        $this->assertDatabaseMissing('addresses', ['owner_id' => $organization->id]);
+    }
+
+    public function test_pin_lookup_distinguishes_missing_address_from_provider_failure(): void
+    {
+        [, $owner] = $this->vendorFixture('OWNER');
+        $this->signInVendor($owner);
+        $this->mock(AddressGeocoder::class, function ($geocoder): void {
+            $geocoder->shouldReceive('reverse')->once()->with(14.65, 121.02)->andReturnNull();
+            $geocoder->shouldReceive('reverse')->once()->with(14.66, 121.03)->andThrow(new AddressProviderUnavailable);
+        });
+        $this->postJson('/api/v1/vendors/onboarding/address/pin', ['latitude' => 14.65, 'longitude' => 121.02])
+            ->assertUnprocessable()->assertJsonPath('errors.0.code', 'ADDRESS_NOT_LOCATED');
+        $this->postJson('/api/v1/vendors/onboarding/address/pin', ['latitude' => 14.66, 'longitude' => 121.03])
+            ->assertServiceUnavailable()->assertJsonPath('errors.0.code', 'ADDRESS_PROVIDER_UNAVAILABLE');
+        $this->postJson('/api/v1/vendors/onboarding/address/pin', ['latitude' => 30, 'longitude' => 121.02])
+            ->assertUnprocessable()->assertJsonPath('errors.0.code', 'LOCATION_OUTSIDE_PHILIPPINES');
     }
 
     public function test_named_address_pin_completion_and_save_do_not_require_psgc_inputs(): void
@@ -2161,6 +2445,44 @@ final class PhaseThreeVendorOnboardingTest extends TestCase
         foreach ([[], ['province' => 'Metro Manila'], ['street' => 'Incomplete address'], ['city_municipality' => 'Quezon City']] as $invalid) {
             $this->postJson('/api/v1/vendors/onboarding/address/resolve', $invalid)->assertUnprocessable();
         }
+    }
+
+    public function test_address_draft_snapshot_recovers_the_exact_pin_without_a_client_preview(): void
+    {
+        [$organization, $owner] = $this->vendorFixture('OWNER');
+        $this->signInVendor($owner);
+        $this->stubAddressProviders();
+        $pin = $this->postJson('/api/v1/vendors/onboarding/address/pin', ['latitude' => 14.651, 'longitude' => 121.021])->assertOk()->json('data');
+        $fields = array_intersect_key($pin['address'], array_flip(['street', 'unit', 'barangay', 'city_municipality', 'province', 'postal_code']));
+        $resolution = $this->postJson('/api/v1/vendors/onboarding/address/resolve', $fields + ['pin_token' => $pin['pin_token']])->assertOk()->json('data.resolution_token');
+        $address = $fields + ['source' => 'MAP', 'resolution_token' => $resolution];
+
+        $this->patchJson('/api/v1/vendors/onboarding/verification', [
+            'lock_version' => $organization->refresh()->lock_version,
+            'form_state' => json_encode(['address_payload' => [json_encode($address, JSON_THROW_ON_ERROR)]], JSON_THROW_ON_ERROR),
+        ])->assertOk();
+
+        $path = 'data.verification.form_state.address_map_preview.0';
+        $preview = ['latitude' => 14.651, 'longitude' => 121.021, 'resolution_expired' => false];
+        $this->getJson('/api/v1/vendors/onboarding')->assertOk()->assertJsonPath($path, json_encode($preview, JSON_THROW_ON_ERROR));
+
+        $this->travel(31)->minutes();
+        $this->signInVendor($owner);
+        $preview['resolution_expired'] = true;
+        $reopened = $this->getJson('/api/v1/vendors/onboarding')->assertOk()->assertJsonPath($path, json_encode($preview, JSON_THROW_ON_ERROR));
+        $step = collect($reopened->json('data.sections.STORE_VERIFICATION.steps'))->firstWhere('key', 'registered_business_address');
+        self::assertSame('COMPLETED', $step['progress_status']);
+        self::assertSame('NOT_STARTED', $step['status']);
+        $this->patchJson('/api/v1/vendors/onboarding/verification', [
+            'lock_version' => $organization->refresh()->lock_version,
+            'form_state' => json_encode(['address_payload' => [json_encode($address, JSON_THROW_ON_ERROR)], 'store_name' => ['Updated draft name']], JSON_THROW_ON_ERROR),
+        ])->assertOk()->assertJsonPath($path, json_encode($preview, JSON_THROW_ON_ERROR));
+        $this->patchJson('/api/v1/vendors/onboarding/verification', [
+            'lock_version' => $organization->refresh()->lock_version,
+            'address' => $address,
+        ])->assertUnprocessable();
+        $this->assertDatabaseMissing('addresses', ['owner_id' => $organization->id]);
+        $this->travelBack();
     }
 
     public function test_named_manual_address_saves_during_directory_failure_without_coordinates(): void
@@ -2307,20 +2629,33 @@ final class PhaseThreeVendorOnboardingTest extends TestCase
         $this->saveVerificationDraft($organization, false);
         $this->assertDatabaseCount('vendor_document_versions', 0);
         $this->assertDatabaseCount('vendor_pending_documents', 5);
+        $fileId = DB::table('vendor_pending_documents')->where('vendor_organization_id', $organization->id)->where('requirement_key', 'lgu_permit')->value('file_id');
+        $this->mock(BusinessEvidenceTextExtractor::class)->shouldReceive('extract')->once()->andReturn([
+            'status' => 'EXTRACTED', 'confidence' => null, 'suggestions' => ['document_number' => '00012345'],
+        ]);
+        $this->postJson('/api/v1/vendors/onboarding/documents/'.$fileId.'/extract-business-evidence')->assertOk()
+            ->assertJsonPath('data.status', 'EXTRACTED')->assertJsonMissingPath('data.suggestions.document_number');
+        $this->getJson('/api/v1/vendors/onboarding')->assertOk()->assertJsonMissing(['ocr_document_number' => '00012345']);
         $this->postJson('/api/v1/vendors/onboarding/verification/submit', ['lock_version' => $organization->refresh()->lock_version, 'privacy_acknowledged' => true, 'draft' => ['store_name' => 'Latest form values']], ['Idempotency-Key' => (string) Str::uuid7()])->assertStatus(202);
         $this->assertDatabaseHas('vendor_organizations', ['id' => $organization->id, 'store_name' => 'Latest form values']);
         $this->assertDatabaseCount('vendor_document_versions', 5);
         $this->assertDatabaseCount('vendor_pending_documents', 0);
         $original = DB::table('vendor_documents')->where('vendor_organization_id', $organization->id)->where('requirement_key', 'lgu_permit')->value('current_version_id');
         $this->signInAdmin($this->adminFixture('ADMIN_VENDOR_VERIFICATION'));
+        $this->getJson('/api/v1/admin/vendor-verification/'.$organization->id)->assertOk()->assertJsonFragment(['ocr_document_number' => '00012345'])
+            ->assertJsonMissingPath('data.documents.0.ocr_document_number_encrypted');
+        DB::table('role_permissions')->where('platform_role_id', DB::table('platform_roles')->where('code', 'ADMIN_VENDOR_VERIFICATION')->value('id'))
+            ->where('permission_id', DB::table('permissions')->where('code', 'vendor_verification.view_private_documents')->value('id'))->delete();
+        $this->getJson('/api/v1/admin/vendor-verification/'.$organization->id)->assertOk()->assertJsonMissing(['ocr_document_number' => '00012345']);
         $this->postJson('/api/v1/admin/vendor-verification/'.$organization->id.'/requirements/bir_cor/decision', ['decision' => 'APPROVED', 'expiration_kind' => 'NO_EXPIRATION'], ['Idempotency-Key' => (string) Str::uuid7()])->assertOk();
         $this->postJson('/api/v1/admin/vendor-verification/'.$organization->id.'/requirements/lgu_permit/decision', ['decision' => 'CHANGES_REQUIRED', 'reason' => 'Provide the complete permit.'], ['Idempotency-Key' => (string) Str::uuid7()])->assertOk();
         $this->signInVendor($owner);
         $this->getJson('/api/v1/vendors/onboarding')->assertOk()->assertJsonFragment(['reason' => 'Provide the complete permit.']);
-        $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => 'lgu_permit', 'file' => $this->pdf('replacement.pdf')])->assertCreated();
+        $replacement = $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => 'lgu_permit', 'file' => $this->pdf('replacement.pdf')])->assertCreated()->json('data.id');
+        $this->readableScanFixture($organization, 'lgu_permit', $replacement);
         $this->assertDatabaseHas('vendor_documents', ['requirement_key' => 'lgu_permit', 'current_version_id' => $original, 'status' => 'CHANGES_REQUIRED']);
         $this->postJson('/api/v1/vendors/onboarding/verification/submit', ['lock_version' => $organization->refresh()->lock_version, 'privacy_acknowledged' => true], ['Idempotency-Key' => (string) Str::uuid7()])->assertStatus(202);
-        $this->assertDatabaseHas('vendor_document_versions', ['supersedes_version_id' => $original, 'version' => 2]);
+        $this->assertDatabaseHas('vendor_document_versions', ['supersedes_version_id' => $original, 'version' => 2, 'ocr_document_number_encrypted' => null]);
         $this->assertDatabaseHas('vendor_document_versions', ['id' => $original]);
         $this->assertDatabaseHas('vendor_documents', ['requirement_key' => 'bir_cor', 'status' => 'APPROVED']);
         $this->assertDatabaseHas('vendor_onboarding_steps', ['vendor_organization_id' => $organization->id, 'requirement_key' => 'lgu_permit', 'status' => 'PENDING_VERIFICATION']);
@@ -2492,7 +2827,8 @@ final class PhaseThreeVendorOnboardingTest extends TestCase
             'representative_identity' => 'representative-passport.pdf',
             'authority_to_act' => 'authority.pdf',
         ] as $requirementKey => $fileName) {
-            $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => $requirementKey, 'file' => $this->pdf($fileName)])->assertCreated();
+            $fileId = $this->post('/api/v1/vendors/onboarding/documents', ['requirement_key' => $requirementKey, 'file' => $this->pdf($fileName)])->assertCreated()->json('data.id');
+            $this->readableScanFixture($organization, $requirementKey, $fileId);
         }
         if (! $review) {
             return;
@@ -2507,6 +2843,27 @@ final class PhaseThreeVendorOnboardingTest extends TestCase
         if ($attest) {
             $this->patchJson('/api/v1/vendors/onboarding/verification', ['lock_version' => $organization->refresh()->lock_version, 'tax_profile' => ['owner_attested' => true]])->assertOk();
         }
+    }
+
+    private function readableScanFixture(VendorOrganization $organization, string $key, string $fileId): void
+    {
+        $values = match ($key) {
+            'representative_identity' => ['id_number' => 'TEST-REPRESENTATIVE-001', 'surname' => 'Owner', 'first_name' => 'Phase Three', 'full_name' => 'Phase Three Owner'],
+            'bir_cor' => ['tin' => '123-456-789-00000', 'vat_category' => 'VAT'],
+            'business_registration' => ['registered_name' => 'Phase Three Registered Corporation', 'document_number' => 'CS202400001'],
+            'lgu_permit' => ['document_number' => '00012345'],
+            default => [],
+        };
+        if ($values === []) {
+            return;
+        }
+        $identity = $key === 'representative_identity';
+        $ownerId = DB::table('vendor_memberships')->where('vendor_organization_id', $organization->id)->where('role', 'OWNER')->value('user_id');
+        DB::table($identity ? 'vendor_identity_extractions' : 'vendor_business_evidence_extractions')->insert([
+            'id' => (string) Str::uuid7(), 'vendor_organization_id' => $organization->id, 'file_id' => $fileId,
+            'requested_by_user_id' => $ownerId, 'status' => 'EXTRACTED', 'confidence' => 0.9,
+            'suggestions_encrypted' => Crypt::encryptString(json_encode($values, JSON_THROW_ON_ERROR)), 'created_at' => now(),
+        ] + ($identity ? ['id_type' => 'PASSPORT', 'readability_checked' => true] : ['requirement_key' => $key]));
     }
 
     private function pdf(string $name): UploadedFile
@@ -2527,7 +2884,7 @@ final class PhaseThreeVendorOnboardingTest extends TestCase
         $pending = DB::table('vendor_pending_documents')->where('file_id', $fileId)->first();
         DB::table('vendor_onboarding_steps')->where('vendor_organization_id', $pending->vendor_organization_id)->where('requirement_key', $requirementKey)->where('is_current', true)->update(['status' => 'IN_PROGRESS']);
         $request = app('request');
-        DB::transaction(fn () => (new \ReflectionMethod(VendorOnboardingService::class, 'submitPendingDocuments'))->invoke(app(VendorOnboardingService::class), $request, $pending->vendor_organization_id));
+        DB::transaction(fn () => (new \ReflectionMethod(VendorOnboardingService::class, 'submitPendingDocuments'))->invoke(app(VendorOnboardingService::class), $request, $pending->vendor_organization_id, []));
 
         return (string) DB::table('vendor_document_versions')->where('file_id', $fileId)->value('id');
     }

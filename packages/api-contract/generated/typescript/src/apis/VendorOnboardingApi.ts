@@ -34,6 +34,16 @@ import {
     GenericDataEnvelopeToJSON,
 } from '../models/GenericDataEnvelope';
 import {
+    type LocationAutocompleteRequest,
+    LocationAutocompleteRequestFromJSON,
+    LocationAutocompleteRequestToJSON,
+} from '../models/LocationAutocompleteRequest';
+import {
+    type LocationSuggestionEnvelope,
+    LocationSuggestionEnvelopeFromJSON,
+    LocationSuggestionEnvelopeToJSON,
+} from '../models/LocationSuggestionEnvelope';
+import {
     type PsgcSearchEnvelope,
     PsgcSearchEnvelopeFromJSON,
     PsgcSearchEnvelopeToJSON,
@@ -48,6 +58,16 @@ import {
     VendorAddressGeocodeEnvelopeFromJSON,
     VendorAddressGeocodeEnvelopeToJSON,
 } from '../models/VendorAddressGeocodeEnvelope';
+import {
+    type VendorAddressPlaceEnvelope,
+    VendorAddressPlaceEnvelopeFromJSON,
+    VendorAddressPlaceEnvelopeToJSON,
+} from '../models/VendorAddressPlaceEnvelope';
+import {
+    type VendorAddressPlaceRequest,
+    VendorAddressPlaceRequestFromJSON,
+    VendorAddressPlaceRequestToJSON,
+} from '../models/VendorAddressPlaceRequest';
 import {
     type VendorAddressSelection,
     VendorAddressSelectionFromJSON,
@@ -159,6 +179,11 @@ import {
     VendorVerificationDraftToJSON,
 } from '../models/VendorVerificationDraft';
 import {
+    type VendorVerificationPrivateDraftEnvelope,
+    VendorVerificationPrivateDraftEnvelopeFromJSON,
+    VendorVerificationPrivateDraftEnvelopeToJSON,
+} from '../models/VendorVerificationPrivateDraftEnvelope';
+import {
     type VendorVerificationSubmit,
     VendorVerificationSubmitFromJSON,
     VendorVerificationSubmitToJSON,
@@ -190,6 +215,13 @@ export interface ActivateVendorStoreRequest {
      *
      */
     idempotencyKey: string;
+}
+
+export interface AutocompleteVendorAddressRequest {
+    /**
+     *
+     */
+    locationAutocompleteRequest: LocationAutocompleteRequest;
 }
 
 export interface ChangeVendorStaffDisputesRequest {
@@ -318,6 +350,13 @@ export interface ListVendorTeamInvitationsRequest {
      *
      */
     page?: number;
+}
+
+export interface LocateVendorAddressPlaceRequest {
+    /**
+     *
+     */
+    vendorAddressPlaceRequest: VendorAddressPlaceRequest;
 }
 
 export interface PreviewVendorRequirementsRequest {
@@ -472,6 +511,10 @@ export interface UploadVendorVerificationDocumentRequest {
      *
      */
     metadata?: { [key: string]: string; };
+    /**
+     * Store Verification draft version. A stale attachment upload returns 409.
+     */
+    draftLockVersion?: number;
 }
 
 /**
@@ -588,6 +631,57 @@ export class VendorOnboardingApi extends runtime.BaseAPI {
      */
     async activateVendorStore(requestParameters: ActivateVendorStoreRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<VendorOnboardingEnvelope> {
         const response = await this.activateVendorStoreRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for autocompleteVendorAddress without sending the request
+     */
+    async autocompleteVendorAddressRequestOpts(requestParameters: AutocompleteVendorAddressRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['locationAutocompleteRequest'] == null) {
+            throw new runtime.RequiredError(
+                'locationAutocompleteRequest',
+                'Required parameter "locationAutocompleteRequest" was null or undefined when calling autocompleteVendorAddress().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["X-CSRF-Token"] = await this.configuration.apiKey("X-CSRF-Token"); // webCsrf authentication
+        }
+
+
+        let urlPath = `/vendors/onboarding/address/autocomplete`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: LocationAutocompleteRequestToJSON(requestParameters['locationAutocompleteRequest']),
+        };
+    }
+
+    /**
+     * Up to five Philippine Google Maps results for a business, address or landmark. Owner only. Results are not stored.
+     */
+    async autocompleteVendorAddressRaw(requestParameters: AutocompleteVendorAddressRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<LocationSuggestionEnvelope>> {
+        const requestOptions = await this.autocompleteVendorAddressRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => LocationSuggestionEnvelopeFromJSON(jsonValue));
+    }
+
+    /**
+     * Up to five Philippine Google Maps results for a business, address or landmark. Owner only. Results are not stored.
+     */
+    async autocompleteVendorAddress(requestParameters: AutocompleteVendorAddressRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<LocationSuggestionEnvelope> {
+        const response = await this.autocompleteVendorAddressRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -919,7 +1013,7 @@ export class VendorOnboardingApi extends runtime.BaseAPI {
     }
 
     /**
-     * Reads owned, content-validated, malware-scanned pending BIR, registration, or permit evidence locally from an image or the first page of a PDF. Requires onboarding manage and private-document permissions. Returns transient editable suggestions without changing verification status. Responses are private and no-store.
+     * Reads owned, content-validated, malware-scanned pending BIR, registration, or permit evidence locally from an image or the rendered first page of a PDF. Bounded enhancement retries require the applicable readable fields before returning EXTRACTED. BIR requires a readable full TIN with branch code. VAT classification is extracted when printed, and an explicitly printed VAT status must be readable. Layouts that omit VAT classification keep the Vendor\'s required VAT selection for Admin review, without marking it as matched to OCR. Unreadable optional trade names or certificate references are omitted from suggestions. Suggestions are encrypted and tied to the current evidence, independently of Admin review. Requires onboarding manage and private-document permissions. Responses are private and no-store.
      */
     async extractVendorBusinessEvidenceRaw(requestParameters: ExtractVendorBusinessEvidenceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<VendorBusinessEvidenceExtractionEnvelope>> {
         const requestOptions = await this.extractVendorBusinessEvidenceRequestOpts(requestParameters);
@@ -929,7 +1023,7 @@ export class VendorOnboardingApi extends runtime.BaseAPI {
     }
 
     /**
-     * Reads owned, content-validated, malware-scanned pending BIR, registration, or permit evidence locally from an image or the first page of a PDF. Requires onboarding manage and private-document permissions. Returns transient editable suggestions without changing verification status. Responses are private and no-store.
+     * Reads owned, content-validated, malware-scanned pending BIR, registration, or permit evidence locally from an image or the rendered first page of a PDF. Bounded enhancement retries require the applicable readable fields before returning EXTRACTED. BIR requires a readable full TIN with branch code. VAT classification is extracted when printed, and an explicitly printed VAT status must be readable. Layouts that omit VAT classification keep the Vendor\'s required VAT selection for Admin review, without marking it as matched to OCR. Unreadable optional trade names or certificate references are omitted from suggestions. Suggestions are encrypted and tied to the current evidence, independently of Admin review. Requires onboarding manage and private-document permissions. Responses are private and no-store.
      */
     async extractVendorBusinessEvidence(requestParameters: ExtractVendorBusinessEvidenceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<VendorBusinessEvidenceExtractionEnvelope> {
         const response = await this.extractVendorBusinessEvidenceRaw(requestParameters, initOverrides);
@@ -978,7 +1072,7 @@ export class VendorOnboardingApi extends runtime.BaseAPI {
     }
 
     /**
-     * Reads an owned, content-validated, malware-scanned pending ID image or the first page of a PDF locally. Requires onboarding manage and private-document permissions. Returns labelled editable suggestions only, never raw text or an approval. Suggestions are encrypted in a separate immutable record; audit logs contain no ID values. Successful extraction is reused for the same file and ID type. Failed attempts can be retried. Responses are private and no-store.
+     * Reads the front of an owned, content-validated, malware-scanned pending ID image or the first page of a PDF locally. Requires onboarding manage and private-document permissions. Returns labelled editable suggestions only, never raw text or an approval. Suggestions are encrypted in a separate immutable record; audit logs contain no ID values. Each request uses bounded local enhancement retries. EXTRACTED requires a readable ID number, surname and first name, with a middle name if readable and present. A two-sided ID needs an uploaded, safe back before OCR reads its front. Passports require the data page. If either required side changes during extraction, the attempt is discarded. Responses are private and no-store.
      */
     async extractVendorIdentityRaw(requestParameters: ExtractVendorIdentityRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<VendorIdentityExtractionEnvelope>> {
         const requestOptions = await this.extractVendorIdentityRequestOpts(requestParameters);
@@ -988,7 +1082,7 @@ export class VendorOnboardingApi extends runtime.BaseAPI {
     }
 
     /**
-     * Reads an owned, content-validated, malware-scanned pending ID image or the first page of a PDF locally. Requires onboarding manage and private-document permissions. Returns labelled editable suggestions only, never raw text or an approval. Suggestions are encrypted in a separate immutable record; audit logs contain no ID values. Successful extraction is reused for the same file and ID type. Failed attempts can be retried. Responses are private and no-store.
+     * Reads the front of an owned, content-validated, malware-scanned pending ID image or the first page of a PDF locally. Requires onboarding manage and private-document permissions. Returns labelled editable suggestions only, never raw text or an approval. Suggestions are encrypted in a separate immutable record; audit logs contain no ID values. Each request uses bounded local enhancement retries. EXTRACTED requires a readable ID number, surname and first name, with a middle name if readable and present. A two-sided ID needs an uploaded, safe back before OCR reads its front. Passports require the data page. If either required side changes during extraction, the attempt is discarded. Responses are private and no-store.
      */
     async extractVendorIdentity(requestParameters: ExtractVendorIdentityRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<VendorIdentityExtractionEnvelope> {
         const response = await this.extractVendorIdentityRaw(requestParameters, initOverrides);
@@ -1167,6 +1261,43 @@ export class VendorOnboardingApi extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for getVendorVerificationPrivateDraft without sending the request
+     */
+    async getVendorVerificationPrivateDraftRequestOpts(): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/vendors/onboarding/verification/private-draft`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Restores the organization\'s saved ID numbers and TIN in the editable Store Verification form. Requires onboarding manage and private-document permissions. Values are omitted when absent or when verification is pending review. Responses are private and no-store.
+     */
+    async getVendorVerificationPrivateDraftRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<VendorVerificationPrivateDraftEnvelope>> {
+        const requestOptions = await this.getVendorVerificationPrivateDraftRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => VendorVerificationPrivateDraftEnvelopeFromJSON(jsonValue));
+    }
+
+    /**
+     * Restores the organization\'s saved ID numbers and TIN in the editable Store Verification form. Requires onboarding manage and private-document permissions. Values are omitted when absent or when verification is pending review. Responses are private and no-store.
+     */
+    async getVendorVerificationPrivateDraft(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<VendorVerificationPrivateDraftEnvelope> {
+        const response = await this.getVendorVerificationPrivateDraftRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
      * Creates request options for inviteVendorTeamMember without sending the request
      */
     async inviteVendorTeamMemberRequestOpts(requestParameters: InviteVendorTeamMemberRequest): Promise<runtime.RequestOpts> {
@@ -1329,6 +1460,57 @@ export class VendorOnboardingApi extends runtime.BaseAPI {
      */
     async listVendorTeamInvitations(requestParameters: ListVendorTeamInvitationsRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<VendorTeamInvitationListEnvelope> {
         const response = await this.listVendorTeamInvitationsRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for locateVendorAddressPlace without sending the request
+     */
+    async locateVendorAddressPlaceRequestOpts(requestParameters: LocateVendorAddressPlaceRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['vendorAddressPlaceRequest'] == null) {
+            throw new runtime.RequiredError(
+                'vendorAddressPlaceRequest',
+                'Required parameter "vendorAddressPlaceRequest" was null or undefined when calling locateVendorAddressPlace().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["X-CSRF-Token"] = await this.configuration.apiKey("X-CSRF-Token"); // webCsrf authentication
+        }
+
+
+        let urlPath = `/vendors/onboarding/address/place`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: VendorAddressPlaceRequestToJSON(requestParameters['vendorAddressPlaceRequest']),
+        };
+    }
+
+    /**
+     * Shows the suggested point on the map for the owner to confirm or adjust. No address is saved.
+     */
+    async locateVendorAddressPlaceRaw(requestParameters: LocateVendorAddressPlaceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<VendorAddressPlaceEnvelope>> {
+        const requestOptions = await this.locateVendorAddressPlaceRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => VendorAddressPlaceEnvelopeFromJSON(jsonValue));
+    }
+
+    /**
+     * Shows the suggested point on the map for the owner to confirm or adjust. No address is saved.
+     */
+    async locateVendorAddressPlace(requestParameters: LocateVendorAddressPlaceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<VendorAddressPlaceEnvelope> {
+        const response = await this.locateVendorAddressPlaceRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -1992,7 +2174,7 @@ export class VendorOnboardingApi extends runtime.BaseAPI {
     }
 
     /**
-     * An unchanged successful request replays with the same Idempotency-Key before revalidating transient map confirmation tokens. Changed or expired idempotency requests return a conflict. First submissions validate the current draft and atomically submit evidence for manual review.
+     * An unchanged successful request replays with the same Idempotency-Key before revalidating transient map confirmation tokens. Changed or expired idempotency requests return a conflict. First submissions require complete, readable OCR for current pending identity fronts, BIR certificates, registration certificates and permits. Mismatched declared fields are rejected with 422 and the accepted scan is linked to the submitted version. Admin review remains a separate decision.
      */
     async submitVendorVerificationRaw(requestParameters: SubmitVendorVerificationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<VendorOnboardingEnvelope>> {
         const requestOptions = await this.submitVendorVerificationRequestOpts(requestParameters);
@@ -2002,7 +2184,7 @@ export class VendorOnboardingApi extends runtime.BaseAPI {
     }
 
     /**
-     * An unchanged successful request replays with the same Idempotency-Key before revalidating transient map confirmation tokens. Changed or expired idempotency requests return a conflict. First submissions validate the current draft and atomically submit evidence for manual review.
+     * An unchanged successful request replays with the same Idempotency-Key before revalidating transient map confirmation tokens. Changed or expired idempotency requests return a conflict. First submissions require complete, readable OCR for current pending identity fronts, BIR certificates, registration certificates and permits. Mismatched declared fields are rejected with 422 and the accepted scan is linked to the submitted version. Admin review remains a separate decision.
      */
     async submitVendorVerification(requestParameters: SubmitVendorVerificationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<VendorOnboardingEnvelope> {
         const response = await this.submitVendorVerificationRaw(requestParameters, initOverrides);
@@ -2144,6 +2326,10 @@ export class VendorOnboardingApi extends runtime.BaseAPI {
         if (requestParameters['metadata'] != null) {
             formParams.append('metadata', new Blob([JSON.stringify(requestParameters['metadata'])], { type: "application/json", }));
                     }
+
+        if (requestParameters['draftLockVersion'] != null) {
+            formParams.append('draft_lock_version', requestParameters['draftLockVersion'] as any);
+        }
 
 
         let urlPath = `/vendors/onboarding/documents`;

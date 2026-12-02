@@ -47,6 +47,9 @@ doc/AdminAuditLogApi.md
 doc/AdminBudgetOverridesApi.md
 doc/AdminCancellationRequestListEnvelope.md
 doc/AdminCancellationRequestRow.md
+doc/AdminCommissionBillingMonth.md
+doc/AdminCommissionBillingReport.md
+doc/AdminCommissionBillingReportEnvelope.md
 doc/AdminDashboardActivityPoint.md
 doc/AdminDashboardApi.md
 doc/AdminDashboardAreaSegment.md
@@ -111,6 +114,8 @@ doc/AdminUserDirectoryApi.md
 doc/AdminVendorVerificationApi.md
 doc/AdminVendorVerificationDecision.md
 doc/AdminVendorVerificationDetail.md
+doc/AdminVendorVerificationDetailDocumentsInner.md
+doc/AdminVendorVerificationDetailDocumentsInnerOcrFields.md
 doc/AdminVendorVerificationDetailEnvelope.md
 doc/AdminVendorVerificationQueueEnvelope.md
 doc/AdminVendorVerificationQueueItem.md
@@ -1092,6 +1097,8 @@ doc/VendorAccountRetainedRecord.md
 doc/VendorActivationSnapshot.md
 doc/VendorAddressGeocode.md
 doc/VendorAddressGeocodeEnvelope.md
+doc/VendorAddressPlaceEnvelope.md
+doc/VendorAddressPlaceRequest.md
 doc/VendorAddressSelection.md
 doc/VendorAnalyticsPoint.md
 doc/VendorAnalyticsRow.md
@@ -1279,6 +1286,8 @@ doc/VendorVerificationDraftClassification.md
 doc/VendorVerificationDraftLegalIdentity.md
 doc/VendorVerificationDraftRepresentative.md
 doc/VendorVerificationDraftTaxProfile.md
+doc/VendorVerificationPrivateDraft.md
+doc/VendorVerificationPrivateDraftEnvelope.md
 doc/VendorVerificationSubmit.md
 doc/VendorWebhookEnvelope.md
 doc/VendorWorkstreams.md
@@ -1430,6 +1439,9 @@ lib/src/model/admin_analytics_point.dart
 lib/src/model/admin_analytics_row.dart
 lib/src/model/admin_cancellation_request_list_envelope.dart
 lib/src/model/admin_cancellation_request_row.dart
+lib/src/model/admin_commission_billing_month.dart
+lib/src/model/admin_commission_billing_report.dart
+lib/src/model/admin_commission_billing_report_envelope.dart
 lib/src/model/admin_dashboard_activity_point.dart
 lib/src/model/admin_dashboard_area_segment.dart
 lib/src/model/admin_dashboard_areas.dart
@@ -1478,6 +1490,8 @@ lib/src/model/admin_score_list_envelope.dart
 lib/src/model/admin_score_row.dart
 lib/src/model/admin_vendor_verification_decision.dart
 lib/src/model/admin_vendor_verification_detail.dart
+lib/src/model/admin_vendor_verification_detail_documents_inner.dart
+lib/src/model/admin_vendor_verification_detail_documents_inner_ocr_fields.dart
 lib/src/model/admin_vendor_verification_detail_envelope.dart
 lib/src/model/admin_vendor_verification_queue_envelope.dart
 lib/src/model/admin_vendor_verification_queue_item.dart
@@ -2437,6 +2451,8 @@ lib/src/model/vendor_account_retained_record.dart
 lib/src/model/vendor_activation_snapshot.dart
 lib/src/model/vendor_address_geocode.dart
 lib/src/model/vendor_address_geocode_envelope.dart
+lib/src/model/vendor_address_place_envelope.dart
+lib/src/model/vendor_address_place_request.dart
 lib/src/model/vendor_address_selection.dart
 lib/src/model/vendor_analytics_point.dart
 lib/src/model/vendor_analytics_row.dart
@@ -2608,6 +2624,8 @@ lib/src/model/vendor_verification_draft_classification.dart
 lib/src/model/vendor_verification_draft_legal_identity.dart
 lib/src/model/vendor_verification_draft_representative.dart
 lib/src/model/vendor_verification_draft_tax_profile.dart
+lib/src/model/vendor_verification_private_draft.dart
+lib/src/model/vendor_verification_private_draft_envelope.dart
 lib/src/model/vendor_verification_submit.dart
 lib/src/model/vendor_webhook_envelope.dart
 lib/src/model/vendor_workstreams.dart
@@ -2697,6 +2715,9 @@ test/admin_audit_log_api_test.dart
 test/admin_budget_overrides_api_test.dart
 test/admin_cancellation_request_list_envelope_test.dart
 test/admin_cancellation_request_row_test.dart
+test/admin_commission_billing_month_test.dart
+test/admin_commission_billing_report_envelope_test.dart
+test/admin_commission_billing_report_test.dart
 test/admin_dashboard_activity_point_test.dart
 test/admin_dashboard_api_test.dart
 test/admin_dashboard_area_segment_test.dart
@@ -2760,6 +2781,8 @@ test/admin_score_row_test.dart
 test/admin_user_directory_api_test.dart
 test/admin_vendor_verification_api_test.dart
 test/admin_vendor_verification_decision_test.dart
+test/admin_vendor_verification_detail_documents_inner_ocr_fields_test.dart
+test/admin_vendor_verification_detail_documents_inner_test.dart
 test/admin_vendor_verification_detail_envelope_test.dart
 test/admin_vendor_verification_detail_test.dart
 test/admin_vendor_verification_queue_envelope_test.dart
@@ -3737,6 +3760,8 @@ test/vendor_account_retained_record_test.dart
 test/vendor_activation_snapshot_test.dart
 test/vendor_address_geocode_envelope_test.dart
 test/vendor_address_geocode_test.dart
+test/vendor_address_place_envelope_test.dart
+test/vendor_address_place_request_test.dart
 test/vendor_address_selection_test.dart
 test/vendor_analytics_point_test.dart
 test/vendor_analytics_row_test.dart
@@ -3924,6 +3949,8 @@ test/vendor_verification_draft_legal_identity_test.dart
 test/vendor_verification_draft_representative_test.dart
 test/vendor_verification_draft_tax_profile_test.dart
 test/vendor_verification_draft_test.dart
+test/vendor_verification_private_draft_envelope_test.dart
+test/vendor_verification_private_draft_test.dart
 test/vendor_verification_submit_test.dart
 test/vendor_webhook_envelope_test.dart
 test/vendor_workstreams_activation_test.dart

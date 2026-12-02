@@ -2,12 +2,11 @@
 
 The Docker stack provides PostgreSQL 16 with PostGIS, `pg_trgm`, and `pgcrypto`; Redis; Mailpit; private S3-compatible MinIO storage; the Laravel API; a queue worker; and the Laravel scheduler.
 
-1. Run `powershell -ExecutionPolicy Bypass -File scripts/setup-local.ps1` once. It creates ignored local environment files and random development-only credentials without printing their values.
-2. Run `docker compose up -d postgres redis mailpit minio`.
-3. Run `docker compose run --rm api composer install`.
-4. Run `docker compose run --rm api php artisan migrate --seed`.
-5. Run `docker compose run --rm api php artisan passport:keys` if ignored local Passport keys do not exist.
-6. Run `docker compose up api horizon scheduler`. Both `horizon` and `scheduler` are required: the worker sends queued mail, while the scheduler re-enqueues durable outbox events that were committed when the queue was unavailable.
+1. From the repository root, run `powershell -ExecutionPolicy Bypass -File scripts/setup-local.ps1` once. It creates ignored local environment files and random development-only credentials without printing their values.
+2. Run `docker compose up -d --build`. The `api-setup` service installs Composer dependencies, runs database migrations and seeders, and prepares the Passport keys before the API, worker, and scheduler start. The worker sends queued mail. The scheduler re-enqueues durable outbox events if the queue was unavailable when they were committed.
+3. For real-time updates, run `docker compose up -d reverb`. Reverb is optional and waits for `api-setup` to succeed.
+
+After a database-only local restore, verify that the API points to the restored database and run `docker compose exec -T api php artisan db:seed --class=FirstPartyPassportClientSeeder --force`. This provisions the active Passport client used to create sessions after authenticator verification. The command can be rerun safely.
 
 On a new PostgreSQL volume, the container also creates the isolated `materyalph_test` database used by `services/api/phpunit.xml`. If the named volume predates this setup and that database is absent, create it once with `docker compose exec postgres sh -lc 'createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" "${POSTGRES_TEST_DB:-materyalph_test}"'`. Automated tests must never point at `materyalph_dev` or another working database because Laravel's database-refresh tests rebuild their target schema.
 

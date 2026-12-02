@@ -14,6 +14,11 @@
 
 import * as runtime from '../runtime';
 import {
+    type AdminCommissionBillingReportEnvelope,
+    AdminCommissionBillingReportEnvelopeFromJSON,
+    AdminCommissionBillingReportEnvelopeToJSON,
+} from '../models/AdminCommissionBillingReportEnvelope';
+import {
     type ErrorEnvelope,
     ErrorEnvelopeFromJSON,
     ErrorEnvelopeToJSON,
@@ -28,6 +33,13 @@ import {
     GetAdminXenditWallet200ResponseFromJSON,
     GetAdminXenditWallet200ResponseToJSON,
 } from '../models/GetAdminXenditWallet200Response';
+
+export interface GetAdminCommissionBillingReportRequest {
+    /**
+     *
+     */
+    year: number;
+}
 
 export interface GetFinanceKpisRequest {
     /**
@@ -44,6 +56,58 @@ export interface GetFinanceKpisRequest {
  *
  */
 export class AdminFinanceOperationsApi extends runtime.BaseAPI {
+
+    /**
+     * Creates request options for getAdminCommissionBillingReport without sending the request
+     */
+    async getAdminCommissionBillingReportRequestOpts(requestParameters: GetAdminCommissionBillingReportRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['year'] == null) {
+            throw new runtime.RequiredError(
+                'year',
+                'Required parameter "year" was null or undefined when calling getAdminCommissionBillingReport().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['year'] != null) {
+            queryParameters['year'] = requestParameters['year'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["X-CSRF-Token"] = await this.configuration.apiKey("X-CSRF-Token"); // webCsrf authentication
+        }
+
+
+        let urlPath = `/admin/finance/commission-billing-report`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * finance.view. Twelve Asia/Manila commission billing periods in the selected year. Issued bills, approved statement credits, unpaid and overdue balances, verified allocations and completed commission refunds are assigned to the original statement\'s period_start. Pending credit count and refunds owed span all years.
+     */
+    async getAdminCommissionBillingReportRaw(requestParameters: GetAdminCommissionBillingReportRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<AdminCommissionBillingReportEnvelope>> {
+        const requestOptions = await this.getAdminCommissionBillingReportRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => AdminCommissionBillingReportEnvelopeFromJSON(jsonValue));
+    }
+
+    /**
+     * finance.view. Twelve Asia/Manila commission billing periods in the selected year. Issued bills, approved statement credits, unpaid and overdue balances, verified allocations and completed commission refunds are assigned to the original statement\'s period_start. Pending credit count and refunds owed span all years.
+     */
+    async getAdminCommissionBillingReport(requestParameters: GetAdminCommissionBillingReportRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<AdminCommissionBillingReportEnvelope> {
+        const response = await this.getAdminCommissionBillingReportRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
 
     /**
      * Creates request options for getAdminXenditWallet without sending the request

@@ -10,7 +10,7 @@
      required offsite backup and deploys fenced (detached from SSH, logged).
   5. Asks YOU to confirm the four rehearsal checks, then reopens staging.
 
-  Requirements: git push access (credential manager), Docker Desktop, Python 3, Trivy,
+  Requirements: git push access (credential manager), Docker Desktop, Python 3, Trivy, OpenSSH with scp -X,
   the ignored portal .env files and .tmp/hostinger-deployment/access/{id_ed25519.operator,known_hosts}.
   Your public IP must be allowed for TCP 22 in the Hostinger firewall.
 
@@ -37,6 +37,7 @@ foreach ($required in "$access/id_ed25519.operator", "$access/known_hosts") {
 }
 $sshOptions = @('-i', "$access/id_ed25519.operator", '-o', "UserKnownHostsFile=$access/known_hosts", '-o', 'StrictHostKeyChecking=yes', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', '-o', 'ConnectionAttempts=1', '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=3')
 $remoteHost = "materyalph@$VpsAddress"
+$archiveNames = @('api.tar', 'edge.tar', 'runtime.tar')
 
 function Write-Step([string] $message) { Write-Host "`n==> $message" -ForegroundColor Cyan }
 
@@ -65,7 +66,6 @@ function Get-ReleaseManifest([string] $directory) {
     foreach ($role in 'api', 'edge') {
         if ($record.images.$role -cnotmatch '^sha256:[a-f0-9]{64}$') { throw "Invalid immutable $role image in release.json." }
     }
-    $archiveNames = @('api.tar', 'edge.tar', 'runtime.tar')
     if (@($record.archives.PSObject.Properties.Name).Count -ne 3 -or
         @(Compare-Object $archiveNames @($record.archives.PSObject.Properties.Name)).Count -ne 0) {
         throw 'The release manifest must contain exactly api.tar, edge.tar and runtime.tar archive checksums.'
@@ -197,10 +197,36 @@ Write-Host "Release package: $release"
 Write-Step 'Uploading the release to the VPS'
 $stage = "release-$short"
 Invoke-TransferStep 'Preparing the upload directory' { ssh @sshOptions $remoteHost "mkdir -p ~/$stage" }
-Invoke-TransferStep 'Release upload' { scp @sshOptions -C (Join-Path $release 'api.tar') (Join-Path $release 'edge.tar') (Join-Path $release 'runtime.tar') (Join-Path $release 'release.json') "${remoteHost}:$stage/" }
-Invoke-RemoteScript @"
-cd ~/$stage && python3 -c "import json,hashlib,sys; r=json.load(open('release.json')); bad=[n for n,h in r['archives'].items() if hashlib.sha256(open(n,'rb').read()).hexdigest()!=h]; print('checksums', 'OK' if not bad else 'MISMATCH '+str(bad)); sys.exit(1 if bad else 0)"
+$transferNames = $archiveNames + 'release.json'
+$expectedHashes = @{}
+foreach ($name in $archiveNames) { $expectedHashes[$name] = $manifest.archives.$name }
+$expectedHashes['release.json'] = (Get-FileHash -LiteralPath (Join-Path $release 'release.json') -Algorithm SHA256).Hash.ToLowerInvariant()
+$remoteHashCommand = @"
+cd ~/$stage && for name in $($transferNames -join ' '); do
+    if [ -f "`$name" ]; then sha256sum -- "`$name" || exit 1; fi
+done
 "@
+$remoteHashCommand = $remoteHashCommand -replace "`r", ''
+
+Invoke-TransferStep 'Release upload' {
+    $remoteHashes = @(ssh @sshOptions $remoteHost $remoteHashCommand)
+    if ($LASTEXITCODE -ne 0) { return }
+    $pending = @($transferNames | Where-Object { "$($expectedHashes[$_])  $_" -cnotin $remoteHashes })
+    if ($pending.Count -lt $transferNames.Count) {
+        Write-Host "  Reusing $($transferNames.Count - $pending.Count) VPS files that match the local SHA-256 checksums."
+    }
+    if ($pending.Count -gt 0) {
+        $sources = @($pending | ForEach-Object { Join-Path $release $_ })
+        # Keep more SFTP data in flight on higher-latency connections.
+        scp @sshOptions -C -X nrequests=256 -X buffer=65536 @sources "${remoteHost}:$stage/"
+        if ($LASTEXITCODE -ne 0) { return }
+        $remoteHashes = @(ssh @sshOptions $remoteHost $remoteHashCommand)
+        if ($LASTEXITCODE -ne 0) { return }
+        $mismatches = @($transferNames | Where-Object { "$($expectedHashes[$_])  $_" -cnotin $remoteHashes })
+        if ($mismatches.Count -gt 0) { throw "Remote checksum mismatch: $($mismatches -join ', '). Retry the existing package with -ReleaseDirectory '$release'." }
+    }
+    Write-Host '  Release SHA-256 checksums verified on the VPS.'
+}
 
 # ---- 4. Install, back up, deploy fenced (detached) -------------------------------------------
 Write-Step 'Installing, backing up and deploying on the VPS (takes several minutes)'

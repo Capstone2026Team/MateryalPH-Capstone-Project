@@ -50,9 +50,13 @@ import {
 export interface VendorVerificationDraft {
     [key: string]: any | any;
     /**
-     * Encrypted unvalidated form progress as a JSON object of field names to string arrays. Saving progress does not submit or update review records. Sensitive identity numbers are omitted on read and merged server-side on final validation.
+     * Encrypted unvalidated form progress as a JSON object of field names to string arrays. Saving progress does not submit or update review records. Sensitive identity numbers are omitted on read and merged server-side on final validation. A changed business type clears the affected draft identity
      */
     formState?: string;
+    /**
+     * Distinct draft evidence keys to clear atomically with form_state. An ID removal resets its pair and BIR removal clears tax details. Submitted history stays available to the review workflow.
+     */
+    removePendingDocumentKeys?: Array<VendorVerificationDraftRemovePendingDocumentKeysEnum>;
     /**
      * Workstream draft version; zero on first save. Send together with the required organization guard. Omission retains legacy behavior without draft-level comparison. A stale draft returns 409 STALE_VERSION; a stale organization returns 409 RESOURCE_VERSION_CONFLICT.
      */
@@ -75,7 +79,7 @@ export interface VendorVerificationDraft {
      */
     legalBusinessName?: string;
     /**
-     *
+     * The same public name used by the Store Setup profile.
      */
     storeName?: string;
     /**
@@ -116,6 +120,21 @@ export interface VendorVerificationDraft {
 /**
  * @export
  */
+export const VendorVerificationDraftRemovePendingDocumentKeysEnum = {
+    IdentityEvidence: 'identity_evidence',
+    IdentityBackEvidence: 'identity_back_evidence',
+    RepresentativeIdentity: 'representative_identity',
+    RepresentativeIdentityBack: 'representative_identity_back',
+    AuthorityToAct: 'authority_to_act',
+    BirCor: 'bir_cor',
+    BusinessRegistration: 'business_registration',
+    LguPermit: 'lgu_permit',
+} as const;
+export type VendorVerificationDraftRemovePendingDocumentKeysEnum = typeof VendorVerificationDraftRemovePendingDocumentKeysEnum[keyof typeof VendorVerificationDraftRemovePendingDocumentKeysEnum];
+
+/**
+ * @export
+ */
 export const VendorVerificationDraftBusinessTypeEnum = {
     SoleProprietorship: 'SOLE_PROPRIETORSHIP',
     Partnership: 'PARTNERSHIP',
@@ -146,6 +165,7 @@ export function VendorVerificationDraftFromJSONTyped(json: any, ignoreDiscrimina
 
             ...json,
         'formState': json['form_state'] == null ? undefined : json['form_state'],
+        'removePendingDocumentKeys': json['remove_pending_document_keys'] == null ? undefined : json['remove_pending_document_keys'],
         'draftLockVersion': json['draft_lock_version'] == null ? undefined : json['draft_lock_version'],
         'lockVersion': json['lock_version'],
         'businessType': json['business_type'] == null ? undefined : json['business_type'],
@@ -176,6 +196,7 @@ export function VendorVerificationDraftToJSONTyped(value?: VendorVerificationDra
 
             ...value,
         'form_state': value['formState'],
+        'remove_pending_document_keys': value['removePendingDocumentKeys'],
         'draft_lock_version': value['draftLockVersion'],
         'lock_version': value['lockVersion'],
         'business_type': value['businessType'],

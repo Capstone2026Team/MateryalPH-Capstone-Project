@@ -1,11 +1,11 @@
 import { useVendorTutorial } from '../components/VendorTutorial'
-import { BackNavigation, DashboardHeader, EnforcementNoticePopup, PageHeader as SharedPageHeader, OnboardingWelcome, OnboardingHeader, PortalPagePatterns, FinanceSection, PhysicalPaymentOptions, VendorDeliverySetup } from '@materyalph/web-ui'
+import { BackNavigation, buttonClassName, DashboardHeader, EnforcementNoticePopup, PageHeader as SharedPageHeader, OnboardingWelcome, OnboardingHeader, PortalPagePatterns, FinanceSection, PhysicalPaymentOptions, VendorDeliveryConfiguration, VendorDeliverySetup } from '@materyalph/web-ui'
 import { useParams } from 'react-router-dom'
-import { AsyncLoading, RequestErrorState } from '@materyalph/web-ui'
+import { AsyncLoading, DocumentScanProgress, RequestErrorState } from '@materyalph/web-ui'
 import { VendorInsightsWorkspace } from './VendorDashboardInsights'
 import { VendorStaffDashboard } from './VendorStaffDashboard'
 import { staffDashboardCopy } from '../lib/staff-dashboard'
-import { FormDialog, useAutomaticRefresh, useSerializedDraftSave, DashboardPanel, SectionWorkspace, CustomLabelInput, OnboardingReview, ChecklistPanel, verificationChecklist, checklistProgress, PrivateEvidenceButton, readWebPrivateFile, XenditConnection, StoreOperationSchedule, StoreHours, emptyStoreSchedule, storeScheduleErrors, type StoreOperatingDay } from '@materyalph/web-ui'
+import { FormDialog, useAutomaticRefresh, useSerializedDraftSave, DashboardPanel, SectionWorkspace, CustomLabelInput, ChecklistPanel, verificationChecklist, checklistProgress, businessRegistrationLabel, businessPermitLabel, PrivateEvidenceButton, readWebPrivateFile, XenditConnection, StoreOperationSchedule, StoreHours, emptyStoreSchedule, storeScheduleErrors, type StoreOperatingDay } from '@materyalph/web-ui'
 import {
   Activity,
   ChartNoAxesCombined,
@@ -23,10 +23,10 @@ import {
   FileText,
   ImagePlus,
   LayoutDashboard,
+  LockKeyhole,
   Package,
   Pencil,
   Store,
-  UploadCloud,
   Users,
 } from 'lucide-react'
 import { type FormEvent, type ReactNode, createContext, useContext, useCallback, useEffect, useRef, useState } from 'react'
@@ -34,12 +34,11 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import {
   AccountWorkspace, VendorTeamInvitations, VendorTeamActivity, VendorTeamMembers, useAccountVerification, type RequestAccountVerification,
-  DeliveryVehicles, emptyDeliveryVehicle, ChoiceField, FieldRow, OnboardingFormSection, EmailVerificationPanel, DocumentUploadField,
+  DeliveryVehicles, emptyDeliveryVehicle, ChoiceField, FieldRow, OnboardingFormSection, EmailVerificationPanel, DocumentUploadField, UploadStateIcon, formatManilaDateTime,
   Button,
-  Field, FormErrors,
+  Field, FieldEvidenceMatch, FormErrors, FormEvidenceMatches,
   PortalShell,
   PortalAccountMenu,
-  ProgressBar,
   StatusBadge,
   StatusMessage,
   type PortalNavSection,
@@ -63,7 +62,8 @@ import { StoreBusinessInformation, StoreLocation, StoreVacationMode } from '../c
 import { VendorAccountDeletion } from '../components/VendorAccountDeletion'
 import { getFinanceOverview, section, updatePhysicalPayments, type PhysicalPaymentSettings } from '../lib/finance-api'
 import { VendorBusinessAddress } from '../components/VendorBusinessAddress'
-import { governmentIdTypes, readVerificationDocument, verificationScanKey, type VerificationScan, type VerificationScanStatus } from '../lib/verification-document-scan'
+import { governmentIdTypes, readVerificationDocument, verificationFieldMatches, verificationScanKey, type VerificationScan, type VerificationScanStatus } from '../lib/verification-document-scan'
+import { businessEvidence, businessFields, evidenceReset, individualIdEvidence, representativeIdEvidence } from '../lib/verification-draft-reset'
 import {
   activateVendorStore,
   connectVendorPayment,
@@ -72,11 +72,12 @@ import {
   confirmStoreEmailVerification,
   dismissVendorWelcome,
   getVendorOnboarding,
+  getVendorVerificationPrivateDraft,
   previewVendorRequirements,
   getVendorPrivateFileUrl,
   inviteVendorTeamMember, listVendorTeamInvitations, listVendorTeamActivity, getVendorTeamPerformance, changeVendorStaffDisputes,
   teamAccountsApi, listVendorTeamMembers, updateVendorTeamMember, deleteVendorTeamMember, deleteVendorTeamInvitation, changeVendorTeamMemberStatus, changeVendorTeamMemberDelegation,
-  readableOnboardingError, onboardingFieldErrors, removePendingVendorDocument,
+  readableOnboardingError, onboardingFieldErrors,
   removeVendorMedia,
   requestStoreEmailVerification,
   saveVendorSetupDraft,
@@ -172,11 +173,23 @@ export function PageHeader({ eyebrow, title, description, status, actions, compa
   return <SharedPageHeader eyebrow={eyebrow} title={title} description={description} actions={actions} compact={compact ?? false} status={status && <StatusBadge label={statusLabel(status)} tone={statusTone(status)} />} />
 }
 
-function Checklist({ title, section }: { title: string; section: ReturnType<typeof sectionFor> }) {
+function DashboardChecklist({ title, section, icon, statusName, status, action }: {
+  title: string
+  section: VendorOnboardingSection
+  icon: ReactNode
+  statusName: string
+  status: string
+  action: ReactNode
+}) {
   const steps = section.steps.filter(item => item.level !== 'OPTIONAL' && (item.progressStatus ?? item.status) !== 'NOT_APPLICABLE')
   const items = section.key === 'STORE_VERIFICATION' ? verificationChecklist(steps) : steps.map(item => ({ ...item, requirements: [item] }))
   const { complete } = checklistProgress(section)
-  return <ChecklistPanel title={title} items={items}><div className="mt-3"><ProgressBar value={items.length ? complete / items.length * 100 : 0} label={`${complete} of ${items.length} checklist items complete.`} /></div></ChecklistPanel>
+  return <ChecklistPanel title={title} items={items} overview={{
+    icon,
+    status: <p className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">{statusName}: <StatusBadge label={statusLabel(status)} tone={statusTone(status)} /></p>,
+    complete,
+    action,
+  }} />
 }
 
 
@@ -184,9 +197,12 @@ export function VendorShell({ activeHref, accountLabel, accountStatus, children,
   const navigate = useNavigate()
   const { snapshot: shellSnapshot } = useOnboardingSnapshot(navigationData === undefined)
   const navigationSnapshot = navigationData === undefined ? shellSnapshot : navigationData
+  const activationStatus = navigationSnapshot?.activation?.status
+  const storeActive = activationStatus === 'ACTIVE'
+  const awaitingActivation = activationStatus === 'NOT_READY' || activationStatus === 'READY'
   const isFulfillmentStaff = Boolean(navigationSnapshot?.permissions.includes('portal.fulfillment') && !navigationSnapshot?.permissions.includes('fulfillment.assign'))
   const navigationUpdates = useVendorNavigationUpdates(Boolean(navigationSnapshot) && activeHref !== '/welcome' && !activeHref.startsWith('/onboarding'))
-  const accountScore = useSidebarScore(navigationSnapshot?.permissions, record(navigationSnapshot?.activation).status === 'ACTIVE')
+  const accountScore = useSidebarScore(navigationSnapshot?.permissions, storeActive)
   const logoFileId = stringValue(arrayValue(record(navigationSnapshot?.setup).media).filter(item => item.kind === 'LOGO').at(-1)?.fileId)
   const [storeLogoUrl, setStoreLogoUrl] = useState<string | null>(null)
   useEffect(() => {
@@ -221,10 +237,14 @@ export function VendorShell({ activeHref, accountLabel, accountStatus, children,
       ...(item.href === '/fulfillment' ? { updateCountLabel: 'pending fulfillment order' } : {}),
       ...(item.href === '/invoices' ? { updateCountLabel: 'pending invoice task' } : {}),
       updateCount: ['/orders', '/messages', '/fulfillment', '/disputes', '/invoices', '/products'].includes(item.href) ? navigationUpdates?.[item.href] ?? 0 : 0,
-      ...item, disabled: item.disabled || ((item.href.startsWith('/preview/') || item.href.startsWith('/finance') || item.href === '/disputes' || item.href === '/invoices' || item.href === '/performance' || item.href === '/analytics/products' || item.href === '/reviews' || item.href === '/products' || item.href === '/vehicles') && item.href !== '/preview/tracking' && record(navigationSnapshot?.activation).status !== 'ACTIVE'),
+      ...item,
+      disabled: item.disabled
+        || (item.href === '/store-profile' && activeHref === '/dashboard' && !storeActive)
+        || (awaitingActivation && (item.href === '/orders' || item.href === '/messages'))
+        || ((item.href.startsWith('/preview/') || item.href.startsWith('/finance') || item.href === '/disputes' || item.href === '/invoices' || item.href === '/performance' || item.href === '/analytics/products' || item.href === '/reviews' || item.href === '/products' || item.href === '/vehicles') && item.href !== '/preview/tracking' && !storeActive),
     })),
   })).filter(section => section.items.length > 0)
-  const tutorial = useVendorTutorial(navigation, activeHref, Boolean(navigationSnapshot) && activeHref !== '/welcome' && !activeHref.startsWith('/onboarding'), navigationSnapshot?.permissions, record(navigationSnapshot?.activation).status === 'ACTIVE')
+  const tutorial = useVendorTutorial(navigation, activeHref, Boolean(navigationSnapshot) && activeHref !== '/welcome' && !activeHref.startsWith('/onboarding'), navigationSnapshot?.permissions, storeActive)
   const [logoutError, setLogoutError] = useState<string | null>(null)
   const [signingOut, setSigningOut] = useState(false)
   async function logout() {
@@ -307,6 +327,8 @@ export function VendorDashboardPage() {
   const setupStatus = stringValue(record(snapshot.setup).status, 'NOT_STARTED')
   const setupProgress = checklistProgress(setupSection)
   const activationReady = booleanValue(readiness.ready)
+  const verificationPrimary = !activationReady && !['APPROVED', 'SUBMITTED', 'PENDING_VERIFICATION'].includes(verificationStatus)
+  const setupPrimary = !activationReady && !verificationPrimary && setupStatus !== 'COMPLETED'
   const activationLabel = activationReady ? 'Ready for activation' : statusLabel(stringValue(activation.status, 'NOT_READY'))
   const onboardingComplete = verificationStatus === 'APPROVED' && setupStatus === 'COMPLETED'
   const finalBlockers = onboardingComplete ? arrayValue(readiness.blockers) : []
@@ -339,9 +361,29 @@ export function VendorDashboardPage() {
       {actionMessage && <StatusMessage tone={actionMessage.includes('recorded') ? 'success' : 'error'}>{actionMessage}</StatusMessage>}
       {activationReady && <Button className="w-fit" disabled={busy} onClick={() => void activate()}>{busy ? 'Recording…' : 'Request Store Activation'} <ArrowRight size={16} aria-hidden="true" /></Button>}
       {!activationReady && finalBlockers.length > 0 && <section aria-label="Final activation steps"><StatusMessage><h2 className="font-semibold">Finish store activation</h2><ul className="mt-2 list-disc space-y-1 pl-5">{finalBlockers.map((blocker, index) => <li key={`${stringValue(blocker.key)}-${index}`}>{stringValue(blocker.reason)}</li>)}</ul>{agreementsRequired && <Link to="/settings#Agreements" className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-control border border-border-default bg-surface-primary px-4 font-semibold text-text-strong hover:bg-surface-canvas">Review required agreements<ArrowRight size={16} aria-hidden="true" /></Link>}</StatusMessage></section>}
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="space-y-3"><Checklist title="Store Verification" section={verificationSection} /><p className="text-sm text-text-secondary">Review status: <strong className="text-text-strong">{statusLabel(verificationStatus)}</strong></p><Link className="inline-flex min-h-11 items-center font-semibold text-text-action" to="/onboarding/verification">{verificationStatus === 'APPROVED' ? 'Review Store Verification' : 'Continue Store Verification / Review requirements'}</Link></div>
-        <div className="space-y-3"><Checklist title="Store Setup" section={setupSection} /><p className="text-sm text-text-secondary">Setup status: <strong className="text-text-strong">{statusLabel(setupStatus)}</strong></p><Link className="inline-flex min-h-11 items-center font-semibold text-text-action" to="/onboarding/setup">{setupStatus === 'COMPLETED' ? 'Review Store Setup' : setupProgress.total > 0 && setupProgress.complete === setupProgress.total ? 'Complete Store Setup' : 'Continue Store Setup'}</Link></div>
+      <div className="grid items-start grid-cols-[repeat(auto-fit,minmax(min(100%,23rem),1fr))] gap-5">
+        <DashboardChecklist
+          title="Store Verification"
+          section={verificationSection}
+          icon={<FileCheck2 size={22} />}
+          statusName="Review status"
+          status={verificationStatus}
+          action={<Link className={buttonClassName(verificationPrimary ? 'primary' : 'secondary', 'text-left')} to="/onboarding/verification">
+            <span>{verificationStatus === 'APPROVED' ? 'Review Store Verification' : 'Continue Store Verification / Review requirements'}</span>
+            <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
+          </Link>}
+        />
+        <DashboardChecklist
+          title="Store Setup"
+          section={setupSection}
+          icon={<Store size={22} />}
+          statusName="Setup status"
+          status={setupStatus}
+          action={<Link className={buttonClassName(setupPrimary ? 'primary' : 'secondary', 'text-left')} to="/onboarding/setup">
+            <span>{setupStatus === 'COMPLETED' ? 'Review Store Setup' : setupProgress.total > 0 && setupProgress.complete === setupProgress.total ? 'Complete Store Setup' : 'Continue Store Setup'}</span>
+            <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
+          </Link>}
+        />
       </div>
     </div>
   </VendorShell>
@@ -383,15 +425,17 @@ function VerificationWorkspace({ snapshot, onSaved, onRefresh }: { snapshot: Ven
   const status = stringValue(record(snapshot.verification).status)
   useAutomaticRefresh(onRefresh, { enabled: !reviewing && ['SUBMITTED', 'PENDING_VERIFICATION'].includes(status), intervalMs: 30_000 })
   if (record(snapshot.verification).status === 'PENDING_VERIFICATION' && !reviewing) return <section className="mx-auto max-w-2xl space-y-6 border-y border-border-default py-10 text-center"><CheckCircle2 className="mx-auto text-success-strong" size={40} aria-hidden="true" /><h2 className="text-2xl font-semibold">Business information and documentation successfully submitted.</h2><p className="text-text-secondary">Your Store Verification is awaiting Admin review. You may start Store Setup now; Store Activation remains subject to all required approvals.</p><div className="flex flex-wrap justify-center gap-4"><Link className="inline-flex min-h-11 items-center rounded-control bg-action-primary px-5 font-semibold text-white" to="/onboarding/setup">Proceed to Store Setup</Link><Button variant="secondary" onClick={() => setReviewing(true)}>Review submitted information</Button></div></section>
-  return <VerificationForm key={['PENDING_VERIFICATION', 'APPROVED'].includes(stringValue(record(snapshot.verification).status)) ? 'submitted' : 'editable'} snapshot={snapshot} onSaved={onSaved} onRefresh={onRefresh} />
+  return <VerificationForm key={['PENDING_VERIFICATION', 'APPROVED'].includes(stringValue(record(snapshot.verification).status)) ? 'submitted' : 'editable'} snapshot={snapshot} onSaved={onSaved} />
 }
 
 type PendingDocumentContext = {
   scanStatus?: (key: string) => VerificationScanStatus | undefined
   retryScan?: (key: string) => void
-  editing?: boolean; files: Record<string, File>; pending: JsonRecord[]; errors: Record<string, string>; busy: boolean; select: (key: string, file: File | null) => void
+  isSaved?: (key: string) => boolean
+  resetEvidence?: ReadonlySet<string>
+  editing?: boolean; readOnly?: boolean; files: Record<string, File>; pending: JsonRecord[]; errors: Record<string, string>; busy: boolean; uploadingKey: string | null; select: (key: string, file: File | null) => void
 }
-const PendingDocuments = createContext<PendingDocumentContext>({ files: {}, pending: [], errors: {}, busy: false, select: () => {} })
+const PendingDocuments = createContext<PendingDocumentContext>({ files: {}, pending: [], errors: {}, busy: false, uploadingKey: null, select: () => {} })
 
 function InlineError({ name }: { name: string }) {
   const errors = useContext(FormErrors)
@@ -412,53 +456,81 @@ function verificationErrorName(key: string): string {
   return aliases[key] ?? (key.startsWith('tax_profile.') ? key.slice(12) : key.startsWith('representative.') ? key.replace('representative.', 'representative_') : key.startsWith('address.') || key.startsWith('registered_business_address.') ? 'address_payload' : key.startsWith('classification.custom') ? 'custom_labels' : key === 'classification.niches' ? 'niches' : key.startsWith('classification.') ? 'supplier_type' : key)
 }
 
-function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, registerBeforeLeave }: { registerBeforeLeave?: (save: (() => Promise<boolean>) | null) => void; editing?: boolean; snapshot: VendorOnboardingSnapshot; onSaved: (snapshot: VendorOnboardingSnapshot) => void; onRefresh: () => Promise<void> }) {
+function savedPublicStoreName(snapshot: VendorOnboardingSnapshot): string {
+  const profileName = record(record(snapshot.setup).profile).publicStoreName
+  if (typeof profileName === 'string') return profileName
+  const verificationName = record(record(snapshot.verification).formState).store_name
+  return (Array.isArray(verificationName) ? stringValue(verificationName[0]).trim() : '') || stringValue(record(snapshot.organization).storeName)
+}
+
+function savedAddressPreview(formState: JsonRecord): JsonRecord {
+  const preview = formState.address_map_preview
+  if (!Array.isArray(preview) || typeof preview[0] !== 'string') return {}
+  try { return record(JSON.parse(preview[0])) } catch { return {} }
+}
+
+function VerificationForm({ snapshot, onSaved, editing = false, registerBeforeLeave }: { registerBeforeLeave?: (save: (() => Promise<boolean>) | null) => void; editing?: boolean; snapshot: VendorOnboardingSnapshot; onSaved: (snapshot: VendorOnboardingSnapshot) => void }) {
   const location = useLocation()
   const initialState = useRef(record(record(snapshot.verification).formState)).current
   const savedValue = (name: string, fallback = '') => Array.isArray(initialState[name]) ? String(initialState[name][0] ?? fallback) : fallback
   const org = record(snapshot.organization)
   const verification = record(snapshot.verification)
-  const classification = { ...record(verification.classification), supplierType: savedValue('supplier_type', stringValue(record(verification.classification).supplierType)), ...(Array.isArray(initialState.niches) ? { niches: initialState.niches } : {}), ...(Array.isArray(initialState.custom_labels) ? { customLabels: initialState.custom_labels } : {}) }
-  const address = savedValue('address_payload') ? record(JSON.parse(savedValue('address_payload'))) : record(verification.address)
-  const currentAddressDraft = record(verification.formState).address_payload
-  const reviewAddress = Array.isArray(currentAddressDraft) && currentAddressDraft[0] ? record(JSON.parse(String(currentAddressDraft[0]))) : address
-  const tax = record(verification.taxProfile)
-  const legalIdentity = record(verification.legalIdentity)
+  const formState = record(verification.formState)
+  const verificationSection = sectionFor(snapshot, 'STORE_VERIFICATION')
   const readOnly = verification.status === 'PENDING_VERIFICATION' || (!editing && verification.status === 'APPROVED')
+  const classification = { ...record(verification.classification), supplierType: savedValue('supplier_type', stringValue(record(verification.classification).supplierType)), ...(Array.isArray(initialState.niches) ? { niches: initialState.niches } : {}), ...(Array.isArray(initialState.custom_labels) ? { customLabels: initialState.custom_labels } : {}) }
+  const addressDraft = readOnly ? '' : savedValue('address_payload')
+  const address = addressDraft ? record(JSON.parse(addressDraft)) : record(verification.address)
+  const currentAddressDraft = readOnly ? null : formState.address_payload
+  const reviewAddress = Array.isArray(currentAddressDraft) && currentAddressDraft[0] ? record(JSON.parse(String(currentAddressDraft[0]))) : address
+  const addressProgress = verificationSection.steps.find(item => item.key === 'registered_business_address')
+  const savedAddressToken = addressProgress?.progressStatus === 'COMPLETED' ? stringValue(reviewAddress.resolution_token) : ''
+  const [resetEvidence, setResetEvidence] = useState(() => new Set<string>(Array.isArray(initialState.reset_evidence_keys) ? initialState.reset_evidence_keys.map(String) : []))
+  const clearedFields = useRef(new Set<string>())
+  const businessReset = businessEvidence.every(key => resetEvidence.has(key))
+  const tax = !readOnly && resetEvidence.has('bir_cor') ? {} : record(verification.taxProfile)
+  const legalIdentity = !readOnly && resetEvidence.has('identity_evidence') ? {} : record(verification.legalIdentity)
   const [reviewDetails, setReviewDetails] = useState(() => {
     const mode = savedValue('document_review_mode')
-    if (editing || readOnly) return true
+    if (readOnly) return true
     if (mode) return mode === 'DETAILS'
+    if (businessReset) return false
+    if (editing) return true
     return Boolean(org.storeName || org.storeEmailVerified || legalIdentity.surname || legalIdentity.companyRegisteredName || tax.tinLast4 ||
       ['store_name', 'individual_surname', 'company_registered_name', 'representative_name', 'tin'].some(name => savedValue(name)))
   })
   const [selectedBusinessType, setSelectedBusinessType] = useState(savedValue('business_type', stringValue(org.businessType)))
-  const [representativeRole, setRepresentativeRole] = useState(savedValue('representative_relationship', stringValue(record(verification.representative).relationship, 'PROPRIETOR')))
+  const isSoleProprietorship = selectedBusinessType === 'SOLE_PROPRIETORSHIP'
+  const [representativeRole, setRepresentativeRole] = useState(savedValue('representative_relationship', businessReset ? 'PROPRIETOR' : stringValue(record(verification.representative).relationship, 'PROPRIETOR')))
+  const applicableRepresentativeRole = isSoleProprietorship ? 'PROPRIETOR' : representativeRole
   const [identityType, setIdentityType] = useState(savedValue('identity_id_type', stringValue(legalIdentity.idType)))
   const storedIdentityType = savedValue('identity_id_type', stringValue(legalIdentity.idType))
-  const storedRepresentativeIdType = savedValue('representative_id_type', stringValue(record(verification.representative).idType))
+  const storedRepresentativeIdType = savedValue('representative_id_type', businessReset ? '' : stringValue(record(verification.representative).idType))
   const [representativeIdType, setRepresentativeIdType] = useState(storedRepresentativeIdType)
   const savedPrivateFields = Array.isArray(initialState.saved_private_fields) ? initialState.saved_private_fields : []
-  const savedTin = savedPrivateFields.includes('tin')
-  const savedIdentityNumber = identityType === storedIdentityType && savedPrivateFields.includes('identity_id_number')
-  const savedRepresentativeNumber = representativeIdType === storedRepresentativeIdType && savedPrivateFields.includes('representative_id_number')
+  const savedTin = savedPrivateFields.includes('tin') && !clearedFields.current.has('tin')
+  const savedIdentityNumber = identityType === storedIdentityType && savedPrivateFields.includes('identity_id_number') && !clearedFields.current.has('identity_id_number')
+  const savedRepresentativeNumber = representativeIdType === storedRepresentativeIdType && savedPrivateFields.includes('representative_id_number') && !clearedFields.current.has('representative_id_number')
+  const restorePrivateDraft = !readOnly && savedPrivateFields.some(field => ['tin', 'identity_id_number', 'representative_id_number'].includes(String(field)))
+  const [privateDraftStatus, setPrivateDraftStatus] = useState<'loading' | 'ready' | 'error'>(restorePrivateDraft ? 'loading' : 'ready')
+  const [privateDraftRetry, setPrivateDraftRetry] = useState(0)
   const [preview, setPreview] = useState<JsonRecord>({})
   const [previewError, setPreviewError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const savedTaxReason = sectionFor(snapshot, 'STORE_VERIFICATION').steps.find(item => item.key === 'tax_profile')?.reason ?? ''
+  const savedTaxReason = verificationSection.steps.find(item => item.key === 'tax_profile')?.reason ?? ''
   const [previewPending, setPreviewPending] = useState(false)
   const [previewRetry, setPreviewRetry] = useState(0)
   useEffect(() => {
     if (!selectedBusinessType) return
     let current = true
     setPreview({}); setPreviewError(''); setPreviewPending(true)
-    void previewVendorRequirements(selectedBusinessType, representativeRole, identityType, representativeIdType).then(result => { if (current) setPreview(record(result)) }).catch(() => { if (current) setPreviewError('Requirements could not be refreshed. Retry before saving.') }).finally(() => { if (current) setPreviewPending(false) })
+    void previewVendorRequirements(selectedBusinessType, applicableRepresentativeRole, identityType, representativeIdType).then(result => { if (current) setPreview(record(result)) }).catch(() => { if (current) setPreviewError('Requirements could not be refreshed. Retry before saving.') }).finally(() => { if (current) setPreviewPending(false) })
     return () => { current = false }
-  }, [selectedBusinessType, representativeRole, identityType, representativeIdType, previewRetry])
+  }, [selectedBusinessType, applicableRepresentativeRole, identityType, representativeIdType, previewRetry])
   const [step, setStep] = useState(() => {
     const key = new URLSearchParams(location.search).get('requirement')
     const requested = verificationSteps.findIndex(item => item.requirements.includes(key ?? ''))
-    return requested >= 0 ? requested : ['PENDING_VERIFICATION', 'APPROVED'].includes(stringValue(verification.status)) ? 0 : resumeOnboardingStep(verificationSteps, sectionFor(snapshot, 'STORE_VERIFICATION'))
+    return requested >= 0 ? requested : ['PENDING_VERIFICATION', 'APPROVED'].includes(stringValue(verification.status)) ? 0 : resumeOnboardingStep(verificationSteps, verificationSection)
   })
   const privacyVersion = stringValue(record(verification.privacyNotice).version)
   const savedPrivacy = useRef({ acknowledged: savedValue('privacy_acknowledged') === 'on', version: savedValue('privacy_notice_version') }).current
@@ -468,10 +540,12 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
     // A saved acknowledgement applies only to the notice the Vendor actually reviewed.
   }, [privacyVersion, verification.privacyAcknowledged, savedPrivacy])
   const [dirty, setDirty] = useState(false)
-  const [editedFields, setEditedFields] = useState<string[]>([])
+  const isSavedOpc = selectedBusinessType === 'ONE_PERSON_CORPORATION'
   const companyIdentityRequired = ['PARTNERSHIP', 'CORPORATION', 'ONE_PERSON_CORPORATION', 'COOPERATIVE'].includes(selectedBusinessType)
-  const individualIdentityRequired = ['SOLE_PROPRIETORSHIP', 'ONE_PERSON_CORPORATION'].includes(selectedBusinessType)
+  const individualIdentityRequired = isSoleProprietorship || isSavedOpc
+  const representativeRequired = companyIdentityRequired
   const [busy, setBusy] = useState(false)
+  const [uploadingKey, setUploadingKey] = useState<string | null>(null)
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
   const navigate = useNavigate()
   const formRef = useRef<HTMLFormElement>(null)
@@ -479,10 +553,16 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
   const [files, setFiles] = useState<Record<string, File>>({})
   const [removedFiles, setRemovedFiles] = useState<Set<string>>(new Set())
   const [scans, setScans] = useState<Record<string, VerificationScanStatus>>({})
-  const [scanRunning, setScanRunning] = useState(false)
+  const scannedValues = useRef<Record<string, Record<string, string>>>({})
+  const [businessResetVersion, setBusinessResetVersion] = useState(0)
+  const scanRunning = useRef(false)
   const changedByVendor = useRef(new Set<string>())
-  const maskedFields = useRef(new Set<string>())
-  maskedFields.current = new Set([...(savedTin ? ['tin'] : []), ...(savedIdentityNumber ? ['identity_id_number'] : []), ...(savedRepresentativeNumber ? ['representative_id_number'] : [])])
+  const prefillSources = useRef(new Map<string, string>(
+    (Array.isArray(initialState.document_prefill_sources) ? initialState.document_prefill_sources : []).flatMap(value => {
+      const [field, document] = String(value).split(':')
+      return field && document ? [[field, document] as const] : []
+    }),
+  ))
   const latest = useRef(snapshot)
   latest.current = snapshot
   const staged = useRef<Record<string, File>>({})
@@ -493,20 +573,30 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
   const [editVersion, setEditVersion] = useState(0)
   const markDirty = useCallback(() => { editRevision.current++; setEditVersion(value => value + 1); setDirty(true) }, [])
   const pendingDocuments = arrayValue(verification.pendingDocuments).filter(doc => !removedFiles.has(stringValue(doc.requirementKey)))
-  const currentDocuments = arrayValue(verification.documents)
-  const idKeys = (type: string, front: string, back: string) => type === 'PASSPORT' ? [front] : [front, back]
-  const identityKeys = individualIdentityRequired ? idKeys(identityType, 'identity_evidence', 'identity_back_evidence') : []
-  const representativeKeys = companyIdentityRequired || (selectedBusinessType === 'SOLE_PROPRIETORSHIP' && representativeRole !== 'PROPRIETOR')
-    ? idKeys(representativeIdType, 'representative_identity', 'representative_identity_back') : []
-  const scanKeys = selectedBusinessType ? [...identityKeys, ...representativeKeys, 'business_registration', 'bir_cor', 'lgu_permit'] : []
+  const currentDocuments = arrayValue(verification.documents).filter(doc => !doc.supersededAt && (readOnly || !resetEvidence.has(stringValue(doc.requirementKey))))
+  const savedPending = (key: string) => (!files[key] || staged.current[key] === files[key]) ? pendingDocuments.find(doc => doc.requirementKey === key) : undefined
+  const scanKeys = selectedBusinessType ? [
+    ...(individualIdentityRequired ? ['identity_evidence'] : []),
+    ...(representativeRequired ? ['representative_identity'] : []),
+    'business_registration', 'bir_cor', 'lgu_permit',
+  ] : []
+  const evidenceKeys = [
+    ...scanKeys,
+    ...(individualIdentityRequired && identityType !== 'PASSPORT' ? ['identity_back_evidence'] : []),
+    ...(representativeRequired && representativeIdType !== 'PASSPORT' ? ['representative_identity_back'] : []),
+  ]
   const candidates = new Map<string, VerificationScan>()
   for (const key of scanKeys) {
-    const pending = pendingDocuments.find(doc => doc.requirementKey === key)
-    const idType = key.startsWith('representative_identity') ? representativeIdType : key.startsWith('identity_') ? identityType : undefined
+    const pending = savedPending(key)
+    const idType = key === 'representative_identity' ? representativeIdType : key === 'identity_evidence' ? identityType : undefined
     const fileId = stringValue(pending?.fileId)
-    if (fileId && (idType === undefined || governmentIdTypes.includes(idType)) && (!files[key] || staged.current[key] === files[key])) {
-      candidates.set(key, { key, fileId, idType, businessType: selectedBusinessType })
-    }
+    if (!fileId || (idType !== undefined && !governmentIdTypes.includes(idType))) continue
+    const backKey = idType && idType !== 'PASSPORT' ? (key === individualIdEvidence[0] ? individualIdEvidence[1] : representativeIdEvidence[1]) : undefined
+    const canonicalType = record(key === individualIdEvidence[0] ? verification.legalIdentity : verification.representative).idType
+    const acceptedBack = backKey && !files[backKey] && canonicalType === idType ? currentDocuments.find(doc => doc.requirementKey === backKey && doc.status === 'APPROVED') : undefined
+    const relatedFileId = backKey ? stringValue(savedPending(backKey)?.fileId ?? acceptedBack?.fileId) : undefined
+    if (backKey && !relatedFileId) continue
+    candidates.set(key, { key, fileId, relatedFileId, idType, businessType: selectedBusinessType })
   }
   const currentCandidates = useRef(candidates)
   currentCandidates.current = candidates
@@ -517,46 +607,104 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
   }, [])
   const getScanStatus = (key: string) => {
     const scan = candidates.get(key)
-    return scan ? scans[verificationScanKey(scan)] : undefined
+    return scan ? scans[verificationScanKey(scan)] ?? 'queued' : undefined
   }
+  const scanPassed = (key: string) => {
+    if (files[key] || pendingDocuments.some(doc => doc.requirementKey === key)) return getScanStatus(key) === 'filled'
+    if (key.startsWith('identity_') && identityType !== storedIdentityType) return false
+    if (key.startsWith('representative_identity') && representativeIdType !== storedRepresentativeIdType) return false
+    return currentDocuments.some(doc => doc.requirementKey === key && !doc.supersededAt)
+  }
+  const resumingScan = (key: string) => {
+    const status = getScanStatus(key)
+    return !files[key] && (status === 'queued' || status === 'reading')
+  }
+  const privateDraftReady = privateDraftStatus === 'ready'
+  const identityReady = readOnly || scanPassed('identity_evidence') || (privateDraftReady && savedIdentityNumber && resumingScan('identity_evidence') && !files.identity_back_evidence)
+  const representativeReady = readOnly || scanPassed('representative_identity') || (privateDraftReady && savedRepresentativeNumber && resumingScan('representative_identity') && !files.representative_identity_back)
+  const taxReady = readOnly || scanPassed('bir_cor') || (privateDraftReady && savedTin && resumingScan('bir_cor'))
+  const savedRegistration = ['legal_business_name', 'company_registered_name'].some(name => savedValue(name) && !clearedFields.current.has(name))
+  const registrationReady = readOnly || scanPassed('business_registration') || (savedRegistration && resumingScan('business_registration'))
+  const registrationUnreadable = !readOnly && getScanStatus('business_registration') === 'unreadable'
+  useEffect(() => {
+    if (!restorePrivateDraft) return
+    let current = true
+    setPrivateDraftStatus('loading')
+    void getVendorVerificationPrivateDraft().then(values => {
+      if (!current || !formRef.current) return
+      const fields = formRef.current.elements
+      const savedNumbers: Record<string, string | undefined> = {
+        tin: values.tin,
+        identity_id_number: (fields.namedItem('identity_id_type') as HTMLSelectElement | null)?.value === storedIdentityType ? values.identityIdNumber : undefined,
+        representative_id_number: (fields.namedItem('representative_id_type') as HTMLSelectElement | null)?.value === storedRepresentativeIdType ? values.representativeIdNumber : undefined,
+      }
+      for (const [name, value] of Object.entries(savedNumbers)) {
+        const field = fields.namedItem(name)
+        if (value && field instanceof HTMLInputElement && !field.value && !changedByVendor.current.has(name) && !clearedFields.current.has(name)) field.value = value
+      }
+      setPrivateDraftStatus('ready')
+    }).catch(() => { if (current) setPrivateDraftStatus('error') })
+    return () => { current = false }
+  }, [privateDraftRetry, restorePrivateDraft, storedIdentityType, storedRepresentativeIdType])
+  const restoreFailed = privateDraftStatus === 'error'
+  const protectedFields = useRef(new Set<string>())
+  protectedFields.current = new Set(restoreFailed ? [
+    ...(savedTin ? ['tin'] : []),
+    ...(savedIdentityNumber ? ['identity_id_number'] : []),
+    ...(savedRepresentativeNumber ? ['representative_id_number'] : []),
+  ] : [])
   const nextScanKey = Array.from(candidates.values()).map(verificationScanKey).find(key => !scans[key])
   useEffect(() => {
-    if (!nextScanKey || busy || scanRunning || readOnly) return
+    if (!nextScanKey || busy || scanRunning.current || readOnly || privateDraftStatus === 'loading') return
     const scan = Array.from(currentCandidates.current.values()).find(candidate => verificationScanKey(candidate) === nextScanKey)
     if (!scan) return
-    setScanRunning(true)
+    scanRunning.current = true
     setScans(current => ({ ...current, [nextScanKey]: 'reading' }))
-    void readVerificationDocument(scan).then(({ status, values }) => {
+    void readVerificationDocument(scan).catch(() => ({ status: 'unavailable' as const, values: {} })).then(({ status, values }) => {
+      scanRunning.current = false
       if (!mounted.current) return
       const currentScan = currentCandidates.current.get(scan.key)
-      if (currentScan && verificationScanKey(currentScan) === nextScanKey && formRef.current) {
-        let applied = false
-        for (const [name, value] of Object.entries(values)) {
-          if (changedByVendor.current.has(name) || maskedFields.current.has(name)) continue
-          const field = formRef.current.elements.namedItem(name)
-          if (field instanceof HTMLInputElement && !field.value.trim()) {
-            field.value = field.maxLength > 0 && value.length > field.maxLength ? '' : value
-            applied ||= field.value !== ''
-          } else if (name === 'vat_category' && field instanceof RadioNodeList && !field.value) {
-            field.value = value
-            applied ||= field.value !== ''
-          }
-        }
-        if (applied) markDirty()
+      if (!currentScan || verificationScanKey(currentScan) !== nextScanKey || !formRef.current) {
+        setScans(current => {
+          const next = { ...current }
+          delete next[nextScanKey]
+          return next
+        })
+        return
       }
+      let applied = false
+      for (const [name, value] of Object.entries(values)) {
+        if (changedByVendor.current.has(name) || protectedFields.current.has(name)) continue
+        const field = formRef.current.elements.namedItem(name)
+        if (!(field instanceof HTMLInputElement) && !(field instanceof RadioNodeList)) continue
+        if (field.value.trim() && prefillSources.current.get(name) !== scan.key) continue
+        if (field instanceof HTMLInputElement && field.maxLength > 0 && value.length > field.maxLength) continue
+        if (field.value === value) continue
+        field.value = value
+        if (field.value === value) {
+          prefillSources.current.set(name, scan.key)
+          applied = true
+        }
+      }
+      if (applied) markDirty()
+      scannedValues.current[nextScanKey] = values
       setScans(current => ({ ...current, [nextScanKey]: status }))
-    }).catch(() => {
-      if (mounted.current) setScans(current => ({ ...current, [nextScanKey]: 'unavailable' }))
-    }).finally(() => {
-      if (mounted.current) setScanRunning(false)
     })
-  }, [busy, markDirty, nextScanKey, readOnly, scanRunning])
-  const readyToReview = scanKeys.length > 0 && scanKeys.every(key => {
-    if (record(preview[key]).applicable === false) return true
-    if (candidates.has(key)) {
-      const status = getScanStatus(key)
-      return Boolean(status && status !== 'reading')
+  }, [busy, markDirty, nextScanKey, privateDraftStatus, readOnly, scans])
+  const evidenceMatches: Record<string, 'match' | 'different'> = {}
+  for (const scan of candidates.values()) {
+    if (getScanStatus(scan.key) !== 'filled') continue
+    for (const [name, read] of Object.entries(scannedValues.current[verificationScanKey(scan)] ?? {})) {
+      const control = formRef.current?.elements.namedItem(name)
+      if (control instanceof HTMLInputElement || control instanceof RadioNodeList) {
+        evidenceMatches[name] = verificationFieldMatches(name, read, control.value) ? 'match' : 'different'
+      }
     }
+  }
+  const readyToReview = evidenceKeys.length > 0 && evidenceKeys.every(key => {
+    if (record(preview[key]).applicable === false) return true
+    const pending = pendingDocuments.find(doc => doc.requirementKey === key)
+    if (pending || files[key]) return Boolean(savedPending(key)) && (!scanKeys.includes(key) || scanPassed(key))
     return currentDocuments.some(doc => doc.requirementKey === key && !doc.supersededAt && doc.status === 'APPROVED')
   })
   useEffect(() => {
@@ -570,9 +718,13 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
     if (restored.current || !formRef.current) return
     restored.current = true
     for (const field of Array.from(formRef.current.elements)) {
-      if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement) || field.type === 'file') continue
+      if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement) || field.type === 'file' || ['address_payload', 'address_map_preview'].includes(field.name)) continue
       const values = initialState[field.name]
       if (!Array.isArray(values)) continue
+      if (field.name === 'store_name') {
+        prefillSources.current.delete(field.name)
+        continue
+      }
       if (field instanceof HTMLInputElement && ['radio', 'checkbox'].includes(field.type)) field.checked = values.includes(field.value)
       else field.value = String(values[0] ?? '')
     }
@@ -581,7 +733,7 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
     if (!(verification.status === 'PENDING_VERIFICATION' || (!editing && verification.status === 'APPROVED')) || !formRef.current) return
     // Keep submitted fields read-only while allowing authorized document previews.
     for (const field of Array.from(formRef.current.elements)) {
-      if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement || (field instanceof HTMLButtonElement && !field.hasAttribute('data-review-action'))) field.disabled = true
+      if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement || (field instanceof HTMLButtonElement && !field.closest('[data-review-action]'))) field.disabled = true
     }
   }, [snapshot, verification.status, editing])
   function publish(updated: VendorOnboardingSnapshot) { latest.current = updated; onSaved(updated) }
@@ -595,23 +747,28 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
     if (first) {
       setStep(first === 'address_payload' ? 1 : ['supplier_type', 'niches', 'custom_labels'].includes(first) ? 2 : first === 'privacy_acknowledged' ? 3 : 0)
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        const field = document.getElementById(first) ?? document.querySelector<HTMLElement>(`[name="${first}"]`)
+        const field = document.getElementById(`${first}-choose`) ?? document.getElementById(first) ?? document.querySelector<HTMLElement>(`[name="${first}"]`)
         field?.focus(); field?.scrollIntoView({ block: 'center' })
       }))
     }
   }
-  async function persistFiles() {
+  async function persistFiles(draftVersion: number, refreshWithoutUploads: boolean) {
     let uploaded = false
     for (const [key, file] of Object.entries(files)) {
       if (staged.current[key] === file) continue
-      try { await uploadVendorDocument(key, file); staged.current[key] = file; uploaded = true }
+      setUploadingKey(key)
+      try {
+        if (draftVersion) await uploadVendorDocument(key, file, {}, draftVersion)
+        else await uploadVendorDocument(key, file)
+        staged.current[key] = file; uploaded = true
+      }
       catch (cause) {
         if (uploaded) publish(await getVendorOnboarding())
         await showError(cause, key)
         return false
-      }
+      } finally { setUploadingKey(null) }
     }
-    publish(await getVendorOnboarding())
+    if (uploaded || refreshWithoutUploads) publish(await getVendorOnboarding())
     return true
   }
   async function saveProgress(force = false): Promise<boolean> {
@@ -626,13 +783,21 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
       for (const field of Array.from(formRef.current.elements)) {
         if ((field instanceof HTMLInputElement || field instanceof HTMLSelectElement) && field.name && field.type !== 'file') state[field.name] = data.getAll(field.name).filter((value): value is string => typeof value === 'string')
       }
-      state.representative_relationship = [representativeRole]
+      state.representative_relationship = [applicableRepresentativeRole]
       state.privacy_notice_version = [privacyVersion]
       state.document_review_mode = [reviewDetails ? 'DETAILS' : 'UPLOADS']
+      state.document_prefill_sources = Array.from(prefillSources.current, ([name, source]) => `${name}:${source}`)
       const current = latest.current
-      publish(await saveVendorVerificationDraft({ lockVersion: numberValue(record(current.organization).lockVersion, 1), draftLockVersion: numberValue(arrayValue(current.drafts).find(item => item.workstream === 'STORE_VERIFICATION')?.lockVersion, 0), formState: JSON.stringify(state) }))
-      if (!await persistFiles()) { failedRevision.current = editRevision.current; return false }
-      if (editRevision.current === revision) { setDirty(false); setEditedFields([]) }
+      const updated = await saveVendorVerificationDraft({
+        lockVersion: numberValue(record(current.organization).lockVersion, 1),
+        draftLockVersion: numberValue(arrayValue(current.drafts).find(item => item.workstream === 'STORE_VERIFICATION')?.lockVersion, 0),
+        formState: JSON.stringify(state),
+        ...(removedFiles.size ? { removePendingDocumentKeys: Array.from(removedFiles) as import('@materyalph/api-client-ts').VendorVerificationDraftRemovePendingDocumentKeysEnum[] } : {}),
+      })
+      publish(updated)
+      setRemovedFiles(previous => new Set([...previous].filter(key => !removedFiles.has(key))))
+      if (!await persistFiles(numberValue(arrayValue(updated.drafts).find(item => item.workstream === 'STORE_VERIFICATION')?.lockVersion, 0), !state.address_payload?.[0])) { failedRevision.current = editRevision.current; return false }
+      if (editRevision.current === revision) setDirty(false)
       failedRevision.current = null
       setMessage({ tone: 'success', text: 'Progress saved. Your information has not been submitted for review.' })
       return editRevision.current === revision
@@ -653,9 +818,26 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
   }, [registerBeforeLeave])
   async function save() {
     if (!formRef.current || working.current || submitting.current) return
-    if (!reviewDetails) {
+    const failedScan = scanKeys.find(key => getScanStatus(key) === 'unreadable') ?? scanKeys.find(key => getScanStatus(key) === 'unavailable')
+    if (failedScan) {
+      const unreadable = getScanStatus(failedScan) === 'unreadable'
+      setStep(0)
+      setMessage({ tone: 'error', text: unreadable ? 'Upload another file for each unreadable document before submitting.' : 'Retry the unavailable scan before submitting.' })
+      requestAnimationFrame(() => document.getElementById(`${failedScan}-${unreadable ? 'choose' : 'retry-scan'}`)?.focus())
+      return
+    }
+    const pendingScan = scanKeys.some(key => (files[key] || pendingDocuments.some(doc => doc.requirementKey === key)) && !scanPassed(key))
+    if (!reviewDetails || pendingScan) {
       setStep(0)
       setMessage({ tone: 'error', text: 'Upload the required documents, then review and complete your business information.' })
+      return
+    }
+    const mismatched = Object.keys(evidenceMatches).filter(name => evidenceMatches[name] === 'different')
+    if (mismatched.length) {
+      setStep(0)
+      setFieldErrors(Object.fromEntries(mismatched.map(name => [name, 'Match this field to the scan or upload a clearer copy.'])))
+      setMessage({ tone: 'error', text: 'Match the highlighted fields to your documents before submitting.' })
+      requestAnimationFrame(() => document.getElementById(mismatched[0] ?? '')?.focus())
       return
     }
     submitting.current = true
@@ -668,34 +850,37 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
       const businessType = stringValue(data.get('business_type'))
       const registeredName = stringValue(data.get('legal_business_name')).trim()
       const storeName = stringValue(data.get('store_name')).trim()
-      const established = stringValue(data.get('date_established'))
       const storePhone = stringValue(data.get('store_phone')).trim()
       const candidateEmail = stringValue(data.get('store_email')).trim().toLowerCase()
       const companyIdentityRequired = ['PARTNERSHIP', 'CORPORATION', 'ONE_PERSON_CORPORATION', 'COOPERATIVE'].includes(businessType)
       const individualIdentityRequired = ['SOLE_PROPRIETORSHIP', 'ONE_PERSON_CORPORATION'].includes(businessType)
+      const applicableRepresentativeRole = businessType === 'SOLE_PROPRIETORSHIP' ? 'PROPRIETOR' : representativeRole
       if (businessType) draft.businessType = businessType as NonNullable<import('@materyalph/api-client-ts').VendorVerificationDraft['businessType']>
       if (companyIdentityRequired && registeredName) draft.legalBusinessName = registeredName
       if (storeName) draft.storeName = storeName
-      if (established) draft.dateEstablished = new Date(`${established}T00:00:00Z`)
       if (candidateEmail) draft.storeEmail = candidateEmail
       if (storePhone) draft.storePhone = storePhone
-      if (companyIdentityRequired || individualIdentityRequired) draft.legalIdentity = { sameAsOwner: data.get('same_as_owner') === 'on', surname: stringValue(data.get('individual_surname')).trim() || null, firstName: stringValue(data.get('individual_first_name')).trim() || null, middleName: stringValue(data.get('individual_middle_name')).trim() || null, suffix: stringValue(data.get('individual_suffix')).trim() || null, companyRegisteredName: stringValue(data.get('company_registered_name')).trim() || null, idType: (stringValue(data.get('identity_id_type')).trim() || null) as import('@materyalph/api-client-ts').VendorVerificationDraftLegalIdentityIdTypeEnum | null, ...(stringValue(data.get('identity_id_number')).trim() ? { idNumber: stringValue(data.get('identity_id_number')).trim() } : {}) }
+      if (companyIdentityRequired || individualIdentityRequired) draft.legalIdentity = { surname: stringValue(data.get('individual_surname')).trim() || null, firstName: stringValue(data.get('individual_first_name')).trim() || null, middleName: stringValue(data.get('individual_middle_name')).trim() || null, suffix: stringValue(data.get('individual_suffix')).trim() || null, companyRegisteredName: stringValue(data.get('company_registered_name')).trim() || null, idType: (stringValue(data.get('identity_id_type')).trim() || null) as import('@materyalph/api-client-ts').VendorVerificationDraftLegalIdentityIdTypeEnum | null, ...(stringValue(data.get('identity_id_number')).trim() ? { idNumber: stringValue(data.get('identity_id_number')).trim() } : {}) }
       const representativeName = stringValue(data.get('representative_name')).trim()
-      if ((companyIdentityRequired || representativeRole !== 'PROPRIETOR') && representativeName) draft.representative = { fullName: representativeName, sameAsOwner: data.get('representative_same_as_owner') === 'on', position: stringValue(data.get('representative_position')).trim() || null, email: stringValue(data.get('representative_email')).trim() || null, phone: stringValue(data.get('representative_phone')).trim() || null, relationship: stringValue(data.get('representative_relationship')).trim() || null,
+      if (companyIdentityRequired && representativeName) draft.representative = { fullName: representativeName, sameAsOwner: data.get('representative_same_as_owner') === 'on', position: stringValue(data.get('representative_position')).trim() || null, email: stringValue(data.get('representative_email')).trim() || null, phone: stringValue(data.get('representative_phone')).trim() || null, relationship: stringValue(data.get('representative_relationship')).trim() || null,
         relationshipOther: stringValue(data.get('representative_relationship_other')) || null,
         authorityEvidenceSource: stringValue(data.get('authority_evidence_source'), 'SEPARATE_AUTHORITY_DOCUMENT') as NonNullable<import('@materyalph/api-client-ts').VendorVerificationDraftRepresentative['authorityEvidenceSource']>,
         authorityEvidenceVersionId: stringValue(data.get('authority_evidence_version_id')) || null,
         authorityDocumentType: (stringValue(data.get('authority_document_type')) || null) as Exclude<import('@materyalph/api-client-ts').VendorVerificationDraftRepresentative['authorityDocumentType'], undefined>,
         authorityDocumentDate: data.get('authority_document_date') ? new Date(`${data.get('authority_document_date')}T00:00:00Z`) : null,
         idType: stringValue(data.get('representative_id_type')) as NonNullable<import('@materyalph/api-client-ts').VendorVerificationDraftRepresentative['idType']>, ...(data.get('representative_id_number') ? { idNumber: stringValue(data.get('representative_id_number')) } : {}) }
-      if (businessType === 'SOLE_PROPRIETORSHIP' && representativeRole === 'PROPRIETOR' && record(verification.representative).id) draft.representative = { fullName: stringValue(record(verification.owner).fullName, stringValue(record(verification.representative).fullName)), sameAsOwner: true, relationship: 'PROPRIETOR' }
+      if (businessType === 'SOLE_PROPRIETORSHIP' && applicableRepresentativeRole === 'PROPRIETOR' && record(verification.representative).id) draft.representative = { fullName: stringValue(record(verification.owner).fullName, stringValue(record(verification.representative).fullName)), sameAsOwner: true, relationship: 'PROPRIETOR' }
       const supplierType = stringValue(data.get('supplier_type'))
       if (supplierType) draft.classification = { supplierType: supplierType, niches: data.getAll('niches').map(String), customLabels: new Set(data.getAll('custom_labels').map(String)) }
       const addressPayload = stringValue(data.get('address_payload'))
       if (addressPayload) {
         const selected = JSON.parse(addressPayload) as Record<string, string>
-        if (!selected.province?.trim() || !selected.city_municipality?.trim() || !selected.barangay?.trim() || !selected.street?.trim() || !selected.postal_code?.trim() || (selected.source !== 'MANUAL' && !selected.resolution_token)) {
-          setFieldErrors({ address_payload: 'Complete the address details. If you use Google Maps, wait for the location to be confirmed or choose manual entry.' }); setStep(1); setBusy(false); working.current = false; return
+        const needsConfirmation = savedAddressPreview(record(record(latest.current.verification).formState)).resolution_expired === true
+        if (!selected.province?.trim() || !selected.city_municipality?.trim() || !selected.barangay?.trim() || (selected.street?.trim().length ?? 0) < 2 || !/^[0-9]{4}$/.test(selected.postal_code ?? '') || !selected.resolution_token || needsConfirmation) {
+          setFieldErrors({ address_payload: needsConfirmation ? 'Your draft address is saved. Confirm the saved pin before submitting.' : 'Confirm your location on Google Maps and complete the address details, including the four-digit postal code.' })
+          setStep(1); setBusy(false); working.current = false
+          requestAnimationFrame(() => document.getElementById('address_payload')?.focus())
+          return
         }
         draft.address = selected
       }
@@ -718,7 +903,7 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
       }
       const invalidFields: Record<string, string> = {}
       for (const field of Array.from(formRef.current.elements)) {
-        if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement) || !field.name || field.type === 'file' || field.disabled || field.checkValidity()) continue
+        if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement) || !field.name || field.type === 'file' || field.disabled || field.closest('[data-awaiting-ocr]') || field.checkValidity()) continue
         invalidFields[field.name] = field.name === 'tin' ? 'Enter your 9-digit TIN followed by a 3- to 5-digit branch code (for example, 123-456-789-000).' : field.validity.valueMissing ? 'Please complete this field.' : 'Check this value.'
       }
       if (!privacyAcknowledged) invalidFields.privacy_acknowledged = 'Acknowledge the Privacy Notice.'
@@ -736,70 +921,162 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
     } finally { submitting.current = false }
   }
 
-  return <FormErrors.Provider value={fieldErrors}><PendingDocuments.Provider value={{
-    files, pending: pendingDocuments, scanStatus: getScanStatus, retryScan: key => {
-      const scan = candidates.get(key)
-      if (!scan) return
-      setScans(current => {
-        const next = { ...current }
-        delete next[verificationScanKey(scan)]
-        return next
-      })
-    }, errors: fieldErrors, busy, editing, select: (key, file) => {
-    setFieldErrors(current => { const next = { ...current }; delete next[key]; return next })
-    setFiles(current => { const next = { ...current }; if (file) next[key] = file; else delete next[key]; return next }); markDirty()
-    if (file) setRemovedFiles(current => { const next = new Set(current); next.delete(key); return next })
-    else {
-      const saved = Boolean(staged.current[key]) || arrayValue(record(latest.current.verification).pendingDocuments).some(doc => doc.requirementKey === key)
-      delete staged.current[key]
-      setRemovedFiles(current => new Set(current).add(key))
-      if (!saved) return
-      working.current = true; setBusy(true)
-      void removePendingVendorDocument(key).then(publish).catch(cause => {
-        setRemovedFiles(current => { const next = new Set(current); next.delete(key); return next })
-        return showError(cause, key)
-      }).finally(() => { working.current = false; setBusy(false) })
+  function goToStep(next: number) {
+    void saveDraft().then(saved => { if (saved) setStep(next) })
+  }
+
+  function resetDocumentScan(key: string) {
+    currentCandidates.current.delete(key)
+    for (const candidate of Object.keys(scannedValues.current)) {
+      if (candidate.startsWith(`${key}:`)) delete scannedValues.current[candidate]
     }
-  } }}><OnboardingNavigationGuard unsaved={dirty || busy || Object.entries(files).some(([key, file]) => staged.current[key] !== file)} save={saveDraft} /><OnboardingFlow autosave steps={verificationSteps} current={step} onStep={next => { void saveDraft().then(saved => { if (saved) setStep(next) }) }} section={sectionFor(snapshot, 'STORE_VERIFICATION')} busy={busy} actions={<>
+    setScans(current => Object.fromEntries(Object.entries(current).filter(([candidate]) => !candidate.startsWith(`${key}:`))))
+  }
+
+  function resetEvidenceGroup(keys: readonly string[], names: readonly string[]) {
+    const fields = new Set(names)
+    for (const [name, source] of prefillSources.current) {
+      if (keys.includes(source)) fields.add(name)
+    }
+    for (const name of fields) {
+      clearedFields.current.add(name)
+      changedByVendor.current.delete(name)
+      prefillSources.current.delete(name)
+      const field = formRef.current?.elements.namedItem(name)
+      if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = ''
+      else if (field instanceof RadioNodeList) {
+        for (const option of Array.from(field)) if (option instanceof HTMLInputElement) option.checked = false
+      }
+    }
+    for (const key of keys) {
+      resetDocumentScan(key)
+      delete staged.current[key]
+    }
+    setFiles(current => Object.fromEntries(Object.entries(current).filter(([key]) => !keys.includes(key))))
+    setFieldErrors(current => Object.fromEntries(Object.entries(current).filter(([key]) => !keys.includes(key) && !fields.has(key))))
+    setRemovedFiles(current => new Set([...current, ...keys]))
+    setResetEvidence(current => new Set([...current, ...keys]))
+  }
+
+  function changeBusinessType(next: string) {
+    if (working.current || next === selectedBusinessType) return
+    if (selectedBusinessType) {
+      resetEvidenceGroup(businessEvidence, businessFields)
+      setIdentityType('')
+      setRepresentativeIdType('')
+      setRepresentativeRole('PROPRIETOR')
+      setBusinessResetVersion(current => current + 1)
+      setReviewDetails(false)
+      setPreview({})
+    }
+    setSelectedBusinessType(next)
+  }
+
+  const hasSavedDraft = Object.keys(formState).length > 0 || pendingDocuments.length > 0 || message?.tone === 'success'
+  const reviewSaveHint = readOnly ? '' : dirty ? 'Unsaved changes' : hasSavedDraft ? 'Draft saved' : 'Progress saves automatically.'
+
+  return <FormErrors.Provider value={fieldErrors}><FormEvidenceMatches.Provider value={evidenceMatches}><PendingDocuments.Provider value={{
+    files, pending: pendingDocuments, resetEvidence, isSaved: key => staged.current[key] === files[key], scanStatus: getScanStatus, uploadingKey, retryScan: resetDocumentScan, errors: fieldErrors, busy, editing, readOnly, select: (key, file) => {
+    const group = evidenceReset(key)
+    if (file) {
+      setFieldErrors(current => { const next = { ...current }; delete next[key]; return next })
+      resetDocumentScan(group.keys[0] ?? key)
+      setFiles(current => ({ ...current, [key]: file }))
+    } else resetEvidenceGroup(group.keys, group.fields)
+    markDirty()
+  } }}><OnboardingNavigationGuard unsaved={dirty || busy || Object.entries(files).some(([key, file]) => staged.current[key] !== file)} save={saveDraft} /><OnboardingFlow autosave saveHint={step === 3 ? reviewSaveHint : undefined} steps={verificationSteps} current={step} onStep={goToStep} section={verificationSection} busy={busy} actions={<>
       <Button type="button" variant="secondary" disabled={busy} onClick={() => navigate('/dashboard')}>Finish Later</Button>
       <Button type="button" variant="quiet" disabled={busy} onClick={() => navigate('/onboarding/setup')}>Continue later to Store Setup</Button>
       {step === 3 && <Button type="button" disabled={busy || (verification.status === 'PENDING_VERIFICATION' || (!editing && verification.status === 'APPROVED'))} onClick={() => void save()}>{busy ? submitting.current ? 'Submitting…' : 'Saving…' : 'Submit for Admin Review'}</Button>}</>}>
-    {message && <p role={message.tone === 'error' ? 'alert' : 'status'} className={`mb-4 text-sm ${message.tone === 'error' ? 'text-status-error' : 'text-text-secondary'}`}>{message.text}{message.tone === 'error' && failedRevision.current !== null && <Button type="button" variant="quiet" disabled={busy} onClick={() => void saveDraft()}>Retry save</Button>}{message.text.startsWith('This draft changed') && <Button type="button" variant="quiet" onClick={() => { void getVendorOnboarding().then(publish).catch(showError) }}>Reload latest version</Button>}</p>}
-    <form id="verification-draft" noValidate ref={formRef} onChange={(event) => { if (event.target instanceof HTMLInputElement && (!event.target.name || event.target.type === 'file')) return; markDirty(); if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) {
+    {message && (step !== 3 || message.tone === 'error') && <p role={message.tone === 'error' ? 'alert' : 'status'} className={`mb-4 text-sm ${message.tone === 'error' ? 'text-status-error' : 'text-text-secondary'}`}>{message.text}{message.tone === 'error' && failedRevision.current !== null && <Button type="button" variant="quiet" disabled={busy} onClick={() => void saveDraft()}>Retry save</Button>}{message.text.startsWith('This draft changed') && <Button type="button" variant="quiet" onClick={() => { void getVendorOnboarding().then(publish).catch(showError) }}>Reload latest version</Button>}</p>}
+    <form id="verification-draft" noValidate ref={formRef} onChange={(event) => { if (event.target instanceof HTMLInputElement && (!event.target.name || event.target.type === 'file')) return
+      if (working.current && event.target instanceof HTMLSelectElement && ['identity_id_type', 'representative_id_type'].includes(event.target.name)) {
+        event.target.value = event.target.name === 'identity_id_type' ? identityType : representativeIdType
+        return
+      }
+      markDirty(); if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) {
       changedByVendor.current.add(event.target.name)
-      const title = event.target.labels?.[0]?.textContent?.trim() || statusLabel(event.target.name)
-      if (title) setEditedFields(fields => [...new Set([...fields, title])])
-      if (event.target.name === 'business_type') setSelectedBusinessType(event.target.value)
+      prefillSources.current.delete(event.target.name)
+      if (fieldErrors[event.target.name]?.startsWith('Match this field')) {
+        const name = event.target.name
+        setFieldErrors(current => { const next = { ...current }; delete next[name]; return next })
+      }
       if (event.target.name === 'representative_relationship') setRepresentativeRole(event.target.value)
-      if (event.target.name === 'identity_id_type') setIdentityType(event.target.value)
-      if (event.target.name === 'representative_id_type') setRepresentativeIdType(event.target.value)
+      if (event.target.name === 'identity_id_type' && event.target.value !== identityType) {
+        if (identityType) resetEvidenceGroup(individualIdEvidence, evidenceReset(individualIdEvidence[0]).fields)
+        setIdentityType(event.target.value)
+      }
+      if (event.target.name === 'representative_id_type' && event.target.value !== representativeIdType) {
+        if (representativeIdType) resetEvidenceGroup(representativeIdEvidence, evidenceReset(representativeIdEvidence[0]).fields)
+        setRepresentativeIdType(event.target.value)
+      }
     } }} onSubmit={event => { event.preventDefault(); void save() }}><fieldset className="min-w-0">
       <OnboardingStepContent active={step === 0}><div className="grid min-w-0 gap-6">
         <p className="text-sm text-text-secondary">{readOnly ? 'Review the business information and evidence submitted to Admin.' : reviewDetails ? 'Review the document details, correct any errors, and complete the mandatory fields marked with *.' : 'Choose your business type and upload the required documents. Once scanning finishes, you can review and complete your details.'}</p>
-        <FormSection panel title="Business Type" description="Choose the legal structure shown on your registration evidence."><div className="grid gap-2 sm:grid-cols-2">{['SOLE_PROPRIETORSHIP', 'PARTNERSHIP', 'CORPORATION', 'ONE_PERSON_CORPORATION', 'COOPERATIVE'].map(type => <label key={type} className="flex min-h-11 items-center gap-3 text-sm"><input type="radio" name="business_type" required value={type} checked={selectedBusinessType === type} onChange={() => setSelectedBusinessType(type)} aria-invalid={Boolean(fieldErrors.business_type)} className="h-5 w-5 accent-action-primary" />{type === 'ONE_PERSON_CORPORATION' ? 'One Person Corporation (OPC)' : statusLabel(type)}</label>)}</div><InlineError name="business_type" /></FormSection>
+        {privateDraftStatus === 'loading' && !readOnly && <AsyncLoading label="Loading saved ID and tax numbers…" />}
+        {restoreFailed && !readOnly && <StatusMessage tone="error">Saved ID and tax numbers could not be loaded. <Button type="button" variant="quiet" onClick={() => setPrivateDraftRetry(value => value + 1)}>Retry loading numbers</Button></StatusMessage>}
+        <StoreContactInformation snapshot={snapshot} onSaved={onSaved} initialEmail={savedValue('store_email', stringValue(org.storeEmail))} />
+        <FormSection panel title="Business Type" description="Choose the legal structure shown on your registration evidence.">
+          {isSavedOpc && <>
+            <input type="hidden" name="business_type" value={selectedBusinessType} />
+            <dl className="grid gap-1 rounded-control border border-border-default bg-surface-canvas px-4 py-3">
+              <dt className="text-sm text-text-secondary">Current business type</dt>
+              <dd className="font-semibold">One Person Corporation (OPC)</dd>
+            </dl>
+          </>}
+          <div className="grid gap-2 sm:grid-cols-2">
+            {['SOLE_PROPRIETORSHIP', 'PARTNERSHIP', 'CORPORATION', 'COOPERATIVE'].map(type => <label key={type} className="flex min-h-11 items-center gap-3 text-sm">
+              <input type="radio" name="business_type" required={!isSavedOpc} value={type} checked={selectedBusinessType === type} disabled={readOnly} aria-disabled={busy || undefined} onChange={() => changeBusinessType(type)} aria-invalid={Boolean(fieldErrors.business_type)} className="h-5 w-5 accent-action-primary" />
+              {statusLabel(type)}
+            </label>)}
+          </div>
+          <InlineError name="business_type" />
+        </FormSection>
+        <FormSection panel title="Business identity" description="The registered business name and public Store name are separate values.">
+          {companyIdentityRequired && <div hidden={registrationUnreadable} data-awaiting-ocr={registrationUnreadable || undefined}><Field label="Registered Business Name" name="legal_business_name" required minLength={2} maxLength={200} defaultValue={businessReset ? '' : stringValue(org.legalBusinessName, stringValue(org.registeredName))} /></div>}
+          <Field label="Public Store Name" name="store_name" required minLength={2} maxLength={180} defaultValue={savedPublicStoreName(snapshot)} />
+        </FormSection>
         {previewPending && <p role="status">Updating applicable requirements…</p>}{previewError && <StatusMessage tone="error">{previewError} <Button type="button" variant="secondary" onClick={() => setPreviewRetry(value => value + 1)}>Retry requirements</Button></StatusMessage>}
-        {(individualIdentityRequired || companyIdentityRequired) && <div hidden={!individualIdentityRequired && !reviewDetails}><FormSection panel title="Registered Legal Identity" description={reviewDetails ? "Check the legal name against your ID and registration documents." : "Upload the government ID for the registered individual."}>
-          {individualIdentityRequired && <div hidden={!reviewDetails}><div className="grid gap-5"><label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="same_as_owner" defaultChecked={booleanValue(legalIdentity.sameAsOwner)} onChange={event => { if (event.target.checked) { const owner = stringValue(record(verification.owner).fullName).trim().split(/\s+/); const surname = owner.pop() ?? ''; for (const [name, value] of [['individual_surname', surname], ['individual_first_name', owner.join(' ')]] as const) { const field = event.target.form?.elements.namedItem(name); if (field instanceof HTMLInputElement) field.value = value } } }} />Same as Vendor Owner’s full legal name</label><FieldRow><Field label="Surname" name="individual_surname" required maxLength={100} defaultValue={stringValue(legalIdentity.surname)} /><Field label="First name" name="individual_first_name" required maxLength={100} defaultValue={stringValue(legalIdentity.firstName)} /></FieldRow><FieldRow><Field label="Middle name" name="individual_middle_name" maxLength={100} defaultValue={stringValue(legalIdentity.middleName)} /><Field label="Suffix" name="individual_suffix" maxLength={10} defaultValue={stringValue(legalIdentity.suffix)} /></FieldRow></div></div>}
-          {companyIdentityRequired && <div hidden={!reviewDetails}><Field label="Company registered name" name="company_registered_name" required minLength={2} maxLength={200} defaultValue={stringValue(legalIdentity.companyRegisteredName)} hint="The official legal name recorded by the government registration authority." /></div>}
+        {(individualIdentityRequired || companyIdentityRequired) && <div hidden={!individualIdentityRequired && !registrationReady}><FormSection panel title="Registered Legal Identity" description={identityReady || registrationReady ? "Check the legal name against your ID and registration documents." : "Upload the government ID for the registered individual."}>
+          {individualIdentityRequired && <div hidden={!identityReady} data-awaiting-ocr={!identityReady || undefined}><div className="grid gap-5"><FieldRow><Field label="Surname" name="individual_surname" required maxLength={100} defaultValue={stringValue(legalIdentity.surname)} /><Field label="First name" name="individual_first_name" required maxLength={100} defaultValue={stringValue(legalIdentity.firstName)} /></FieldRow><FieldRow><Field label="Middle name" name="individual_middle_name" maxLength={100} defaultValue={stringValue(legalIdentity.middleName)} /><Field label="Suffix" name="individual_suffix" maxLength={10} defaultValue={stringValue(legalIdentity.suffix)} /></FieldRow></div></div>}
+          {companyIdentityRequired && <div hidden={!registrationReady} data-awaiting-ocr={!registrationReady || undefined}><Field label="Company registered name" name="company_registered_name" required minLength={2} maxLength={200} defaultValue={businessReset ? '' : stringValue(record(verification.legalIdentity).companyRegisteredName)} hint="The official legal name recorded by the government registration authority." /></div>}
           {individualIdentityRequired && <FormSection title="Government-Issued Identification" description="Use a clear copy of the ID that matches the legal name.">
-          {individualIdentityRequired && <><FieldRow><SelectField label="Government ID type" name="identity_id_type" defaultValue={identityType} options={governmentIdTypes} required />{identityType && <div hidden={!reviewDetails}><Field required={!savedIdentityNumber && !legalIdentity.idNumberLast4} maxLength={64} label="Government ID number" name="identity_id_number" type="text" autoComplete="off" hint={stringValue(legalIdentity.idNumberLast4) ? `Current ID ends in ${legalIdentity.idNumberLast4}. Leave blank to retain it.` : savedIdentityNumber ? 'An ID number is saved in your draft. Enter it again to replace it.' : 'Stored encrypted and masked on read.'} /></div>}</FieldRow>{!identityType && <p className="text-sm text-text-secondary">Select your Government ID type to upload the required sides.</p>}{identityType && <DocumentChecklist key={identityType} identityLayout embedded uploadFirst={!reviewDetails} keys={['identity_evidence', ...(identityType !== 'PASSPORT' ? ['identity_back_evidence'] : [])]} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={selectedBusinessType !== stringValue(org.businessType)} />}</>}
+            <FieldRow>
+              <SelectField label="Government ID type" name="identity_id_type" defaultValue={identityType} options={governmentIdTypes} required busy={busy} />
+              {identityType && <div hidden={!identityReady} data-awaiting-ocr={!identityReady || undefined}><Field readOnlyWhenMatched required={!savedIdentityNumber && !(identityType === legalIdentity.idType && legalIdentity.idNumberLast4)} maxLength={64} label="ID Number" name="identity_id_number" type="text" autoComplete="off" hint={!savedIdentityNumber && identityType === legalIdentity.idType && legalIdentity.idNumberLast4 ? `Current ID ends in ${legalIdentity.idNumberLast4}.` : 'Check the number against the front of your ID.'} /></div>}
+            </FieldRow>
+            {identityType
+              ? <DocumentChecklist key={identityType} identityLayout keys={['identity_evidence', ...(identityType !== 'PASSPORT' ? ['identity_back_evidence'] : [])]} snapshot={snapshot} preview={preview} />
+              : <p className="text-sm text-text-secondary">Select your Government ID type to upload the required sides.</p>}
           </FormSection>}
         </FormSection></div>}
-        {selectedBusinessType === 'SOLE_PROPRIETORSHIP' && <div hidden={!reviewDetails}><FormSection panel title="Authorized Representative and Authority to Act" description="A proprietor representing their own business does not need separate Authority Evidence."><label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={representativeRole !== 'PROPRIETOR'} onChange={event => setRepresentativeRole(event.target.checked ? 'AUTHORIZED_REPRESENTATIVE' : 'PROPRIETOR')} />Someone other than the proprietor represents the business</label>{representativeRole === 'PROPRIETOR' && <p>Not applicable — the sole proprietor is the representative.</p>}{representativeRole !== 'PROPRIETOR' && <RepresentativeInformation embedded savedIdNumber={savedRepresentativeNumber} representative={{ ...record(verification.representative), ...(savedValue('authority_document_type') ? { authorityDocumentType: savedValue('authority_document_type') } : {}) }} owner={record(verification.owner)} documents={arrayValue(verification.documents)} review={record(verification.authorityReview)} role={representativeRole} idType={representativeIdType} authorityEvidence={<DocumentChecklist embedded reviewUploads keys={['authority_to_act']} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={selectedBusinessType !== stringValue(org.businessType)} />} identityEvidence={representativeIdType ? <DocumentChecklist key={representativeIdType} identityLayout embedded uploadFirst={!reviewDetails} keys={['representative_identity', ...(representativeIdType !== 'PASSPORT' ? ['representative_identity_back'] : [])]} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={dirty || busy || selectedBusinessType !== stringValue(org.businessType)} /> : null} />}</FormSection></div>}
-        {companyIdentityRequired && <RepresentativeInformation savedIdNumber={savedRepresentativeNumber} uploadOnly={!reviewDetails} identitySectionTitle={individualIdentityRequired ? "Representative Identification" : "Registered Legal Identity"} representative={{ ...record(verification.representative), ...(savedValue('authority_document_type') ? { authorityDocumentType: savedValue('authority_document_type') } : {}) }} owner={record(verification.owner)} documents={arrayValue(verification.documents)} review={record(verification.authorityReview)} role={representativeRole} idType={representativeIdType} authorityEvidence={<DocumentChecklist embedded reviewUploads keys={['authority_to_act']} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={selectedBusinessType !== stringValue(org.businessType)} />} identityEvidence={representativeIdType ? <DocumentChecklist key={representativeIdType} identityLayout embedded uploadFirst={!reviewDetails} keys={['representative_identity', ...(representativeIdType !== 'PASSPORT' ? ['representative_identity_back'] : [])]} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={dirty || busy || selectedBusinessType !== stringValue(org.businessType)} /> : null} />}
-        <div hidden={!reviewDetails}><div className="grid gap-6"><FormSection panel title="Business identity" description="The registered business name and public Store name are separate values."><FieldRow>{companyIdentityRequired && <Field label="Registered Business Name" name="legal_business_name" required minLength={2} maxLength={200} defaultValue={stringValue(org.legalBusinessName, stringValue(org.registeredName))} />}<Field label="Date established" name="date_established" required type="date" max={new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Manila' }).format(new Date())} defaultValue={dateInput(org.dateEstablished)} /></FieldRow><Field label="Public Store Name" name="store_name" required minLength={2} maxLength={100} defaultValue={stringValue(org.storeName)} /></FormSection>
-        <StoreContactInformation snapshot={snapshot} onSaved={onSaved} initialEmail={savedValue('store_email', stringValue(org.storeEmail))} /></div></div>
-        <BusinessTaxInformation uploadOnly={!reviewDetails} savedTin={savedTin} tax={tax} errors={{ ...(savedTaxReason.startsWith('Enter your 9-digit TIN') ? { tin: savedTaxReason } : {}), ...fieldErrors }} evidence={<DocumentChecklist embedded uploadFirst={!reviewDetails} keys={['bir_cor']} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={selectedBusinessType !== stringValue(org.businessType)} />} />
-        <FormSection panel title="Business and Compliance Evidence" description="Upload your Mayor’s Permit and the registration certificate for your business type."><DocumentChecklist twoColumns embedded uploadFirst={!reviewDetails} keys={['lgu_permit', 'business_registration']} businessType={selectedBusinessType} snapshot={snapshot} onRefresh={onRefresh} preview={preview} pendingChanges={selectedBusinessType !== stringValue(org.businessType)} /></FormSection>
+        {representativeRequired && <RepresentativeInformation
+          key={businessResetVersion}
+          busy={busy}
+          savedIdNumber={savedRepresentativeNumber}
+          uploadOnly={!representativeReady}
+          representative={{ ...(businessReset ? {} : record(verification.representative)), ...(resetEvidence.has('representative_identity') ? { fullName: '', idNumberLast4: '' } : {}),
+            ...(businessResetVersion ? {} : { authorityDocumentType: savedValue('authority_document_type', businessReset ? '' : stringValue(record(verification.representative).authorityDocumentType)), authorityEvidenceSource: savedValue('authority_evidence_source', businessReset ? '' : stringValue(record(verification.representative).authorityEvidenceSource)) }) }}
+          documents={currentDocuments}
+          review={businessReset ? {} : record(verification.authorityReview)}
+          role={representativeRole}
+          idType={representativeIdType}
+          authorityEvidence={<DocumentChecklist keys={['authority_to_act']} snapshot={snapshot} preview={preview} />}
+          identityEvidence={representativeIdType ? <DocumentChecklist key={representativeIdType} identityLayout keys={['representative_identity', ...(representativeIdType !== 'PASSPORT' ? ['representative_identity_back'] : [])]} snapshot={snapshot} preview={preview} /> : null}
+        />}
+        <BusinessTaxInformation uploadOnly={!taxReady} savedTin={savedTin} certificateReadOnly={prefillSources.current.get('bir_cor_reference') === 'bir_cor' && Boolean(savedPending('bir_cor'))} tax={tax} errors={{ ...(!clearedFields.current.has('tin') && savedTaxReason.startsWith('Enter your 9-digit TIN') ? { tin: savedTaxReason } : {}), ...fieldErrors }} evidence={<DocumentChecklist keys={['bir_cor']} snapshot={snapshot} preview={preview} />} />
+        <FormSection panel title="Business and Compliance Evidence" description="Upload your Mayor’s Permit and the registration certificate for your business type."><DocumentChecklist twoColumns keys={['lgu_permit', 'business_registration']} businessType={selectedBusinessType} snapshot={snapshot} preview={preview} /></FormSection>
       </div></OnboardingStepContent>
-      <OnboardingStepContent active={step === 1}><div className="grid gap-5"><p className="text-sm text-text-secondary">Find your registered business address on Google Maps or enter it manually. Check that the details match your business documents.</p><InlineError name="address_payload" /><VendorBusinessAddress initial={address} restoreDraft={Boolean(savedValue('address_payload'))} active={step === 1} onDirty={markDirty} /></div></OnboardingStepContent>
+      <OnboardingStepContent active={step === 1}><div className="grid gap-5">{fieldErrors.address_payload && <div id="address_payload" tabIndex={-1}><InlineError name="address_payload" /></div>}<VendorBusinessAddress initial={address} restoreDraft={Boolean(addressDraft)} initialMapPreview={savedValue('address_map_preview')} active={step === 1} onDirty={markDirty} readOnly={readOnly} savedResolutionToken={savedAddressToken} savedResolutionExpired={savedAddressPreview(formState).resolution_expired === true} saving={busy} onSave={() => {
+        setFieldErrors(current => { const next = { ...current }; delete next.address_payload; return next })
+        void saveDraft(true)
+      }} /></div></OnboardingStepContent>
       <OnboardingStepContent active={step === 2}><SupplierClassification classification={classification} onDirty={markDirty} /></OnboardingStepContent>
 
     </fieldset></form>
 
-    <OnboardingStepContent active={step === 3}><p className="mb-5 mt-6 text-sm leading-6 text-text-secondary">Review your information and selected documents before submitting. Submission sends the current evidence for manual Admin review and does not activate your store.</p><ReviewDetails items={[["Public Store Name", stringValue((record(verification.formState).store_name as string[] | undefined)?.[0], stringValue(org.storeName))], ["Business type", statusLabel(selectedBusinessType)], ["Registered location", [reviewAddress.street, reviewAddress.cityMunicipality ?? reviewAddress.city_municipality, reviewAddress.province].filter(Boolean).join(', ')], ["Privacy acknowledgement", privacyAcknowledged ? 'Acknowledged for this submission' : 'Not acknowledged']]} /><OnboardingReview groups={verificationSteps.map((group, index) => ({ label: group.label, items: sectionFor(snapshot, 'STORE_VERIFICATION').steps.filter(item => group.requirements.includes(item.key) || (index === 0 && !verificationSteps.some(step => step.requirements.includes(item.key)))).map(item => { const requirement = arrayValue(snapshot.requirements).find(value => value.key === item.key); return { ...item, reason: stringValue(requirement?.correctionReason) || stringValue(requirement?.applicabilityReason) || stringValue(requirement?.blockingReason) || item.reason || null } }) }))} busy={busy} onJump={next => { void saveDraft().then(saved => { if (saved) setStep(next) }) }} unsaved={dirty ? (editedFields.length ? editedFields : ['Current form or document selections']) : []} pending={[...(Object.keys(record(verification.formState)).length ? ['Verification form details'] : []), ...arrayValue(verification.pendingDocuments).map(doc => statusLabel(stringValue(doc.requirementKey)))]} /></OnboardingStepContent>
     <OnboardingStepContent active={step === 3}>
-      <div className="mt-8 grid gap-6">
+      <div className="grid gap-6">
         <CommissionTerms snapshot={snapshot} onSaved={publish} disabled={busy || dirty} />
         <PrivacyNotice notice={record(verification.privacyNotice)}>
           <div className="grid gap-5 border-t border-border-default pt-5">
@@ -809,7 +1086,7 @@ function VerificationForm({ snapshot, onSaved, onRefresh, editing = false, regis
         </PrivacyNotice>
       </div>
     </OnboardingStepContent>
-  </OnboardingFlow></PendingDocuments.Provider></FormErrors.Provider>
+  </OnboardingFlow></PendingDocuments.Provider></FormEvidenceMatches.Provider></FormErrors.Provider>
 }
 
 function PrivacyNotice({ notice, children }: { notice: JsonRecord; children?: ReactNode }) {
@@ -834,27 +1111,31 @@ function SupplierClassification({ classification, onDirty }: { classification: J
   </div>
 }
 
-function RepresentativeInformation({ representative, owner, documents, role, review, idType, identityEvidence, authorityEvidence, embedded = false, uploadOnly = false, identitySectionTitle, savedIdNumber }: { savedIdNumber: boolean; uploadOnly?: boolean; identitySectionTitle?: string; representative: JsonRecord; owner: JsonRecord; documents: JsonRecord[]; role: string; review: JsonRecord; idType: string; identityEvidence: ReactNode; authorityEvidence: ReactNode; embedded?: boolean }) {
+function RepresentativeInformation({ representative, documents, role, review, idType, identityEvidence, authorityEvidence, uploadOnly = false, savedIdNumber, busy }: { savedIdNumber: boolean; busy: boolean; uploadOnly?: boolean; representative: JsonRecord; documents: JsonRecord[]; role: string; review: JsonRecord; idType: string; identityEvidence: ReactNode; authorityEvidence: ReactNode }) {
   const [documentType, setDocumentType] = useState(stringValue(representative.authorityDocumentType))
   const [source, setSource] = useState(stringValue(representative.authorityEvidenceSource, 'SEPARATE_AUTHORITY_DOCUMENT'))
   const accepted = documents.filter(doc => doc.requirementKey === 'business_registration' && !doc.supersededAt && doc.status === 'APPROVED')
   const existingAllowed = role === 'OFFICER' && accepted.length > 0
-  function fillOwner(event: React.ChangeEvent<HTMLInputElement>) {
-    if (!event.target.checked) return
-    for (const [name, value] of [['representative_name', owner.fullName], ['representative_email', owner.email], ['representative_phone', owner.phone]]) { const field = event.target.form?.elements.namedItem(String(name)); if (field instanceof HTMLInputElement) field.value = stringValue(value) }
-  }
-  return <FormSection panel={!embedded} title={uploadOnly ? identitySectionTitle ?? "Representative Identification" : "Authorized Representative / Authorized Signatory"} description={uploadOnly ? "Upload the government ID of the person acting for the organization." : "The Vendor Owner account and legal authority are separate. Changes create a new version and reopen Admin review."}>
-    <div hidden={uploadOnly}><div className="grid gap-5">
-    <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="representative_same_as_owner" defaultChecked={booleanValue(representative.sameAsOwner)} onChange={fillOwner} />This representative is the Vendor Owner account holder</label>
+  return <FormSection panel title="Authorized Representative / Authorized Signatory" description={uploadOnly ? "Upload the government ID of the person acting for the organization." : "The Vendor Owner account and legal authority are separate. Changes create a new version and reopen Admin review."}>
+    <div hidden={uploadOnly} data-awaiting-ocr={uploadOnly || undefined}><div className="grid gap-5">
     <FieldRow><Field label="Representative full legal name" name="representative_name" required defaultValue={stringValue(representative.fullName)} maxLength={150} /><Field label="Position / Title" name="representative_position" required defaultValue={stringValue(representative.position)} maxLength={100} /></FieldRow>
     <FieldRow><Field label="Representative email" name="representative_email" required type="email" defaultValue={stringValue(representative.email)} /><Field label="Representative phone" name="representative_phone" required inputMode="tel" defaultValue={stringValue(representative.phone)} /></FieldRow>
     <SelectField label="Relationship to the business" name="representative_relationship" defaultValue={role === 'PROPRIETOR' ? '' : role} required options={['OFFICER', 'EMPLOYEE', 'ACCOUNTANT', 'AUTHORIZED_REPRESENTATIVE', 'CORPORATE_REPRESENTATIVE', 'COOPERATIVE_REPRESENTATIVE', 'OTHER']} />
     {role === 'OTHER' && <Field label="Other relationship" name="representative_relationship_other" defaultValue={stringValue(representative.relationshipOther)} />}
     </div></div>
-    <FieldRow><SelectField label="Representative government ID type" name="representative_id_type" defaultValue={idType} options={governmentIdTypes} required />{idType && <div hidden={uploadOnly}><Field required={!savedIdNumber && !representative.idNumberLast4} maxLength={64} label="Representative government ID number" name="representative_id_number" type="text" autoComplete="off" hint={representative.idNumberLast4 ? `Current ID ends in ${representative.idNumberLast4}. Leave blank to retain it.` : savedIdNumber ? 'An ID number is saved in your draft. Enter it again to replace it.' : 'Private verification information.'} /></div>}</FieldRow>
+    <FormSection title="Government-Issued Identification">
+    <FieldRow><SelectField label="Government ID type" name="representative_id_type" defaultValue={idType} options={governmentIdTypes} required busy={busy} />{idType && <div hidden={uploadOnly} data-awaiting-ocr={uploadOnly || undefined}><Field readOnlyWhenMatched required={!savedIdNumber && !(idType === representative.idType && representative.idNumberLast4)} maxLength={64} label="ID Number" name="representative_id_number" type="text" autoComplete="off" hint={!savedIdNumber && idType === representative.idType && representative.idNumberLast4 ? `Current ID ends in ${representative.idNumberLast4}.` : 'Check the number against the front of your ID.'} /></div>}</FieldRow>
     {!idType && <p className="text-sm text-text-secondary">Select the representative’s Government ID type to upload the required sides.</p>}
     {identityEvidence}
-    <div hidden={uploadOnly}><div className="grid gap-5"><fieldset className="grid gap-5 border-t border-border-default pt-5" onChange={event => { const target = event.target; if (target instanceof HTMLSelectElement && target.name === 'authority_document_type') setDocumentType(target.value) }}><legend className="font-semibold">Authority to Act for the Organization</legend>
+    </FormSection>
+    <div hidden={uploadOnly} data-awaiting-ocr={uploadOnly || undefined}><div className="grid gap-5"><fieldset className="grid gap-5 border-t border-border-default pt-5" onChange={event => { const target = event.target; if (target instanceof HTMLSelectElement && target.name === 'authority_document_type') setDocumentType(target.value) }}><legend className="font-semibold">Authority to Act for the Organization</legend>
+      <label className="grid min-w-0 gap-2 text-sm font-semibold">
+        Representative account
+        <select name="representative_same_as_owner" defaultValue={booleanValue(representative.sameAsOwner) ? "on" : ""} className="min-h-11 w-full rounded-control border border-border-default bg-surface-primary px-3 text-base font-normal text-text-strong">
+          <option value="">Another person</option>
+          <option value="on">Vendor Owner</option>
+        </select>
+      </label>
       {existingAllowed && <label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={source === 'EXISTING_REGISTRATION_EVIDENCE'} onChange={event => setSource(event.target.checked ? 'EXISTING_REGISTRATION_EVIDENCE' : 'SEPARATE_AUTHORITY_DOCUMENT')} />Use accepted registration evidence for this officer</label>}
       <input type="hidden" name="authority_evidence_source" value={existingAllowed ? source : 'SEPARATE_AUTHORITY_DOCUMENT'} />
       {existingAllowed && source === 'EXISTING_REGISTRATION_EVIDENCE' ? <label className="grid gap-2">Accepted registration evidence *<select name="authority_evidence_version_id" required defaultValue={stringValue(representative.authorityEvidenceVersionId)} className="min-h-12 border border-border-default rounded-control px-3"><option value="">Select evidence</option>{accepted.map(doc => <option key={stringValue(doc.id)} value={stringValue(doc.id)}>{stringValue(doc.originalName)} · Version {numberValue(doc.version)}</option>)}</select><span className="text-sm">The Admin must confirm these records establish this officer’s authority.</span></label> : <><p className="text-sm">Required — upload separate Authority Evidence for an employee, accountant or representative whose authority is not established.</p><FieldRow><SelectField label="Authority document type" name="authority_document_type" required defaultValue={documentType} options={['SECRETARYS_CERTIFICATE', 'BOARD_RESOLUTION', 'SPECIAL_POWER_OF_ATTORNEY', 'PARTNERSHIP_AUTHORIZATION', 'COOPERATIVE_BOARD_RESOLUTION', 'OTHER_APPROVED']} />{documentType && <Field label="Authority document date" name="authority_document_date" type="date" max={new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Manila' }).format(new Date())} defaultValue={dateInput(representative.authorityDocumentDate)} />}</FieldRow>{!documentType && <p className="text-sm text-text-secondary">Select an authority document type to add its date and upload evidence for review.</p>}</>}
@@ -866,17 +1147,16 @@ function RepresentativeInformation({ representative, owner, documents, role, rev
   </FormSection>
 }
 
-function BusinessTaxInformation({ tax, errors, evidence, uploadOnly, savedTin }: { uploadOnly: boolean; savedTin: boolean; tax: JsonRecord; errors: Record<string, string>; evidence: ReactNode }) {
+function BusinessTaxInformation({ tax, errors, evidence, uploadOnly, savedTin, certificateReadOnly }: { uploadOnly: boolean; savedTin: boolean; certificateReadOnly: boolean; tax: JsonRecord; errors: Record<string, string>; evidence: ReactNode }) {
   return <FormSection panel title="Tax Information" description={uploadOnly ? "Upload your BIR Certificate of Registration." : "Use your BIR registration details. Payment Configuration uses this Tax Profile."}>
     <FieldRow>
-      <div hidden={uploadOnly}><div className="grid min-w-0 content-start gap-5">
-        <Field required={!savedTin && !tax.tinLast4} label="Taxpayer Identification Number (TIN)" name="tin" id="tin" error={errors.tin ?? ''} type="text" inputMode="numeric" pattern="([0-9]{12,14}|[0-9]{3}-[0-9]{3}-[0-9]{3}-[0-9]{3,5})" minLength={12} maxLength={17} autoComplete="off" hint={`9-digit TIN followed by your 3- to 5-digit branch code. Use 000 if you have no branch code.${savedTin || tax.tinLast4 ? ' A TIN is saved; leave blank to retain it.' : ' Stored encrypted and masked after saving.'}`} />
-        <fieldset><legend className="text-sm font-semibold">Value Added Tax Registration Status <span aria-hidden="true" className="text-status-error">*</span></legend><div className="flex flex-wrap gap-x-6">{[['VAT', 'VAT Registered'], ['NON_VAT', 'Non-VAT Registered']].map(([value, label]) => <label key={value} className="flex min-h-11 items-center gap-3 text-sm"><input type="radio" aria-describedby="vat_category-error" name="vat_category" required value={value} defaultChecked={tax.vatCategory === value} className="h-5 w-5 accent-action-primary" />{label}</label>)}</div><InlineError name="vat_category" /></fieldset>
-        <Field label="BIR Certificate of Registration (BIR Form 2303) reference" name="bir_cor_reference" maxLength={160} defaultValue={stringValue(tax.birCorReference)} />
+      <div hidden={uploadOnly} data-awaiting-ocr={uploadOnly || undefined}><div className="grid min-w-0 content-start gap-5">
+        <Field required={!savedTin && !tax.tinLast4} label="Taxpayer Identification Number (TIN)" name="tin" id="tin" error={errors.tin ?? ''} type="text" inputMode="numeric" pattern="([0-9]{12,14}|[0-9]{3}-[0-9]{3}-[0-9]{3}-[0-9]{3,5})" minLength={12} maxLength={17} autoComplete="off" hint={`9-digit TIN followed by your 3- to 5-digit branch code. Use 000 if you have no branch code.${!savedTin && tax.tinLast4 ? ` Current TIN ends in ${tax.tinLast4}.` : ''}`} />
+        <fieldset><legend className="text-sm font-semibold">Value Added Tax Registration Status <span aria-hidden="true" className="text-status-error">*</span></legend><FieldEvidenceMatch name="vat_category" /><div className="flex flex-wrap gap-x-6">{[['VAT', 'VAT Registered'], ['NON_VAT', 'Non-VAT Registered']].map(([value, label]) => <label key={value} className="flex min-h-11 items-center gap-3 text-sm"><input type="radio" aria-describedby="vat_category-error" name="vat_category" required value={value} defaultChecked={tax.vatCategory === value} className="h-5 w-5 accent-action-primary" />{label}</label>)}</div><InlineError name="vat_category" /></fieldset>
+        <Field readOnly={certificateReadOnly} readOnlyWhenMatched label="BIR Certificate of Registration (BIR Form 2303) No." name="bir_cor_reference" maxLength={160} defaultValue={stringValue(tax.birCorReference)} />
       </div></div>
       <div className={uploadOnly ? "grid min-w-0 content-start gap-5 md:col-span-2" : "grid min-w-0 content-start gap-5"}>
         {evidence}
-        <p hidden={uploadOnly} className="text-sm text-text-secondary"><span className="font-medium text-text-strong">Verified VAT status: {statusLabel(stringValue(tax.vatVerifiedCategory, 'PENDING_VERIFICATION'))}.</span> Admin checks your declared VAT status against the uploaded certificate. Expiration may be Not Applicable.</p>
       </div>
     </FieldRow>
   </FormSection>
@@ -884,56 +1164,98 @@ function BusinessTaxInformation({ tax, errors, evidence, uploadOnly, savedTin }:
 
 const FormSection = OnboardingFormSection
 
-function SelectField({ label, name, defaultValue, options, required = false }: { label: string; name: string; defaultValue: string; options: string[]; required?: boolean }) {
+function SelectField({ label, name, defaultValue, options, required = false, busy = false }: { label: string; name: string; defaultValue: string; options: string[]; required?: boolean; busy?: boolean }) {
   const errors = useContext(FormErrors)
   const labels: Record<string, string> = { NATIONAL_ID: 'National ID', DRIVERS_LICENSE: 'Driver’s License', PASSPORT: 'Passport', UMID: 'UMID' }
-  return <div className="grid content-start gap-2 text-sm font-semibold"><label htmlFor={name}>{label}{required && <span aria-hidden="true" className="text-status-error"> *</span>}</label><select required={required} aria-invalid={Boolean(errors[name])} aria-describedby={errors[name] ? `${name}-error` : undefined} className="min-h-12 w-full rounded-control border border-border-default aria-invalid:border-status-error sm:min-h-11 bg-surface-primary px-3 text-base font-normal text-text-strong" id={name} name={name} defaultValue={defaultValue}><option value="">Select an option</option>{options.map((option) => <option key={option} value={option}>{labels[option] ?? statusLabel(option)}</option>)}</select><InlineError name={name} /></div>
+  return <div className="grid content-start gap-2 text-sm font-semibold"><label htmlFor={name}>{label}{required && <span aria-hidden="true" className="text-status-error"> *</span>}</label><select required={required} aria-disabled={busy || undefined} aria-invalid={Boolean(errors[name])} aria-describedby={errors[name] ? `${name}-error` : undefined} className="min-h-12 w-full rounded-control border border-border-default aria-invalid:border-status-error sm:min-h-11 bg-surface-primary px-3 text-base font-normal text-text-strong" id={name} name={name} defaultValue={defaultValue}><option value="">Select an option</option>{options.map((option) => <option key={option} value={option}>{labels[option] ?? statusLabel(option)}</option>)}</select><InlineError name={name} /></div>
 }
 
 function StoreContactInformation({ snapshot, onSaved, initialEmail }: { snapshot: VendorOnboardingSnapshot; onSaved: (snapshot: VendorOnboardingSnapshot) => void; initialEmail: string }) {
   const org = record(snapshot.organization)
   return <EmailVerificationPanel panel initialEmail={initialEmail} email={stringValue(org.storeEmail)} verified={booleanValue(org.storeEmailVerified)} canChange={snapshot.permissions.includes('vendor.onboarding.manage')} explainError={readableOnboardingError}
-    requestCode={async email => { const result = record(await requestStoreEmailVerification(email)); return result.expiresAt ? `Expires at ${String(result.expiresAt)}.` : '' }}
+    requestCode={async email => {
+      const result = record(await requestStoreEmailVerification(email))
+      const expiry = formatManilaDateTime(stringValue(result.expiresAt))
+      return expiry === '—' ? '' : `Expires at ${expiry}.`
+    }}
     confirmCode={async (email, code) => { const updated = await confirmStoreEmailVerification({ email, code }); onSaved(updated); return stringValue(record(updated.organization).storeEmail) }}
     phone={<div className="min-w-0"><Field label="Store phone" name="store_phone" required defaultValue={stringValue(org.storePhone)} inputMode="tel" /><label className="mt-2 flex min-h-11 items-center gap-3 text-sm"><input className="h-5 w-5 accent-action-primary" type="checkbox" onChange={event => { if (event.target.checked) { const field = event.target.form?.elements.namedItem('store_phone'); if (field instanceof HTMLInputElement) field.value = stringValue(record(record(snapshot.verification).owner).phone) } }} />Same as Vendor Owner phone number</label></div>} />
 }
 
-function DocumentChecklist({ snapshot, embedded = false, keys, preview = {}, identityLayout = false, twoColumns = false, uploadFirst = false, businessType = '' }: { snapshot: VendorOnboardingSnapshot; onRefresh: () => Promise<void>; embedded?: boolean; keys?: string[]; preview?: JsonRecord; pendingChanges?: boolean; identityLayout?: boolean; twoColumns?: boolean; uploadFirst?: boolean; businessType?: string; reviewUploads?: boolean }) {
+function DocumentChecklist({ snapshot, keys, preview, identityLayout = false, twoColumns = false, businessType = '' }: { snapshot: VendorOnboardingSnapshot; keys: string[]; preview: JsonRecord; identityLayout?: boolean; twoColumns?: boolean; businessType?: string }) {
   const context = useContext(PendingDocuments)
   const section = sectionFor(snapshot, 'STORE_VERIFICATION')
   const documents = arrayValue(record(snapshot.verification).documents)
-  const registrationLabel = businessType === 'SOLE_PROPRIETORSHIP' ? 'DTI Registration' : businessType === 'COOPERATIVE' ? 'CDA Registration' : ['PARTNERSHIP', 'CORPORATION', 'ONE_PERSON_CORPORATION'].includes(businessType) ? 'SEC Registration' : 'Business Registration'
-  return <section className={`grid min-w-0 items-start gap-x-6 gap-y-4 ${identityLayout || twoColumns ? 'md:grid-cols-2' : ''}`} aria-label={embedded ? 'Required evidence' : 'Documents'}>
-    <p className="col-span-full text-sm text-text-secondary">Private JPG, PNG or PDF, up to 10 MB each. Use a clear image with all edges visible.</p>
-    {(keys ?? ['business_registration', 'lgu_permit']).map(key => {
+  const identityKey = identityLayout ? keys[0] : undefined
+  const pairedId = identityKey !== undefined && keys.length === 2
+  const identityScanStatus = identityKey && !context.readOnly ? context.scanStatus?.(identityKey) : undefined
+  return <section className={`grid min-w-0 gap-4 ${(identityLayout || twoColumns) && keys.length > 1 ? 'md:grid-cols-2' : ''}`} aria-label="Required evidence">
+    <p className="col-span-full flex min-w-0 items-start gap-3 rounded-control border border-border-default bg-surface-canvas px-3 py-2 text-sm leading-6 text-text-secondary">
+      <LockKeyhole size={16} className="mt-1 shrink-0" aria-hidden="true" />
+      <span>Private JPG, PNG or PDF, up to 10 MB each. Use a clear image with all edges visible.</span>
+    </p>
+    {(identityScanStatus === 'queued' || identityScanStatus === 'reading') && <div className="col-span-full">
+      <DocumentScanProgress scanning={identityScanStatus === 'reading'} pairedId={pairedId} />
+    </div>}
+    {identityScanStatus === 'filled' && <p role="status" className="col-span-full flex items-center gap-2 rounded-control border border-border-default bg-surface-canvas p-3 text-sm text-text-secondary">
+      <UploadStateIcon state="uploaded" />{pairedId ? 'Required details read from ID Front. Review them before submitting.' : 'Required details read. Review them before submitting.'}
+    </p>}
+    {identityKey && (identityScanStatus === 'unreadable' || identityScanStatus === 'unavailable') && <div className="col-span-full">
+      <VerificationScanFailure name={identityKey} unavailable={identityScanStatus === 'unavailable'} identity onRetry={() => context.retryScan?.(identityKey)} busy={context.busy} />
+    </div>}
+    {keys.map(key => {
       const requirement = section.steps.find(item => item.key === key)
       const resolved = record(preview[key])
       if (resolved.applicable === false || (!Object.keys(resolved).length && requirement?.status === 'NOT_APPLICABLE')) return null
-      const label = key === 'lgu_permit' ? "Business Permit (Mayor's Permit)" : key === 'business_registration' ? registrationLabel : key === 'bir_cor' ? 'BIR Certificate of Registration (BIR Form 2303)' : identityLayout ? `${key.startsWith('representative_identity') ? 'Representative government ID' : 'Government ID'} — ${key.includes('back') ? 'back' : 'front'}` : stringValue(resolved.label, requirement?.label ?? statusLabel(key))
-      const current = documents.find(doc => doc.requirementKey === key && !doc.supersededAt)
+      const label = key === 'lgu_permit' ? businessPermitLabel : key === 'business_registration' ? businessRegistrationLabel(businessType) : key === 'bir_cor' ? 'BIR Certificate of Registration (BIR Form 2303)' : identityLayout ? (key.includes('back') ? 'ID Back' : 'ID Front') : stringValue(resolved.label, requirement?.label ?? statusLabel(key))
+      const wasReset = context.resetEvidence?.has(key) && !context.readOnly
+      const current = wasReset ? undefined : documents.find(doc => doc.requirementKey === key && !doc.supersededAt)
       const pending = context.pending.find(doc => doc.requirementKey === key)
-      const correction = ['CHANGES_REQUIRED', 'REJECTED', 'EXPIRED'].includes(stringValue(current?.status, requirement?.status))
-      const locked = ['SUBMITTED', 'PENDING_VERIFICATION', ...(context.editing ? [] : ['APPROVED'])].includes(stringValue(current?.status, requirement?.status))
+      const correction = !wasReset && ['CHANGES_REQUIRED', 'REJECTED', 'EXPIRED'].includes(stringValue(current?.status, requirement?.status))
+      const locked = context.readOnly || (!wasReset && ['SUBMITTED', 'PENDING_VERIFICATION', ...(context.editing ? [] : ['APPROVED'])].includes(stringValue(current?.status, requirement?.status)))
       const error = context.errors[key]
-      const scanStatus = context.scanStatus?.(key)
+      const scanStatus = !locked ? context.scanStatus?.(key) : undefined
+      const replacementRequired = !locked && (identityLayout ? identityScanStatus : scanStatus) === 'unreadable'
       const level = stringValue(resolved.level, requirement?.level ?? 'REQUIRED')
-      return <div key={key} className={`grid min-w-0 content-start gap-3 border-t pt-4 ${error || correction ? 'border-status-error' : 'border-border-default'}`}>
-        <h3 className="text-sm font-semibold">{label}{['REQUIRED', 'CONDITIONALLY_REQUIRED'].includes(level) && <span aria-hidden="true" className="text-status-error"> *</span>}</h3>
-        {(!uploadFirst || pending || context.files[key] || current || correction) && <p className="text-sm">{statusLabel(level)} · {pending || context.files[key] ? 'Pending Submission' : correction ? 'Correction Required' : current ? statusLabel(stringValue(current.status)) : 'Not selected'}</p>}
+      const selected = locked || replacementRequired ? null : context.files[key] ?? null
+      const saved = !locked && !replacementRequired && pending && (!selected || context.isSaved?.(key)) ? pending : undefined
+      const apiBasePath = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'
+      const savedFile = saved ? {
+        name: stringValue(saved.originalName),
+        size: numberValue(saved.byteSize),
+        detail: 'Pending Submission',
+        preview: <PrivateEvidenceButton key={stringValue(saved.fileId)} apiBasePath={apiBasePath} loadUrl={() => getVendorPrivateFileUrl(stringValue(saved.fileId))} fileName={stringValue(saved.originalName)} variant="secondary">View saved document</PrivateEvidenceButton>,
+      } : undefined
+      const submittedFile = current ? {
+        name: stringValue(current.originalName),
+        detail: `${correction ? 'Previous submitted version' : 'Version'} ${numberValue(current.version)} · ${statusLabel(stringValue(current.status))}`,
+        preview: <PrivateEvidenceButton key={stringValue(current.fileId)} apiBasePath={apiBasePath} loadUrl={() => getVendorPrivateFileUrl(stringValue(current.fileId))} fileName={stringValue(current.originalName)} variant="secondary">View submitted document</PrivateEvidenceButton>,
+      } : undefined
+      return <div key={key} role="group" aria-labelledby={`${key}-label`} className={`grid min-w-0 content-start gap-3 rounded-control border p-4 ${error || correction || replacementRequired ? 'border-status-error' : 'border-border-default'}`}>
+        <div className="min-w-0">
+          <h3 id={`${key}-label`} className="text-sm font-semibold">{label}{['REQUIRED', 'CONDITIONALLY_REQUIRED'].includes(level) && <span aria-hidden="true" className="text-status-error"> *</span>}</h3>
+          <p className="mt-1 text-xs text-text-secondary">{statusLabel(level)}</p>
+        </div>
         {correction && requirement?.reason && <p className="text-sm text-status-error">Admin reason: {requirement.reason}</p>}
-
-        {current && <div className="grid min-w-0 gap-2 text-sm"><p className="truncate text-text-secondary" title={stringValue(current.originalName)}>{stringValue(current.originalName)} · {correction ? 'Previous submitted version' : 'Version'} {numberValue(current.version)}</p><PrivateEvidenceButton apiBasePath={import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'} loadUrl={() => getVendorPrivateFileUrl(stringValue(current.fileId))}>View submitted document</PrivateEvidenceButton></div>}
-        {!locked && <><DocumentUploadField compact label={label} name={key} file={context.files[key] ?? null} savedFile={pending ? { name: stringValue(pending.originalName), size: numberValue(pending.byteSize) } : undefined} busy={context.busy} error={error} onChange={file => context.select(key, file)} />{pending && <PrivateEvidenceButton apiBasePath={import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'} loadUrl={() => getVendorPrivateFileUrl(stringValue(pending.fileId))}>View saved document</PrivateEvidenceButton>}{correction && (pending || context.files[key]) && <p className="text-sm">Replacement for version {numberValue(current?.version)}. Submit for Admin Review to send the new version.</p>}</>}
-        {pending && !locked && scanStatus === 'reading' && <AsyncLoading label="Scanning document…" />}
-        {pending && !locked && scanStatus === 'filled' && <p role="status" className="text-sm text-text-secondary">Scan complete. Check the details against your document.</p>}
-        {pending && !locked && (scanStatus === 'unreadable' || scanStatus === 'unavailable') && <div className="flex flex-wrap items-center gap-x-3">
-          <p role="status" className="text-sm text-text-secondary">{scanStatus === 'unavailable' ? 'Scanning is temporarily unavailable. You can enter details during review.' : 'No matching details were read. You can enter them during review.'}</p>
-          <Button type="button" variant="quiet" disabled={context.busy} onClick={() => context.retryScan?.(key)}>Retry scan</Button>
-        </div>}
-        {locked && error && <p role="alert" className="text-sm text-status-error">{error}</p>}
+        {!identityLayout && (scanStatus === 'unreadable' || scanStatus === 'unavailable') && <VerificationScanFailure name={key} unavailable={scanStatus === 'unavailable'} busy={context.busy} onRetry={() => context.retryScan?.(key)} />}
+        <DocumentUploadField label={label} name={key} file={selected} savedFile={savedFile} submittedFile={submittedFile} readOnly={locked} busy={context.busy} uploading={context.uploadingKey === key} replacementRequired={replacementRequired} error={error} onChange={file => context.select(key, file)} />
+        {!locked && correction && !replacementRequired && (pending || selected) && <p className="text-sm">Replacement for version {numberValue(current?.version)}. Submit for Admin Review to send the new version.</p>}
+        {!identityLayout && pending && !locked && (scanStatus === 'queued' || scanStatus === 'reading') && <DocumentScanProgress scanning={scanStatus === 'reading'} />}
+        {pending && !locked && !scanStatus && identityLayout && keys.length > 1 && key === keys[0] && <p role="status" className="text-sm text-text-secondary">Upload ID Back to start scanning.</p>}
+        {!identityLayout && pending && !locked && scanStatus === 'filled' && <p role="status" className="text-sm text-text-secondary">Required details read. Review them before submitting.</p>}
       </div>
     })}
   </section>
+}
+
+function VerificationScanFailure({ name, unavailable, identity = false, busy, onRetry }: { name: string; unavailable: boolean; identity?: boolean; busy: boolean; onRetry: () => void }) {
+  return <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-border-default bg-surface-canvas p-3">
+    <div role={unavailable ? 'status' : 'alert'} className="min-w-0">
+      <p className="text-sm font-semibold">{unavailable ? 'Scan temporarily unavailable' : identity ? 'Couldn’t read the required ID details' : 'Couldn’t read the required document details'}</p>
+      <p className="mt-1 text-sm text-text-secondary">{unavailable ? 'Your files are saved. Try scanning again.' : 'Upload another file with a clearer view of the required details.'}</p>
+    </div>
+    {unavailable && <Button id={`${name}-retry-scan`} type="button" variant="secondary" disabled={busy} onClick={onRetry}>{identity ? 'Retry ID scan' : 'Retry scan'}</Button>}
+  </div>
 }
 
 async function uploadVehicleImage(file: File): Promise<string> {
@@ -1002,8 +1324,7 @@ function SetupForm({ snapshot, onSaved, onRefresh }: { snapshot: VendorOnboardin
   const [servicesCapability, setServicesCapability] = useState(stringValue(profile.fulfillmentMethod))
   const [bulkCapability, setBulkCapability] = useState(profile.bulkCapability === true ? 'yes' : profile.bulkCapability === false ? 'no' : '')
   const deliveryRequired = ['VENDOR_DELIVERY', 'BOTH'].includes(servicesCapability)
-  const verificationName = record(record(snapshot.verification).formState).store_name
-  const initialStoreName = typeof profile.publicStoreName === 'string' ? profile.publicStoreName : (Array.isArray(verificationName) ? stringValue(verificationName[0]).trim() : '') || stringValue(org.storeName)
+  const initialStoreName = savedPublicStoreName(snapshot)
   const [preview, setPreview] = useState({ name: initialStoreName, description: stringValue(profile.description) })
   const [busy, setBusy] = useState(false)
   useAutomaticRefresh(onRefresh, { enabled: !dirty && !busy && step === 1 })
@@ -1097,13 +1418,16 @@ function SetupForm({ snapshot, onSaved, onRefresh }: { snapshot: VendorOnboardin
           </div>
         </div>
       </OnboardingStepContent>
-      <OnboardingStepContent active={step === 1}><fieldset hidden={!deliveryRequired} disabled={!deliveryRequired} className="mt-8 min-w-0"><DeliveryVehicles onImagePending={(key, pending) => { if (pending) pendingImages.current.add(key); else pendingImages.current.delete(key) }} errors={deliveryErrors} vehicles={vehicles} onChange={next => { editRevision.current += 1; setVehicles(next); setVehiclesTouched(true); setDirty(true) }} uploadImage={uploadVehicleImage} resolveImage={resolveVehicleImage} coverageKm={numberValue(delivery.maximumDistanceKm, 50)} /></fieldset></OnboardingStepContent>
+      <OnboardingStepContent active={step === 1}>
+        <fieldset hidden={!deliveryRequired} disabled={!deliveryRequired} className="mt-6 min-w-0">
+          <VendorDeliveryConfiguration state={snapshot.setup.deliverySetup}
+            vehicles={<DeliveryVehicles embedded onImagePending={(key, pending) => { if (pending) pendingImages.current.add(key); else pendingImages.current.delete(key) }} errors={deliveryErrors} vehicles={vehicles} onChange={next => { editRevision.current += 1; setVehicles(next); setVehiclesTouched(true); setDirty(true) }} uploadImage={uploadVehicleImage} resolveImage={resolveVehicleImage} coverageKm={numberValue(delivery.maximumDistanceKm, 50)} />}
+            staffAction={snapshot.permissions.includes('staff.manage') && <FulfillmentStaffInvitationLink />}
+            locationAction={<Link to="/onboarding/verification" className="inline-flex min-h-11 items-center text-text-action underline">Update store location</Link>}
+            activationAction={<Button type="button" variant="secondary" disabled={busy || dirty || !snapshot.setup.deliverySetup?.ready || snapshot.setup.deliverySetup.enabled} onClick={() => void activateDelivery()}>{snapshot.setup.deliverySetup?.enabled ? 'Vendor Delivery activated' : 'Activate Vendor Delivery'}</Button>} />
+        </fieldset>
+      </OnboardingStepContent>
     </fieldset></form>
-    <OnboardingStepContent active={step === 1}><VendorDeliverySetup method={servicesCapability} state={snapshot.setup.deliverySetup}
-      staffAction={<Link to="/team" className="inline-flex min-h-11 items-center text-text-action underline">Manage Fulfillment Staff</Link>}
-      vehicleAction={<Link to="/vehicles" className="inline-flex min-h-11 items-center text-text-action underline">Manage Vehicles</Link>}
-      locationAction={<Link to="/onboarding/verification" className="inline-flex min-h-11 items-center text-text-action underline">Update store location</Link>}
-      activationAction={<Button type="button" variant="secondary" disabled={busy || dirty || !snapshot.setup.deliverySetup?.ready || snapshot.setup.deliverySetup.enabled} onClick={() => void activateDelivery()}>{snapshot.setup.deliverySetup?.enabled ? 'Vendor Delivery activated' : 'Activate Vendor Delivery'}</Button>} /></OnboardingStepContent>
 
     <OnboardingStepContent active={step === 2}><XenditConnection
       status={stringValue(payment.connectionStatus, 'NOT_CONNECTED')}
@@ -1121,7 +1445,7 @@ function SetupForm({ snapshot, onSaved, onRefresh }: { snapshot: VendorOnboardin
       }}
     /></OnboardingStepContent>
     <OnboardingStepContent active={step === 3}><StoreOperationSchedule days={schedule} errors={scheduleErrors} onChange={next => { editRevision.current += 1; setSchedule(next); setScheduleTouched(true); setDirty(true); setScheduleErrors({}) }} /></OnboardingStepContent>
-    <OnboardingStepContent active={step === 4}><p className="mb-5 text-sm leading-6 text-text-secondary">Review the saved setup below. Completion requires a valid weekly schedule and confirmed TEST payment connection. Store Activation remains a separate gate.</p>{dirty && <StatusMessage tone="info">Your changes will save when you continue or finish later.</StatusMessage>}<ReviewDetails items={[["Public store name", stringValue(profile.publicStoreName)], ["Services Capability", statusLabel(stringValue(profile.fulfillmentMethod))], ["Bulk Order Capability", profile.bulkCapability === true ? 'Yes — Item-Based and Project-Based' : profile.bulkCapability === false ? 'No — Item-Based only' : 'Not configured'], ["TEST payment connection", statusLabel(stringValue(payment.connectionStatus, 'UNVERIFIED'))]]} /><StoreHours days={operatingDays(record(snapshot.setup).operating_schedule)} /><Checklist title="Setup checklist" section={sectionFor(snapshot, 'STORE_SETUP')} /></OnboardingStepContent>
+    <OnboardingStepContent active={step === 4}><p className="mb-5 text-sm leading-6 text-text-secondary">Review the saved setup below. Completion requires a valid weekly schedule and confirmed TEST payment connection. Store Activation remains a separate gate.</p>{dirty && <StatusMessage tone="info">Your changes will save when you continue or finish later.</StatusMessage>}<ReviewDetails items={[["Public store name", stringValue(profile.publicStoreName)], ["Services Capability", statusLabel(stringValue(profile.fulfillmentMethod))], ["Bulk Order Capability", profile.bulkCapability === true ? 'Yes — Item-Based and Project-Based' : profile.bulkCapability === false ? 'No — Item-Based only' : 'Not configured'], ["TEST payment connection", statusLabel(stringValue(payment.connectionStatus, 'UNVERIFIED'))]]} /><StoreHours days={operatingDays(record(snapshot.setup).operating_schedule)} /></OnboardingStepContent>
   </OnboardingFlow></>
 }
 
@@ -1131,21 +1455,39 @@ function MediaUploader({ snapshot, onRefresh, beforeUpload, embedded = false }: 
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [retry, setRetry] = useState<{ kind: 'LOGO' | 'BANNER'; file: File } | null>(null)
+  const [uploadingKind, setUploadingKind] = useState<'LOGO' | 'BANNER' | null>(null)
+  const [uploadedKind, setUploadedKind] = useState<'LOGO' | 'BANNER' | null>(null)
   async function upload(kind: 'LOGO' | 'BANNER', file: File | undefined, input?: HTMLInputElement) {
     if (!file) return
-    setBusy(true); setMessage(null); setRetry(null)
+    setBusy(true); setUploadingKind(kind); setUploadedKind(null); setMessage(null); setRetry(null)
     try {
       if (beforeUpload && !await beforeUpload()) { setRetry({ kind, file }); setMessage('Save the current profile changes, then retry the upload.'); return }
-      await uploadVendorMedia(kind, file, kind === 'LOGO' ? 'Store logo' : 'Store banner'); await onRefresh(); setMessage(`${statusLabel(kind)} uploaded.`)
-    } catch (cause) { setRetry({ kind, file }); setMessage(await readableOnboardingError(cause)) } finally { setBusy(false); if (input) input.value = '' }
+      await uploadVendorMedia(kind, file, kind === 'LOGO' ? 'Store logo' : 'Store banner'); setUploadedKind(kind); await onRefresh(); setMessage(`${statusLabel(kind)} uploaded.`)
+    } catch (cause) { setRetry({ kind, file }); setMessage(await readableOnboardingError(cause)) } finally { setBusy(false); setUploadingKind(null); if (input) input.value = '' }
   }
   async function remove(mediaId: string) {
     setBusy(true); setMessage(null)
     try { await removeVendorMedia(mediaId); await onRefresh(); setMessage('Image removed.') }
     catch (cause) { setMessage(`Failed to remove image. ${await readableOnboardingError(cause)}`) }
-    finally { setBusy(false) }
+    finally { setBusy(false); setUploadedKind(null) }
   }
-  return <section className={embedded ? '' : 'mp-card mp-card-padded'} aria-labelledby="media-title"><div className="flex items-start gap-3"><ImagePlus className="mt-1 shrink-0 text-text-action" size={22} aria-hidden="true" /><div><h2 id="media-title" className="text-lg font-semibold">Store media</h2><p className="mt-2 text-sm leading-6 text-text-secondary">A logo and banner are required for Public Store Profile completion. Save your profile details before uploading. JPEG, PNG or WebP images are supported.</p></div></div><div className="mt-6 grid gap-4 sm:grid-cols-2">{(['LOGO', 'BANNER'] as const).map((kind) => { const current = media.filter(item => stringValue(item.kind) === kind).at(-1); return <div className="min-w-0 rounded-control border border-border-default p-4" key={kind}><p className="font-semibold">{statusLabel(kind)}</p><StoreMediaPreview media={current} kind={kind} /><p className="mt-1 text-sm text-text-secondary">{current ? 'Asset uploaded' : 'No asset uploaded'}</p><div className="mt-4 flex flex-wrap gap-2"><label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-border-default px-4 text-sm font-semibold hover:bg-brand-orange-50 focus-within:ring-2 focus-within:ring-focus-ring"><UploadCloud size={16} aria-hidden="true" />{busy ? 'Uploading…' : 'Upload image'}<input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => void upload(kind, event.target.files?.[0], event.currentTarget)} /></label>{current && <Button type="button" variant="secondary" disabled={busy} onClick={() => void remove(stringValue(current.id))}>Remove {kind.toLowerCase()}</Button>}</div></div> })}</div>{message && <div className="mt-4"><StatusMessage tone={retry || message.startsWith('Failed') ? 'error' : 'success'}>{message}</StatusMessage>{retry && <Button className="mt-3" type="button" variant="secondary" disabled={busy} onClick={() => void upload(retry.kind, retry.file)}>Retry {retry.kind.toLowerCase()} upload</Button>}</div>}</section>
+  return <section className={embedded ? '' : 'mp-card mp-card-padded'} aria-labelledby="media-title">
+    <div className="flex items-start gap-3"><ImagePlus className="mt-1 shrink-0 text-text-action" size={22} aria-hidden="true" /><div><h2 id="media-title" className="text-lg font-semibold">Store media</h2><p className="mt-2 text-sm leading-6 text-text-secondary">A logo and banner are required for Public Store Profile completion. Save your profile details before uploading. JPEG, PNG or WebP images are supported.</p></div></div>
+    <div className="mt-6 grid gap-4 sm:grid-cols-2">{(['LOGO', 'BANNER'] as const).map(kind => {
+      const current = media.filter(item => stringValue(item.kind) === kind).at(-1)
+      const uploaded = Boolean(current) || uploadedKind === kind
+      const uploadState = uploadingKind === kind ? 'uploading' : uploaded ? 'uploaded' : 'idle'
+      return <div className="min-w-0 rounded-control border border-border-default p-4" key={kind}>
+        <p className="font-semibold">{statusLabel(kind)}</p><StoreMediaPreview media={current} kind={kind} />
+        <p className="mt-1 text-sm text-text-secondary">{uploaded ? 'Asset uploaded' : 'No asset uploaded'}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-border-default px-4 text-sm font-semibold hover:bg-brand-orange-50 focus-within:ring-2 focus-within:ring-focus-ring"><UploadStateIcon state={uploadState} />{uploadingKind === kind ? 'Uploading…' : uploaded ? 'Change image' : 'Upload image'}<input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => void upload(kind, event.target.files?.[0], event.currentTarget)} /></label>
+          {current && <Button type="button" variant="secondary" disabled={busy} onClick={() => void remove(stringValue(current.id))}>Remove {kind.toLowerCase()}</Button>}
+        </div>
+      </div>
+    })}</div>
+    {message && <div className="mt-4"><StatusMessage tone={retry || message.startsWith('Failed') ? 'error' : 'success'}>{message}</StatusMessage>{retry && <Button className="mt-3" type="button" variant="secondary" disabled={busy} onClick={() => void upload(retry.kind, retry.file)}><UploadStateIcon state={uploadingKind === retry.kind ? 'uploading' : 'idle'} />Retry {retry.kind.toLowerCase()} upload</Button>}</div>}
+  </section>
 }
 
 function SetupCompletion({ snapshot, onSaved, dirty }: { snapshot: VendorOnboardingSnapshot; onSaved: (snapshot: VendorOnboardingSnapshot) => void; dirty: boolean }) {
@@ -1164,7 +1506,13 @@ function SetupCompletion({ snapshot, onSaved, dirty }: { snapshot: VendorOnboard
   return <>{message && <div className="w-full"><StatusMessage tone={message.includes('completed') ? 'success' : 'error'}>{message}</StatusMessage></div>}<Button disabled={busy || dirty || status === 'COMPLETED'} onClick={() => void complete()}>{busy ? 'Completing…' : status === 'COMPLETED' ? 'Setup completed' : 'Complete Store Setup'} <ArrowRight size={16} aria-hidden="true" /></Button></>
 }
 
+function FulfillmentStaffInvitationLink() {
+  return <Link to="/team?invite=fulfillment" className={buttonClassName('secondary')}>Invite Fulfillment Staff</Link>
+}
+
 export function VendorTeamPage() {
+  const location = useLocation()
+  const inviteFulfillment = new URLSearchParams(location.search).get('invite') === 'fulfillment'
   const { snapshot, loading, error, refresh } = useOnboardingSnapshot()
   useAutomaticRefresh(refresh, { enabled: !!snapshot?.permissions.includes('staff.manage') })
   const verification = useAccountVerification({ api: teamAccountsApi, portal: 'vendors', explainError: readableOnboardingError, enabled: !!snapshot?.permissions.includes('staff.manage') })
@@ -1173,7 +1521,7 @@ export function VendorTeamPage() {
   if (!snapshot) return null
   if (!snapshot.permissions.includes('staff.manage')) return <Navigate to="/dashboard" replace />
   return <VendorShell refreshError={error} navigationData={snapshot} activeHref="/team" accountLabel="Vendor team"><div className="mx-auto max-w-[1600px] space-y-6"><PageHeader eyebrow="Store Management" title="Team Accounts" description="Manage your store’s people, roles and account access." />
-    <section className="min-w-0"><VendorTeamInvitations organizationName={stringValue(record(snapshot.organization).storeName, 'Your store')} verifyChange={verification.verify} canInviteManager={snapshot.permissions.includes('managers.manage')} invite={inviteVendorTeamMember} deleteInvitation={snapshot.permissions.includes('managers.manage') ? deleteVendorTeamInvitation : undefined} list={listVendorTeamInvitations} explainError={readableOnboardingError}><VendorTeamMembers list={listVendorTeamMembers} explainError={readableOnboardingError} canManageManagers={snapshot.permissions.includes('managers.manage')} update={updateVendorTeamMember} deleteAccount={snapshot.permissions.includes('managers.manage') ? deleteVendorTeamMember : undefined} changeStatus={changeVendorTeamMemberStatus} changeDelegation={changeVendorTeamMemberDelegation} verifyChange={verification.verify} /></VendorTeamInvitations></section>{snapshot.permissions.includes('staff.delegate') && <StaffDisputeSetting snapshot={snapshot} refresh={refresh} verifyChange={verification.verify} />}<VendorDeliverySetup hideWhenReady method={snapshot.setup.deliverySetup?.fulfillmentMethod ?? ''} state={snapshot.setup.deliverySetup} vehicleAction={<Link to="/vehicles" className="inline-flex min-h-11 items-center text-text-action underline">Manage Vehicles</Link>} />{verification.dialog}</div></VendorShell>
+    <section className="min-w-0"><VendorTeamInvitations initialInvitationRole={inviteFulfillment ? 'FULFILLMENT' : undefined} organizationName={stringValue(record(snapshot.organization).storeName, 'Your store')} verifyChange={verification.verify} canInviteManager={snapshot.permissions.includes('managers.manage')} invite={inviteVendorTeamMember} deleteInvitation={snapshot.permissions.includes('managers.manage') ? deleteVendorTeamInvitation : undefined} list={listVendorTeamInvitations} explainError={readableOnboardingError}><VendorTeamMembers list={listVendorTeamMembers} explainError={readableOnboardingError} canManageManagers={snapshot.permissions.includes('managers.manage')} update={updateVendorTeamMember} deleteAccount={snapshot.permissions.includes('managers.manage') ? deleteVendorTeamMember : undefined} changeStatus={changeVendorTeamMemberStatus} changeDelegation={changeVendorTeamMemberDelegation} verifyChange={verification.verify} /></VendorTeamInvitations></section>{snapshot.permissions.includes('staff.delegate') && <StaffDisputeSetting snapshot={snapshot} refresh={refresh} verifyChange={verification.verify} />}<VendorDeliverySetup hideWhenReady method={snapshot.setup.deliverySetup?.fulfillmentMethod ?? ''} state={snapshot.setup.deliverySetup} vehicleAction={<Link to="/vehicles" className="inline-flex min-h-11 items-center text-text-action underline">Manage Vehicles</Link>} />{verification.dialog}</div></VendorShell>
 }
 function StaffDisputeSetting({ snapshot, refresh, verifyChange }: { snapshot: VendorOnboardingSnapshot; refresh: () => Promise<unknown>; verifyChange: RequestAccountVerification }) {
   const [busy, setBusy] = useState(false)
@@ -1202,7 +1550,7 @@ export function VendorStoreProfilePage() {
   const profile = record(record(snapshot.setup).profile)
   return <VendorShell refreshError={error} navigationData={snapshot} activeHref="/store-profile" accountLabel={stringValue(org.storeName, 'Your store')}><div className="mx-auto max-w-[1600px] space-y-6"><header className="mp-card mp-card-padded"><div className="mb-5 min-h-24 overflow-hidden rounded-control bg-surface-canvas"><StoreMediaPreview media={arrayValue(record(snapshot.setup).media).filter(item => stringValue(item.kind) === 'BANNER').at(-1)} kind="BANNER" fill /></div><div className="flex flex-col gap-5 sm:flex-row sm:items-center"><div className="w-24 shrink-0"><StoreMediaPreview media={arrayValue(record(snapshot.setup).media).filter(item => stringValue(item.kind) === 'LOGO').at(-1)} kind="LOGO" /></div><div className="min-w-0 flex-1"><p className="text-xs font-semibold uppercase tracking-widest text-text-secondary">Store profile</p><h1 className="mt-2 break-words text-h1 font-semibold">{stringValue(profile.publicStoreName, stringValue(org.storeName, 'Store Profile'))}</h1><p className="mt-2 break-words text-text-secondary">{stringValue(profile.description, 'Your marketplace business profile')}</p>{storeScore && <StoreScoreLine score={storeScore} />}</div><StatusBadge label={record(snapshot.setup).vacationMode === true ? 'Vacation Mode on' : 'Active store'} /></div></header><div className="mp-card mp-card-padded"><SectionWorkspace beforeSectionChange={() => businessSave.current?.() ?? configurationSave.current?.() ?? true} sections={[
     { label: 'Store Information', content: <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]"><PublicStoreProfileEditor snapshot={snapshot} onSaved={setSnapshot} /><MediaUploader embedded snapshot={snapshot} onRefresh={refresh} /></div> },
-    { label: 'Business Information', content: <StoreBusinessInformation snapshot={snapshot} renderEditor={() => <VerificationForm editing registerBeforeLeave={registerBeforeLeave} snapshot={snapshot} onSaved={setSnapshot} onRefresh={refresh} />} /> },
+    { label: 'Business Information', content: <StoreBusinessInformation snapshot={snapshot} renderEditor={() => <VerificationForm editing registerBeforeLeave={registerBeforeLeave} snapshot={snapshot} onSaved={setSnapshot} />} /> },
     { label: 'Store Location', content: <StoreLocation snapshot={snapshot} /> },
     { label: 'Vacation Mode', content: <StoreVacationMode snapshot={snapshot} onSaved={setSnapshot} /> },
     { label: 'Operating Hours', content: <StoreOperationEditor snapshot={snapshot} onSaved={setSnapshot} /> },
@@ -1289,11 +1637,14 @@ function StoreFulfillmentEditor({ snapshot, onSaved, registerBeforeLeave }: Prof
           { value: 'BOTH', label: 'Both (Self-Pickup & Vendor Delivery)', description: 'Offer pickup and delivery. Vendor Delivery Setup must be complete before delivery activation.' },
         ]} />
       </div>
-      <VendorDeliverySetup method={method} state={deliverySetup}
-        staffAction={<Link to="/team" className="inline-flex min-h-11 items-center text-text-action underline">Manage Fulfillment Staff</Link>}
-        vehicleAction={<Link to="/vehicles" className="inline-flex min-h-11 items-center text-text-action underline">Manage Vehicles</Link>}
+      {(method === 'VENDOR_DELIVERY' || method === 'BOTH') && <VendorDeliveryConfiguration state={deliverySetup}
+        vehicles={<div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <p className="text-sm text-text-secondary">{deliverySetup?.vehicleReady ? 'Your store has an eligible registered vehicle.' : 'Add or update delivery vehicles in Vehicles.'}</p>
+          <Link to="/vehicles" className={buttonClassName('secondary')}>Manage Vehicles</Link>
+        </div>}
+        staffAction={snapshot.permissions.includes('staff.manage') && <FulfillmentStaffInvitationLink />}
         locationAction={<Link to="/onboarding/verification" className="inline-flex min-h-11 items-center text-text-action underline">Update store location</Link>}
-        activationAction={deliverySetup && ['VENDOR_DELIVERY', 'BOTH'].includes(method) && <Button type="button" variant="secondary" disabled={busy || (!deliverySetup.enabled && !deliverySetup.ready)} onClick={() => void save(!deliverySetup.enabled)}>{deliverySetup.enabled ? 'Pause new deliveries' : 'Activate Vendor Delivery'}</Button>} />
+        activationAction={deliverySetup && <Button type="button" variant="secondary" disabled={busy || (!deliverySetup.enabled && !deliverySetup.ready)} onClick={() => void save(!deliverySetup.enabled)}>{deliverySetup.enabled ? 'Pause new deliveries' : 'Activate Vendor Delivery'}</Button>} />}
       {canConfigurePayments && <FinanceSection id="store-physical-payments" layout="split" title="Physical payments" description="Buyers pay you directly. You record what you receive with evidence; a record never confirms an online payment.">
         <PhysicalPaymentOptions {...paymentOptions} disabled />
         <p className="text-sm leading-6 text-text-secondary">Payment options follow Services Capability automatically. Save fulfillment configuration to apply them.</p>

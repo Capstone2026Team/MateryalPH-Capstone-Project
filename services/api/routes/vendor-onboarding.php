@@ -10,12 +10,15 @@ Route::prefix('vendors/onboarding')->middleware([
     Route::get('/requirements', [VendorOnboardingController::class, 'previewRequirements']);
     Route::get('/', [VendorOnboardingController::class, 'snapshot']);
     Route::patch('/verification', [VendorOnboardingController::class, 'draftVerification']);
+    Route::get('/verification/private-draft', [VendorOnboardingController::class, 'privateVerificationDraft']);
     Route::post('/verification/submit', [VendorOnboardingController::class, 'submitVerification']);
     Route::post('/verification/commission', [VendorOnboardingController::class, 'acceptCommission']);
     Route::patch('/setup', [VendorOnboardingController::class, 'draftSetup']);
     Route::post('/setup/complete', [VendorOnboardingController::class, 'completeSetup']);
     Route::post('/welcome/dismiss', [VendorOnboardingController::class, 'dismissWelcome']);
     Route::get('/address/areas', [VendorOnboardingController::class, 'addressAreas']);
+    Route::post('/address/autocomplete', [VendorOnboardingController::class, 'autocompleteAddress']);
+    Route::post('/address/place', [VendorOnboardingController::class, 'locateAddressPlace']);
     Route::post('/address/pin', [VendorOnboardingController::class, 'resolvePin']);
     Route::post('/address/resolve', [VendorOnboardingController::class, 'resolveAddress']);
     Route::post('/address/geocode', [VendorOnboardingController::class, 'geocode']);

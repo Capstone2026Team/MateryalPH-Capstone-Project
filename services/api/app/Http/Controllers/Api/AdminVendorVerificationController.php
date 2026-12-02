@@ -42,12 +42,12 @@ final class AdminVendorVerificationController extends Controller
 
     public function detail(Request $request, string $organizationId, AdminVendorVerificationService $verification): JsonResponse
     {
-        return ApiResponse::success($verification->detail($request, $organizationId));
+        return ApiResponse::success($verification->detail($request, $organizationId))->header('Cache-Control', 'private, no-store');
     }
 
     public function decide(VendorVerificationDecisionRequest $request, string $organizationId, string $requirementKey, AdminVendorVerificationService $verification): JsonResponse
     {
-        return ApiResponse::success($verification->decide($request, $organizationId, $requirementKey, $request->validated()));
+        return ApiResponse::success($verification->decide($request, $organizationId, $requirementKey, $request->validated()))->header('Cache-Control', 'private, no-store');
     }
 
     public function signedFile(Request $request, string $fileId, AdminVendorVerificationService $verification): JsonResponse

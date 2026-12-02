@@ -20,7 +20,7 @@ import { mapValues } from '../runtime';
  */
 export interface AdminVendorVerificationDetailEnvelope {
     /**
-     * Sectioned case. Includes workstreams and activation_restrictions as documented by AdminVendorVerificationDetail.
+     * Sectioned case. Includes documents with optional OCR document numbers, workstreams and activation_restrictions as documented by AdminVendorVerificationDetail.
      */
     data: { [key: string]: any; };
     /**

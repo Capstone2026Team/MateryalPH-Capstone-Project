@@ -13,18 +13,15 @@ part 'vendor_business_evidence_suggestions.g.dart';
 ///
 /// Properties:
 /// * [registeredName]
-/// * [registrationDate]
 /// * [tradeName]
 /// * [tin]
 /// * [vatCategory]
 /// * [birCorReference]
+/// * [registrationDate] - Legacy suggestion. Current scans do not return an establishment or registration date.
 @BuiltValue()
 abstract class VendorBusinessEvidenceSuggestions implements Built<VendorBusinessEvidenceSuggestions, VendorBusinessEvidenceSuggestionsBuilder> {
   @BuiltValueField(wireName: r'registered_name')
   String? get registeredName;
-
-  @BuiltValueField(wireName: r'registration_date')
-  String? get registrationDate;
 
   @BuiltValueField(wireName: r'trade_name')
   String? get tradeName;
@@ -38,6 +35,11 @@ abstract class VendorBusinessEvidenceSuggestions implements Built<VendorBusiness
 
   @BuiltValueField(wireName: r'bir_cor_reference')
   String? get birCorReference;
+
+  /// Legacy suggestion. Current scans do not return an establishment or registration date.
+  @Deprecated('registrationDate has been deprecated')
+  @BuiltValueField(wireName: r'registration_date')
+  String? get registrationDate;
 
   VendorBusinessEvidenceSuggestions._();
 
@@ -69,13 +71,6 @@ class _$VendorBusinessEvidenceSuggestionsSerializer implements PrimitiveSerializ
         specifiedType: const FullType(String),
       );
     }
-    if (object.registrationDate != null) {
-      yield r'registration_date';
-      yield serializers.serialize(
-        object.registrationDate,
-        specifiedType: const FullType(String),
-      );
-    }
     if (object.tradeName != null) {
       yield r'trade_name';
       yield serializers.serialize(
@@ -101,6 +96,13 @@ class _$VendorBusinessEvidenceSuggestionsSerializer implements PrimitiveSerializ
       yield r'bir_cor_reference';
       yield serializers.serialize(
         object.birCorReference,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.registrationDate != null) {
+      yield r'registration_date';
+      yield serializers.serialize(
+        object.registrationDate,
         specifiedType: const FullType(String),
       );
     }
@@ -135,14 +137,6 @@ class _$VendorBusinessEvidenceSuggestionsSerializer implements PrimitiveSerializ
           if (valueDes == null) continue;
           result.registeredName = valueDes;
           break;
-        case r'registration_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
-          if (valueDes == null) continue;
-          result.registrationDate = valueDes;
-          break;
         case r'trade_name':
           final valueDes = serializers.deserialize(
             value,
@@ -174,6 +168,14 @@ class _$VendorBusinessEvidenceSuggestionsSerializer implements PrimitiveSerializ
           ) as String?;
           if (valueDes == null) continue;
           result.birCorReference = valueDes;
+          break;
+        case r'registration_date':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.registrationDate = valueDes;
           break;
         default:
           unhandled.add(key);

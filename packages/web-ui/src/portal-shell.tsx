@@ -195,7 +195,17 @@ export function StatusBadge({ label, tone = 'neutral', icon }: { label: string; 
   return <span className={`inline-flex min-h-8 items-center gap-2 rounded-pill border px-3 text-xs font-semibold ${styles[tone]}`}>{icon ?? <span className="h-2 w-2 rounded-full bg-current" aria-hidden="true" />}{label}</span>
 }
 
-export function ProgressBar({ value, label }: { value: number; label: string }) {
+export function ProgressBar({ value, label, name = label }: { value: number; label: string; name?: string }) {
   const bounded = Math.max(0, Math.min(100, value))
-  return <div className="grid gap-2" aria-label={label}><div className="h-2 overflow-hidden rounded-pill bg-brand-orange-100"><div className="h-full rounded-pill bg-brand-orange-600 transition-[width] duration-200" style={{ width: `${bounded}%` }} /></div><p className="text-xs text-text-secondary">{label}</p></div>
+  const percent = bounded < 100 ? Math.min(99, Math.round(bounded)) : 100
+
+  return <div className="grid gap-2">
+    <div className="flex items-baseline justify-between gap-3 text-xs">
+      <p className="text-text-secondary">{label}</p>
+      <span className="font-semibold text-text-strong tabular-nums" aria-hidden="true">{percent}%</span>
+    </div>
+    <div role="progressbar" aria-label={name} aria-valuenow={percent} className="h-2 overflow-hidden rounded-pill bg-surface-raised">
+      <div className="h-full rounded-pill bg-brand-orange-600 transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${bounded}%` }} />
+    </div>
+  </div>
 }

@@ -4,6 +4,31 @@ import { PrivateEvidenceGallery } from '@materyalph/web-ui'
 
 afterEach(() => vi.unstubAllGlobals())
 
+test('the full document viewer fits the same private PDF and returns focus to its trigger', async () => {
+  const revoke = vi.fn()
+  vi.stubGlobal('URL', class extends URL { static override createObjectURL = vi.fn(() => 'blob:private-pdf'); static override revokeObjectURL = revoke })
+  const loadFile = vi.fn(async () => new Blob(['PDF fixture'], { type: 'application/pdf' }))
+  const { unmount } = render(<PrivateEvidenceGallery apiBasePath="/api/v1" previewSize="full" items={[{ id: 'certificate', label: 'Registration certificate', loadFile }]} />)
+
+  const trigger = await screen.findByRole('button', { name: 'View full document: Registration certificate' })
+  expect(screen.getByTitle('Registration certificate')).toHaveAttribute('src', 'blob:private-pdf')
+  trigger.focus()
+  fireEvent.click(trigger)
+
+  const viewer = within(screen.getByRole('dialog', { name: 'Registration certificate full preview' }))
+  expect(viewer.getByRole('heading')).toHaveFocus()
+  expect(viewer.getByTitle('Registration certificate full size')).toHaveAttribute('src', 'blob:private-pdf#view=Fit')
+  expect(viewer.getByRole('link', { name: 'Open PDF in new tab' })).toHaveAttribute('href', 'blob:private-pdf#view=Fit')
+  expect(loadFile).toHaveBeenCalledTimes(1)
+
+  fireEvent.click(viewer.getByRole('button', { name: 'Close preview' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(trigger).toHaveFocus()
+  expect(revoke).not.toHaveBeenCalled()
+  unmount()
+  expect(revoke).toHaveBeenCalledWith('blob:private-pdf')
+})
+
 test.each([
   ['small square', 256, 256, 800, 800],
   ['landscape', 1600, 900, 1280, 720],

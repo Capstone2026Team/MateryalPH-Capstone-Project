@@ -12,11 +12,6 @@ void main() {
       // TODO
     });
 
-    // String registrationDate
-    test('to test the property `registrationDate`', () async {
-      // TODO
-    });
-
     // String tradeName
     test('to test the property `tradeName`', () async {
       // TODO
@@ -34,6 +29,12 @@ void main() {
 
     // String birCorReference
     test('to test the property `birCorReference`', () async {
+      // TODO
+    });
+
+    // Legacy suggestion. Current scans do not return an establishment or registration date.
+    // String registrationDate
+    test('to test the property `registrationDate`', () async {
       // TODO
     });
 

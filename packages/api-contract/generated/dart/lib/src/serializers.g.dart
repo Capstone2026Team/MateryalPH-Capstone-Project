@@ -66,6 +66,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AdminAnalyticsPointStatusEnum.serializer)
       ..add(AdminCancellationRequestListEnvelope.serializer)
       ..add(AdminCancellationRequestRow.serializer)
+      ..add(AdminCommissionBillingMonth.serializer)
+      ..add(AdminCommissionBillingReport.serializer)
+      ..add(AdminCommissionBillingReportEnvelope.serializer)
       ..add(AdminDashboardActivityPoint.serializer)
       ..add(AdminDashboardAreaSegment.serializer)
       ..add(AdminDashboardAreas.serializer)
@@ -141,6 +144,10 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AdminVendorVerificationDecisionExpirationKindEnum.serializer)
       ..add(AdminVendorVerificationDecisionVerifiedVatCategoryEnum.serializer)
       ..add(AdminVendorVerificationDetail.serializer)
+      ..add(AdminVendorVerificationDetailDocumentsInner.serializer)
+      ..add(AdminVendorVerificationDetailDocumentsInnerOcrFields.serializer)
+      ..add(AdminVendorVerificationDetailDocumentsInnerOcrFieldsVatCategoryEnum
+          .serializer)
       ..add(AdminVendorVerificationDetailEnvelope.serializer)
       ..add(AdminVendorVerificationQueueEnvelope.serializer)
       ..add(AdminVendorVerificationQueueItem.serializer)
@@ -1584,6 +1591,8 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(VendorActivationSnapshot.serializer)
       ..add(VendorAddressGeocode.serializer)
       ..add(VendorAddressGeocodeEnvelope.serializer)
+      ..add(VendorAddressPlaceEnvelope.serializer)
+      ..add(VendorAddressPlaceRequest.serializer)
       ..add(VendorAddressSelection.serializer)
       ..add(VendorAnalyticsPoint.serializer)
       ..add(VendorAnalyticsPointStatusEnum.serializer)
@@ -1815,6 +1824,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(VendorVerificationDraftClassification.serializer)
       ..add(VendorVerificationDraftLegalIdentity.serializer)
       ..add(VendorVerificationDraftLegalIdentityIdTypeEnum.serializer)
+      ..add(VendorVerificationDraftRemovePendingDocumentKeysEnum.serializer)
       ..add(VendorVerificationDraftRepresentative.serializer)
       ..add(VendorVerificationDraftRepresentativeAuthorityDocumentTypeEnum
           .serializer)
@@ -1825,6 +1835,8 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(VendorVerificationDraftTaxProfile.serializer)
       ..add(VendorVerificationDraftTaxProfileEntityClassEnum.serializer)
       ..add(VendorVerificationDraftTaxProfileVatCategoryEnum.serializer)
+      ..add(VendorVerificationPrivateDraft.serializer)
+      ..add(VendorVerificationPrivateDraftEnvelope.serializer)
       ..add(VendorVerificationSubmit.serializer)
       ..add(VendorVerificationSubmitPrivacyAcknowledgedEnum.serializer)
       ..add(VendorWebhookEnvelope.serializer)
@@ -2007,6 +2019,10 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(ApiError)]),
           () => ListBuilder<ApiError>())
       ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(AdminCommissionBillingMonth)]),
+          () => ListBuilder<AdminCommissionBillingMonth>())
+      ..addBuilderFactory(
           const FullType(BuiltList,
               const [const FullType(AdminDashboardCategoriesDemandInner)]),
           () => ListBuilder<AdminDashboardCategoriesDemandInner>())
@@ -2075,6 +2091,17 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(
               BuiltMap, const [const FullType(String), const FullType(int)]),
           () => MapBuilder<String, int>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [
+            const FullType(AdminVendorVerificationDetailDocumentsInner)
+          ]),
+          () => ListBuilder<AdminVendorVerificationDetailDocumentsInner>())
+      ..addBuilderFactory(
+          const FullType(BuiltMap, const [
+            const FullType(String),
+            const FullType.nullable(JsonObject)
+          ]),
+          () => MapBuilder<String, JsonObject?>())
       ..addBuilderFactory(
           const FullType(BuiltList,
               const [const FullType(AdminVendorVerificationQueueItem)]),
@@ -4097,6 +4124,18 @@ Serializers _$serializers = (Serializers().toBuilder()
               const [const FullType(VendorTeamPerformanceTrendPointsInner)]),
           () => ListBuilder<VendorTeamPerformanceTrendPointsInner>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [
+            const FullType(VendorVerificationDraftRemovePendingDocumentKeysEnum)
+          ]),
+          () => ListBuilder<
+              VendorVerificationDraftRemovePendingDocumentKeysEnum>())
+      ..addBuilderFactory(
+          const FullType(BuiltMap, const [
+            const FullType(String),
+            const FullType.nullable(JsonObject)
+          ]),
+          () => MapBuilder<String, JsonObject?>())
+      ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(VendorXenditWalletMonthsInner)]),
           () => ListBuilder<VendorXenditWalletMonthsInner>())
@@ -4295,18 +4334,6 @@ Serializers _$serializers = (Serializers().toBuilder()
             const FullType.nullable(DirectoryReviewRatingsValue)
           ]),
           () => MapBuilder<String, DirectoryReviewRatingsValue?>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
       ..addBuilderFactory(
           const FullType(BuiltMap, const [
             const FullType(String),
@@ -5280,9 +5307,46 @@ Serializers _$serializers = (Serializers().toBuilder()
           ]),
           () => MapBuilder<String, JsonObject?>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(ApiError)]),
+          () => ListBuilder<ApiError>())
+      ..addBuilderFactory(
+          const FullType(BuiltMap, const [
+            const FullType(String),
+            const FullType.nullable(JsonObject)
+          ]),
+          () => MapBuilder<String, JsonObject?>())
+      ..addBuilderFactory(
           const FullType(BuiltList,
               const [const FullType(BotStepUpErrorEnvelopeAllOfErrors)]),
           () => ListBuilder<BotStepUpErrorEnvelopeAllOfErrors>())
+      ..addBuilderFactory(
+          const FullType(BuiltMap, const [
+            const FullType(String),
+            const FullType.nullable(JsonObject)
+          ]),
+          () => MapBuilder<String, JsonObject?>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [
+            const FullType(BuiltMap, const [
+              const FullType(String),
+              const FullType.nullable(JsonObject)
+            ])
+          ]),
+          () => ListBuilder<BuiltMap<String, JsonObject?>>())
+      ..addBuilderFactory(
+          const FullType(BuiltMap, const [
+            const FullType(String),
+            const FullType.nullable(JsonObject)
+          ]),
+          () => MapBuilder<String, JsonObject?>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [
+            const FullType(BuiltMap, const [
+              const FullType(String),
+              const FullType.nullable(JsonObject)
+            ])
+          ]),
+          () => ListBuilder<BuiltMap<String, JsonObject?>>())
       ..addBuilderFactory(
           const FullType(BuiltMap, const [
             const FullType(String),

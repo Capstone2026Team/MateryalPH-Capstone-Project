@@ -8,13 +8,14 @@ import 'package:materyalph_api_client/api.dart';
 ## Properties
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**formState** | **String** | Encrypted unvalidated form progress as a JSON object of field names to string arrays. Saving progress does not submit or update review records. Sensitive identity numbers are omitted on read and merged server-side on final validation. | [optional]
+**formState** | **String** | Encrypted unvalidated form progress as a JSON object of field names to string arrays. Saving progress does not submit or update review records. Sensitive identity numbers are omitted on read and merged server-side on final validation. A changed business type clears the affected draft identity | [optional]
+**removePendingDocumentKeys** | **BuiltList&lt;String&gt;** | Distinct draft evidence keys to clear atomically with form_state. An ID removal resets its pair and BIR removal clears tax details. Submitted history stays available to the review workflow. | [optional]
 **draftLockVersion** | **int** | Workstream draft version; zero on first save. Send together with the required organization guard. Omission retains legacy behavior without draft-level comparison. A stale draft returns 409 STALE_VERSION; a stale organization returns 409 RESOURCE_VERSION_CONFLICT. | [optional]
 **lockVersion** | **int** |  |
 **businessType** | **String** |  | [optional]
 **registeredName** | **String** |  | [optional]
 **legalBusinessName** | **String** |  | [optional]
-**storeName** | **String** |  | [optional]
+**storeName** | **String** | The same public name used by the Store Setup profile. | [optional]
 **dateEstablished** | [**Date**](Date.md) |  | [optional]
 **storeEmail** | **String** |  | [optional]
 **storePhone** | **String** |  | [optional]

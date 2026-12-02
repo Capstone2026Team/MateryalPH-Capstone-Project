@@ -35,7 +35,7 @@ The [free Render staging runbook](docs/deployment/render-staging.md) covers the 
 ## Local development
 
 Start the approved PostgreSQL/PostGIS, Redis, API, queue worker, scheduler,
-Mailpit, and MinIO services from the repository root:
+ClamAV, Mailpit, and MinIO services from the repository root:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/setup-local.ps1
@@ -45,6 +45,12 @@ docker compose ps
 
 Mailpit is available at `http://localhost:8025`. OTP and invitation mail is
 queued: the API, queue worker, and scheduler must all remain running.
+
+Local uploads use the Compose API on port 8080. Its private ClamAV service keeps
+the signature database loaded between uploads. On a fresh setup, `avatar-signatures`
+downloads definitions before `scanner` becomes healthy. Check `docker compose ps scanner`
+and retry the upload once it is ready. Each upload still requires a clean scan with
+current signatures.
 
 ### API
 
@@ -175,7 +181,7 @@ The script checks SSH access before waiting for CI or building. If an upload fai
 ./scripts/deployment/release-hostinger.ps1 -ReleaseDirectory 'D:\materyalph-releases\COMMIT-TIMESTAMP'
 ```
 
-Resume verifies the archive checksums and successful quality gates for the packaged commit, then uploads without rebuilding. For SSH timeouts, check that your current public IPv4 is allowed for TCP 22 in the Hostinger firewall and that your VPN/network permits SSH.
+Resume verifies the packaged commit and its quality gates, then uploads only missing or mismatched files. If all four staged files match, it skips the transfer. For SSH timeouts, check that your current public IPv4 is allowed for TCP 22 in the Hostinger firewall and that your VPN/network permits SSH.
 
 Wait about 45–60 minutes. When it asks, type REOPEN to put the site back online.
 What the script does (the same steps I did manually today):

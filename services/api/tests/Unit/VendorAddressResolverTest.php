@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Domain\Geography\PlacesProvider;
 use App\Domain\Vendors\AddressGeocoder;
 use App\Domain\Vendors\PsgcDirectory;
 use App\Domain\Vendors\PsgcProvider;
@@ -77,7 +78,7 @@ final class VendorAddressResolverTest extends TestCase
     {
         $geocoder = $this->createStub(AddressGeocoder::class);
         $geocoder->method('forward')->willReturn(['latitude' => 14.65, 'longitude' => 121.02, 'formatted_address' => 'Test address', 'place_id' => 'test-place']);
-        $resolver = new VendorAddressResolver($this->directory(), $geocoder);
+        $resolver = new VendorAddressResolver($this->directory(), $geocoder, $this->createStub(PlacesProvider::class));
         $result = $resolver->resolve('vendor-one', $this->selection());
         $input = $this->selection() + ['resolution_token' => $result['resolution_token']];
         $this->assertSame(14.65, $resolver->validated('vendor-one', $input)['latitude']);
@@ -96,7 +97,7 @@ final class VendorAddressResolverTest extends TestCase
         $geocoder = $this->createMock(AddressGeocoder::class);
         $geocoder->method('reverse')->willReturn(['formatted_address' => 'Test address', 'place_id' => 'test-place', 'street' => '1 Test Street', 'unit' => '', 'barangay' => 'Alicia', 'city_municipality' => 'Quezon City', 'province' => 'Metro Manila', 'postal_code' => '1100']);
         $geocoder->expects($this->never())->method('forward');
-        $resolver = new VendorAddressResolver($this->directory(), $geocoder);
+        $resolver = new VendorAddressResolver($this->directory(), $geocoder, $this->createStub(PlacesProvider::class));
         $pin = $resolver->pin('vendor-one', 14.651, 121.021);
         $this->assertSame('1300000000', $pin['address']['province_code']);
         $this->assertSame('1381300001', $pin['address']['psgc_code']);
@@ -109,7 +110,7 @@ final class VendorAddressResolverTest extends TestCase
         $geocoder = $this->createStub(AddressGeocoder::class);
         $geocoder->method('forward')->willReturn(null);
         $this->expectException(ValidationException::class);
-        (new VendorAddressResolver($this->directory(), $geocoder))->resolve('vendor-one', $this->selection());
+        (new VendorAddressResolver($this->directory(), $geocoder, $this->createStub(PlacesProvider::class)))->resolve('vendor-one', $this->selection());
     }
 
     /** @return array<string, string> */
@@ -123,7 +124,7 @@ final class VendorAddressResolverTest extends TestCase
         $geocoder = $this->createMock(AddressGeocoder::class);
         $geocoder->expects($this->never())->method('forward');
         $geocoder->expects($this->never())->method('reverse');
-        $result = (new VendorAddressResolver($this->directory(), $geocoder))->validated('vendor-one', $this->namedAddress() + ['source' => 'MANUAL']);
+        $result = (new VendorAddressResolver($this->directory(), $geocoder, $this->createStub(PlacesProvider::class)))->validated('vendor-one', $this->namedAddress() + ['source' => 'MANUAL']);
         $this->assertSame('Metro Manila', $result['province']);
         $this->assertSame('1381300001', $result['psgc_code']);
         $this->assertSame('PSGC_CLOUD_V2', $result['psgc_source']);
@@ -136,7 +137,7 @@ final class VendorAddressResolverTest extends TestCase
         $provider->method('list')->willThrowException(ValidationException::withMessages(['address' => 'Directory unavailable']));
         $geocoder = $this->createStub(AddressGeocoder::class);
         $geocoder->method('reverse')->willReturn($this->namedAddress() + ['formatted_address' => 'Test address', 'place_id' => 'test-place']);
-        $resolver = new VendorAddressResolver(new PsgcDirectory($provider), $geocoder);
+        $resolver = new VendorAddressResolver(new PsgcDirectory($provider), $geocoder, $this->createStub(PlacesProvider::class));
         $manual = $resolver->validated('vendor-one', $this->namedAddress() + ['source' => 'MANUAL']);
         $this->assertArrayNotHasKey('psgc_code', $manual);
         $this->assertNull($manual['latitude']);
@@ -152,13 +153,18 @@ final class VendorAddressResolverTest extends TestCase
         $geocoder = $this->createMock(AddressGeocoder::class);
         $geocoder->expects($this->never())->method('forward');
         $geocoder->method('reverse')->willReturn($this->namedAddress() + ['formatted_address' => 'Test address', 'place_id' => 'test-place']);
-        $resolver = new VendorAddressResolver($this->directory(), $geocoder);
+        $resolver = new VendorAddressResolver($this->directory(), $geocoder, $this->createStub(PlacesProvider::class));
         $pin = $resolver->pin('vendor-one', 14.65, 121.02);
         $this->assertSame('Quezon City', $pin['address']['city_municipality']);
         $input = $this->namedAddress();
         $input['province'] = $pin['address']['province'];
         $resolved = $resolver->resolve('vendor-one', $input + ['pin_token' => $pin['pin_token']]);
         $this->assertSame(14.65, $resolver->validated('vendor-one', $input + ['resolution_token' => $resolved['resolution_token']])['latitude']);
+        $draft = $input + ['source' => 'MAP', 'resolution_token' => $resolved['resolution_token']];
+        $this->assertSame(['latitude' => 14.65, 'longitude' => 121.02, 'resolution_expired' => false], $resolver->draftPreview('vendor-one', $draft));
+        $this->assertNull($resolver->draftPreview('vendor-two', $draft));
+        $this->assertNull($resolver->draftPreview('vendor-one', array_replace($draft, ['street' => 'Changed Street'])));
+        $this->assertNull($resolver->draftPreview('vendor-one', array_replace($draft, ['resolution_token' => 'invalid'])));
         foreach ([['vendor-two', $input], ['vendor-one', array_replace($input, ['street' => 'Changed Street'])]] as [$organization, $changed]) {
             try {
                 $resolver->validated($organization, $changed + ['resolution_token' => $resolved['resolution_token']]);
@@ -171,7 +177,7 @@ final class VendorAddressResolverTest extends TestCase
 
     public function test_unmatched_or_conflicting_names_do_not_receive_invented_codes(): void
     {
-        $resolver = new VendorAddressResolver($this->directory(), $this->createStub(AddressGeocoder::class));
+        $resolver = new VendorAddressResolver($this->directory(), $this->createStub(AddressGeocoder::class), $this->createStub(PlacesProvider::class));
         foreach ([['city_municipality' => 'Unlisted City'], ['province' => 'Sarangani']] as $changed) {
             $result = $resolver->validated('vendor-one', array_replace($this->namedAddress(), $changed) + ['source' => 'MANUAL']);
             $this->assertArrayNotHasKey('city_code', $result);

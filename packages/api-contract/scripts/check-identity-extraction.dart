@@ -27,4 +27,31 @@ void main() {
     }
   }
   print('Dart ID extraction contract passed: supported statuses, nullable confidence and structured suggestions.');
+
+  final draft = standardSerializers.deserializeWith(
+    VendorVerificationPrivateDraftEnvelope.serializer,
+    {
+      'data': {'identity_id_number': 'DEMO-1234', 'tin': '123-456-789-000'},
+      'meta': <String, Object?>{},
+      'errors': <Object?>[],
+    },
+  )!.data;
+  if (draft.identityIdNumber != 'DEMO-1234' || draft.tin != '123-456-789-000' || draft.representativeIdNumber != null) {
+    throw StateError('Private verification draft fields did not deserialize.');
+  }
+  print('Dart private verification draft contract passed.');
+
+  final draftReset = standardSerializers.deserializeWith(
+    VendorVerificationDraft.serializer,
+    {
+      'lock_version': 2,
+      'form_state': '{}',
+      'remove_pending_document_keys': ['identity_back_evidence', 'bir_cor'],
+    },
+  )!;
+  final encoded = standardSerializers.serializeWith(VendorVerificationDraft.serializer, draftReset) as Map;
+  if ((encoded['remove_pending_document_keys'] as List).join(',') != 'identity_back_evidence,bir_cor') {
+    throw StateError('Draft reset keys did not round-trip.');
+  }
+  print('Dart verification draft reset contract passed.');
 }

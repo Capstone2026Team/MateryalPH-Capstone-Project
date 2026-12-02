@@ -147,6 +147,15 @@ erDiagram
     CHECKOUT_VENDOR_GROUPS {
         uuid id PK
     }
+    COMMISSION_CREDIT_EXECUTIONS {
+        uuid dispute_remedy_id PK
+    }
+    COMMISSION_EMAIL_EVENTS {
+        uuid id PK
+    }
+    COMMISSION_POLICY_REVISIONS {
+        uuid id PK
+    }
     COMPILED_ESTIMATE_LINES {
         uuid id PK
     }
@@ -244,6 +253,9 @@ erDiagram
         uuid id PK
     }
     ENFORCEMENT_EVENTS {
+        uuid id PK
+    }
+    ENFORCEMENT_EVIDENCE {
         uuid id PK
     }
     EXPORT_ACCESS_EVENTS {
@@ -654,6 +666,9 @@ erDiagram
     REMITTANCE_GROUPS {
         uuid id PK
     }
+    REMITTANCE_RECONCILIATION_DECISIONS {
+        uuid id PK
+    }
     REVIEW_FLAGS {
         uuid id PK
     }
@@ -711,6 +726,11 @@ erDiagram
     STORE_PROFILES {
         uuid id PK
     }
+    STORE_VIEW_DAYS {
+        uuid vendor_organization_id PK
+        date view_date PK
+        uuid buyer_profile_id PK
+    }
     SUPPORT_ATTACHMENTS {
         uuid id PK
     }
@@ -765,6 +785,9 @@ erDiagram
     USER_PROFILES {
         uuid id PK
     }
+    USER_TUTORIALS {
+        uuid id PK
+    }
     USERS {
         bigint id PK
     }
@@ -807,6 +830,9 @@ erDiagram
         uuid id PK
     }
     VENDOR_DOCUMENTS {
+        uuid id PK
+    }
+    VENDOR_IDENTITY_EXTRACTIONS {
         uuid id PK
     }
     VENDOR_INVENTORY_SETTINGS {
@@ -870,6 +896,9 @@ erDiagram
     VENDOR_WITHHOLDING_STATUS_EVENTS {
         uuid id PK
     }
+    VENDOR_XENDIT_ACCOUNT_CLAIMS {
+        uuid id PK
+    }
     WEBHOOK_EVENTS {
         uuid id PK
     }
@@ -898,6 +927,7 @@ erDiagram
     AGREEMENT_DOCUMENTS ||--|{ AGREEMENT_VERSIONS : "agreement_document_id → id"
     AGREEMENT_VERSIONS ||--|{ AGREEMENT_ACCEPTANCES : "agreement_version_id → id"
     AGREEMENT_VERSIONS ||--o{ FEE_POLICY_VERSIONS : "agreement_version_id → id"
+    AGREEMENT_VERSIONS ||--o{ FEE_POLICY_VERSIONS : "legacy_agreement_version_id → id"
     AGREEMENT_VERSIONS ||--o{ NRPC_ACCEPTANCES : "agreement_version_id → id"
     AGREEMENT_VERSIONS ||--o{ NRPC_RECORDS : "agreement_version_id → id"
     AGREEMENT_VERSIONS ||--|{ PRIVACY_ACKNOWLEDGMENTS : "agreement_version_id → id"
@@ -944,6 +974,7 @@ erDiagram
     BUYER_PROFILES ||--|{ REVIEW_WINDOWS : "buyer_profile_id → id"
     BUYER_PROFILES ||--o{ REVIEWS : "buyer_profile_id → id"
     BUYER_PROFILES ||--|{ SITE_INSPECTION_REQUESTS : "buyer_profile_id → id"
+    BUYER_PROFILES ||--|{ STORE_VIEW_DAYS : "buyer_profile_id → id"
     CANCELLATION_DECISIONS ||--|{ NFR_EVENTS : "cancellation_decision_id → id"
     CANCELLATION_DECISIONS ||--o{ PHYSICAL_REIMBURSEMENTS : "cancellation_decision_id → id"
     CANCELLATION_DECISIONS ||--o{ REFUNDS : "cancellation_decision_id → id"
@@ -1000,15 +1031,21 @@ erDiagram
     DISPUTE_DECISIONS ||--o{ REFUNDS : "dispute_decision_id → id"
     DISPUTE_EVENTS ||--o{ DISPUTE_EVIDENCE : "dispute_event_id → id"
     DISPUTE_EVENTS ||--o{ DISPUTE_RESPONSES : "dispute_event_id → id"
+    DISPUTE_REMEDIES ||--|{ COMMISSION_CREDIT_EXECUTIONS : "dispute_remedy_id → id"
+    DISPUTE_REMEDIES ||--o{ FEE_ADJUSTMENTS : "dispute_remedy_id → id"
     DISPUTE_RESOLUTION_PROPOSALS ||--o{ DISPUTE_DECISIONS : "dispute_proposal_id → id"
     EMAIL_OTPS ||--|{ ACCOUNT_EMAIL_CHANGES : "email_otp_id → id"
     EMAIL_OTPS ||--o{ AUTH_SESSIONS : "reauthentication_email_otp_id → id"
     ENFORCEMENT_ACTIONS ||--|{ ENFORCEMENT_EVENTS : "enforcement_action_id → id"
+    ENFORCEMENT_ACTIONS ||--|{ ENFORCEMENT_EVIDENCE : "enforcement_action_id → id"
     FEE_ADJUSTMENTS ||--o{ FEE_STATEMENT_LINES : "fee_adjustment_id → id"
     FEE_ADJUSTMENTS ||--o{ REFUNDS : "fee_adjustment_id → id"
+    FEE_ASSESSMENTS ||--|{ COMMISSION_CREDIT_EXECUTIONS : "fee_assessment_id → id"
     FEE_ASSESSMENTS ||--|{ FEE_ADJUSTMENTS : "fee_assessment_id → id"
     FEE_ASSESSMENTS ||--|{ FEE_ASSESSMENT_EVENTS : "fee_assessment_id → id"
     FEE_ASSESSMENTS ||--o{ FEE_STATEMENT_LINES : "fee_assessment_id → id"
+    FEE_POLICY_VERSIONS ||--|{ COMMISSION_POLICY_REVISIONS : "policy_id → id"
+    FEE_POLICY_VERSIONS ||--|{ COMMISSION_POLICY_REVISIONS : "replacement_policy_id → id"
     FEE_POLICY_VERSIONS ||--|{ FEE_ASSESSMENTS : "fee_policy_version_id → id"
     FEE_POLICY_VERSIONS ||--o{ FEE_STATEMENTS : "fee_policy_version_id → id"
     FEE_POLICY_VERSIONS ||--o{ FINANCIAL_SNAPSHOTS : "fee_policy_version_id → id"
@@ -1024,6 +1061,7 @@ erDiagram
     FILES ||--|{ COMPLIANCE_REFERENCE_REGISTERS : "file_id → id"
     FILES ||--o{ DISPUTE_EVIDENCE : "file_id → id"
     FILES ||--o{ DISPUTE_REMEDIES : "evidence_file_id → id"
+    FILES ||--|{ ENFORCEMENT_EVIDENCE : "file_id → id"
     FILES ||--|{ EXTERNAL_FILING_EVIDENCE : "file_id → id"
     FILES ||--o{ FULFILLMENT_PROOFS : "photo_file_id → id"
     FILES ||--o{ FULFILLMENT_PROOFS : "signature_file_id → id"
@@ -1046,6 +1084,7 @@ erDiagram
     FILES ||--|{ TAX_EVIDENCE : "file_id → id"
     FILES ||--o{ TAX_REPORT_PACKAGES : "file_id → id"
     FILES ||--|{ VENDOR_DOCUMENT_VERSIONS : "file_id → id"
+    FILES ||--|{ VENDOR_IDENTITY_EXTRACTIONS : "file_id → id"
     FILES ||--|{ VENDOR_PENDING_DOCUMENTS : "file_id → id"
     FILES ||--o{ VENDOR_VEHICLES : "image_file_id → id"
     FILING_CALENDAR_VERSIONS ||--|{ FILING_DEADLINES : "filing_calendar_version_id → id"
@@ -1121,6 +1160,7 @@ erDiagram
     MESSAGES ||--|{ MESSAGE_READ_RECEIPTS : "message_id → id"
     NOTIFICATION_DELIVERIES ||--|{ NOTIFICATION_DELIVERY_ATTEMPTS : "notification_delivery_id → id"
     NOTIFICATION_DEVICES ||--o{ NOTIFICATION_DELIVERIES : "device_id → id"
+    NOTIFICATIONS ||--o{ COMMISSION_EMAIL_EVENTS : "notification_id → id"
     NOTIFICATIONS ||--|{ NOTIFICATION_DELIVERIES : "notification_id → id"
     NRPC_RECORDS ||--o{ NRPC_ACCEPTANCES : "nrpc_record_id → id"
     NRPC_RECORDS ||--|{ NRPC_LINE_ALLOCATIONS : "nrpc_record_id → id"
@@ -1233,6 +1273,7 @@ erDiagram
     REFUNDS ||--o{ TAX_ADJUSTMENTS : "refund_id → id"
     REGULATED_MATERIAL_RULES ||--o{ COMPLIANCE_SUBMISSIONS : "regulated_material_rule_id → id"
     REGULATED_MATERIAL_RULES ||--o{ VENDOR_LISTINGS : "regulated_material_rule_id → id"
+    REMITTANCE_ASSESSMENTS ||--|{ REMITTANCE_RECONCILIATION_DECISIONS : "remittance_assessment_id → id"
     REMITTANCE_ASSESSMENTS ||--o{ TAX_ADJUSTMENTS : "remittance_assessment_id → id"
     REMITTANCE_ASSESSMENTS ||--o{ VENDOR_WITHHOLDING_ACCUMULATORS : "crossing_assessment_id → id"
     REMITTANCE_GROUPS ||--|{ REMITTANCE_ASSESSMENTS : "remittance_group_id → id"
@@ -1286,6 +1327,7 @@ erDiagram
     USERS ||--o{ CATALOG_IMPORT_JOBS : "applied_by_user_id → id"
     USERS ||--|{ CATALOG_IMPORT_JOBS : "uploaded_by_user_id → id"
     USERS ||--o{ CHECKOUT_GROUPS : "submitted_by_user_id → id"
+    USERS ||--|{ COMMISSION_POLICY_REVISIONS : "created_by_user_id → id"
     USERS ||--o{ COMPLIANCE_EVIDENCE : "uploaded_by_user_id → id"
     USERS ||--o{ COMPLIANCE_REFERENCE_REGISTERS : "activated_by_user_id → id"
     USERS ||--o{ COMPLIANCE_REFERENCE_REGISTERS : "imported_by_user_id → id"
@@ -1318,11 +1360,14 @@ erDiagram
     USERS ||--o{ ENFORCEMENT_ACTIONS : "issued_by_user_id → id"
     USERS ||--o{ ENFORCEMENT_ACTIONS : "lifted_by_user_id → id"
     USERS ||--o{ ENFORCEMENT_EVENTS : "actor_user_id → id"
+    USERS ||--|{ ENFORCEMENT_EVIDENCE : "recorded_by_user_id → id"
     USERS ||--|{ EXPORT_ACCESS_EVENTS : "user_id → id"
     USERS ||--o{ EXTERNAL_FILING_EVIDENCE : "verified_by_user_id → id"
     USERS ||--|{ EXTERNAL_IDENTITIES : "user_id → id"
-    USERS ||--|{ FEE_ADJUSTMENTS : "approved_by_user_id → id"
-    USERS ||--|{ FEE_ADJUSTMENTS : "prepared_by_user_id → id"
+    USERS ||--|{ EXTERNAL_IDENTITIES : "account_type → account_type"
+    USERS ||--|{ EXTERNAL_IDENTITIES : "user_id → id"
+    USERS ||--o{ FEE_ADJUSTMENTS : "approved_by_user_id → id"
+    USERS ||--o{ FEE_ADJUSTMENTS : "prepared_by_user_id → id"
     USERS ||--o{ FEE_POLICY_VERSIONS : "approved_by_user_id → id"
     USERS ||--o{ FEE_STATEMENTS : "approved_by_user_id → id"
     USERS ||--o{ FILES : "uploaded_by_user_id → id"
@@ -1359,7 +1404,7 @@ erDiagram
     USERS ||--|{ NOTIFICATIONS : "user_id → id"
     USERS ||--o{ NRPC_ACCEPTANCES : "actor_user_id → id"
     USERS ||--o{ NRPC_RECORDS : "actor_user_id → id"
-    USERS ||--|{ OPERATION_RETRIES : "actor_user_id → id"
+    USERS ||--o{ OPERATION_RETRIES : "actor_user_id → id"
     USERS ||--|{ ORDER_DELIVERY_SNAPSHOTS : "confirmed_by_user_id → id"
     USERS ||--|{ ORDER_FULFILLMENT_ASSIGNMENTS : "assigned_by_user_id → id"
     USERS ||--|{ ORDER_FULFILLMENT_ASSIGNMENTS : "user_id → id"
@@ -1386,6 +1431,7 @@ erDiagram
     USERS ||--|{ QUOTATION_EVENTS : "actor_user_id → id"
     USERS ||--|{ QUOTATION_VERSIONS : "created_by_user_id → id"
     USERS ||--|{ RECOVERY_CODES : "user_id → id"
+    USERS ||--o{ REMITTANCE_RECONCILIATION_DECISIONS : "actor_user_id → id"
     USERS ||--|{ REVIEW_FLAGS : "reporter_user_id → id"
     USERS ||--o{ REVIEW_FLAGS : "resolved_by_user_id → id"
     USERS ||--o{ REVIEW_MEDIA : "actor_user_id → id"
@@ -1414,11 +1460,13 @@ erDiagram
     USERS ||--|{ TRUSTED_DEVICES : "user_id → id"
     USERS ||--o{ UNIT_CONVERSIONS : "approved_by_user_id → id"
     USERS ||--|{ USER_PROFILES : "user_id → id"
+    USERS ||--|{ USER_TUTORIALS : "user_id → id"
     USERS ||--o{ VEHICLE_RATE_VERSIONS : "created_by_user_id → id"
     USERS ||--o{ VENDOR_ACTIVATION_HISTORY : "actor_user_id → id"
     USERS ||--|{ VENDOR_AUTHORITY_REVIEWS : "reviewer_user_id → id"
     USERS ||--o{ VENDOR_CONFIRMATIONS : "actor_user_id → id"
     USERS ||--|{ VENDOR_DOCUMENT_VERSIONS : "uploaded_by_user_id → id"
+    USERS ||--|{ VENDOR_IDENTITY_EXTRACTIONS : "requested_by_user_id → id"
     USERS ||--o{ VENDOR_INVENTORY_SETTINGS : "updated_by_user_id → id"
     USERS ||--|{ VENDOR_INVITATIONS : "invited_by_user_id → id"
     USERS ||--|{ VENDOR_INVOICE_PRESETS : "updated_by_user_id → id"
@@ -1476,6 +1524,7 @@ erDiagram
     VENDOR_ORGANIZATIONS ||--|{ CART_VENDOR_GROUPS : "vendor_organization_id → id"
     VENDOR_ORGANIZATIONS ||--|{ CATALOG_IMPORT_JOBS : "vendor_organization_id → id"
     VENDOR_ORGANIZATIONS ||--|{ CHECKOUT_VENDOR_GROUPS : "vendor_organization_id → id"
+    VENDOR_ORGANIZATIONS ||--|{ COMMISSION_EMAIL_EVENTS : "vendor_organization_id → id"
     VENDOR_ORGANIZATIONS ||--|{ COMPILED_ESTIMATE_VENDORS : "vendor_organization_id → id"
     VENDOR_ORGANIZATIONS ||--o{ COMPLIANCE_EVIDENCE : "vendor_organization_id → id"
     VENDOR_ORGANIZATIONS ||--o{ COMPLIANCE_SUBMISSIONS : "vendor_organization_id → id"
@@ -1515,6 +1564,7 @@ erDiagram
     VENDOR_ORGANIZATIONS ||--|{ SCORE_SNAPSHOTS : "vendor_organization_id → id"
     VENDOR_ORGANIZATIONS ||--|{ SITE_INSPECTION_REQUESTS : "vendor_organization_id → id"
     VENDOR_ORGANIZATIONS ||--|{ STORE_PROFILES : "vendor_organization_id → id"
+    VENDOR_ORGANIZATIONS ||--|{ STORE_VIEW_DAYS : "vendor_organization_id → id"
     VENDOR_ORGANIZATIONS ||--|{ TAX_CERTIFICATES : "vendor_organization_id → id"
     VENDOR_ORGANIZATIONS ||--o{ TAX_REPORT_PACKAGE_LINES : "vendor_organization_id → id"
     VENDOR_ORGANIZATIONS ||--o{ TAX_REPORT_PACKAGES : "vendor_organization_id → id"
@@ -1525,6 +1575,7 @@ erDiagram
     VENDOR_ORGANIZATIONS ||--|{ VENDOR_BADGE_HISTORY : "vendor_organization_id → id"
     VENDOR_ORGANIZATIONS ||--|{ VENDOR_CLASSIFICATIONS : "vendor_organization_id → id"
     VENDOR_ORGANIZATIONS ||--|{ VENDOR_DOCUMENTS : "vendor_organization_id → id"
+    VENDOR_ORGANIZATIONS ||--|{ VENDOR_IDENTITY_EXTRACTIONS : "vendor_organization_id → id"
     VENDOR_ORGANIZATIONS ||--|{ VENDOR_INVENTORY_SETTINGS : "vendor_organization_id → id"
     VENDOR_ORGANIZATIONS ||--|{ VENDOR_INVITATIONS : "vendor_organization_id → id"
     VENDOR_ORGANIZATIONS ||--|{ VENDOR_INVOICE_PRESETS : "vendor_organization_id → id"
@@ -1540,6 +1591,7 @@ erDiagram
     VENDOR_ORGANIZATIONS ||--|{ VENDOR_VEHICLES : "vendor_organization_id → id"
     VENDOR_ORGANIZATIONS ||--|{ VENDOR_VERIFICATION_CHANGE_HISTORY : "vendor_organization_id → id"
     VENDOR_ORGANIZATIONS ||--|{ VENDOR_WITHHOLDING_ACCUMULATORS : "organization_id → id"
+    VENDOR_ORGANIZATIONS ||--|{ VENDOR_XENDIT_ACCOUNT_CLAIMS : "vendor_organization_id → id"
     VENDOR_ORGANIZATIONS ||--o{ WORK_PACKAGES : "selected_vendor_organization_id → id"
     VENDOR_REPRESENTATIVE_VERSIONS ||--o{ AGREEMENT_ACCEPTANCES : "representative_version_id → id"
     VENDOR_REPRESENTATIVE_VERSIONS ||--|{ VENDOR_AUTHORITY_REVIEWS : "representative_version_id → id"

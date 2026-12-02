@@ -34,13 +34,6 @@ class _$GeoDemandCellValueSerializer implements PrimitiveSerializer<GeoDemandCel
   @override
   final String wireName = r'GeoDemandCellValue';
 
-  Iterable<Object?> _serializeProperties(
-    Serializers serializers,
-    GeoDemandCellValue object, {
-    FullType specifiedType = FullType.unspecified,
-  }) sync* {
-  }
-
   @override
   Object serialize(
     Serializers serializers,

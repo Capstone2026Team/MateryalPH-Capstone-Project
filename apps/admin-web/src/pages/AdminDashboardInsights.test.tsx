@@ -97,6 +97,7 @@ test('net marketplace comparison uses visible totals and hides a suppressed prev
 test('the GMV chart keeps suppressed days as gaps, prints the forecast and marks anomalies', () => {
   wrap(<GmvTrendPanel marketplace={marketplace()} />)
   const chart = screen.getByRole('img', { name: /Gross and net sales per day/ })
+  expect(chart.closest('figure')).toHaveAttribute('data-fill-height', 'true')
   expect(chart.closest('figure')).toHaveTextContent('1 suppressed or empty periods')
   fireEvent.keyDown(chart, { key: 'Home' })
   fireEvent.keyDown(chart, { key: 'ArrowRight' }); fireEvent.keyDown(chart, { key: 'ArrowRight' }); fireEvent.keyDown(chart, { key: 'ArrowRight' })
@@ -108,8 +109,7 @@ test('the GMV chart keeps suppressed days as gaps, prints the forecast and marks
   expect(screen.getByText(/Rising trend/)).toBeVisible()
   expect(screen.getByText('Marked period')).toBeVisible()
   fireEvent.keyDown(document, { key: 'Escape' })
-  fireEvent.click(screen.getByText('View as table'))
-  expect(within(screen.getByRole('table', { name: 'GMV per day' })).getAllByText('Suppressed').length).toBeGreaterThanOrEqual(3)
+  expect(screen.queryByText('View as table')).not.toBeInTheDocument()
 })
 
 test('participant chart keeps active Buyer accounts and Vendor stores separate and never fills denied counts with zero', () => {

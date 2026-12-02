@@ -53,26 +53,25 @@ async function capture(page: Page, name: string) {
   await page.screenshot({ path: resolve(directory, `${page.viewportSize()!.width}-${name}.png`), fullPage: true })
 }
 
-test('verification and dashboard share eight grouped rows, setup uses the same panel', async ({ page }) => {
+test('dashboard retains the onboarding checklists while the review steps omit them', async ({ page }) => {
   await api(page)
   await page.goto('/onboarding/verification')
   await page.getByRole('button', { name: 'View submitted document' }).first().click()
-  await expect(page.getByRole('dialog', { name: 'Submitted document preview' })).toBeVisible()
-  await page.getByRole('button', { name: 'Close preview' }).click()
+  const preview = page.getByRole('dialog', { name: 'Document preview' })
+  await expect(preview).toBeVisible()
+  await preview.getByRole('button', { name: 'Close preview', exact: true }).click()
   await page.getByRole('button', { name: '4 Privacy, Review and Submit' }).click()
-  const checklist = page.getByRole('region', { name: 'Verification checklist', exact: true })
-  // Address and supplier classification are their own rows; Admin still groups them.
-  await expect(checklist.getByRole('listitem')).toHaveCount(8)
-  await expect(checklist.getByText('Government ID — Registered legal identity', { exact: true })).toHaveCount(1)
-  await expect(checklist.getByText('Front and back of the same ID')).toHaveCount(2)
-  await expect(checklist.getByRole('button', { name: 'Review Authority to Act' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Verification checklist', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Privacy Notice' })).toBeVisible()
   await capture(page, 'verification')
   await page.goto('/dashboard')
   await expect(page.getByRole('region', { name: 'Store Verification', exact: true }).getByRole('listitem')).toHaveCount(8)
+  await expect(page.getByRole('region', { name: 'Store Setup', exact: true })).toBeVisible()
   await capture(page, 'dashboard')
   await page.goto('/onboarding/setup')
   await page.getByRole('navigation', { name: 'Store Setup steps' }).getByRole('button', { name: /Review and Complete/ }).click()
-  await expect(page.getByRole('region', { name: 'Setup checklist' }).getByText('Public store profile')).toBeVisible()
+  await expect(page.getByText('TEST payment connection', { exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Setup checklist' })).toHaveCount(0)
   await capture(page, 'setup')
 })
 

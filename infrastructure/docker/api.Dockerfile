@@ -10,6 +10,7 @@ RUN apk upgrade --no-cache \
         clamav \
         clamav-libunrar \
         ffmpeg \
+        font-liberation \
         libpng-dev \
         libjpeg-turbo-dev \
         libwebp-dev \
@@ -19,6 +20,7 @@ RUN apk upgrade --no-cache \
         postgresql-dev \
         tesseract-ocr \
         tesseract-ocr-data-eng \
+        tesseract-ocr-data-osd \
         poppler-utils \
     && docker-php-ext-configure gd --with-jpeg --with-webp \
     && docker-php-ext-install bcmath gd intl opcache pcntl pdo_pgsql zip

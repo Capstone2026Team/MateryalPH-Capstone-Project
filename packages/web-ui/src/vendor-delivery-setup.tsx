@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { CheckCircle2, Circle, Truck } from 'lucide-react'
+import { CheckCircle2, Circle, Truck, UserRoundPlus } from 'lucide-react'
 
 export interface VendorDeliveryReadiness {
   staffReady: boolean
@@ -10,6 +10,39 @@ export interface VendorDeliveryReadiness {
   enabled: boolean
   available: boolean
   activeDeliveryObligations: number
+}
+
+export function VendorDeliveryConfiguration({ state, vehicles, staffAction, locationAction, activationAction }: {
+  state?: VendorDeliveryReadiness | undefined
+  vehicles: ReactNode
+  staffAction?: ReactNode
+  locationAction?: ReactNode
+  activationAction?: ReactNode
+}) {
+  return <div className="min-w-0 divide-y divide-border-default rounded-control border border-border-default bg-surface-primary">
+    <section aria-label="Delivery Configuration" className="grid min-w-0 gap-5 p-4 sm:p-6">
+      <div>
+        <h3 className="flex items-center gap-2 text-lg font-semibold text-text-strong"><Truck size={20} aria-hidden="true" />Delivery Configuration</h3>
+        <p className="mt-1 text-sm leading-6 text-text-secondary">Vendor Delivery requires an eligible vehicle with complete capacity and rates.</p>
+      </div>
+      {vehicles}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border-default pt-4">
+        <div className="space-y-1 text-sm leading-6 text-text-secondary">
+          <p role="status">{!state ? 'Delivery readiness could not be confirmed.' : state.available ? 'Vendor Delivery is available for new orders.' : state.ready ? 'Ready to activate Vendor Delivery.' : state.enabled ? 'Vendor Delivery is temporarily unavailable for new orders.' : 'Complete the delivery requirements to activate Vendor Delivery.'}</p>
+          {state && !state.pickupLocationReady && <p>Save a valid store address and map location. {locationAction}</p>}
+          {state && !state.serviceSettingsReady && <p>Save your delivery service settings before activating.</p>}
+        </div>
+        {activationAction}
+      </div>
+    </section>
+    <section aria-label="Fulfillment Staff invitation" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4 sm:p-6">
+      <div>
+        <h3 className="flex items-center gap-2 text-lg font-semibold text-text-strong"><UserRoundPlus size={20} aria-hidden="true" />Fulfillment Staff invitation</h3>
+        <p className="mt-1 text-sm leading-6 text-text-secondary">{state?.staffReady ? 'Your store has active Fulfillment Staff.' : 'At least one active Fulfillment Staff account is required for Vendor Delivery.'}</p>
+      </div>
+      {staffAction}
+    </section>
+  </div>
 }
 
 /** Shared saved-data checklist for Store Setup, Store Profile, Team Accounts and Vehicles. */

@@ -7,9 +7,15 @@ void main() {
   // TODO add properties to the builder and call build()
 
   group(VendorVerificationDraft, () {
-    // Encrypted unvalidated form progress as a JSON object of field names to string arrays. Saving progress does not submit or update review records. Sensitive identity numbers are omitted on read and merged server-side on final validation.
+    // Encrypted unvalidated form progress as a JSON object of field names to string arrays. Saving progress does not submit or update review records. Sensitive identity numbers are omitted on read and merged server-side on final validation. A changed business type clears the affected draft identity
     // String formState
     test('to test the property `formState`', () async {
+      // TODO
+    });
+
+    // Distinct draft evidence keys to clear atomically with form_state. An ID removal resets its pair and BIR removal clears tax details. Submitted history stays available to the review workflow.
+    // BuiltList<String> removePendingDocumentKeys
+    test('to test the property `removePendingDocumentKeys`', () async {
       // TODO
     });
 
@@ -39,6 +45,7 @@ void main() {
       // TODO
     });
 
+    // The same public name used by the Store Setup profile.
     // String storeName
     test('to test the property `storeName`', () async {
       // TODO

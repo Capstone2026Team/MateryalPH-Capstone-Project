@@ -18,13 +18,14 @@ part 'vendor_verification_draft.g.dart';
 /// Store contact information uses store_email and store_phone. The retired contacts field is rejected and is not returned in current Vendor or Admin snapshots.
 ///
 /// Properties:
-/// * [formState] - Encrypted unvalidated form progress as a JSON object of field names to string arrays. Saving progress does not submit or update review records. Sensitive identity numbers are omitted on read and merged server-side on final validation.
+/// * [formState] - Encrypted unvalidated form progress as a JSON object of field names to string arrays. Saving progress does not submit or update review records. Sensitive identity numbers are omitted on read and merged server-side on final validation. A changed business type clears the affected draft identity
+/// * [removePendingDocumentKeys] - Distinct draft evidence keys to clear atomically with form_state. An ID removal resets its pair and BIR removal clears tax details. Submitted history stays available to the review workflow.
 /// * [draftLockVersion] - Workstream draft version; zero on first save. Send together with the required organization guard. Omission retains legacy behavior without draft-level comparison. A stale draft returns 409 STALE_VERSION; a stale organization returns 409 RESOURCE_VERSION_CONFLICT.
 /// * [lockVersion]
 /// * [businessType]
 /// * [registeredName]
 /// * [legalBusinessName]
-/// * [storeName]
+/// * [storeName] - The same public name used by the Store Setup profile.
 /// * [dateEstablished]
 /// * [storeEmail]
 /// * [storePhone]
@@ -35,9 +36,14 @@ part 'vendor_verification_draft.g.dart';
 /// * [taxProfile]
 @BuiltValue()
 abstract class VendorVerificationDraft implements Built<VendorVerificationDraft, VendorVerificationDraftBuilder> {
-  /// Encrypted unvalidated form progress as a JSON object of field names to string arrays. Saving progress does not submit or update review records. Sensitive identity numbers are omitted on read and merged server-side on final validation.
+  /// Encrypted unvalidated form progress as a JSON object of field names to string arrays. Saving progress does not submit or update review records. Sensitive identity numbers are omitted on read and merged server-side on final validation. A changed business type clears the affected draft identity
   @BuiltValueField(wireName: r'form_state')
   String? get formState;
+
+  /// Distinct draft evidence keys to clear atomically with form_state. An ID removal resets its pair and BIR removal clears tax details. Submitted history stays available to the review workflow.
+  @BuiltValueField(wireName: r'remove_pending_document_keys')
+  BuiltList<VendorVerificationDraftRemovePendingDocumentKeysEnum>? get removePendingDocumentKeys;
+  // enum removePendingDocumentKeysEnum {  identity_evidence,  identity_back_evidence,  representative_identity,  representative_identity_back,  authority_to_act,  bir_cor,  business_registration,  lgu_permit,  };
 
   /// Workstream draft version; zero on first save. Send together with the required organization guard. Omission retains legacy behavior without draft-level comparison. A stale draft returns 409 STALE_VERSION; a stale organization returns 409 RESOURCE_VERSION_CONFLICT.
   @BuiltValueField(wireName: r'draft_lock_version')
@@ -57,6 +63,7 @@ abstract class VendorVerificationDraft implements Built<VendorVerificationDraft,
   @BuiltValueField(wireName: r'legal_business_name')
   String? get legalBusinessName;
 
+  /// The same public name used by the Store Setup profile.
   @BuiltValueField(wireName: r'store_name')
   String? get storeName;
 
@@ -113,6 +120,13 @@ class _$VendorVerificationDraftSerializer implements PrimitiveSerializer<VendorV
       yield serializers.serialize(
         object.formState,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.removePendingDocumentKeys != null) {
+      yield r'remove_pending_document_keys';
+      yield serializers.serialize(
+        object.removePendingDocumentKeys,
+        specifiedType: const FullType(BuiltList, [FullType(VendorVerificationDraftRemovePendingDocumentKeysEnum)]),
       );
     }
     if (object.draftLockVersion != null) {
@@ -241,6 +255,14 @@ class _$VendorVerificationDraftSerializer implements PrimitiveSerializer<VendorV
           ) as String?;
           if (valueDes == null) continue;
           result.formState = valueDes;
+          break;
+        case r'remove_pending_document_keys':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltList, [FullType(VendorVerificationDraftRemovePendingDocumentKeysEnum)]),
+          ) as BuiltList<VendorVerificationDraftRemovePendingDocumentKeysEnum>?;
+          if (valueDes == null) continue;
+          result.removePendingDocumentKeys.replace(valueDes);
           break;
         case r'draft_lock_version':
           final valueDes = serializers.deserialize(
@@ -382,6 +404,33 @@ class _$VendorVerificationDraftSerializer implements PrimitiveSerializer<VendorV
   }
 }
 
+
+class VendorVerificationDraftRemovePendingDocumentKeysEnum extends EnumClass {
+
+  @BuiltValueEnumConst(wireName: r'identity_evidence')
+  static const VendorVerificationDraftRemovePendingDocumentKeysEnum identityEvidence = _$vendorVerificationDraftRemovePendingDocumentKeysEnum_identityEvidence;
+  @BuiltValueEnumConst(wireName: r'identity_back_evidence')
+  static const VendorVerificationDraftRemovePendingDocumentKeysEnum identityBackEvidence = _$vendorVerificationDraftRemovePendingDocumentKeysEnum_identityBackEvidence;
+  @BuiltValueEnumConst(wireName: r'representative_identity')
+  static const VendorVerificationDraftRemovePendingDocumentKeysEnum representativeIdentity = _$vendorVerificationDraftRemovePendingDocumentKeysEnum_representativeIdentity;
+  @BuiltValueEnumConst(wireName: r'representative_identity_back')
+  static const VendorVerificationDraftRemovePendingDocumentKeysEnum representativeIdentityBack = _$vendorVerificationDraftRemovePendingDocumentKeysEnum_representativeIdentityBack;
+  @BuiltValueEnumConst(wireName: r'authority_to_act')
+  static const VendorVerificationDraftRemovePendingDocumentKeysEnum authorityToAct = _$vendorVerificationDraftRemovePendingDocumentKeysEnum_authorityToAct;
+  @BuiltValueEnumConst(wireName: r'bir_cor')
+  static const VendorVerificationDraftRemovePendingDocumentKeysEnum birCor = _$vendorVerificationDraftRemovePendingDocumentKeysEnum_birCor;
+  @BuiltValueEnumConst(wireName: r'business_registration')
+  static const VendorVerificationDraftRemovePendingDocumentKeysEnum businessRegistration = _$vendorVerificationDraftRemovePendingDocumentKeysEnum_businessRegistration;
+  @BuiltValueEnumConst(wireName: r'lgu_permit')
+  static const VendorVerificationDraftRemovePendingDocumentKeysEnum lguPermit = _$vendorVerificationDraftRemovePendingDocumentKeysEnum_lguPermit;
+
+  static Serializer<VendorVerificationDraftRemovePendingDocumentKeysEnum> get serializer => _$vendorVerificationDraftRemovePendingDocumentKeysEnumSerializer;
+
+  const VendorVerificationDraftRemovePendingDocumentKeysEnum._(String name): super(name);
+
+  static BuiltSet<VendorVerificationDraftRemovePendingDocumentKeysEnum> get values => _$vendorVerificationDraftRemovePendingDocumentKeysEnumValues;
+  static VendorVerificationDraftRemovePendingDocumentKeysEnum valueOf(String name) => _$vendorVerificationDraftRemovePendingDocumentKeysEnumValueOf(name);
+}
 
 class VendorVerificationDraftBusinessTypeEnum extends EnumClass {
 

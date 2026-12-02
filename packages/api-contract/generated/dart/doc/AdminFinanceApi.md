@@ -397,11 +397,11 @@ Name | Type | Description  | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **listCommissionTransactions**
-> AdminPaymentListEnvelope listCommissionTransactions(page, from, to, status, search, statuses)
+> AdminPaymentListEnvelope listCommissionTransactions(page, from, to, dateBasis, status, search, statuses)
 
 
 
-finance.view. Paginated successful PLATFORM_FEE_PAYMENT captures to the platform account, excluding late captures. Dates and descending order use paid_at in Asia/Manila. Original captures remain visible after refunds; refunded_centavos and net_collected_centavos distinguish gross payments from retained collections. Gateway mode and evidence origin are retained. Optional status filters apply before pagination and exports.
+finance.view. Paginated successful PLATFORM_FEE_PAYMENT captures to the platform account, excluding late captures. Dates default to paid_at in Asia/Manila. With date_basis=BILLING_PERIOD, from and to filter the original statement's period_start and rows include period_start and period_end as YYYY-MM-DD dates. Results are ordered by paid_at descending. Original captures remain visible after refunds; refunded_centavos and net_collected_centavos distinguish gross payments from retained collections. Gateway mode and evidence origin are retained. Optional status filters apply before pagination and exports.
 
 ### Example
 ```dart
@@ -419,12 +419,13 @@ final api = MateryalphApiClient().getAdminFinanceApi();
 final int page = 56; // int |
 final Date from = 2013-10-20; // Date |
 final Date to = 2013-10-20; // Date |
+final String dateBasis = dateBasis_example; // String |
 final String status = status_example; // String |
 final String search = search_example; // String |
 final String statuses = statuses_example; // String | Comma-separated payment statuses combined with OR before pagination.
 
 try {
-    final response = api.listCommissionTransactions(page, from, to, status, search, statuses);
+    final response = api.listCommissionTransactions(page, from, to, dateBasis, status, search, statuses);
     print(response);
 } on DioException catch (e) {
     print('Exception when calling AdminFinanceApi->listCommissionTransactions: $e\n');
@@ -438,6 +439,7 @@ Name | Type | Description  | Notes
  **page** | **int**|  | [optional]
  **from** | **Date**|  | [optional]
  **to** | **Date**|  | [optional]
+ **dateBasis** | **String**|  | [optional]
  **status** | **String**|  | [optional]
  **search** | **String**|  | [optional]
  **statuses** | **String**| Comma-separated payment statuses combined with OR before pagination. | [optional]
@@ -458,11 +460,11 @@ Name | Type | Description  | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **listFeeStatements**
-> FeeStatementListEnvelope listFeeStatements(search, states, overdue, page, state, from, to)
+> FeeStatementListEnvelope listFeeStatements(dateBasis, search, states, overdue, page, state, from, to)
 
 
 
-finance.view. Monthly commission statements shared with Vendor Finance. Inclusive Manila dates filter issued_on. overdue=true returns only issued/partially paid positive balances past the due date; drafts, settled and voided statements are excluded. Approved credits reduce debt on the original statement and any paid excess becomes a separate original-payment refund payable.
+finance.view. Monthly commission statements shared with Vendor Finance. Inclusive Manila dates filter issued_on by default, or period_start with date_basis=BILLING_PERIOD. overdue=true returns only issued/partially paid positive balances past the due date; drafts, settled and voided statements are excluded. Approved credits reduce debt on the original statement and any paid excess becomes a separate original-payment refund payable.
 
 ### Example
 ```dart
@@ -477,6 +479,7 @@ import 'package:materyalph_api_client/api.dart';
 //defaultApiClient.getAuthentication<ApiKeyAuth>('webCsrf').apiKeyPrefix = 'Bearer';
 
 final api = MateryalphApiClient().getAdminFinanceApi();
+final String dateBasis = dateBasis_example; // String |
 final String search = search_example; // String |
 final String states = states_example; // String | Comma-separated statement states combined with OR before pagination. Filter totals are returned in meta.totals.
 final bool overdue = true; // bool | Issued balances past their due date.
@@ -486,7 +489,7 @@ final Date from = 2013-10-20; // Date | Inclusive Asia/Manila calendar date; omi
 final Date to = 2013-10-20; // Date | Inclusive Asia/Manila calendar date; omit to leave this boundary unrestricted. Statement issued_on, including drafts.
 
 try {
-    final response = api.listFeeStatements(search, states, overdue, page, state, from, to);
+    final response = api.listFeeStatements(dateBasis, search, states, overdue, page, state, from, to);
     print(response);
 } on DioException catch (e) {
     print('Exception when calling AdminFinanceApi->listFeeStatements: $e\n');
@@ -497,6 +500,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
+ **dateBasis** | **String**|  | [optional]
  **search** | **String**|  | [optional]
  **states** | **String**| Comma-separated statement states combined with OR before pagination. Filter totals are returned in meta.totals. | [optional]
  **overdue** | **bool**| Issued balances past their due date. | [optional]

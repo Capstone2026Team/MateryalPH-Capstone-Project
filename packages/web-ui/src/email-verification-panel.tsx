@@ -3,7 +3,7 @@ import { Field } from './field'
 import { Button } from './button'
 import { StatusMessage } from './status-message'
 import { StatusBadge } from './portal-shell'
-import { FieldRow, OnboardingFormSection } from './onboarding-fields'
+import { OnboardingFormSection } from './onboarding-fields'
 
 export function EmailVerificationPanel({ email: serverEmail, verified: serverVerified, canChange, requestCode, confirmCode, explainError, phone, initialEmail, panel = false }: {
   email: string; verified: boolean; canChange: boolean; phone: ReactNode; initialEmail?: string; panel?: boolean
@@ -36,12 +36,21 @@ export function EmailVerificationPanel({ email: serverEmail, verified: serverVer
     finally { setBusy(null) }
   }
   return <OnboardingFormSection panel={panel} region title="Store contact information">
-    <FieldRow><div className="relative min-w-0"><Field ref={input} label="Store email" name="store_email" type="email" required value={email} readOnly={!editing || busy !== null} className="pr-28" aria-describedby="store-email-help" onChange={event => { setEmail(event.target.value); setSentTo(null); setCode(''); setMessage(null) }} />
-      {verified && <span className="absolute -top-1 right-0"><StatusBadge label="Verified" tone="success" /></span>}
-      {canChange && <button type="button" className="absolute right-0 top-7 min-h-12 w-28 rounded-r-control border-l border-border-default px-3 text-sm font-semibold text-text-action disabled:opacity-50" disabled={busy !== null} onClick={() => { if (editing) void send(); else { setEditing(true); setMessage(null); input.current?.focus() } }}>{busy === 'send' ? 'Sending…' : editing ? 'Send Code' : 'Change'}</button>}
-    </div>{phone}</FieldRow>
-    <p id="store-email-help" className="text-sm leading-6 text-text-secondary">This email will be used for store-related communication. A different email address must be verified before it can replace the existing Store Email.</p>
-    {sentTo === normalized && <div className="grid max-w-xl min-w-0 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"><Field label="Six-digit code" id="verification_code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} disabled={busy !== null} onChange={event => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} /><Button type="button" disabled={busy !== null} onClick={() => void confirm()}>Confirm email</Button></div>}
-    {message && <StatusMessage tone={message.tone}>{message.text}</StatusMessage>}
+    <div className="@container grid min-w-0 gap-3">
+      <div className="relative min-w-0">
+        <div className={`grid min-w-0 items-start gap-2 ${canChange ? '@min-[22rem]:grid-cols-[minmax(0,1fr)_7rem]' : ''}`}>
+          <Field ref={input} label="Store email" name="store_email" type="email" required value={email} readOnly={!editing || busy !== null} aria-describedby="store-email-help" onChange={event => { setEmail(event.target.value); setSentTo(null); setCode(''); setMessage(null) }} />
+          {canChange && <Button variant="secondary" className="w-full @min-[22rem]:mt-7" disabled={busy !== null} onClick={() => { if (editing) void send(); else { setEditing(true); setMessage(null); input.current?.focus() } }}>{busy === 'send' ? 'Sending…' : editing ? 'Send Code' : 'Change'}</Button>}
+        </div>
+        {verified && <span className="absolute -top-1 right-0"><StatusBadge label="Verified" tone="success" /></span>}
+      </div>
+      <p id="store-email-help" className="text-sm leading-6 text-text-secondary">This email will be used for store-related communication. A different email address must be verified before it can replace the existing Store Email.</p>
+      {sentTo === normalized && <div className="grid min-w-0 items-end gap-2 @min-[22rem]:grid-cols-[minmax(0,1fr)_auto]">
+        <Field label="Six-digit code" id="verification_code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} disabled={busy !== null} onChange={event => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} />
+        <Button disabled={busy !== null} onClick={() => void confirm()}>Confirm email</Button>
+      </div>}
+      {message && <StatusMessage tone={message.tone}>{message.text}</StatusMessage>}
+    </div>
+    <div className="min-w-0 border-t border-border-default pt-4">{phone}</div>
   </OnboardingFormSection>
 }

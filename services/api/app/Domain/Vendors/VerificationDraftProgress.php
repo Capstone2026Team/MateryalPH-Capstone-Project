@@ -19,7 +19,7 @@ final class VerificationDraftProgress
      */
     public function statuses(string $organizationId, array $state): array
     {
-        $submitted = DB::table('vendor_documents as d')->join('vendor_document_versions as v', 'v.id', '=', 'd.current_version_id')->where('d.vendor_organization_id', $organizationId)->whereNull('d.superseded_at')->whereIn('d.status', ['SUBMITTED', 'PENDING_VERIFICATION', 'APPROVED'])->where('v.scan_state', 'CLEAN')->where('v.content_validation_state', 'VALID')->get(['d.requirement_key', 'v.id']);
+        $submitted = DB::table('vendor_documents as d')->join('vendor_document_versions as v', 'v.id', '=', 'd.current_version_id')->where('d.vendor_organization_id', $organizationId)->whereNull('d.superseded_at')->whereNotIn('d.requirement_key', $state['reset_evidence_keys'] ?? [])->whereIn('d.status', ['SUBMITTED', 'PENDING_VERIFICATION', 'APPROVED'])->where('v.scan_state', 'CLEAN')->where('v.content_validation_state', 'VALID')->get(['d.requirement_key', 'v.id']);
 
         return $this->formStatuses($organizationId, $state, [
             'organization' => (array) DB::table('vendor_organizations')->where('id', $organizationId)->first(),
@@ -73,7 +73,7 @@ final class VerificationDraftProgress
             return collect($fields)->contains(static fn ($field): bool => $field !== '' && $field !== null && $field !== []) ? 'IN_PROGRESS' : 'NOT_STARTED';
         };
         $statuses['business_type'] = $group(['business_type' => $type], ['business_type']);
-        $business = ['store_name' => $value('store_name', $organization->store_name ?? null), 'date_established' => $value('date_established', $organization->date_established ?? null),
+        $business = ['store_name' => $value('store_name', $organization->store_name ?? null),
             'store_email' => $value('store_email', $organization->store_email ?? null), 'store_phone' => $value('store_phone', $organization->store_phone ?? null)];
         if ($company) {
             $business['legal_business_name'] = $value('legal_business_name', $organization->legal_business_name ?? null);
@@ -95,19 +95,20 @@ final class VerificationDraftProgress
         foreach (['street', 'barangay', 'city_municipality', 'province', 'postal_code'] as $field) {
             $addressFields['address.'.$field] = $address[$field] ?? '';
         }
-        $statuses['registered_business_address'] = $group($addressFields, array_keys($addressFields));
+        $statuses['registered_business_address'] = $group($addressFields + ['address.unit' => $address['unit'] ?? ''], array_keys($addressFields));
         if (! in_array($address['source'] ?? 'MANUAL', ['MANUAL', 'MAP'], true) || (array_key_exists('address_payload', $state) && $value('address_payload') !== '' && (array_key_exists('latitude', $address) || array_key_exists('longitude', $address)))) {
             $statuses['registered_business_address'] = 'IN_PROGRESS';
         }
-        // Validate saved map tokens locally; never invoke a geographic provider while reading progress.
-        if (($address['source'] ?? 'MANUAL') !== 'MANUAL' && array_key_exists('address_payload', $state) && $value('address_payload') !== '') {
+        // A matching saved resolution counts toward draft progress even after its submission token expires.
+        if ($statuses['registered_business_address'] === 'COMPLETED' && ($address['source'] ?? 'MANUAL') === 'MAP' && array_key_exists('address_payload', $state) && $value('address_payload') !== '') {
             try {
                 $token = json_decode(Crypt::decryptString(is_string($address['resolution_token'] ?? null) ? $address['resolution_token'] : ''), true, 32, JSON_THROW_ON_ERROR);
-                $canonical = array_intersect_key($address, array_flip(['street', 'unit', 'barangay', 'city_municipality', 'province', 'postal_code', 'province_code', 'city_code', 'psgc_code']));
+                $canonical = array_intersect_key(VendorAddressResolver::fields($address), $address)
+                    + array_intersect_key($address, array_flip(['province_code', 'city_code', 'psgc_code']));
                 $resolved = array_intersect_key($token['address'] ?? [], $canonical);
                 ksort($canonical);
                 ksort($resolved);
-                if (($token['organization_id'] ?? null) !== $organizationId || ($token['expires_at'] ?? 0) < now()->timestamp
+                if (($token['organization_id'] ?? null) !== $organizationId || ! is_int($token['expires_at'] ?? null)
                     || $resolved !== $canonical) {
                     $statuses['registered_business_address'] = 'IN_PROGRESS';
                 }

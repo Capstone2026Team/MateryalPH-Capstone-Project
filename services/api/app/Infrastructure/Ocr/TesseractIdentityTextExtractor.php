@@ -6,6 +6,7 @@ namespace App\Infrastructure\Ocr;
 
 use App\Domain\Vendors\IdentityTextExtractor;
 use App\Domain\Vendors\IdentityTextParser;
+use App\Domain\Vendors\VerificationDocumentDates;
 
 final class TesseractIdentityTextExtractor implements IdentityTextExtractor
 {
@@ -13,10 +14,10 @@ final class TesseractIdentityTextExtractor implements IdentityTextExtractor
 
     public function extract(string $path, string $contentType, string $idType): array
     {
-        $result = $this->reader->read($path, $contentType);
-        $suggestions = $this->parser->parse($result['text'], $idType);
+        return $this->reader->readVerification($path, $contentType, function (string $text) use ($idType): array {
+            $fields = $this->parser->parse($text, $idType);
 
-        return ['status' => $result['status'] === 'EXTRACTED' && $suggestions === [] ? 'FAILED' : $result['status'],
-            'confidence' => $result['confidence'], 'suggestions' => $suggestions];
+            return $this->parser->readable($text, $idType, $fields) ? $fields : [];
+        }, passport: $idType === 'PASSPORT', optionalFields: VerificationDocumentDates::FIELDS);
     }
 }

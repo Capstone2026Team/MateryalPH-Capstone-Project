@@ -7,6 +7,7 @@ $scriptPath = Join-Path $fixture 'scripts/deployment/release-hostinger.ps1'
 $packagePath = Join-Path $fixture 'package with spaces'
 $originalLocation = Get-Location
 $testCommit = 'd' * 40
+$transferNames = @('api.tar', 'edge.tar', 'runtime.tar', 'release.json')
 $environmentNames = @('PATH', 'TEMP', 'TMP', 'GITHUB_TOKEN', 'VENDOR_RECAPTCHA_SITE_KEY', 'ADMIN_RECAPTCHA_SITE_KEY', 'GOOGLE_MAPS_BROWSER_KEY')
 $savedEnvironment = @{}
 foreach ($name in $environmentNames) { $savedEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
@@ -19,6 +20,7 @@ function Reset-Scenario {
     $global:hostingerReleaseTest = @{
         Preflight = 0; Directory = 0; Upload = 0; Checksums = 0; Install = 0; Git = 0; Build = 0; AllowBuild = $false
         PreflightFailures = 0; DirectoryFailures = 0; UploadFailures = 0; ChecksumFailure = $false
+        VerifiedBeforeDrop = $false; RemoteFiles = @{}; UploadBatches = @()
         CiCommit = $testCommit; CiBranch = 'staging'; CiPath = '.github/workflows/ci.yml'; CiConclusion = 'success'
     }
     $archives = [ordered]@{}
@@ -38,6 +40,10 @@ function Reset-Scenario {
 
 function Save-Manifest {
     $script:record | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $packagePath 'release.json') -Encoding utf8
+}
+
+function Get-FixtureHash([string] $name) {
+    return (Get-FileHash -LiteralPath (Join-Path $packagePath $name) -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
 function Invoke-Scenario([switch] $Fresh, [string] $Commit, [string] $ExpectedError) {
@@ -62,15 +68,33 @@ function ssh {
     } elseif ($command -like '*setsid nohup*') {
         $global:hostingerReleaseTest.Install++
         throw 'TEST_STOP_BEFORE_INSTALL'
-    } else {
+    } elseif ($command -like '*sha256sum*') {
         $global:hostingerReleaseTest.Checksums++
-        $global:LASTEXITCODE = if ($global:hostingerReleaseTest.ChecksumFailure) { 1 } else { 0 }
+        $global:LASTEXITCODE = 0
+        foreach ($name in $transferNames) {
+            if ($global:hostingerReleaseTest.RemoteFiles.ContainsKey($name)) {
+                "$($global:hostingerReleaseTest.RemoteFiles[$name])  $name"
+            }
+        }
+    } else {
+        throw 'Unexpected SSH command in release test.'
     }
 }
 
 function scp {
+    Assert-Condition ('StrictHostKeyChecking=yes' -in $args -and 'BatchMode=yes' -in $args) 'SCP must retain SSH authentication checks.'
+    Assert-Condition ('nrequests=256' -in $args -and 'buffer=65536' -in $args) 'SCP must use the increased SFTP window.'
     $global:hostingerReleaseTest.Upload++
-    $global:LASTEXITCODE = if ($global:hostingerReleaseTest.Upload -le $global:hostingerReleaseTest.UploadFailures) { 1 } else { 0 }
+    $names = @($args | ForEach-Object { Split-Path -Leaf $_ } | Where-Object { $_ -cin $transferNames })
+    $global:hostingerReleaseTest.UploadBatches += ,$names
+    if ($global:hostingerReleaseTest.Upload -le $global:hostingerReleaseTest.UploadFailures) {
+        if ($global:hostingerReleaseTest.VerifiedBeforeDrop) { $global:hostingerReleaseTest.RemoteFiles['api.tar'] = Get-FixtureHash 'api.tar' }
+        $global:LASTEXITCODE = 1
+        return
+    }
+    foreach ($name in $names) { $global:hostingerReleaseTest.RemoteFiles[$name] = Get-FixtureHash $name }
+    if ($global:hostingerReleaseTest.ChecksumFailure) { $global:hostingerReleaseTest.RemoteFiles['release.json'] = '0' * 64 }
+    $global:LASTEXITCODE = 0
 }
 
 function git {
@@ -124,9 +148,24 @@ try {
     $global:hostingerReleaseTest.PreflightFailures = 1
     $global:hostingerReleaseTest.DirectoryFailures = 1
     $global:hostingerReleaseTest.UploadFailures = 1
+    $global:hostingerReleaseTest.VerifiedBeforeDrop = $true
     Invoke-Scenario -ExpectedError 'TEST_STOP_BEFORE_INSTALL'
-    Assert-Condition ($global:hostingerReleaseTest.Preflight -eq 2 -and $global:hostingerReleaseTest.Directory -eq 2 -and $global:hostingerReleaseTest.Upload -eq 2 -and $global:hostingerReleaseTest.Checksums -eq 1 -and $global:hostingerReleaseTest.Build -eq 0) 'Resume should recover transient connections and verify the uploaded package without a rebuild.'
-    Write-Output 'PASS: transient SSH/SCP recovery, pinned hosts, paths with spaces and package reuse without portal env/build tools'
+    Assert-Condition ($global:hostingerReleaseTest.Preflight -eq 2 -and $global:hostingerReleaseTest.Directory -eq 2 -and $global:hostingerReleaseTest.Upload -eq 2 -and $global:hostingerReleaseTest.Checksums -eq 3 -and $global:hostingerReleaseTest.Build -eq 0) 'Resume should recover transient connections and verify the uploaded package without a rebuild.'
+    Assert-Condition (($global:hostingerReleaseTest.UploadBatches[0] -join ',') -eq 'api.tar,edge.tar,runtime.tar,release.json' -and ($global:hostingerReleaseTest.UploadBatches[1] -join ',') -eq 'edge.tar,runtime.tar,release.json') 'An SCP retry must reuse an archive that completed before the connection dropped.'
+    Write-Output 'PASS: transient SSH/SCP recovery reuses completed files with pinned hosts and local paths with spaces'
+
+    Reset-Scenario
+    foreach ($name in $transferNames) { $global:hostingerReleaseTest.RemoteFiles[$name] = Get-FixtureHash $name }
+    $global:hostingerReleaseTest.RemoteFiles['edge.tar'] = '0' * 64
+    Invoke-Scenario -ExpectedError 'TEST_STOP_BEFORE_INSTALL'
+    Assert-Condition ($global:hostingerReleaseTest.Upload -eq 1 -and ($global:hostingerReleaseTest.UploadBatches[0] -join ',') -eq 'edge.tar') 'An existing package should resend only the mismatched archive.'
+    Write-Output 'PASS: resume sends only the corrupt archive'
+
+    Reset-Scenario
+    foreach ($name in $transferNames) { $global:hostingerReleaseTest.RemoteFiles[$name] = Get-FixtureHash $name }
+    Invoke-Scenario -ExpectedError 'TEST_STOP_BEFORE_INSTALL'
+    Assert-Condition ($global:hostingerReleaseTest.Upload -eq 0 -and $global:hostingerReleaseTest.Checksums -eq 1) 'A complete matching upload must reach installation after one verification and zero transfers.'
+    Write-Output 'PASS: resume skips all transfers when the four staged files match'
 
     Reset-Scenario
     $global:hostingerReleaseTest.DirectoryFailures = 3
@@ -137,7 +176,7 @@ try {
     Reset-Scenario
     $global:hostingerReleaseTest.UploadFailures = 3
     Invoke-Scenario -ExpectedError "Release upload failed after 3 attempts.*-ReleaseDirectory"
-    Assert-Condition ($global:hostingerReleaseTest.Upload -eq 3 -and $global:hostingerReleaseTest.Checksums -eq 0 -and $global:hostingerReleaseTest.Install -eq 0 -and (Test-Path -LiteralPath (Join-Path $packagePath 'api.tar'))) 'Failed uploads must retain the local package and block all install steps.'
+    Assert-Condition ($global:hostingerReleaseTest.Upload -eq 3 -and $global:hostingerReleaseTest.Checksums -eq 3 -and $global:hostingerReleaseTest.Install -eq 0 -and (Test-Path -LiteralPath (Join-Path $packagePath 'api.tar'))) 'Failed uploads must retain the local package and block all install steps.'
     Write-Output 'PASS: failed SCP preserves the package, prints resume guidance and blocks installation'
 
     Reset-Scenario
@@ -184,7 +223,7 @@ try {
 
     Reset-Scenario
     $global:hostingerReleaseTest.ChecksumFailure = $true
-    Invoke-Scenario -ExpectedError 'Remote step failed'
+    Invoke-Scenario -ExpectedError 'Remote checksum mismatch: release.json'
     Assert-Condition ($global:hostingerReleaseTest.Install -eq 0) 'A remote checksum failure must block installation.'
     Write-Output 'PASS: remote checksum failure blocks installation'
 
@@ -196,7 +235,7 @@ try {
         Set-Content -LiteralPath (Join-Path $portalPath '.env') -Value @('VITE_RECAPTCHA_SITE_KEY=synthetic-public-captcha', 'VITE_GOOGLE_MAPS_BROWSER_KEY=synthetic-public-maps')
     }
     Invoke-Scenario -Fresh -ExpectedError 'TEST_STOP_BEFORE_INSTALL'
-    Assert-Condition ($global:hostingerReleaseTest.Build -eq 1 -and $global:hostingerReleaseTest.Checksums -eq 1) 'The default path must still package and validate a new release.'
+    Assert-Condition ($global:hostingerReleaseTest.Build -eq 1 -and $global:hostingerReleaseTest.Checksums -eq 2) 'The default path must still package and validate a new release.'
     Write-Output 'PASS: the default release path still builds and verifies its package'
 } finally {
     Set-Location -LiteralPath $originalLocation.Path

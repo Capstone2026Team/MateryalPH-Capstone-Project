@@ -3,27 +3,45 @@ import { randomUUID } from 'node:crypto'
 
 for (const theme of ['light', 'dark'] as const) {
   test(`Upload-first Store Verification works in ${theme} mode`, async ({ page }, testInfo) => {
-    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: theme === 'dark' ? 'reduce' : 'no-preference' })
     const files: Record<string, string> = {
       identity_evidence: '019b0000-0000-7000-8000-000000000001',
       business_registration: '019b0000-0000-7000-8000-000000000002',
       bir_cor: '019b0000-0000-7000-8000-000000000003',
       lgu_permit: '019b0000-0000-7000-8000-000000000004',
+      identity_back_evidence: '019b0000-0000-7000-8000-000000000005',
     }
     const attached = new Set<string>()
+    const resetKeys = new Set<string>()
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==', 'base64')
     let savedState: Record<string, string[]> = {}
+    let replacement = false
+    const scans: Record<string, number> = {}
+    let releaseFirstScan!: () => void
+    const firstScan = new Promise<void>(resolve => { releaseFirstScan = resolve })
+    let releaseRefreshScan!: () => void
+    const refreshScan = new Promise<void>(resolve => { releaseRefreshScan = resolve })
     await page.route('**/api/v1/**', async route => {
       const path = new URL(route.request().url()).pathname
       if (path.endsWith('/extract-identity')) {
-        await route.fulfill({ json: { data: { id: files.identity_evidence, file_id: files.identity_evidence, id_type: 'PASSPORT', source: 'OCR', provider: 'TESSERACT', status: 'EXTRACTED', confidence: 0.9, suggestions: { surname: 'DELA CRUZ', first_name: 'JUAN', id_number: 'P1234567A' } }, meta: {}, errors: [] } })
+        expect(path.split('/').at(-2)).toBe(files.identity_evidence)
+        const idType = route.request().postDataJSON().id_type
+        expect(attached.has('identity_evidence')).toBe(true)
+        if (idType !== 'PASSPORT') expect(attached.has('identity_back_evidence')).toBe(true)
+        scans.identity_evidence = (scans.identity_evidence ?? 0) + 1
+        await firstScan
+        if (scans.identity_evidence === 2) await refreshScan
+        await route.fulfill({ json: { data: { id: files.identity_evidence, file_id: files.identity_evidence, id_type: idType, source: 'OCR', provider: 'TESSERACT', status: 'EXTRACTED', confidence: 0.9, suggestions: { surname: 'DELA CRUZ', first_name: 'JUAN', id_number: replacement ? 'DEMO-5678' : 'DEMO-1234' } }, meta: {}, errors: [] } })
         return
       }
       if (path.endsWith('/extract-business-evidence')) {
         const fileId = path.split('/').at(-2)
-        const key = Object.keys(files).find(key => files[key] === fileId)
+        const key = Object.keys(files).find(key => files[key] === fileId) ?? ''
+        scans[key] = (scans[key] ?? 0) + 1
+        if (key === 'bir_cor' && scans[key] === 2) await refreshScan
         const suggestions = key === 'bir_cor'
-          ? { tin: '123-456-789-000', vat_category: 'VAT', bir_cor_reference: '001RC20250000000001' }
-          : key === 'business_registration' ? { registered_name: 'Sample Hardware', registration_date: '2022-03-07' } : {}
+          ? (replacement ? { tin: '123-456-780-000', vat_category: 'NON_VAT', bir_cor_reference: '001RC20250000000002' } : { tin: '123-456-789-000', vat_category: 'VAT', bir_cor_reference: '001RC20250000000001', trade_name: 'OCR Trade Name' })
+          : key === 'business_registration' ? { registered_name: replacement ? 'Sample Construction Supply' : 'Sample Hardware' } : {}
         await route.fulfill({ json: { data: { file_id: fileId, requirement_key: key, status: key === 'lgu_permit' ? 'FAILED' : 'EXTRACTED', confidence: null, suggestions }, meta: {}, errors: [] } })
         return
       }
@@ -34,13 +52,35 @@ for (const theme of ['light', 'dark'] as const) {
         await route.fulfill({ status: 201, json: { data: { id: files[key], requirement_key: key, scan_state: 'CLEAN', status: 'PENDING_SUBMISSION' }, meta: {}, errors: [] } })
         return
       }
+      if (path.endsWith(`/vendors/onboarding/files/${files.identity_evidence}`)) {
+        const url = new URL(`/api/v1/vendor-onboarding-files/${files.identity_evidence}/content`, route.request().url())
+        await route.fulfill({ json: { data: { url: url.href, expires_at: '2026-11-26T12:00:00Z' }, meta: {}, errors: [] } })
+        return
+      }
+      if (path.endsWith(`/vendor-onboarding-files/${files.identity_evidence}/content`)) {
+        await route.fulfill({ contentType: 'image/png', body: png })
+        return
+      }
+      if (path.endsWith('/verification/private-draft')) {
+        await route.fulfill({ json: { data: { identity_id_number: savedState.identity_id_number?.[0], tin: savedState.tin?.[0] }, meta: {}, errors: [] } })
+        return
+      }
       if (!path.endsWith('/onboarding') && !path.endsWith('/verification')) { await route.fallback(); return }
-      if (route.request().method() === 'PATCH') savedState = JSON.parse(route.request().postDataJSON().form_state ?? '{}')
+      if (route.request().method() === 'PATCH') {
+        const update = route.request().postDataJSON()
+        savedState = JSON.parse(update.form_state ?? '{}')
+        for (const key of update.remove_pending_document_keys ?? []) {
+          attached.delete(key)
+          resetKeys.add(key)
+        }
+      }
+      const { identity_id_number: idNumber, tin, ...visibleState } = savedState
+      const savedPrivateFields = [...(idNumber?.[0] ? ['identity_id_number'] : []), ...(tin?.[0] ? ['tin'] : [])]
       const data = {
         step_completion: [], requirements: [], drafts: [], lock_version: 1, welcome_required: false,
         organization: { business_type: 'SOLE_PROPRIETORSHIP', lock_version: 1 },
         permissions: ['vendor.onboarding.manage', 'vendor.onboarding.submit', 'vendor.onboarding.private_documents'],
-        verification: { status: 'IN_PROGRESS', form_state: savedState, owner: { full_name: 'Sample Owner' }, privacy_notice: { version: 1, content: 'Sample privacy notice.' }, documents: [], pending_documents: [...attached].map(key => ({ file_id: files[key], requirement_key: key, original_name: `${key}.png`, byte_size: 500, scan_state: 'CLEAN' })) },
+        verification: { status: 'IN_PROGRESS', form_state: { ...visibleState, saved_private_fields: savedPrivateFields, reset_evidence_keys: [...resetKeys] }, owner: { full_name: 'Sample Owner' }, privacy_notice: { version: 1, content: 'Sample privacy notice.' }, documents: [], pending_documents: [...attached].map(key => ({ file_id: files[key], requirement_key: key, original_name: `${key}.png`, byte_size: 500, scan_state: 'CLEAN' })) },
         setup: { status: 'IN_PROGRESS' }, activation: { status: 'NOT_READY' },
         sections: { STORE_VERIFICATION: { key: 'STORE_VERIFICATION', label: 'Store Verification', status: 'IN_PROGRESS', complete: 0, total: 1, progress: { complete: 0, total: 1 }, steps: [] }, STORE_SETUP: { key: 'STORE_SETUP', label: 'Store Setup', status: 'IN_PROGRESS', complete: 0, total: 1, progress: { complete: 0, total: 1 }, steps: [] } },
       }
@@ -49,48 +89,168 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/onboarding/verification')
     const idType = page.getByRole('combobox', { name: 'Government ID type', exact: true })
     const surname = page.getByRole('textbox', { name: 'Surname', exact: true })
+    const numberField = page.getByRole('textbox', { name: 'ID Number', exact: true })
     const tinField = page.getByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' })
     await expect(idType).toBeVisible({ timeout: 15_000 })
     await expect(idType.locator('option[value="OTHER"]')).toHaveCount(0)
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
     await expect(surname).toBeHidden()
     await expect(tinField).toBeHidden()
-    await idType.selectOption('PASSPORT')
+    await expect(page.getByRole('group', { name: 'Business identity' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Store contact information' })).toBeVisible()
+    await idType.selectOption('NATIONAL_ID')
+    await expect(numberField).toBeHidden()
     await page.getByRole('group', { name: 'Registered Legal Identity' }).screenshot({ path: testInfo.outputPath(`uploads-${theme}.png`) })
     const evidence = [
-      ['Select Government ID — front', 'identity_evidence'],
-      ['Select DTI Registration', 'business_registration'],
       ['Select BIR Certificate of Registration (BIR Form 2303)', 'bir_cor'],
+      ['Select DTI Registration', 'business_registration'],
       ["Select Business Permit (Mayor's Permit)", 'lgu_permit'],
     ]
+    await page.getByLabel('Select ID Front').setInputFiles({ name: 'identity_evidence.png', mimeType: 'image/png', buffer: png })
+    await expect(page.getByText('Upload ID Back to start scanning.')).toBeVisible()
+    await expect(numberField).toBeHidden()
+    expect(scans.identity_evidence).toBeUndefined()
+    await page.getByLabel('Select ID Back').setInputFiles({ name: 'identity_back_evidence.png', mimeType: 'image/png', buffer: png })
+    const idProgress = page.getByRole('status').filter({ hasText: 'Processing ID…' })
+    await expect(idProgress.getByText(/back is included as supporting evidence/)).toBeVisible()
+    const scanLine = idProgress.locator('.document-scan-line')
+    await expect(scanLine).toHaveCount(1)
+    await expect(scanLine).toHaveCSS('animation-name', theme === 'dark' ? 'none' : 'document-scan-sweep')
+    await idProgress.screenshot({ path: testInfo.outputPath(`scan-${theme}.png`), animations: 'disabled' })
+    releaseFirstScan()
+    await expect(surname).toHaveValue('DELA CRUZ')
+    await expect(numberField).toHaveValue('DEMO-1234')
+    await expect(numberField).not.toBeEditable()
+    await expect(tinField).toBeHidden()
+    const legalIdentity = page.getByRole('group', { name: 'Registered Legal Identity' })
+    await expect(legalIdentity.getByText('Matches scan')).toHaveCount(3)
+    await surname.fill('SANTOS')
+    await expect(legalIdentity.getByText('Differs from scan')).toBeVisible()
+    await surname.fill('DELA CRUZ')
+    await expect(legalIdentity.getByText('Differs from scan')).toHaveCount(0)
+    expect(scans.identity_evidence).toBe(1)
+    await surname.fill('SANTOS')
     for (const [label, key] of evidence) {
-      await page.getByLabel(label!).setInputFiles({ name: `${key}.png`, mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aM1sAAAAASUVORK5CYII=', 'base64') })
+      await page.getByLabel(label!).setInputFiles({ name: `${key}.png`, mimeType: 'image/png', buffer: png })
     }
     await expect(surname).toBeVisible()
-    await expect(surname).toHaveValue('DELA CRUZ')
-    await expect(page.getByRole('textbox', { name: 'Government ID number' })).toHaveValue('P1234567A')
+    await expect(surname).toHaveValue('SANTOS')
+    await expect(page.getByRole('heading', { name: 'Authorized Representative and Authority to Act', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('checkbox', { name: 'Someone other than the proprietor represents the business' })).toHaveCount(0)
+    await expect(page.getByRole('group', { name: 'Authorized Representative / Authorized Signatory' })).toHaveCount(0)
+    await expect(numberField).toHaveValue('DEMO-1234')
     await expect(tinField).toHaveValue('123-456-789-000')
     await expect(tinField).toHaveAttribute('required', '')
     await expect(page.getByRole('radio', { name: 'VAT Registered', exact: true })).toBeChecked()
-    await expect(page.getByRole('textbox', { name: 'Public Store Name' })).toHaveValue('Sample Hardware')
-    await expect(page.locator('#date_established')).toHaveValue('2022-03-07')
-    await expect(page.getByRole('button', { name: 'Retry scan' })).toBeVisible()
-    await surname.fill('SANTOS')
-    await expect.poll(() => savedState.individual_surname).toEqual(['SANTOS'])
+    const publicName = page.getByRole('textbox', { name: 'Public Store Name' })
+    await expect(publicName).toHaveValue('')
+    await publicName.fill('Manual Store Name')
+    await expect(page.locator('#date_established')).toHaveCount(0)
+    const permit = page.getByRole('group', { name: "Business Permit (Mayor's Permit)", exact: true })
+    await expect(permit.getByRole('button', { name: /Upload another file/ })).toBeVisible()
+    await expect(permit.getByRole('alert')).toContainText('Couldn’t read the required document details')
+    await expect(permit.getByRole('button', { name: 'View saved document' })).toHaveCount(0)
+    await expect(permit.getByText('No file selected')).toHaveCount(0)
+    await expect.poll(() => [savedState.individual_surname, savedState.identity_id_number, savedState.tin, savedState.store_name]).toEqual([['SANTOS'], ['DEMO-1234'], ['123-456-789-000'], ['Manual Store Name']])
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     const tax = page.getByRole('group', { name: 'Tax Information' })
+    const referenceField = tax.getByLabel('BIR Certificate of Registration (BIR Form 2303) No.')
+    await expect(referenceField).not.toBeEditable()
     const tin = await tinField.boundingBox()
     const vat = await tax.getByRole('group', { name: 'Value Added Tax Registration Status' }).boundingBox()
-    const reference = await tax.getByLabel('BIR Certificate of Registration (BIR Form 2303) reference').boundingBox()
+    const reference = await referenceField.boundingBox()
     const certificate = await tax.getByRole('heading', { name: 'BIR Certificate of Registration (BIR Form 2303)', exact: true }).boundingBox()
     expect(vat!.y).toBeGreaterThan(tin!.y + tin!.height)
     expect(reference!.y).toBeGreaterThan(vat!.y + vat!.height)
     expect(reference!.x).toBe(tin!.x)
     if (page.viewportSize()!.width >= 768) expect(certificate!.x).toBeGreaterThan(tin!.x + tin!.width)
     else expect(certificate!.y).toBeGreaterThan(reference!.y + reference!.height)
+    await numberField.click({ force: true })
+    await expect(numberField).not.toBeFocused()
+    await page.locator('label[for="identity_id_number"]').click({ force: true })
+    await expect(numberField).not.toBeFocused()
+    await expect(numberField).toHaveAttribute('tabindex', '-1')
+    await expect(numberField).toHaveValue('DEMO-1234')
+    await referenceField.click({ force: true })
+    await expect(referenceField).not.toBeFocused()
+    await page.locator('label[for="bir_cor_reference"]').click({ force: true })
+    await expect(referenceField).not.toBeFocused()
+    await expect(referenceField).toHaveAttribute('tabindex', '-1')
+    await expect(referenceField).toHaveValue('001RC20250000000001')
+    await expect.poll(() => savedState.bir_cor_reference).toEqual(['001RC20250000000001'])
     await tax.screenshot({ path: testInfo.outputPath(`tax-${theme}.png`) })
     await page.getByRole('group', { name: 'Business and Compliance Evidence' }).screenshot({ path: testInfo.outputPath(`business-evidence-${theme}.png`) })
     await page.getByRole('group', { name: 'Government-Issued Identification' }).screenshot({ path: testInfo.outputPath(`id-review-${theme}.png`) })
+    await page.reload()
+    await expect(page.getByText('Processing ID…')).toBeVisible()
+    await expect(numberField).toHaveValue('DEMO-1234')
+    await expect(tinField).toHaveValue('123-456-789-000')
+    await expect(legalIdentity.getByText('Matches scan')).toHaveCount(0)
+    await expect(referenceField).toHaveValue('001RC20250000000001')
+    await expect(referenceField).not.toBeEditable()
+    releaseRefreshScan()
+    await expect.poll(() => scans).toEqual({ identity_evidence: 2, bir_cor: 2, business_registration: 2, lgu_permit: 2 })
+    const idCard = page.getByRole('group', { name: 'ID Front', exact: true })
+    const viewSaved = idCard.getByRole('button', { name: 'View saved document' })
+    await viewSaved.click()
+    const preview = page.getByRole('dialog', { name: 'Document preview' })
+    await expect(preview.getByRole('img', { name: 'identity_evidence.png' })).toHaveJSProperty('naturalWidth', 1)
+    await expect(preview.getByRole('link', { name: 'Download document' })).toHaveAttribute('download', 'identity_evidence.png')
+    await page.keyboard.press('Escape')
+    await expect(preview).toBeHidden()
+    await expect(viewSaved).toBeFocused()
+
+    await page.getByRole('group', { name: 'ID Back', exact: true }).getByRole('button', { name: 'Remove' }).click()
+    await expect(numberField).toBeHidden()
+    await expect(page.locator('[name="identity_id_number"]')).toHaveJSProperty('readOnly', false)
+    await expect(page.locator('[name="identity_id_number"]')).toHaveJSProperty('tabIndex', 0)
+    await expect(surname).toBeHidden()
+    await expect.poll(() => [attached.has('identity_evidence'), attached.has('identity_back_evidence')]).toEqual([false, false])
+    await tax.getByRole('button', { name: 'Remove' }).click()
+    await expect(tinField).toBeHidden()
+    await expect(referenceField).toHaveJSProperty('readOnly', false)
+    await expect(referenceField).toHaveJSProperty('tabIndex', 0)
+    await expect.poll(() => attached.has('bir_cor')).toBe(false)
+    await expect(publicName).toHaveValue('Manual Store Name')
+    await page.reload()
+    await expect(numberField).toBeHidden()
+    await expect(tinField).toBeHidden()
+    await expect(publicName).toHaveValue('Manual Store Name')
+    await expect.poll(() => scans).toEqual({ identity_evidence: 2, bir_cor: 2, business_registration: 3, lgu_permit: 3 })
+
+    replacement = true
+    for (const [label, key] of [['Select ID Front', 'identity_evidence'], ['Select ID Back', 'identity_back_evidence'], evidence[0]!]) {
+      await page.getByLabel(label!).setInputFiles({ name: `replacement_${key}.png`, mimeType: 'image/png', buffer: png })
+    }
+    await expect(numberField).toHaveValue('DEMO-5678')
+    await expect(numberField).not.toBeEditable()
+    await expect(surname).toHaveValue('DELA CRUZ')
+    await expect(tinField).toHaveValue('123-456-780-000')
+    await expect(referenceField).toHaveValue('001RC20250000000002')
+    await expect(referenceField).not.toBeEditable()
+    await expect(page.getByRole('radio', { name: 'Non-VAT Registered', exact: true })).toBeChecked()
+    await expect(publicName).toHaveValue('Manual Store Name')
+    await expect.poll(() => scans).toEqual({ identity_evidence: 3, bir_cor: 3, business_registration: 3, lgu_permit: 3 })
+
+    await idType.selectOption('PASSPORT')
+    await expect(numberField).toBeHidden()
+    await expect(page.getByLabel('Select ID Back')).toHaveCount(0)
+    await expect.poll(() => [attached.has('identity_evidence'), attached.has('identity_back_evidence')]).toEqual([false, false])
+    await page.getByLabel('Select ID Front').setInputFiles({ name: 'passport.png', mimeType: 'image/png', buffer: png })
+    await expect(numberField).toHaveValue('DEMO-5678')
+    await expect.poll(() => scans.identity_evidence).toBe(4)
+
+    await page.getByRole('radio', { name: 'Corporation', exact: true }).check()
+    await expect(page.getByRole('group', { name: 'Authorized Representative / Authorized Signatory' }).getByRole('combobox', { name: 'Government ID type' })).toHaveValue('')
+    await expect(numberField).toBeHidden()
+    await expect(tinField).toBeHidden()
+    await expect(publicName).toBeVisible()
+    await expect(publicName).toHaveValue('')
+    await expect(page.getByRole('region', { name: 'Store contact information' })).toBeVisible()
+    await expect.poll(() => attached.size).toBe(0)
+    await page.getByLabel('Select SEC Registration').setInputFiles({ name: 'registration.png', mimeType: 'image/png', buffer: png })
+    await expect(page.getByRole('textbox', { name: 'Registered Business Name' })).toHaveValue('Sample Construction Supply')
+    await expect(publicName).toHaveValue('')
   })
 }
 
@@ -120,6 +280,9 @@ test('Store Operation schedule stays readable at every viewport', async ({ page 
   await schedule.screenshot({ path: testInfo.outputPath('store-operation.png') })
 })
 
+const reviewedCor = { id: 'cor-version', requirement_key: 'bir_cor', status: 'CHANGES_REQUIRED', version: 1, scan_state: 'CLEAN', original_name: 'reviewed-cor.pdf', file_id: 'reviewed-cor' }
+const reviewedRepresentativeId = { id: 'representative-version', requirement_key: 'representative_identity', status: 'CHANGES_REQUIRED', version: 1, scan_state: 'CLEAN', original_name: 'representative.pdf', file_id: 'reviewed-representative' }
+
 test.beforeEach(async ({ page }) => {
   let commissionAccepted = false
   let xenditConnected = false
@@ -137,7 +300,7 @@ test.beforeEach(async ({ page }) => {
       step_completion: [], requirements: [], drafts: [], lock_version: 1,
       organization: { store_name: 'Sample Building Supply', registered_name: 'Sample Building Supply', business_type: 'CORPORATION', store_email: 'store@example.test', store_email_verified: true, lock_version: 1 },
       welcome_required: false, permissions: ['vendor.onboarding.manage', 'vendor.onboarding.submit', 'vendor.payment.configure'],
-      verification: { status: 'IN_PROGRESS', commission_terms: { can_accept: true, accepted: commissionAccepted, agreement: { id: '01990000-0000-7000-8000-000000000001', version: 1, content: ('Published TEST/DEMO commission terms. Vendor-paid 2% on completed materials after discounts excluding materials VAT. Monthly billing and credits follow the versioned policy.\n\n').repeat(12) } }, privacy_notice: { version: 1, content: 'Published TEST privacy notice.' }, documents: [{ id: 'registration-version', requirement_key: 'business_registration', document_type: 'SEC_REGISTRATION', status: 'APPROVED', version: 1, scan_state: 'CLEAN', original_name: 'registration.pdf', file_id: 'private-cross-vendor' }], address: { city_municipality: 'Sample City', province: 'Sample Province' } },
+      verification: { status: 'IN_PROGRESS', commission_terms: { can_accept: true, accepted: commissionAccepted, agreement: { id: '01990000-0000-7000-8000-000000000001', version: 1, content: ('Published TEST/DEMO commission terms. Vendor-paid 2% on completed materials after discounts excluding materials VAT. Monthly billing and credits follow the versioned policy.\n\n').repeat(12) } }, privacy_notice: { version: 1, content: 'Published TEST privacy notice.' }, representative: { id_type: 'PASSPORT' }, documents: [{ id: 'registration-version', requirement_key: 'business_registration', document_type: 'SEC_REGISTRATION', status: 'APPROVED', version: 1, scan_state: 'CLEAN', original_name: 'registration.pdf', file_id: 'private-cross-vendor' }, reviewedCor, reviewedRepresentativeId], address: { city_municipality: 'Sample City', province: 'Sample Province' } },
       setup: { status: 'IN_PROGRESS', payment: xenditConnected ? { connection_status: 'CONNECTED_TEST', environment: 'TEST', account_suffix: '8763' } : null, profile: { public_store_name: 'Sample Building Supply', description: 'Construction materials for projects of every size.', public_email: 'store@example.test', public_phone: '+639170000000' }, media: [{ kind: 'BANNER', file_id: 'banner', alt_text: 'Sample store banner' }, { kind: 'LOGO', file_id: 'logo', alt_text: 'Sample store logo' }] },
       activation: { status: 'NOT_READY' }, sections: {
         STORE_VERIFICATION: { key: 'STORE_VERIFICATION', label: 'Store Verification', status: 'IN_PROGRESS', complete: 0, total: 10, progress: { complete: 0, total: 10 }, steps: [] },
@@ -164,7 +327,9 @@ test('verification steps reflow and keep only the selected requirement area visi
   page.on('pageerror', error => errors.push(error.message))
   await page.goto('/onboarding/verification')
   await expect(page.getByRole('heading', { name: 'Business Information', exact: true })).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByRole('radio', { name: 'One Person Corporation (OPC)' })).toBeVisible()
+  const businessTypes = page.getByRole('group', { name: 'Business Type', exact: true })
+  await expect(businessTypes.getByRole('radio')).toHaveCount(4)
+  await expect(businessTypes.getByRole('radio', { name: 'One Person Corporation (OPC)' })).toHaveCount(0)
   await expect(page.getByRole('group', { name: 'Sworn Declaration' })).toHaveCount(0)
   await expect(page.getByLabel('Declaration taxable year')).toHaveCount(0)
   await expect(page.getByRole('group', { name: 'Business and Compliance Evidence' })).toBeVisible()
@@ -183,40 +348,62 @@ test('verification steps reflow and keep only the selected requirement area visi
   await page.getByRole('region', { name: 'Store contact information' }).scrollIntoViewIfNeeded()
   await page.screenshot({ path: testInfo.outputPath('verification-email.png') })
   const before = await email.boundingBox()
-  if (page.viewportSize()!.width >= 768) {
-    const registered = await business.getByRole('textbox', { name: 'Registered Business Name', exact: true }).boundingBox()
-    const date = await business.getByLabel('Date established').boundingBox()
-    const name = await business.getByRole('textbox', { name: 'Public Store Name', exact: true }).boundingBox()
-    const phone = await business.getByLabel('Store phone').boundingBox()
-    expect(registered!.y).toBe(date!.y)
-    expect(name!.x).toBe(registered!.x)
-    expect(name!.width).toBeCloseTo(date!.x + date!.width - registered!.x, 0)
-    expect(phone!.y).toBe(before!.y)
-    expect(phone!.height).toBe(before!.height)
-    expect(phone!.width).toBeCloseTo(before!.width, 0)
-  }
+  const identity = (await business.getByRole('group', { name: 'Business identity', exact: true }).boundingBox())!
+  const contacts = (await business.getByRole('region', { name: 'Store contact information', exact: true }).boundingBox())!
+  const businessType = (await business.getByRole('group', { name: 'Business Type', exact: true }).boundingBox())!
+  expect(contacts.x).toBe(identity.x)
+  expect(contacts.width).toBe(identity.width)
+  expect(identity.y).toBeGreaterThan(businessType.y + businessType.height)
+  expect(businessType.y).toBeGreaterThan(contacts.y + contacts.height)
+  const phone = business.getByRole('textbox', { name: 'Store phone' })
+  expect((await phone.boundingBox())!.y).toBeGreaterThan(before!.y + before!.height)
   await business.getByRole('button', { name: 'Change', exact: true }).click()
   await expect(email).toBeEditable()
   await expect(email).toBeFocused()
-  await expect(business.getByRole('button', { name: 'Send Code' })).toBeVisible()
+  const sendCode = business.getByRole('button', { name: 'Send Code' })
+  await expect(sendCode).toBeVisible()
   const after = await email.boundingBox()
   expect(after!.width).toBe(before!.width)
   expect(after!.height).toBe(before!.height)
+  const action = (await sendCode.boundingBox())!
+  if (page.viewportSize()!.width >= 768) {
+    expect(action.y).toBeCloseTo(after!.y, 0)
+    expect(action.x).toBeGreaterThan(after!.x + after!.width)
+  } else {
+    expect(action.y).toBeGreaterThan(after!.y + after!.height)
+    expect(action.width).toBeCloseTo(after!.width, 0)
+  }
   await email.fill('replacement@example.test')
   await expect(business.getByText('Verified', { exact: true })).toHaveCount(0)
   await business.screenshot({ path: testInfo.outputPath('business-information-editing.png') })
+  await page.route('**/api/v1/vendors/onboarding/store-email', route => route.fulfill({
+    status: 202,
+    json: { data: { sent: true, expires_at: '2026-09-22T12:00:00Z' }, meta: {}, errors: [] },
+  }))
+  await sendCode.click()
+  const code = business.getByRole('textbox', { name: 'Six-digit code' })
+  const feedback = business.getByText('Verification code sent. Expires at Sep 22, 2026, 8:00 PM (Asia/Manila).', { exact: true })
+  await expect(code).toBeVisible()
+  await expect(feedback).toBeVisible()
+  const codeBounds = (await code.boundingBox())!
+  const feedbackBounds = (await feedback.boundingBox())!
+  expect(feedbackBounds.y).toBeGreaterThan(codeBounds.y + codeBounds.height)
+  expect((await phone.boundingBox())!.y).toBeGreaterThan(feedbackBounds.y + feedbackBounds.height)
+  expect((await business.getByRole('group', { name: 'Business identity', exact: true }).boundingBox())!.height).toBe(identity.height)
+  await business.getByRole('region', { name: 'Store contact information' }).screenshot({ path: testInfo.outputPath('verification-email-code.png') })
   await email.fill('store@example.test')
+  await expect(code).toBeHidden()
 
   await page.screenshot({ path: testInfo.outputPath('verification-business-type.png'), fullPage: true })
   await page.getByRole('textbox', { name: 'Company registered name' }).fill('Retained draft name')
   await page.getByRole('button', { name: 'Next', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Registered Business Address', exact: true })).toBeFocused()
   await expect(page.getByRole('textbox', { name: 'Company registered name' })).toHaveCount(0)
-  await expect(page.getByRole('textbox', { name: 'Street address', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Find your business', exact: true })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('verification-address.png'), fullPage: true })
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByRole('textbox', { name: 'Company registered name' })).toHaveValue('Retained draft name')
-  await expect(page.getByLabel('Taxpayer Identification Number (TIN)', { exact: true })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' })).toBeVisible()
   await assertStepperFits(page, 'Store Verification', 4)
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.screenshot({ path: testInfo.outputPath('verification-tax-header.png') })
@@ -368,7 +555,7 @@ test('Business Information email lifecycle, validation, guards and evidence stay
   await page.route('**/api/v1/vendors/onboarding/store-email/confirm', async route => {
     confirmed++
     const email = route.request().postDataJSON().email
-    await route.fulfill({ status: confirmed === 1 ? 422 : 200, contentType: 'application/json', body: JSON.stringify(confirmed === 1 ? { errors: [{ code: 'OTP_INVALID_OR_EXPIRED', message: 'Invalid or expired code. Try again.' }] } : { data: { step_completion: [], requirements: [], drafts: [{ workstream: 'STORE_VERIFICATION', lock_version: 3 }], lock_version: 9, organization: { business_type: 'CORPORATION', store_email: email, store_email_verified: true, store_name: 'Sample Building Supply', lock_version: 9 }, permissions: ['vendor.onboarding.manage'], verification: { status: 'IN_PROGRESS' }, setup: { status: 'IN_PROGRESS' }, sections: {}, activation: { status: 'NOT_READY' }, welcome_required: false }, meta: {}, errors: [] }) })
+    await route.fulfill({ status: confirmed === 1 ? 422 : 200, contentType: 'application/json', body: JSON.stringify(confirmed === 1 ? { errors: [{ code: 'OTP_INVALID_OR_EXPIRED', message: 'Invalid or expired code. Try again.' }] } : { data: { step_completion: [], requirements: [], drafts: [{ workstream: 'STORE_VERIFICATION', lock_version: 3 }], lock_version: 9, organization: { business_type: 'CORPORATION', store_email: email, store_email_verified: true, store_name: 'Sample Building Supply', lock_version: 9 }, permissions: ['vendor.onboarding.manage'], verification: { status: 'IN_PROGRESS', representative: { id_type: 'PASSPORT' }, documents: [reviewedCor, reviewedRepresentativeId] }, setup: { status: 'IN_PROGRESS' }, sections: {}, activation: { status: 'NOT_READY' }, welcome_required: false }, meta: {}, errors: [] }) })
   })
   await page.route('**/api/v1/vendors/onboarding/verification', async route => {
     drafts.push(route.request().postDataJSON())
@@ -376,7 +563,7 @@ test('Business Information email lifecycle, validation, guards and evidence stay
   })
   await page.route('**/api/v1/vendors/onboarding/files/private-cross-vendor', async route => route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ errors: [{ code: 'FORBIDDEN', message: 'This evidence is unavailable to your account.' }] }) }))
   await page.goto('/onboarding/verification')
-  await page.getByRole('button', { name: 'View submitted document' }).click()
+  await page.getByRole('group', { name: 'Business and Compliance Evidence' }).getByRole('button', { name: 'View submitted document' }).click()
   // The server's reason is shown for evidence another account owns.
   await expect(page.getByRole('alert').filter({ hasText: 'This evidence is unavailable to your account.' }).first()).toBeVisible()
   // A forbidden response is treated as access denial: private snapshots clear, then Try again reloads the form.
@@ -410,20 +597,24 @@ test('Business Information email lifecycle, validation, guards and evidence stay
   await page.getByRole('button', { name: 'Change', exact: true }).click()
   await email.fill('pending@example.test')
   await expect(contacts.getByText('Verified', { exact: true })).toHaveCount(0)
-  for (const label of ['Sole Proprietorship', 'Partnership', 'Corporation', 'One Person Corporation (OPC)', 'Cooperative']) {
+  const tin = page.getByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' })
+  await tin.fill('123-456-789-000')
+  for (const label of ['Sole Proprietorship', 'Partnership', 'Corporation', 'Cooperative']) {
     await page.getByRole('radio', { name: label, exact: true }).check()
-    await expect(page.getByRole('textbox', { name: 'Company registered name' })).toHaveCount(label === 'Sole Proprietorship' ? 0 : 1)
-    await expect(page.getByRole('textbox', { name: 'Surname', exact: true })).toHaveCount(['Sole Proprietorship', 'One Person Corporation (OPC)'].includes(label) ? 1 : 0)
+    await expect(page.getByRole('group', { name: 'Authorized Representative / Authorized Signatory' })).toHaveCount(label === 'Sole Proprietorship' ? 0 : 1)
+    await expect(page.getByRole('textbox', { name: 'Company registered name' })).toHaveCount(0)
+    await expect(page.getByRole('textbox', { name: 'Surname', exact: true })).toHaveCount(0)
   }
   await page.getByRole('radio', { name: 'Corporation', exact: true }).check()
   await expect(page.getByText('Updating applicable requirements…')).toHaveCount(0)
-  await page.getByLabel('Taxpayer Identification Number (TIN)', { exact: true }).fill('123-456-789-000')
+  await expect(tin).toBeHidden()
   await page.getByRole('button', { name: 'Finish Later' }).click()
   const stale = page.getByText('This draft changed in another session. Reload the latest version before saving again. Your unsaved edits are still on this page.')
   await expect(stale).toBeVisible()
   // Autosave may send earlier drafts; Finish Later sends the latest one.
   expect(drafts.at(-1)).toMatchObject({ lock_version: 9, draft_lock_version: 3 })
-  expect(JSON.parse(String(drafts.at(-1)!.form_state))).toMatchObject({ tin: ['123-456-789-000'] })
+  expect(drafts.at(-1)).toMatchObject({ remove_pending_document_keys: expect.arrayContaining(['bir_cor', 'representative_identity', 'business_registration']) })
+  expect(JSON.parse(String(drafts.at(-1)!.form_state))).toMatchObject({ tin: [''] })
   conflict = 'STALE_VERSION'
   // Settle any earlier autosave and scrolling before counting this explicit retry.
   const finishLater = page.getByRole('button', { name: 'Finish Later' })
@@ -441,18 +632,18 @@ test('tax information uses one combined TIN and reviews COR beside tax identity'
   await page.goto('/onboarding/verification')
   const panel = page.getByRole('group', { name: 'Tax Information', exact: true })
   await expect(page.getByText('Office & Branch Details')).toHaveCount(0)
-  await expect(page.getByLabel('Taxpayer Identification Number (TIN)', { exact: true })).toBeVisible()
+  await expect(panel.getByRole('textbox', { name: 'Taxpayer Identification Number (TIN)', exact: true })).toBeVisible()
   await page.getByRole('radio', { name: 'VAT Registered', exact: true }).check()
   await page.getByRole('radio', { name: 'Non-VAT Registered', exact: true }).check()
-  await expect(panel.getByText(/Verified VAT status:/)).toHaveCount(0)
   await expect(panel.getByText('Withholding information · FIN-04A')).toHaveCount(0)
-  await expect(page.getByText(/Verified VAT status:/)).toBeVisible()
+  await expect(panel.getByText(/Verified VAT status:/)).toHaveCount(0)
   const cor = panel.locator('input[type=file]')
   await cor.setInputFiles({ name: 'registration.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test attachment') })
   await expect(panel.getByRole('button', { name: 'Preview document', exact: true })).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Upload reviewed file' })).toHaveCount(0)
   await panel.getByRole('button', { name: 'Remove' }).click()
   await expect(panel.getByRole('button', { name: 'Preview document', exact: true })).toHaveCount(0)
+  await expect(panel.getByRole('textbox', { name: 'Taxpayer Identification Number (TIN)', exact: true })).toBeHidden()
 })
 
 
@@ -485,33 +676,39 @@ test('supplier custom categories can be added and removed without duplicate subt
 })
 
 
-test('pending evidence stays in its card without resizing tax columns and can be replaced or removed', async ({ page }, testInfo) => {
+test('pending evidence stays in its card and tax details wait for a replacement scan', async ({ page }, testInfo) => {
   await page.goto('/onboarding/verification')
   await page.getByRole('radio', { name: 'Sole Proprietorship', exact: true }).check()
   await expect(page.getByRole('textbox', { name: 'Registered Business Name', exact: true })).toHaveCount(0)
   await page.getByRole('combobox', { name: 'Government ID type', exact: true }).selectOption('DRIVERS_LICENSE')
-  const input = page.getByLabel('Select Government ID — front', { exact: true })
+  const input = page.getByLabel('Select ID Front', { exact: true })
+  const chooseFile = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Choose file for ID Front', exact: true }).click()
   const longName = 'business-identification-'.repeat(9) + '.png'
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==', 'base64')
-  await input.setInputFiles({ name: longName, mimeType: 'image/png', buffer: png })
-  await expect(page.getByAltText('Government ID — front selected preview')).toBeVisible()
+  await (await chooseFile).setFiles({ name: longName, mimeType: 'image/png', buffer: png })
+  await expect(page.getByAltText('ID Front selected preview')).toBeVisible()
   await expect(page.getByText(longName, { exact: false })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Upload reviewed file' })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   await input.setInputFiles({ name: 'replacement.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test preview') })
   await expect(page.getByText('replacement.pdf', { exact: false })).toBeVisible()
-  await expect(page.getByAltText('Government ID — front selected preview')).toHaveCount(0)
+  await expect(page.getByAltText('ID Front selected preview')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Replace file for ID Front', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Preview document', exact: true }).click()
+  const preview = page.getByRole('dialog', { name: 'Document preview' })
+  await expect(preview.locator('iframe[title="replacement.pdf"]')).toHaveAttribute('src', /^blob:/)
+  await preview.getByRole('button', { name: 'Close preview', exact: true }).click()
   await page.getByRole('button', { name: 'Remove', exact: true }).click()
   await expect(page.getByText('replacement.pdf', { exact: false })).toHaveCount(0)
-  const tin = page.getByLabel('Taxpayer Identification Number (TIN)', { exact: true })
+  const tin = page.getByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' })
   const bir = page.getByRole('heading', { name: 'BIR Certificate of Registration (BIR Form 2303)', exact: true })
-  const references = page.getByText('Verification & References', { exact: true })
-  const initial = await references.evaluate(el => ({ x: el.getBoundingClientRect().x, y: el.getBoundingClientRect().y + window.scrollY }))
+  const references = page.getByLabel('BIR Certificate of Registration (BIR Form 2303) No.', { exact: true })
+  await expect(references).toBeHidden()
+  await expect(tin).toBeHidden()
   await page.getByLabel('Select BIR Certificate of Registration (BIR Form 2303)', { exact: true }).setInputFiles({ name: longName, mimeType: 'image/png', buffer: png })
-  const after = await references.evaluate(el => ({ x: el.getBoundingClientRect().x, y: el.getBoundingClientRect().y + window.scrollY }))
-  expect(after!.x).toBe(initial!.x)
-  if (page.viewportSize()!.width >= 1024) expect(after!.y).toBe(initial!.y)
-  expect((await tin.boundingBox())!.y).toBeLessThan((await bir.boundingBox())!.y)
+  await expect(references).toBeHidden()
+  await expect(tin).toBeHidden()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   await bir.scrollIntoViewIfNeeded()
   await page.screenshot({ path: testInfo.outputPath('pending-evidence-tax-layout.png') })

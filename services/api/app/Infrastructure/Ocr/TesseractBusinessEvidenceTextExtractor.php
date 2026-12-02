@@ -6,6 +6,7 @@ namespace App\Infrastructure\Ocr;
 
 use App\Domain\Vendors\BusinessEvidenceTextExtractor;
 use App\Domain\Vendors\BusinessEvidenceTextParser;
+use App\Domain\Vendors\VerificationDocumentDates;
 
 final class TesseractBusinessEvidenceTextExtractor implements BusinessEvidenceTextExtractor
 {
@@ -13,10 +14,10 @@ final class TesseractBusinessEvidenceTextExtractor implements BusinessEvidenceTe
 
     public function extract(string $path, string $contentType, string $requirement): array
     {
-        $result = $this->reader->read($path, $contentType);
-        $suggestions = $this->parser->parse($result['text'], $requirement);
+        return $this->reader->readVerification($path, $contentType, function (string $text) use ($requirement): array {
+            $fields = $this->parser->parse($text, $requirement);
 
-        return ['status' => $result['status'] === 'EXTRACTED' && $suggestions === [] ? 'FAILED' : $result['status'],
-            'confidence' => $result['confidence'], 'suggestions' => $suggestions];
+            return $this->parser->readable($text, $requirement, $fields) ? $fields : [];
+        }, optionalFields: ['trade_name', 'bir_cor_reference', ...VerificationDocumentDates::FIELDS]);
     }
 }

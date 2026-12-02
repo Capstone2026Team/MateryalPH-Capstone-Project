@@ -52,6 +52,12 @@ final class VendorOnboardingController extends Controller
         return ApiResponse::success($onboarding->draftVerification($request, $request->validated()));
     }
 
+    public function privateVerificationDraft(Request $request, VendorOnboardingService $onboarding): JsonResponse
+    {
+        return ApiResponse::success((object) $onboarding->privateVerificationDraft($request))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function submitVerification(VendorVerificationSubmitRequest $request, VendorOnboardingService $onboarding): JsonResponse
     {
         return ApiResponse::success($onboarding->submitVerification($request, $request->validated()), status: 202);
@@ -90,6 +96,20 @@ final class VendorOnboardingController extends Controller
         return ApiResponse::success($onboarding->resolveAddress($request, $request->validated()));
     }
 
+    public function autocompleteAddress(Request $request, VendorOnboardingService $onboarding): JsonResponse
+    {
+        $input = $request->validate(['query' => ['required', 'string', 'min:2', 'max:200'], 'session_token' => ['required', 'uuid']]);
+
+        return ApiResponse::success($onboarding->autocompleteAddress($request, $input['query'], $input['session_token']))->header('Cache-Control', 'no-store');
+    }
+
+    public function locateAddressPlace(Request $request, VendorOnboardingService $onboarding): JsonResponse
+    {
+        $input = $request->validate(['place_id' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{10,300}$/D'], 'session_token' => ['required', 'uuid']]);
+
+        return ApiResponse::success($onboarding->locateAddressPlace($request, $input['place_id'], $input['session_token']))->header('Cache-Control', 'no-store');
+    }
+
     public function resolvePin(VendorAddressGeocodeRequest $request, VendorOnboardingService $onboarding): JsonResponse
     {
         return ApiResponse::success($onboarding->resolvePin($request, (float) $request->validated('latitude'), (float) $request->validated('longitude')));
@@ -123,7 +143,9 @@ final class VendorOnboardingController extends Controller
             return ApiResponse::error('FILE_VALIDATION_FAILED', 'A supported evidence file is required.', 422);
         }
 
-        return ApiResponse::success($onboarding->uploadDocument($request, $file, (string) $request->validated('requirement_key'), (array) ($request->validated('metadata') ?? [])), status: 201);
+        $draftVersion = $request->validated('draft_lock_version');
+
+        return ApiResponse::success($onboarding->uploadDocument($request, $file, (string) $request->validated('requirement_key'), (array) ($request->validated('metadata') ?? []), $draftVersion === null ? null : (int) $draftVersion), status: 201);
     }
 
     public function extractIdentity(VendorIdentityExtractionRequest $request, string $fileId, VendorOnboardingService $onboarding, IdentityTextExtractor $extractor): JsonResponse

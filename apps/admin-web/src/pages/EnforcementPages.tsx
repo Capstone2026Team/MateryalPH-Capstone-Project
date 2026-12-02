@@ -1,4 +1,4 @@
-import { BackNavigation, dateFilterPreset, dateRangePatch, Button, DateFilter, EventTimeline, EvidenceFilesPicker, FactList, FilterPanel, FilterTabs, FormDialog, InfoNote, PrivateEvidenceGallery, QueueSectionLinks, QueueSurface, useQueueStatusCounts, ReasonedDecisionForm, ResponsiveRecordList, SearchInput, StatusBadge, type RecordColumn } from '@materyalph/web-ui'
+import { BackNavigation, dateFilterPreset, dateRangePatch, Button, DateFilter, EventTimeline, EvidenceFilesPicker, FactList, FilterPanel, FilterTabs, FormDialog, InfoNote, PrivateEvidenceGallery, QueueSectionLinks, QueueSurface, useQueueStatusCounts, ReasonedDecisionForm, ResponsiveRecordList, SearchInput, StatusBadge, UploadStateIcon, type RecordColumn } from '@materyalph/web-ui'
 import { Plus, RefreshCw, Search } from 'lucide-react'
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -85,6 +85,8 @@ export function RecordActionDialog({ initialType, initialSubjectId = '', lockTyp
   const [error, setError] = useState<string | null>(null)
   const [fields, setFields] = useState<Record<string, string>>({})
   const [files, setFiles] = useState<File[]>([])
+  const [uploadingFile, setUploadingFile] = useState<File | null>(null)
+  const [uploadedFiles, setUploadedFiles] = useState<File[]>([])
   const uploaded = useRef(new Map<File, string>())
   const formId = useId()
   const key = useRef({ scope: '', value: newKey() })
@@ -106,7 +108,13 @@ export function RecordActionDialog({ initialType, initialSubjectId = '', lockTyp
       const evidenceFileIds: string[] = []
       for (const file of files) {
         let id = uploaded.current.get(file)
-        if (!id) { id = (await uploadEnforcementEvidence(type, subjectId, file)).id; uploaded.current.set(file, id) }
+        if (!id) {
+          setUploadingFile(file)
+          id = (await uploadEnforcementEvidence(type, subjectId, file)).id
+          uploaded.current.set(file, id)
+          setUploadedFiles(current => current.includes(file) ? current : [...current, file])
+          setUploadingFile(null)
+        }
         evidenceFileIds.push(id)
       }
       const request = { ...input, evidenceFileIds: new Set(evidenceFileIds) }
@@ -114,6 +122,7 @@ export function RecordActionDialog({ initialType, initialSubjectId = '', lockTyp
       if (key.current.scope !== scope) key.current = { scope, value: newKey() }
       return recordEnforcement(request, key.current.value)
     })
+    setUploadingFile(null)
     if (result.ok) { if (onRecorded) onRecorded(); else navigate(`/enforcement/${result.value.id}`) }
     else { setFields(result.problem.fields); setError(problemText(result.problem)) }
   }
@@ -121,21 +130,21 @@ export function RecordActionDialog({ initialType, initialSubjectId = '', lockTyp
   const allowed = subject.data?.recordableActions ?? []
   const canRecord = Boolean(subject.data && allowed.includes(action))
   return <FormDialog open size="compact" initialFocus="title" title="Record enforcement action" description="Review the account, explain the action and attach supporting proof." busy={busy} onClose={onClose}
-    footer={<div className="flex flex-wrap items-center justify-between gap-3"><p className="max-w-sm text-xs text-text-secondary">Submitting records the decision and queues an email and in-app notification for the affected {type === 'BUYER' ? 'Buyer' : 'Vendor Owner'}.</p><div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={busy} onClick={onClose}>Cancel</Button>{canRecord && <Button type="submit" form={formId} variant={action === 'WARNING' ? 'primary' : 'danger'} disabled={busy}>{busy ? 'Recording…' : action === 'WARNING' ? 'Record warning & notify' : 'Apply sanction & notify'}</Button>}</div></div>}>
+     footer={<div className="flex flex-wrap items-center justify-between gap-3"><p className="max-w-sm text-xs text-text-secondary">Submitting records the decision and queues an email and in-app notification for the affected {type === 'BUYER' ? 'Buyer' : 'Vendor Owner'}.</p><div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={busy} onClick={onClose}>Cancel</Button>{canRecord && <Button type="submit" form={formId} variant={action === 'WARNING' ? 'primary' : 'danger'} disabled={busy}>{uploadingFile ? <UploadStateIcon state="uploading" /> : null}{busy ? uploadingFile ? 'Uploading evidence…' : 'Recording…' : action === 'WARNING' ? 'Record warning & notify' : 'Apply sanction & notify'}</Button>}</div></div>}>
     <div className="grid gap-4">
       {!initialSubjectId && <form role="search" onSubmit={event => void search(event)} className="grid gap-3">
-        {!lockType && <label className={labelClass}>Subject type<select className={control} disabled={busy} value={type} onChange={event => { setType(event.target.value as SubjectType); setMatches(null); setSubjectId(''); setFiles([]); uploaded.current.clear() }}><option value="BUYER">Buyer</option><option value="VENDOR_ORGANIZATION">Vendor</option></select></label>}
+        {!lockType && <label className={labelClass}>Subject type<select className={control} disabled={busy} value={type} onChange={event => { setType(event.target.value as SubjectType); setMatches(null); setSubjectId(''); setFiles([]); setUploadedFiles([]); uploaded.current.clear() }}><option value="BUYER">Buyer</option><option value="VENDOR_ORGANIZATION">Vendor</option></select></label>}
         <div className={labelClass}><span>{type === 'BUYER' ? 'Exact Buyer email' : 'Store or registered name'}</span><div className="flex min-w-0 flex-wrap gap-2"><SearchInput label={type === 'BUYER' ? 'Exact Buyer email' : 'Store or registered name'} value={query} minLength={type === 'BUYER' ? 5 : 2} required type={type === 'BUYER' ? 'email' : 'search'} onChange={setQuery} className="flex-1 basis-48" /><Button type="submit" variant="secondary" disabled={busy}><Search size={16} aria-hidden="true" />Find</Button></div></div>
       </form>}
       {matches && (matches.length === 0 ? <p className="text-sm text-text-secondary">No matching account. Buyer search needs the exact email address.</p>
-        : <fieldset disabled={busy} className="grid gap-2"><legend className="text-sm font-semibold">Select the subject</legend>{matches.map(match => <label key={match.id} className={`flex min-h-11 items-center gap-3 rounded-control border px-3 py-2 text-sm ${match.id === subjectId ? 'border-text-action bg-brand-orange-50' : 'border-border-default'}`}><input type="radio" name="subject" checked={match.id === subjectId} onChange={() => { setSubjectId(match.id); setFiles([]); uploaded.current.clear() }} /><span className="min-w-0 flex-1"><span className="font-semibold">{match.displayName}</span> · {humanize(match.status)}</span></label>)}</fieldset>)}
+        : <fieldset disabled={busy} className="grid gap-2"><legend className="text-sm font-semibold">Select the subject</legend>{matches.map(match => <label key={match.id} className={`flex min-h-11 items-center gap-3 rounded-control border px-3 py-2 text-sm ${match.id === subjectId ? 'border-text-action bg-brand-orange-50' : 'border-border-default'}`}><input type="radio" name="subject" checked={match.id === subjectId} onChange={() => { setSubjectId(match.id); setFiles([]); setUploadedFiles([]); uploaded.current.clear() }} /><span className="min-w-0 flex-1"><span className="font-semibold">{match.displayName}</span> · {humanize(match.status)}</span></label>)}</fieldset>)}
       {subjectId && (subject.error ? <ErrorState message={subject.error} onRetry={subject.retry} /> : !subject.data ? <LoadingState /> : <>
         <div className="border-b border-border-default pb-4"><p className="mb-3 text-sm font-semibold">{subject.data.displayName} <span className="font-normal text-text-secondary">· {subjectLabel(type)}</span></p><FactList facts={[{ label: 'Account status', value: humanize(subject.data.accountStatus) }, ...(subject.data.storeActivationStatus ? [{ label: 'Store activation', value: humanize(subject.data.storeActivationStatus) }] : []),
           { label: 'Open orders', value: subject.data.openOrders }, { label: 'Disputes (open / total)', value: `${subject.data.disputesOpen} / ${subject.data.disputesTotal}` },
           ...(subject.data.commerceRestrictedUntil ? [{ label: 'Commerce restricted until', value: manilaDateTime(subject.data.commerceRestrictedUntil) }] : [])]} /></div>
         {allowed.length === 0 ? <InfoNote>Your role can review enforcement. Recording an action requires User Management permission.</InfoNote> : <ReasonedDecisionForm id={formId} appearance="plain" hideSubmit title="Action details" target={`${selected?.displayName ?? subject.data.displayName} (${subjectLabel(type)})`} before={humanize(subject.data.storeActivationStatus ?? subject.data.accountStatus)} after={ACTION_EFFECT[action]?.[type]}
           submitLabel="Record & notify" submitDisabled={!canRecord} variant={action === 'WARNING' ? 'primary' : 'danger'} busy={busy} error={error} minReason={10} maxReason={2000} onSubmit={reason => void submit(reason)}
-          afterReason={<EvidenceFilesPicker files={files} onChange={setFiles} disabled={busy} />}>
+           afterReason={<EvidenceFilesPicker files={files} onChange={next => { setFiles(next); setUploadedFiles(current => current.filter(file => next.includes(file))); for (const file of uploaded.current.keys()) if (!next.includes(file)) uploaded.current.delete(file) }} disabled={busy} uploadingFile={uploadingFile} uploadedFiles={uploadedFiles} />}>
           <fieldset disabled={busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
           <label className={labelClass}>Action<select className={control} value={action} onChange={event => setAction(event.target.value as (typeof ACTIONS)[number])}>{allowed.map(item => <option key={item} value={item}>{humanize(item)}</option>)}</select></label>
           <label className={labelClass}>Scope<input className={control} maxLength={160} value={form.scope} onChange={event => setForm({ ...form, scope: event.target.value })} /></label>

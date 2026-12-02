@@ -34,13 +34,6 @@ class _$DirectoryReviewRatingsValueSerializer implements PrimitiveSerializer<Dir
   @override
   final String wireName = r'DirectoryReviewRatingsValue';
 
-  Iterable<Object?> _serializeProperties(
-    Serializers serializers,
-    DirectoryReviewRatingsValue object, {
-    FullType specifiedType = FullType.unspecified,
-  }) sync* {
-  }
-
   @override
   Object serialize(
     Serializers serializers,

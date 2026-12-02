@@ -6,6 +6,74 @@ part of 'vendor_verification_draft.dart';
 // BuiltValueGenerator
 // **************************************************************************
 
+const VendorVerificationDraftRemovePendingDocumentKeysEnum
+    _$vendorVerificationDraftRemovePendingDocumentKeysEnum_identityEvidence =
+    const VendorVerificationDraftRemovePendingDocumentKeysEnum._(
+        'identityEvidence');
+const VendorVerificationDraftRemovePendingDocumentKeysEnum
+    _$vendorVerificationDraftRemovePendingDocumentKeysEnum_identityBackEvidence =
+    const VendorVerificationDraftRemovePendingDocumentKeysEnum._(
+        'identityBackEvidence');
+const VendorVerificationDraftRemovePendingDocumentKeysEnum
+    _$vendorVerificationDraftRemovePendingDocumentKeysEnum_representativeIdentity =
+    const VendorVerificationDraftRemovePendingDocumentKeysEnum._(
+        'representativeIdentity');
+const VendorVerificationDraftRemovePendingDocumentKeysEnum
+    _$vendorVerificationDraftRemovePendingDocumentKeysEnum_representativeIdentityBack =
+    const VendorVerificationDraftRemovePendingDocumentKeysEnum._(
+        'representativeIdentityBack');
+const VendorVerificationDraftRemovePendingDocumentKeysEnum
+    _$vendorVerificationDraftRemovePendingDocumentKeysEnum_authorityToAct =
+    const VendorVerificationDraftRemovePendingDocumentKeysEnum._(
+        'authorityToAct');
+const VendorVerificationDraftRemovePendingDocumentKeysEnum
+    _$vendorVerificationDraftRemovePendingDocumentKeysEnum_birCor =
+    const VendorVerificationDraftRemovePendingDocumentKeysEnum._('birCor');
+const VendorVerificationDraftRemovePendingDocumentKeysEnum
+    _$vendorVerificationDraftRemovePendingDocumentKeysEnum_businessRegistration =
+    const VendorVerificationDraftRemovePendingDocumentKeysEnum._(
+        'businessRegistration');
+const VendorVerificationDraftRemovePendingDocumentKeysEnum
+    _$vendorVerificationDraftRemovePendingDocumentKeysEnum_lguPermit =
+    const VendorVerificationDraftRemovePendingDocumentKeysEnum._('lguPermit');
+
+VendorVerificationDraftRemovePendingDocumentKeysEnum
+    _$vendorVerificationDraftRemovePendingDocumentKeysEnumValueOf(String name) {
+  switch (name) {
+    case 'identityEvidence':
+      return _$vendorVerificationDraftRemovePendingDocumentKeysEnum_identityEvidence;
+    case 'identityBackEvidence':
+      return _$vendorVerificationDraftRemovePendingDocumentKeysEnum_identityBackEvidence;
+    case 'representativeIdentity':
+      return _$vendorVerificationDraftRemovePendingDocumentKeysEnum_representativeIdentity;
+    case 'representativeIdentityBack':
+      return _$vendorVerificationDraftRemovePendingDocumentKeysEnum_representativeIdentityBack;
+    case 'authorityToAct':
+      return _$vendorVerificationDraftRemovePendingDocumentKeysEnum_authorityToAct;
+    case 'birCor':
+      return _$vendorVerificationDraftRemovePendingDocumentKeysEnum_birCor;
+    case 'businessRegistration':
+      return _$vendorVerificationDraftRemovePendingDocumentKeysEnum_businessRegistration;
+    case 'lguPermit':
+      return _$vendorVerificationDraftRemovePendingDocumentKeysEnum_lguPermit;
+    default:
+      throw ArgumentError(name);
+  }
+}
+
+final BuiltSet<VendorVerificationDraftRemovePendingDocumentKeysEnum>
+    _$vendorVerificationDraftRemovePendingDocumentKeysEnumValues = BuiltSet<
+        VendorVerificationDraftRemovePendingDocumentKeysEnum>(const <VendorVerificationDraftRemovePendingDocumentKeysEnum>[
+  _$vendorVerificationDraftRemovePendingDocumentKeysEnum_identityEvidence,
+  _$vendorVerificationDraftRemovePendingDocumentKeysEnum_identityBackEvidence,
+  _$vendorVerificationDraftRemovePendingDocumentKeysEnum_representativeIdentity,
+  _$vendorVerificationDraftRemovePendingDocumentKeysEnum_representativeIdentityBack,
+  _$vendorVerificationDraftRemovePendingDocumentKeysEnum_authorityToAct,
+  _$vendorVerificationDraftRemovePendingDocumentKeysEnum_birCor,
+  _$vendorVerificationDraftRemovePendingDocumentKeysEnum_businessRegistration,
+  _$vendorVerificationDraftRemovePendingDocumentKeysEnum_lguPermit,
+]);
+
 const VendorVerificationDraftBusinessTypeEnum
     _$vendorVerificationDraftBusinessTypeEnum_SOLE_PROPRIETORSHIP =
     const VendorVerificationDraftBusinessTypeEnum._('SOLE_PROPRIETORSHIP');
@@ -50,9 +118,59 @@ final BuiltSet<VendorVerificationDraftBusinessTypeEnum>
   _$vendorVerificationDraftBusinessTypeEnum_COOPERATIVE,
 ]);
 
+Serializer<VendorVerificationDraftRemovePendingDocumentKeysEnum>
+    _$vendorVerificationDraftRemovePendingDocumentKeysEnumSerializer =
+    _$VendorVerificationDraftRemovePendingDocumentKeysEnumSerializer();
 Serializer<VendorVerificationDraftBusinessTypeEnum>
     _$vendorVerificationDraftBusinessTypeEnumSerializer =
     _$VendorVerificationDraftBusinessTypeEnumSerializer();
+
+class _$VendorVerificationDraftRemovePendingDocumentKeysEnumSerializer
+    implements
+        PrimitiveSerializer<
+            VendorVerificationDraftRemovePendingDocumentKeysEnum> {
+  static const Map<String, Object> _toWire = const <String, Object>{
+    'identityEvidence': 'identity_evidence',
+    'identityBackEvidence': 'identity_back_evidence',
+    'representativeIdentity': 'representative_identity',
+    'representativeIdentityBack': 'representative_identity_back',
+    'authorityToAct': 'authority_to_act',
+    'birCor': 'bir_cor',
+    'businessRegistration': 'business_registration',
+    'lguPermit': 'lgu_permit',
+  };
+  static const Map<Object, String> _fromWire = const <Object, String>{
+    'identity_evidence': 'identityEvidence',
+    'identity_back_evidence': 'identityBackEvidence',
+    'representative_identity': 'representativeIdentity',
+    'representative_identity_back': 'representativeIdentityBack',
+    'authority_to_act': 'authorityToAct',
+    'bir_cor': 'birCor',
+    'business_registration': 'businessRegistration',
+    'lgu_permit': 'lguPermit',
+  };
+
+  @override
+  final Iterable<Type> types = const <Type>[
+    VendorVerificationDraftRemovePendingDocumentKeysEnum
+  ];
+  @override
+  final String wireName =
+      'VendorVerificationDraftRemovePendingDocumentKeysEnum';
+
+  @override
+  Object serialize(Serializers serializers,
+          VendorVerificationDraftRemovePendingDocumentKeysEnum object,
+          {FullType specifiedType = FullType.unspecified}) =>
+      _toWire[object.name] ?? object.name;
+
+  @override
+  VendorVerificationDraftRemovePendingDocumentKeysEnum deserialize(
+          Serializers serializers, Object serialized,
+          {FullType specifiedType = FullType.unspecified}) =>
+      VendorVerificationDraftRemovePendingDocumentKeysEnum.valueOf(
+          _fromWire[serialized] ?? (serialized is String ? serialized : ''));
+}
 
 class _$VendorVerificationDraftBusinessTypeEnumSerializer
     implements PrimitiveSerializer<VendorVerificationDraftBusinessTypeEnum> {
@@ -96,6 +214,9 @@ class _$VendorVerificationDraft extends VendorVerificationDraft {
   @override
   final String? formState;
   @override
+  final BuiltList<VendorVerificationDraftRemovePendingDocumentKeysEnum>?
+      removePendingDocumentKeys;
+  @override
   final int? draftLockVersion;
   @override
   final int lockVersion;
@@ -130,6 +251,7 @@ class _$VendorVerificationDraft extends VendorVerificationDraft {
 
   _$VendorVerificationDraft._(
       {this.formState,
+      this.removePendingDocumentKeys,
       this.draftLockVersion,
       required this.lockVersion,
       this.businessType,
@@ -159,6 +281,7 @@ class _$VendorVerificationDraft extends VendorVerificationDraft {
     if (identical(other, this)) return true;
     return other is VendorVerificationDraft &&
         formState == other.formState &&
+        removePendingDocumentKeys == other.removePendingDocumentKeys &&
         draftLockVersion == other.draftLockVersion &&
         lockVersion == other.lockVersion &&
         businessType == other.businessType &&
@@ -179,6 +302,7 @@ class _$VendorVerificationDraft extends VendorVerificationDraft {
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, formState.hashCode);
+    _$hash = $jc(_$hash, removePendingDocumentKeys.hashCode);
     _$hash = $jc(_$hash, draftLockVersion.hashCode);
     _$hash = $jc(_$hash, lockVersion.hashCode);
     _$hash = $jc(_$hash, businessType.hashCode);
@@ -201,6 +325,7 @@ class _$VendorVerificationDraft extends VendorVerificationDraft {
   String toString() {
     return (newBuiltValueToStringHelper(r'VendorVerificationDraft')
           ..add('formState', formState)
+          ..add('removePendingDocumentKeys', removePendingDocumentKeys)
           ..add('draftLockVersion', draftLockVersion)
           ..add('lockVersion', lockVersion)
           ..add('businessType', businessType)
@@ -227,6 +352,16 @@ class VendorVerificationDraftBuilder
   String? _formState;
   String? get formState => _$this._formState;
   set formState(String? formState) => _$this._formState = formState;
+
+  ListBuilder<VendorVerificationDraftRemovePendingDocumentKeysEnum>?
+      _removePendingDocumentKeys;
+  ListBuilder<VendorVerificationDraftRemovePendingDocumentKeysEnum>
+      get removePendingDocumentKeys => _$this._removePendingDocumentKeys ??=
+          ListBuilder<VendorVerificationDraftRemovePendingDocumentKeysEnum>();
+  set removePendingDocumentKeys(
+          ListBuilder<VendorVerificationDraftRemovePendingDocumentKeysEnum>?
+              removePendingDocumentKeys) =>
+      _$this._removePendingDocumentKeys = removePendingDocumentKeys;
 
   int? _draftLockVersion;
   int? get draftLockVersion => _$this._draftLockVersion;
@@ -311,6 +446,7 @@ class VendorVerificationDraftBuilder
     final $v = _$v;
     if ($v != null) {
       _formState = $v.formState;
+      _removePendingDocumentKeys = $v.removePendingDocumentKeys?.toBuilder();
       _draftLockVersion = $v.draftLockVersion;
       _lockVersion = $v.lockVersion;
       _businessType = $v.businessType;
@@ -349,6 +485,7 @@ class VendorVerificationDraftBuilder
       _$result = _$v ??
           _$VendorVerificationDraft._(
             formState: formState,
+            removePendingDocumentKeys: _removePendingDocumentKeys?.build(),
             draftLockVersion: draftLockVersion,
             lockVersion: BuiltValueNullFieldError.checkNotNull(
                 lockVersion, r'VendorVerificationDraft', 'lockVersion'),
@@ -368,6 +505,9 @@ class VendorVerificationDraftBuilder
     } catch (_) {
       late String _$failedField;
       try {
+        _$failedField = 'removePendingDocumentKeys';
+        _removePendingDocumentKeys?.build();
+
         _$failedField = 'classification';
         _classification?.build();
         _$failedField = 'address';

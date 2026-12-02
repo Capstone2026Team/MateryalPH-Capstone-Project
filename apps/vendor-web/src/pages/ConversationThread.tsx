@@ -3,8 +3,8 @@ import { WorkPackageAttachment } from '../components/WorkPackageAttachment'
 import { Fragment, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ChatDraftContentFromJSON, ChatDraftContentToJSON, ChatQuotationContentToJSON, type ChatDraftContent, type ChatMessage, type ChatProduct, type ChatHandler, type ChatQuotation, type ChatQuotationVersion, type ChatWorkPackageAttachment, type ConversationDetail, type DeliveryPlan } from '@materyalph/api-client-ts'
-import { Button, CatalogProductPicker, CountBadge, FormDialog, ChatMessageBubble, ChatTypingIndicator, ConversationHeader, quotationSelectedVehicles, quotationVehicleChoice, quotationDeliveryFee, quotationDeliveryChanged, QuotationDestinationFields, QuotationDeliveryArrangement, QuotationDraftSummary, QuotationEditorSection, QuotationMaterialsEditor, QuotationThreadCard, QuotationVersionCard, StatusMessage, useNavigationRefresh, chatRoleLabel, conversationLabel, conversationTimeline, formatPesoCentavos, quotationDiscountPreview } from '@materyalph/web-ui'
-import { FileText, MessageSquare, Paperclip, Send, UsersRound } from 'lucide-react'
+import { Button, CatalogProductPicker, CountBadge, FormDialog, ChatMessageBubble, ChatTypingIndicator, ConversationHeader, quotationSelectedVehicles, quotationVehicleChoice, quotationDeliveryFee, quotationDeliveryChanged, QuotationDestinationFields, QuotationDeliveryArrangement, QuotationDraftSummary, QuotationEditorSection, QuotationMaterialsEditor, QuotationThreadCard, QuotationVersionCard, StatusMessage, UploadStateIcon, useNavigationRefresh, chatRoleLabel, conversationLabel, conversationTimeline, formatPesoCentavos, quotationDiscountPreview } from '@materyalph/web-ui'
+import { FileText, MessageSquare, Send, UsersRound } from 'lucide-react'
 import { chatApi, loadChatAvatar, readableChatError, watchConversation } from '../lib/messaging-api'
 import { getListing, listListings, readableCatalogError } from '../lib/catalog-api'
 import { newIdempotencyKey } from '../lib/onboarding-api'
@@ -30,6 +30,7 @@ export function ConversationThread({ selected, role, combined = false, onBuyerTh
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [attachmentState, setAttachmentState] = useState<'idle' | 'uploading' | 'uploaded'>('idle')
   useEffect(() => { onBusyChange?.(busy) }, [busy, onBusyChange])
   const [text, setText] = useState('')
   const [product, setProduct] = useState<ChatProduct | null>(null)
@@ -178,11 +179,11 @@ export function ConversationThread({ selected, role, combined = false, onBuyerTh
     body.scrollTop = body.scrollHeight
   }, [typing])
 
-  async function mutate(action: () => Promise<unknown>, refresh = true) {
-    if (busy) return
+  async function mutate(action: () => Promise<unknown>, refresh = true): Promise<boolean> {
+    if (busy) return false
     setBusy(true); setError(null)
-    try { await action(); actionKey.current = newIdempotencyKey(); if (refresh) await load() }
-    catch (e) { setError(await readableChatError(e)) }
+    try { await action(); actionKey.current = newIdempotencyKey(); if (refresh) await load(); return true }
+    catch (e) { setError(await readableChatError(e)); return false }
     finally { setBusy(false) }
   }
   async function sendMessage(retry?: ChatMessage) {
@@ -328,8 +329,8 @@ export function ConversationThread({ selected, role, combined = false, onBuyerTh
                   else setEditor(true)
                 }}>{changeRequested ? 'Revise quotation' : 'Prepare quotation'}</button></div>}
               <div className="chat-composer-controls">
-                <input ref={fileInput} type="file" hidden accept={c.purpose === 'FULFILLMENT' ? 'image/png,image/jpeg' : 'image/png,image/jpeg,application/pdf'} disabled={busy} onChange={event => { const file = event.target.files?.[0]; if (file) void mutate(() => chatApi.upload(c.id, file, newIdempotencyKey())); event.target.value = '' }} />
-                <button type="button" className="chat-icon-button" aria-label="Attach file" title="Attach file" disabled={busy} onClick={() => fileInput.current?.click()}><Paperclip size={18} aria-hidden="true" /></button>
+                <input ref={fileInput} type="file" hidden accept={c.purpose === 'FULFILLMENT' ? 'image/png,image/jpeg' : 'image/png,image/jpeg,application/pdf'} disabled={busy} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) { setAttachmentState('uploading'); void mutate(() => chatApi.upload(c.id, file, newIdempotencyKey())).then(success => setAttachmentState(success ? 'uploaded' : 'idle')) } }} />
+                <button type="button" className="chat-icon-button" aria-label={attachmentState === 'uploading' ? 'Uploading attachment' : attachmentState === 'uploaded' ? 'File uploaded' : 'Attach file'} title={attachmentState === 'uploading' ? 'Uploading attachment' : attachmentState === 'uploaded' ? 'File uploaded' : 'Attach file'} disabled={busy} onClick={() => { setAttachmentState('idle'); fileInput.current?.click() }}><UploadStateIcon state={attachmentState} size={18} /></button>
                 <div className="min-w-0 flex-1"><label className="sr-only" htmlFor={`chat-message-input-${selected}`}>Message</label><textarea id={`chat-message-input-${selected}`} rows={1} maxLength={5000} disabled={busy} value={text} onChange={event => editMessage(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (!busy && (text.trim() || product)) void sendMessage() } }} placeholder="Write a message…" /></div>
                 <Button type="submit" className="chat-icon-button" aria-label={busy ? 'Saving message' : 'Send message'} title="Send message" disabled={busy || (!text.trim() && !product)}><Send size={18} aria-hidden="true" /></Button>
               </div>

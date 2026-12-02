@@ -240,15 +240,14 @@ The combined **Business Information** UI step contains the applicable identity, 
 
 ### Business Type
 
-The Vendor selects exactly one legal Business Type:
+The Vendor Portal offers these choices in the Business Type selector:
 
 1. **Sole Proprietorship**
 2. **Partnership**
 3. **Corporation**
-4. **One Person Corporation (OPC)**
-5. **Cooperative**
+4. **Cooperative**
 
-Each value is stored as a distinct business classification. An OPC may be treated internally as a corporate subtype for applicable registration, tax, and integration rules while remaining a separate selectable value in the Vendor interface.
+Saved **One Person Corporation (OPC)** classifications appear as the current Business Type and continue through the applicable OPC verification rules. Each value is stored as a distinct business classification. An OPC may be treated internally as a corporate subtype for applicable registration, tax, and integration rules.
 
 The selected Business Type determines the applicable legal-name fields, registration authority, primary registration document, supporting identity evidence, and tax or verification requirements. Changing the Business Type after submission re-evaluates all applicable requirements. If the change affects previously submitted or approved information, the affected requirements are versioned and reopened for Admin review.
 
@@ -261,7 +260,7 @@ The selected Business Type determines the applicable legal-name fields, registra
 - Middle Name.
 - Suffix, where applicable.
 
-The interface provides **Same as Vendor Owner's full legal name**. When selected, the system pre-fills the fields from the Owner's registered or verified account information, but the Vendor must review and confirm that it matches the supporting records. Helper text explains that the Individual Registered Name is the complete legal name shown on the applicable identification and registration records.
+Vendors review the Individual Registered Name against the applicable identification and registration records and enter or correct each name field as needed.
 
 Where an organization name is required, **Company Registered Name** applies to a Partnership, Corporation, One Person Corporation (OPC), or Cooperative. It is the official legal name recorded by the applicable registration authority. The Vendor enters one Company Registered Name and must keep it consistent with the submitted registration evidence. An OPC may therefore require both the incorporator/Owner identity and the registered corporate name.
 
@@ -269,11 +268,19 @@ Where identification of an individual is applicable, the Vendor submits the requ
 
 Government-issued identification is private verification information. It is never displayed on the public Store Profile, Buyer search, public Vendor listings, to other Vendors, or to Vendor staff without the required permission.
 
-**Owner-requested upload-first Business Information — 26 November 2026.** Vendors starting Store Verification select the Business Type and upload applicable legal identity, BIR Certificate of Registration, business registration, and Mayor’s Permit evidence. Government-ID choices are National ID, Driver’s License, Passport and UMID. Historical IDs remain available for authorized review. Content-validated, malware-scanned JPG/PNG images and the first page of PDFs are read locally. The form pre-fills empty fields from identifiable evidence and opens for editable review after the required uploads and scan attempts. Vendors can retry a scan or enter details manually when the scan cannot read them. Required fields carry an asterisk. Vendors can resume saved details and submit through the existing Admin review flow.
+**Owner-requested upload-first Business Information — 26 November 2026.** Vendors starting Store Verification select the Business Type and upload applicable legal identity, BIR Certificate of Registration, business registration, and Mayor’s Permit evidence. Government-ID choices are National ID, Driver’s License, Passport and UMID. Historical IDs remain available for authorized review. Content-validated, malware-scanned JPG/PNG images and the first page of PDFs are read locally. Each government-ID and tax section initially shows its upload controls and reveals its editable details after a readable scan. The form pre-fills empty fields from identifiable evidence. Required fields carry an asterisk. Vendors can resume saved details and submit through the existing Admin review flow.
 
-ID scans suggest supported legal-name fields and the applicable ID number. BIR Form 2303 can supply a printed TIN with branch code, VAT status and COR reference. Registration documents can supply the registered name and registration date. Printed business or trade names can suggest the public Store Name. Vendors review each suggestion. OCR leaves approval to Admin, retains no raw text, and uses the existing private evidence permissions and upload controls. ID extraction provenance and suggestions remain encrypted. Entered or prefilled draft values follow the existing private draft handling.
+ID scans suggest supported legal-name fields and the applicable ID number. BIR Form 2303 can supply a printed TIN with branch code, VAT status and certificate number. Business registration evidence can supply the Registered Business Name. Vendors enter the Public Store Name manually and review each suggestion. Admin reviewers can copy the printed Mayor’s Permit number, SEC company registration number or DTI Business Name No. from the matching submitted evidence version when OCR reads it. They record any verified number separately. OCR retains no raw text and uses the existing private evidence permissions and upload controls. ID extraction provenance and document number suggestions remain encrypted. Entered or prefilled draft values follow the existing private draft handling.
+
+**Owner refinement — 30 November 2026.** Government ID OCR reads **ID Front** after every required side has uploaded and passed file-safety checks. Two-sided IDs require **ID Back**. Passports require the data page only. Changing the ID type or removing either side resets that draft ID group, its uploads, and its extracted details. Removing the BIR Certificate of Registration resets draft Tax Information. Changing Business Type resets the Business Identity, Authorized Representative, Registered Legal Identity, Tax Information, and Business and Compliance Evidence sections of the editable draft. Submitted document and review history is retained. Reloading the draft resumes eligible current attachments and restores current private values only to the authorized editor.
+
+**Readable evidence before submission.** Local OCR retries use alternate segmentation, enhancement, and orientation under the existing deadline. Verification PDFs are checked on the rendered first page. The ID number, surname, and first name must be readable. Middle names are included when legible and present. Check passport MRZ data when a valid check digit is available, and use the front-side PCN for PhilSys. BIR evidence requires the combined TIN. Extract VAT classification when printed, and require an explicitly printed VAT status to be readable. If the layout omits VAT classification, retain the Vendor's required VAT selection for Admin review and show a match indicator only for fields actually read from the document. Omit uncertain optional trade names or certificate references from suggestions. Business registration requires the registered name and registration number, and permit evidence requires its permit number. The editable fields indicate agreement with the scan and update when edited. The server matches the declared values to the encrypted scan of the exact current evidence before submission and links the scan to that submitted version. Admin approval remains a separate decision. Authorized Admin evidence views show the scan separately from the declaration and mask identity and tax numbers.
+
+**Owner refinement — 1 December 2026.** When required details are unreadable, Government ID, BIR Certificate of Registration, business registration and Mayor’s Permit evidence each prompt the Vendor to upload another file. Hide the failed draft preview and its editable scan details. Submission requires a readable scan of the current evidence. When scanning is temporarily unavailable, the Vendor can retry the saved file.
 
 **Authorized Representative and Authority to Act.** The Vendor Owner is a MateryalPH account role; an Authorized Representative acts for the legal entity; an Authorized Signatory may execute particular agreements. One person may hold all three, but account access alone establishes neither legal authority nor signatory capacity.
+
+Selecting Sole Proprietorship hides the Authorized Representative / Authorized Signatory section, its identity and authority uploads, and the representative selection checkbox. Store Verification uses the proprietor relationship for requirement previews and saved drafts, including when an earlier draft contains representative details.
 
 For Partnership, Corporation, OPC and Cooperative, identify the person acting for the organization. Record full legal name, position/title, professional or personal email, mobile/telephone, relationship to the business, applicable government identification, authority scope and supporting evidence. The name and organization must match the authority record. A business contact or staff role does not automatically confer this authority.
 
@@ -289,7 +296,7 @@ Admin reviews representative name, organization, capacity, authority scope, docu
 
 Public Store Name and Legal Business Name remain separate data fields. The Store Name never replaces the Individual Registered Name or Company Registered Name.
 
-**Date of Establishment** records when the business was established or officially registered. The date must be valid, not in the future, and consistent with applicable registration evidence where Admin review requires comparison. The Vendor-entered value remains subject to Admin verification when treated as a verified business fact.
+Existing Date of Establishment values remain available for Admin review. Vendors can complete and submit Store Verification without entering this date.
 
 **Store Email** is the primary address for store communication, business notifications, marketplace notices, and Vendor administration. A verified Google email may be pre-filled and does not require duplicate ownership verification. Use one read-only Store Email field showing the current value and its Verified state, with a **Change** action. Selecting Change makes that same field editable and displays **Send Code** beside it; do not introduce a second ‘Email to verify’ field. A replacement email is format-validated, receives a short-lived OTP, and becomes active only after successful OTP verification. If verification fails or expires, the existing verified Store Email remains unchanged.
 
@@ -312,9 +319,9 @@ Exactly one contact is designated **Primary Business Contact** at a time. Changi
 
 ### Registered Business Address
 
-The Vendor provides the registered or principal operating address through either **Manual Address Entry** or **Interactive Map Selection**. Structured fields include street, building, unit, or establishment; barangay; city or municipality; province or applicable independent-city classification; and postal code.
+The Vendor provides the registered or principal operating address through **Find location** and **Review address**. Structured fields include street, building, unit, or establishment; barangay; city or municipality; province or applicable independent-city classification; and postal code.
 
-**Owner decision — 2026-10-19: address entry.** The interface offers **Use Google Maps** and **Enter address manually**. A selected/dragged pin fills editable address details; missing details can be typed. Remove the cascading PSGC selectors and all requirements for the Vendor to choose geographic codes. The backend matches the best available geographic references without blocking entry when references are unresolved or the directory is unavailable. Manual entry stores no fabricated coordinates. Map coordinates remain server-resolved, organization-bound and validated before saving. Existing immutable address versions, authorization and review rules continue.
+**Owner update — 2026-11-27: address entry.** Find location combines the Google Maps suggestions dropdown with map placement and pin confirmation. Search for a Philippine business, address or nearby landmark, or place a pin directly on the map. Review address displays the selected pin in a read-only map above the structured fields. Vendors can correct details and fill in fields that Google omits. If lookup fails, the Vendor can retry, search again, move the pin or save draft progress and return. Existing registered addresses remain on file until the Vendor submits a change. No Vendor-facing geographic codes are required. The backend matches available geographic references and validates the organization-bound map resolution before saving. Existing immutable address versions, authorization and review rules continue.
 
 The approved Google Maps integration may resolve a map pin into structured address information. The interface displays, where available, street/building, barangay, city or municipality, province or administrative area, and postal code. Latitude and longitude are hidden from the Vendor onboarding form, but are validated and stored separately by the backend. The Vendor confirms the map pin and resolved structured address rather than editing raw coordinate fields. The Vendor reviews the resolved address before saving and must complete missing fields when geocoding cannot confidently provide them.
 

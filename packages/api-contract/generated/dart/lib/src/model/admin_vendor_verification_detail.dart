@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:materyalph_api_client/src/model/activation_restrictions.dart';
+import 'package:materyalph_api_client/src/model/admin_vendor_verification_detail_documents_inner.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:materyalph_api_client/src/model/vendor_workstreams.dart';
 import 'package:built_value/json_object.dart';
@@ -15,11 +16,15 @@ part 'admin_vendor_verification_detail.g.dart';
 /// Documents the Phase 16 keys of the free-form Phase 3E case payload (AdminVendorVerificationDetailEnvelope.data): separate workstream states and source-revision activation restrictions.
 ///
 /// Properties:
+/// * [documents]
 /// * [workstreams]
 /// * [activationRestrictions]
 /// * [readiness]
 @BuiltValue()
 abstract class AdminVendorVerificationDetail implements Built<AdminVendorVerificationDetail, AdminVendorVerificationDetailBuilder> {
+  @BuiltValueField(wireName: r'documents')
+  BuiltList<AdminVendorVerificationDetailDocumentsInner>? get documents;
+
   @BuiltValueField(wireName: r'workstreams')
   VendorWorkstreams? get workstreams;
 
@@ -52,6 +57,13 @@ class _$AdminVendorVerificationDetailSerializer implements PrimitiveSerializer<A
     AdminVendorVerificationDetail object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    if (object.documents != null) {
+      yield r'documents';
+      yield serializers.serialize(
+        object.documents,
+        specifiedType: const FullType(BuiltList, [FullType(AdminVendorVerificationDetailDocumentsInner)]),
+      );
+    }
     if (object.workstreams != null) {
       yield r'workstreams';
       yield serializers.serialize(
@@ -96,6 +108,14 @@ class _$AdminVendorVerificationDetailSerializer implements PrimitiveSerializer<A
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'documents':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltList, [FullType(AdminVendorVerificationDetailDocumentsInner)]),
+          ) as BuiltList<AdminVendorVerificationDetailDocumentsInner>?;
+          if (valueDes == null) continue;
+          result.documents.replace(valueDes);
+          break;
         case r'workstreams':
           final valueDes = serializers.deserialize(
             value,

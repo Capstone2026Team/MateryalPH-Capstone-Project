@@ -1,10 +1,17 @@
-import { useEffect, useState } from 'react'
 import { LocationPinMap, type LocationCoordinates } from '@materyalph/web-ui'
 
 export type VendorAddressCoordinates = LocationCoordinates
+const philippines = { center: { lat: 12.3, lng: 122 }, zoom: 6 }
 
-export function VendorAddressMapSelector({ latitude, longitude, onCoordinatesChange }: { latitude?: number | undefined; longitude?: number | undefined; onCoordinatesChange?: (coordinates: VendorAddressCoordinates) => void }) {
-  const [browserKey, setBrowserKey] = useState<string | undefined>()
-  useEffect(() => { setBrowserKey(import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY?.trim()) }, [])
-  return <div className="grid gap-3"><p className="text-sm font-semibold">Map</p><LocationPinMap browserKey={browserKey} latitude={latitude} longitude={longitude} {...(onCoordinatesChange ? { onCoordinatesChange } : {})} label="Interactive business address map" unavailableMessage={onCoordinatesChange ? 'Interactive map is unavailable. Choose Enter address manually or retry the map.' : 'Interactive map is unavailable. Your registered address remains available. Retry to load the map.'} instructions={onCoordinatesChange ? 'Click the map or drag the pin to your business. The address details below will fill automatically.' : 'The pin marks your registered store location. Pan or zoom to explore the map.'} /></div>
+export function VendorAddressMapSelector({ latitude, longitude, onCoordinatesChange, preview = false }: { latitude?: number | undefined; longitude?: number | undefined; onCoordinatesChange?: (coordinates: VendorAddressCoordinates) => void; preview?: boolean }) {
+  return <LocationPinMap
+    browserKey={import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY?.trim()}
+    latitude={latitude}
+    longitude={longitude}
+    {...(onCoordinatesChange ? { onCoordinatesChange, emptyViewport: philippines } : {})}
+    {...(preview ? { className: 'h-72 sm:h-96 lg:h-[28rem]' } : onCoordinatesChange ? { className: 'h-80 sm:h-[26rem] lg:h-[30rem]' } : {})}
+    label={preview ? 'Business address map preview' : 'Interactive business address map'}
+    unavailableMessage={onCoordinatesChange ? 'The interactive map is unavailable. You can still search for your business and select a suggestion.' : 'Interactive map is unavailable. You can still review the address details below.'}
+    instructions={onCoordinatesChange ? 'Zoom in and click the building or drag the pin to your business.' : preview ? 'The pin marks the location selected for this address.' : 'The pin marks your registered store location. Pan or zoom to explore the map.'}
+  />
 }

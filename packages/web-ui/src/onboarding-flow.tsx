@@ -16,10 +16,10 @@ const DONE = ['APPROVED', 'COMPLETED', 'NOT_APPLICABLE']
  * list beside the content from 1024px, with an optional panel (for example a publication
  * gate) under the list; below 1024px the panel follows the content.
  */
-export function OnboardingFlow({ steps, current, onStep, section, children, actions, busy = false, autosave = false, layout = 'tabs', railTitle, aside, nextLabel }: {
+export function OnboardingFlow({ steps, current, onStep, section, children, actions, busy = false, autosave = false, saveHint, layout = 'tabs', railTitle, aside, nextLabel }: {
   steps: OnboardingStep[]; current: number; onStep: (step: number) => void
   section: StepSection; children: ReactNode; actions: ReactNode; busy?: boolean; autosave?: boolean
-  layout?: 'tabs' | 'rail'; railTitle?: ReactNode; aside?: ReactNode; nextLabel?: (next: OnboardingStep) => string
+  saveHint?: string | undefined; layout?: 'tabs' | 'rail'; railTitle?: ReactNode; aside?: ReactNode; nextLabel?: (next: OnboardingStep) => string
 }) {
   const progress = checklistProgress(section)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -36,11 +36,12 @@ export function OnboardingFlow({ steps, current, onStep, section, children, acti
     return requirements.length > 0 && requirements.every(item => DONE.includes(checklistCompletionStatus(item)))
   }
   const next = steps[current + 1]
+  const draftHint = saveHint ?? (autosave ? `Progress saves automatically and before you change steps or leave this page.${section.key === 'STORE_VERIFICATION' ? ' Only Submit for Admin Review sends your documents to Admin.' : ''}` : 'Switching steps keeps your edits on this page. Save a draft to keep them for later.')
   const content = <section className={`min-w-0 mp-card mp-card-padded ${rail ? 'lg:col-start-2 lg:row-span-2 lg:row-start-1' : ''}`} aria-labelledby="onboarding-section-title">
     <h2 ref={heading} tabIndex={-1} id="onboarding-section-title" className={`${rail && steps[current]?.description ? 'mb-1' : 'mb-6'} text-2xl font-semibold tracking-tight`}>{steps[current]?.label}</h2>
     {rail && steps[current]?.description && <p className="mb-6 text-sm text-text-secondary">{steps[current]?.description}</p>}
     <div className="min-w-0">{children}</div>
-    <p className="mt-6 text-xs leading-5 text-text-secondary">{autosave ? `Progress saves automatically and before you change steps or leave this page.${section.key === 'STORE_VERIFICATION' ? ' Only Submit for Admin Review sends your documents to Admin.' : ''}` : 'Switching steps keeps your edits on this page. Save a draft to keep them for later.'}</p>
+    {draftHint && <p className="mt-6 text-xs leading-5 text-text-secondary" aria-live={saveHint === undefined ? undefined : 'polite'}>{draftHint}</p>}
     <div className="mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 border-t border-border-default pt-5">
       {current > 0 && <BackNavigation><button type="button" disabled={busy} onClick={() => onStep(current - 1)}>Back</button></BackNavigation>}
       {actions}

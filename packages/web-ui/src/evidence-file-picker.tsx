@@ -1,14 +1,14 @@
 import { useId, useRef, useState } from 'react'
-import { Upload } from 'lucide-react'
 import { Button } from './button'
 import { FileSelectionReview } from './file-selection-review'
 import { StatusMessage } from './status-message'
+import { UploadStateIcon } from './upload-state'
 
 const accepted = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
 
 /** Select and review locally; the parent form owns the authorized upload. */
-export function EvidenceFilePicker({ label, file, onChange, disabled = false }: {
-  label: string; file: File | null; onChange: (file: File | null) => void; disabled?: boolean
+export function EvidenceFilePicker({ label, file, onChange, disabled = false, uploading = false, uploaded = false }: {
+  label: string; file: File | null; onChange: (file: File | null) => void; disabled?: boolean; uploading?: boolean; uploaded?: boolean
 }) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
@@ -24,7 +24,7 @@ export function EvidenceFilePicker({ label, file, onChange, disabled = false }: 
       }
       setError(''); onChange(selected)
     }} />
-    <Button variant="secondary" disabled={disabled} onClick={() => input.current?.click()}><Upload size={16} aria-hidden="true" />{file ? 'Replace file' : 'Choose file'}</Button>
+    <Button variant="secondary" disabled={disabled} onClick={() => input.current?.click()}><UploadStateIcon state={uploading ? 'uploading' : uploaded && file ? 'uploaded' : 'idle'} />{uploading ? 'Uploading…' : uploaded && file ? 'Uploaded · Replace file' : file ? 'Replace file' : 'Choose file'}</Button>
     <p className="text-xs text-text-secondary">JPG, PNG, WebP or PDF up to 10 MB. Stored privately after submission.</p>
     {error && <StatusMessage tone="error">{error}</StatusMessage>}
     <FileSelectionReview files={file ? [file] : []} disabled={disabled} onRemove={() => { setError(''); onChange(null) }} />

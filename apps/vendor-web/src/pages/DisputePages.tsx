@@ -2,10 +2,10 @@ import { BackNavigation, shouldRotateIdempotencyKey } from '@materyalph/web-ui'
 import { useNavigationRefresh } from '@materyalph/web-ui'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { FileDown, Gavel, Handshake, Info, Paperclip, RefreshCw, Scale, Send, ShieldAlert, Upload } from 'lucide-react'
+import { FileDown, Gavel, Handshake, Info, Paperclip, RefreshCw, Scale, Send, ShieldAlert } from 'lucide-react'
 import {
   ActiveFilters, Button, DateFilter, dateFilterPreset, ConfirmDialog, DisputeDeadlines, DisputeStatusBadge, DisputeTimeline, FileSelectionReview, FormDialog, FilterTabs, Toolbar, InfoNote, EmptyState, PageHeader as SharedPageHeader, OriginalPaymentMethodNotice, Pagination, RefundTimeline, ResponsiveRecordList, StatusBadge, StatusMessage,
-  DisputeComplaintDetails, disputeIssueLabel, disputeRemedyLabel, disputeRoleLabel, formatManilaDateTime, formatPesoCentavos, type RecordColumn,
+  DisputeComplaintDetails, disputeIssueLabel, disputeRemedyLabel, disputeRoleLabel, formatManilaDateTime, formatPesoCentavos, UploadStateIcon, type RecordColumn,
 } from '@materyalph/web-ui'
 import {
   addEvidence, answerClarification, answerProposal, appeal, disputeApiBasePath, downloadExport, escalate, fileDispute, getDispute, getEligibility, listDisputes, listExports, propose,
@@ -243,26 +243,41 @@ function useSubmission() {
   const key = useRef(newIdempotencyKey())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  async function run(task: (idempotencyKey: string) => Promise<void>) {
-    setBusy(true); setError(null)
-    try { await task(key.current); key.current = newIdempotencyKey() } catch (cause) { if (shouldRotateIdempotencyKey(cause)) key.current = newIdempotencyKey(); setError(await readableOrderError(cause)) } finally { setBusy(false) }
+  const [completed, setCompleted] = useState(false)
+  const validationFailed = useRef(false)
+  function updateError(message: string | null) {
+    if (message) validationFailed.current = true
+    setError(message)
   }
-  return { busy, error, setError, run }
+  async function run(task: (idempotencyKey: string) => Promise<void>) {
+    setBusy(true); setError(null); setCompleted(false); validationFailed.current = false
+    try { await task(key.current); if (!validationFailed.current) { key.current = newIdempotencyKey(); setCompleted(true) } } catch (cause) { if (shouldRotateIdempotencyKey(cause)) key.current = newIdempotencyKey(); setError(await readableOrderError(cause)) } finally { setBusy(false) }
+  }
+  return { busy, error, setError: updateError, run, completed }
 }
 
-function FilePicker({ id, label, files, onChange, max = 5, disabled = false }: { id: string; label: string; files: File[]; onChange: (files: File[]) => void; max?: number; disabled?: boolean }) {
+function FilePicker({ id, label, files, onChange, max = 5, disabled = false, uploading = false, uploaded = false }: { id: string; label: string; files: File[]; onChange: (files: File[]) => void; max?: number; disabled?: boolean; uploading?: boolean; uploaded?: boolean }) {
   const input = useRef<HTMLInputElement>(null)
+  const selectionSignature = files.map(file => `${file.name}:${file.size}:${file.lastModified}`).join('|')
+  const [uploadedSignature, setUploadedSignature] = useState<string | null>(null)
+  const wasUploaded = useRef(false)
+  useEffect(() => {
+    if (uploaded && !wasUploaded.current) setUploadedSignature(selectionSignature)
+    else if (!uploaded) setUploadedSignature(null)
+    wasUploaded.current = uploaded
+  }, [uploaded, selectionSignature])
+  const hasUploadedSelection = uploaded && uploadedSignature === selectionSignature
   return <div className="grid min-w-0 gap-3">
     <label htmlFor={id} className="text-sm font-semibold">{label}</label>
     <label className={`relative inline-flex min-h-11 w-fit items-center justify-center gap-2 rounded-control border border-border-default px-4 text-sm font-semibold focus-within:ring-2 focus-within:ring-focus-ring focus-within:ring-offset-2 ${disabled ? 'opacity-50' : 'cursor-pointer hover:bg-surface-canvas'}`}>
-      <Upload size={16} aria-hidden="true" />{files.length ? 'Change files' : 'Choose files'}
+      <UploadStateIcon state={uploading ? 'uploading' : hasUploadedSelection ? 'uploaded' : 'idle'} />{uploading ? 'Uploading…' : hasUploadedSelection ? `Uploaded · ${files.length ? 'change files' : 'choose files'}` : files.length ? 'Change files' : 'Choose files'}
       <input ref={input} id={id} type="file" multiple={max > 1} accept="image/png,image/jpeg,application/pdf" disabled={disabled} aria-describedby={`${id}-hint`} className="sr-only" onChange={event => {
         const chosen = Array.from(event.target.files ?? [])
         if (chosen.length) onChange(chosen.slice(0, max))
       }} />
     </label>
     <p id={`${id}-hint`} className="text-xs text-text-secondary">JPG, PNG or PDF, up to {max} file{max === 1 ? '' : 's'}. Files are scanned and stored privately.</p>
-    <FileSelectionReview files={files} disabled={disabled} onRemove={index => {
+    <FileSelectionReview files={files} disabled={disabled} uploadState={_file => uploading ? 'uploading' : hasUploadedSelection ? 'uploaded' : undefined} onRemove={index => {
       if (input.current) input.current.value = ''
       onChange(files.filter((_, position) => position !== index))
     }} />
@@ -275,7 +290,7 @@ function RespondForm({ detail, onChanged }: { detail: DisputeDetail; onChanged: 
   const [body, setBody] = useState('')
   const [amount, setAmount] = useState('')
   const [files, setFiles] = useState<File[]>([])
-  const { busy, error, setError, run } = useSubmission()
+  const { busy, error, setError, run, completed } = useSubmission()
   const refundAccept = position === 'ACCEPT_REQUEST' && ['FULL_REFUND', 'PARTIAL_REFUND', 'RETURN_AND_REFUND'].includes(detail.requestedRemedy)
   return <ActionCard title="Respond to the Buyer" icon={<Send size={16} aria-hidden="true" />}>
     <p className="text-sm text-text-secondary">A response opens 72 hours for both parties to agree. A rejection needs evidence.</p>
@@ -291,9 +306,9 @@ function RespondForm({ detail, onChanged }: { detail: DisputeDetail; onChanged: 
       {refundAccept && !canRefund && <p className="text-sm text-status-warning-text">Accepting a refund is a voluntary financial refund that only the Owner can agree to. Offer a replacement or ask the Owner.</p>}
       {position === 'OFFER_REFUND' && <label className="grid gap-2 text-sm font-semibold">Refund amount (leave blank for a full refund)<input className={control} inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} placeholder="0.00" /></label>}
       <label className="grid gap-2 text-sm font-semibold">Explanation<textarea className={`${control} min-h-24 py-2`} maxLength={4000} value={body} onChange={event => setBody(event.target.value)} /></label>
-      <FilePicker id="respond-files" label="Evidence" files={files} onChange={setFiles} />
+      <FilePicker id="respond-files" label="Evidence" files={files} onChange={setFiles} disabled={busy} uploading={busy && files.length > 0} uploaded={completed && files.length > 0} />
       {error && <p role="alert" className="text-sm text-status-error">{error}</p>}
-      <Button type="submit" disabled={busy || (refundAccept && !canRefund)}>{busy ? 'Sending…' : 'Send response'}</Button>
+      <Button type="submit" disabled={busy || (refundAccept && !canRefund)}>{busy && files.length > 0 ? <UploadStateIcon state="uploading" /> : completed && files.length > 0 ? <UploadStateIcon state="uploaded" /> : null}{busy ? files.length > 0 ? 'Uploading evidence…' : 'Sending…' : completed && files.length > 0 ? 'Evidence uploaded' : 'Send response'}</Button>
     </form>
   </ActionCard>
 }
@@ -345,7 +360,7 @@ function ClarificationPanel({ detail, onChanged }: { detail: DisputeDetail; onCh
   const clarification = detail.clarifications.find(row => row.canAnswer)
   const [response, setResponse] = useState('')
   const [files, setFiles] = useState<File[]>([])
-  const { busy, error, setError, run } = useSubmission()
+  const { busy, error, setError, run, completed } = useSubmission()
   if (!clarification) return null
   return <ActionCard title="MateryalPH asked a question" icon={<Info size={16} aria-hidden="true" />}>
     <p className="text-sm font-semibold">{clarification.question}</p>
@@ -355,9 +370,9 @@ function ClarificationPanel({ detail, onChanged }: { detail: DisputeDetail; onCh
       onChanged(await answerClarification(detail.id, clarification.id, response.trim(), files, key), 'Answer sent to MateryalPH.')
     }) }}>
       <label className="grid gap-2 text-sm font-semibold">Your answer<textarea className={`${control} min-h-24 py-2`} maxLength={4000} value={response} onChange={event => setResponse(event.target.value)} /></label>
-      <FilePicker id="clarify-files" label="Supporting files (optional)" files={files} onChange={setFiles} />
+      <FilePicker id="clarify-files" label="Supporting files (optional)" files={files} onChange={setFiles} disabled={busy} uploading={busy && files.length > 0} uploaded={completed && files.length > 0} />
       {error && <p role="alert" className="text-sm text-status-error">{error}</p>}
-      <Button type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send answer'}</Button>
+      <Button type="submit" disabled={busy}>{busy && files.length > 0 ? <UploadStateIcon state="uploading" /> : completed && files.length > 0 ? <UploadStateIcon state="uploaded" /> : null}{busy ? files.length > 0 ? 'Uploading files…' : 'Sending…' : completed && files.length > 0 ? 'Files uploaded' : 'Send answer'}</Button>
     </form>
   </ActionCard>
 }
@@ -366,7 +381,7 @@ function ReplacementPanel({ detail, onChanged }: { detail: DisputeDetail; onChan
   const remedy = detail.remedies.find(row => row.canRecord)
   const [note, setNote] = useState('')
   const [files, setFiles] = useState<File[]>([])
-  const { busy, error, setError, run } = useSubmission()
+  const { busy, error, setError, run, completed } = useSubmission()
   if (!remedy) return null
   return <ActionCard title="Record the replacement" icon={<Paperclip size={16} aria-hidden="true" />}>
     <p className="text-sm text-text-secondary">After you provide the replacement, record it here. The Buyer confirms receipt before the case resolves.</p>
@@ -375,9 +390,9 @@ function ReplacementPanel({ detail, onChanged }: { detail: DisputeDetail; onChan
       onChanged(await recordReplacement(detail.id, remedy.id, note.trim(), files[0] ?? null, key), 'Replacement recorded. The Buyer has been asked to confirm it.')
     }) }}>
       <label className="grid gap-2 text-sm font-semibold">What was replaced<textarea className={`${control} min-h-20 py-2`} maxLength={500} value={note} onChange={event => setNote(event.target.value)} /></label>
-      <FilePicker id="replacement-file" label="Proof (optional)" files={files} onChange={setFiles} max={1} />
+      <FilePicker id="replacement-file" label="Proof (optional)" files={files} onChange={setFiles} max={1} disabled={busy} uploading={busy && files.length > 0} uploaded={completed && files.length > 0} />
       {error && <p role="alert" className="text-sm text-status-error">{error}</p>}
-      <Button type="submit" disabled={busy}>{busy ? 'Recording…' : 'Record replacement'}</Button>
+      <Button type="submit" disabled={busy}>{busy && files.length > 0 ? <UploadStateIcon state="uploading" /> : completed && files.length > 0 ? <UploadStateIcon state="uploaded" /> : null}{busy ? files.length > 0 ? 'Uploading proof…' : 'Recording…' : completed && files.length > 0 ? 'Proof uploaded' : 'Record replacement'}</Button>
     </form>
   </ActionCard>
 }
@@ -387,7 +402,7 @@ function AppealForm({ detail, onChanged }: { detail: DisputeDetail; onChanged: C
   const [statement, setStatement] = useState('')
   const [files, setFiles] = useState<File[]>([])
   const [confirm, setConfirm] = useState(false)
-  const { busy, error, setError, run } = useSubmission()
+  const { busy, error, setError, run, completed } = useSubmission()
   const appealDue = detail.deadlines.find(deadline => deadline.kind === 'APPEAL')
   return <ActionCard title="Appeal the decision" icon={<Scale size={16} aria-hidden="true" />}>
     <p className="text-sm text-text-secondary">One appeal per case{appealDue ? `, until ${appealDue.label}` : ''}, with new relevant evidence or a material process error. The original decision stays on record.</p>
@@ -397,7 +412,7 @@ function AppealForm({ detail, onChanged }: { detail: DisputeDetail; onChanged: C
       setError(null); setConfirm(true) }}>
       <label className="grid gap-2 text-sm font-semibold">Grounds<select className={control} value={grounds} onChange={event => setGrounds(event.target.value)}><option value="NEW_EVIDENCE">New relevant evidence</option><option value="MATERIAL_PROCESS_ERROR">Material process error</option></select></label>
       <label className="grid gap-2 text-sm font-semibold">Statement<textarea className={`${control} min-h-24 py-2`} maxLength={4000} value={statement} onChange={event => setStatement(event.target.value)} /></label>
-      <FilePicker id="appeal-files" label={grounds === 'NEW_EVIDENCE' ? 'New evidence (required)' : 'Supporting files (optional)'} files={files} onChange={setFiles} />
+      <FilePicker id="appeal-files" label={grounds === 'NEW_EVIDENCE' ? 'New evidence (required)' : 'Supporting files (optional)'} files={files} onChange={setFiles} disabled={busy} uploading={busy && files.length > 0} uploaded={completed && files.length > 0} />
       {error && <p role="alert" className="text-sm text-status-error">{error}</p>}
       <Button type="submit" variant="secondary">File appeal</Button>
     </form>
@@ -411,16 +426,16 @@ function AppealForm({ detail, onChanged }: { detail: DisputeDetail; onChanged: C
 function EvidenceForm({ caseId, fulfillment, onChanged }: { caseId: string; fulfillment: boolean; onChanged: Changed }) {
   const [files, setFiles] = useState<File[]>([])
   const [description, setDescription] = useState('')
-  const { busy, error, setError, run } = useSubmission()
+  const { busy, error, setError, run, completed } = useSubmission()
   return <ActionCard title={fulfillment ? 'Add fulfillment evidence' : 'Add evidence'} icon={<Paperclip size={16} aria-hidden="true" />}>
     <form className="grid gap-3" noValidate onSubmit={event => { event.preventDefault(); void run(async key => {
       if (files.length === 0) { setError('Choose at least one file.'); return }
       onChanged(await addEvidence(caseId, files, description.trim() || undefined, key), 'Evidence added to the case.'); setFiles([]); setDescription('')
     }) }}>
-      <FilePicker id="evidence-files" label="Files" files={files} onChange={setFiles} />
+      <FilePicker id="evidence-files" label="Files" files={files} onChange={setFiles} disabled={busy} uploading={busy && files.length > 0} uploaded={completed} />
       <label className="grid gap-2 text-sm font-semibold">Description (optional)<input className={control} maxLength={500} value={description} onChange={event => setDescription(event.target.value)} /></label>
       {error && <p role="alert" className="text-sm text-status-error">{error}</p>}
-      <Button type="submit" variant="secondary" disabled={busy}>{busy ? 'Uploading…' : 'Add to case'}</Button>
+      <Button type="submit" variant="secondary" disabled={busy}>{busy ? <UploadStateIcon state="uploading" /> : completed ? <UploadStateIcon state="uploaded" /> : null}{busy ? 'Uploading…' : completed ? 'Evidence uploaded' : 'Add to case'}</Button>
       <p className="text-xs text-text-secondary">Evidence is labelled with your name, role and the time. It cannot be edited or removed later.</p>
     </form>
   </ActionCard>
@@ -482,7 +497,7 @@ function FileDisputeWorkspace({ orderId, modal = false, onBusyChange }: { orderI
   const [lines, setLines] = useState<string[]>([])
   const [files, setFiles] = useState<File[]>([])
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const { busy, error, run } = useSubmission()
+   const { busy, error, run, completed } = useSubmission()
   useEffect(() => { onBusyChange?.(busy) }, [busy, onBusyChange])
   useEffect(() => {
     let active = true
@@ -514,11 +529,11 @@ function FileDisputeWorkspace({ orderId, modal = false, onBusyChange }: { orderI
           <span>{line.displayName}{line.variantLabel ? ` · ${line.variantLabel}` : ''}</span></label>)}</fieldset>}
         <label className="grid gap-2 text-sm font-semibold">What happened<textarea className={`${control} min-h-28 py-2`} maxLength={4000} value={description} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? 'description-error' : undefined} onChange={event => setDescription(event.target.value)} /></label>
         {errors.description && <p id="description-error" role="alert" className="text-sm text-status-error">{errors.description}</p>}
-        <FilePicker id="file-case-files" label="Evidence" files={files} onChange={setFiles} disabled={busy} />
+        <FilePicker id="file-case-files" label="Evidence" files={files} onChange={setFiles} disabled={busy} uploading={busy && files.length > 0} uploaded={completed && files.length > 0} />
         <OriginalPaymentMethodNotice label={eligibility.originalPaymentMethod.label} notice={eligibility.refundDestinationNotice} />
         <p className="flex items-start gap-2 text-sm text-text-secondary"><Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />Filing creates a Case ID only. It never creates or changes a refund.</p>
         {error && <StatusMessage tone="error">{error}</StatusMessage>}
-        <div className="flex flex-wrap gap-3"><Button type="submit" disabled={busy}>{busy ? 'Filing…' : 'File case'}</Button><StatusBadge label="Buyer response window: 48 hours" tone="neutral" /></div>
+        <div className="flex flex-wrap gap-3"><Button type="submit" disabled={busy}>{busy && files.length > 0 ? <UploadStateIcon state="uploading" /> : completed && files.length > 0 ? <UploadStateIcon state="uploaded" /> : null}{busy ? files.length > 0 ? 'Uploading evidence…' : 'Filing…' : completed && files.length > 0 ? 'Evidence uploaded' : 'File case'}</Button><StatusBadge label="Buyer response window: 48 hours" tone="neutral" /></div>
       </form>}
   </div>
 }

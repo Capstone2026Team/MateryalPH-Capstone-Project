@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Domain\Finance\AdminCommissionBillingReport;
 use App\Domain\Finance\FinanceOperationsService;
 use App\Domain\Finance\PlatformXenditWallet;
 use App\Http\ApiResponse;
@@ -27,5 +28,12 @@ final class AdminFinanceOperationsController extends Controller
         $input = $request->validate(PortalDateRange::rules($request));
 
         return ApiResponse::success($finance->kpis($request, $input['from'] ?? null, $input['to'] ?? null));
+    }
+
+    public function commissionBillingReport(Request $request, AdminCommissionBillingReport $report): JsonResponse
+    {
+        $input = $request->validate(['year' => ['required', 'integer', 'between:2000,9999']]);
+
+        return ApiResponse::success($report->forYear($request, (int) $input['year']))->header('Cache-Control', 'private, no-store');
     }
 }

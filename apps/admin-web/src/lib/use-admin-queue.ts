@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom'
-import { dateRangeFromParams, useNavigationRefresh } from '@materyalph/web-ui'
+import { dateRangeFromParams, useNavigationRefresh, type DateFilterRange } from '@materyalph/web-ui'
 import { readableVerificationError } from './vendor-verification-api'
 import { useAnalyticsResource } from './use-analytics-resource'
 
@@ -10,11 +10,11 @@ export function useAdminQueue<T>(key: string, load: () => Promise<T>, explainErr
   return resource
 }
 
-export function useQueueParams() {
+export function useQueueParams(defaultRange?: DateFilterRange) {
   const [params, setParams] = useSearchParams()
   const requestedPage = Number(params.get('page'))
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
-  const range = dateRangeFromParams(params)
+  const range = dateRangeFromParams(params, defaultRange)
   const change = (patch: Record<string, string>, resetPage = true) => setParams(current => {
     const next = new URLSearchParams(current)
     if (resetPage) next.delete('page')

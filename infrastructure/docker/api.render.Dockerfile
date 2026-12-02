@@ -9,6 +9,7 @@ RUN apk upgrade --no-cache \
         clamav \
         clamav-libunrar \
         ffmpeg \
+        font-liberation \
         libpng-dev \
         libjpeg-turbo-dev \
         libwebp-dev \
@@ -21,6 +22,7 @@ RUN apk upgrade --no-cache \
         supervisor \
         tesseract-ocr \
         tesseract-ocr-data-eng \
+        tesseract-ocr-data-osd \
         poppler-utils \
         tini \
     && docker-php-ext-configure gd --with-jpeg --with-webp \

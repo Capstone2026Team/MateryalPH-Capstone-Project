@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import * as finance from '../lib/finance-api'
 import { CommissionManagementWorkspace } from './CommissionManagementWorkspace'
-import { marketplacePaymentsFixture } from '../test/marketplace-payments-fixture'
+import { commissionBillingFixture } from '../test/commission-billing-fixture'
 
-vi.mock('../lib/finance-api', async original => ({ ...await original<typeof import('../lib/finance-api')>(), listCommissionPolicies: vi.fn(), financeKpis: vi.fn(), listStatements: vi.fn(), listCommissionTransactions: vi.fn(), getCommissionStatement: vi.fn(), previewCommissionPolicy: vi.fn(), publishCommissionPolicy: vi.fn(), resendCommissionEmail: vi.fn(), resendFailedCommissionEmails: vi.fn() }))
+vi.mock('../lib/finance-api', async original => ({ ...await original<typeof import('../lib/finance-api')>(), listCommissionPolicies: vi.fn(), commissionBillingReport: vi.fn(), listStatements: vi.fn(), listCommissionTransactions: vi.fn(), getCommissionStatement: vi.fn(), previewCommissionPolicy: vi.fn(), publishCommissionPolicy: vi.fn(), resendCommissionEmail: vi.fn(), resendFailedCommissionEmails: vi.fn() }))
 
 const current: finance.CommissionPolicy = { id: 'policy-1', version: 1, commissionBasisPoints: 200, rateLabel: '2.00%', effectiveFrom: new Date('2026-01-01T00:00:00+08:00'), termsVersion: 2, termsContent: 'Current terms', status: 'CURRENT' }
 const bill = { id: 'bill-1', vendor_name: 'Test Supply', reference: 'STMT-OCT-1', state: 'ISSUED', period_start: '2026-10-01', period_end: '2026-10-31', due_on: '2026-11-19', charges_centavos: 60000, credits_centavos: 10000, paid_centavos: 20000, outstanding_centavos: 30000, overdue: false, email: { total: 1, sent: 1, failed: 0, blocked: 0, queued: 0 } }
@@ -15,8 +15,10 @@ const overdue = vi.fn()
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-30T16:05:00Z'))
   vi.mocked(finance.listCommissionPolicies).mockResolvedValue({ policies: { current, latestVersion: 1, minNoticeDays: 30, canManage: true, canExport: true, eligibleVendorCount: 2, versions: [current] }, hasMore: false })
-  vi.mocked(finance.financeKpis).mockResolvedValue(marketplacePaymentsFixture())
+  vi.mocked(finance.commissionBillingReport).mockImplementation(async year => commissionBillingFixture(year))
   vi.mocked(finance.listStatements).mockResolvedValue({ items: [bill], hasMore: false, total: 1, totals: { charges_centavos: 60000, credits_centavos: 10000, after_credits_centavos: 50000, outstanding_centavos: 30000 } })
   vi.mocked(finance.listCommissionTransactions).mockResolvedValue(empty)
   vi.mocked(finance.previewCommissionPolicy).mockResolvedValue(preview)
@@ -25,6 +27,8 @@ beforeEach(() => {
   vi.mocked(finance.resendCommissionEmail).mockResolvedValue()
   vi.mocked(finance.resendFailedCommissionEmails).mockResolvedValue()
 })
+
+afterEach(() => vi.useRealTimers())
 
 function mount() { return render(<MemoryRouter><CommissionManagementWorkspace navigation={<span>Finance view</span>} overdue={false} onOverdueChange={overdue} /></MemoryRouter>) }
 
@@ -45,35 +49,40 @@ test('bills separate before credits, credits, after credits and amount due with 
 test('one reporting period drives KPIs, bills and payments and keeps the search filter', async () => {
   mount()
   await screen.findByRole('table', { name: 'Commission statements' })
+  const months = within(screen.getByRole('region', { name: 'Monthly collections' }))
+  expect(await months.findByRole('button', { name: 'November 2026' })).toHaveAttribute('aria-pressed', 'true')
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Test Supply' } })
   fireEvent.change(screen.getByRole('combobox', { name: 'Collections year' }), { target: { value: '2026' } })
   fireEvent.click(await screen.findByRole('button', { name: 'October 2026' }))
-  await waitFor(() => expect(finance.financeKpis).toHaveBeenCalledWith('2026-10-01', '2026-10-31'))
-  expect(finance.listStatements).toHaveBeenLastCalledWith(1, undefined, false, expect.objectContaining({ from: '2026-10-01', to: '2026-10-31' }), 'Test Supply', undefined)
-  expect(finance.listCommissionTransactions).toHaveBeenLastCalledWith(1, expect.objectContaining({ from: '2026-10-01', to: '2026-10-31' }), undefined, 'Test Supply', undefined)
+  expect(finance.commissionBillingReport).toHaveBeenCalledExactlyOnceWith(2026)
+  expect(finance.listStatements).toHaveBeenLastCalledWith(1, undefined, false, expect.objectContaining({ from: '2026-10-01', to: '2026-10-31' }), 'Test Supply', undefined, 'BILLING_PERIOD')
+  expect(finance.listCommissionTransactions).toHaveBeenLastCalledWith(1, expect.objectContaining({ from: '2026-10-01', to: '2026-10-31' }), undefined, 'Test Supply', undefined, 'BILLING_PERIOD')
   expect(screen.getByRole('searchbox')).toHaveValue('Test Supply')
   expect(screen.getByRole('button', { name: 'October 2026' })).toHaveAttribute('aria-pressed', 'true')
   fireEvent.click(screen.getByRole('button', { name: 'View full year' }))
-  await waitFor(() => expect(finance.listStatements).toHaveBeenLastCalledWith(1, undefined, false, expect.objectContaining({ from: '2026-01-01', to: '2026-12-31' }), 'Test Supply', undefined))
+  await waitFor(() => expect(finance.listStatements).toHaveBeenLastCalledWith(1, undefined, false, expect.objectContaining({ from: '2026-01-01', to: '2026-12-31' }), 'Test Supply', undefined, 'BILLING_PERIOD'))
   expect(screen.getByRole('button', { name: 'October 2026' })).toHaveAttribute('aria-pressed', 'false')
   fireEvent.change(screen.getByRole('combobox', { name: 'Collections year' }), { target: { value: '2024' } })
   fireEvent.click(await screen.findByRole('button', { name: 'February 2024' }))
-  await waitFor(() => expect(finance.listStatements).toHaveBeenLastCalledWith(1, undefined, false, expect.objectContaining({ from: '2024-02-01', to: '2024-02-29' }), 'Test Supply', undefined))
+  await waitFor(() => expect(finance.listStatements).toHaveBeenLastCalledWith(1, undefined, false, expect.objectContaining({ from: '2024-02-01', to: '2024-02-29' }), 'Test Supply', undefined, 'BILLING_PERIOD'))
 })
 
 test('monthly collections keep refunds separate, include zero months and keep rate beside terms without duplicate credits', async () => {
-  const fixture = marketplacePaymentsFixture()
-  fixture.trend = [{ period: new Date('2026-10-01T00:00:00Z'), collectedCentavos: 20000, refundedCentavos: 3000, earnedCentavos: 0, creditsCentavos: 0, netEarningsCentavos: 0, gmvCentavos: 0, buyerPaymentsCentavos: 0, buyerRefundsCentavos: 0 },
-    { period: new Date('2026-11-01T00:00:00Z'), collectedCentavos: 0, refundedCentavos: 5000, earnedCentavos: 0, creditsCentavos: 0, netEarningsCentavos: 0, gmvCentavos: 0, buyerPaymentsCentavos: 0, buyerRefundsCentavos: 0 }]
-  fixture.finance = fixture.finance.map(item => item.key === 'net_collected' ? { ...item, valueCentavos: 12000 } : item)
-  vi.mocked(finance.financeKpis).mockResolvedValue(fixture)
+  const fixture = commissionBillingFixture(2026)
+  Object.assign(fixture.months[9]!, { collectedCentavos: 20000, refundedCentavos: 3000 })
+  Object.assign(fixture.months[10]!, { billedCentavos: 71630, outstandingCentavos: 71630 })
+  vi.mocked(finance.commissionBillingReport).mockResolvedValue(fixture)
   mount()
   fireEvent.change(screen.getByRole('combobox', { name: 'Collections year' }), { target: { value: '2026' } })
   const months = within(await screen.findByRole('region', { name: 'Monthly collections' }))
-  expect(await months.findByText('₱120.00')).toBeVisible()
+  expect(await months.findByText('₱170.00', { selector: '.mp-xendit-monthly-total strong' })).toBeVisible()
   expect(months.getByRole('button', { name: 'October 2026' })).toHaveTextContent('₱170.00')
   expect(months.getByRole('button', { name: 'October 2026' })).toHaveTextContent('Payments₱200.00Refunds₱30.00')
-  expect(months.getByRole('button', { name: 'November 2026' })).toHaveTextContent('-₱50.00')
+  expect(months.getByRole('button', { name: 'November 2026' })).toHaveTextContent('₱0.00')
+  const summary = within(screen.getByRole('region', { name: 'Commission reporting summary' }))
+  expect(summary.getAllByText('₱716.30')).toHaveLength(2)
+  fireEvent.click(months.getByRole('button', { name: 'October 2026' }))
+  expect(summary.getByText('₱170.00')).toBeVisible()
   expect(months.getByRole('button', { name: 'January 2026' })).toHaveTextContent('₱0.00')
   expect(screen.getByRole('region', { name: 'Current rate' })).toHaveTextContent('2.00%')
   expect(screen.getByRole('region', { name: 'Commission terms' })).toHaveTextContent('Payment deadline')
@@ -84,9 +93,9 @@ test('monthly collections keep refunds separate, include zero months and keep ra
 
 test('a failed annual report stays unknown and can retry without hiding the current bills', async () => {
   let annualCalls = 0
-  vi.mocked(finance.financeKpis).mockImplementation(async (from, to) => {
-    if (from.endsWith('-01-01') && to.endsWith('-12-31') && ++annualCalls === 1) throw new Error('Annual report unavailable')
-    return { ...marketplacePaymentsFixture(), trend: [] }
+  vi.mocked(finance.commissionBillingReport).mockImplementation(async year => {
+    if (++annualCalls === 1) throw new Error('Annual report unavailable')
+    return commissionBillingFixture(year)
   })
   mount()
   const months = within(screen.getByRole('region', { name: 'Monthly collections' }))
@@ -97,6 +106,13 @@ test('a failed annual report stays unknown and can retry without hiding the curr
   fireEvent.click(retry)
   const list = await months.findByRole('list')
   expect(within(list).getAllByRole('button')).toHaveLength(12)
+})
+
+test('January opens the previous December billing period in Manila', async () => {
+  vi.setSystemTime(new Date('2026-12-31T16:05:00Z'))
+  mount()
+  expect(await screen.findByRole('button', { name: 'December 2026' })).toHaveAttribute('aria-pressed', 'true')
+  expect(finance.commissionBillingReport).toHaveBeenCalledExactlyOnceWith(2026)
 })
 
 test('the rate stepper previews authoritative impact and publishes one reviewed request', async () => {

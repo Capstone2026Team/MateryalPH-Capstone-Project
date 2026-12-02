@@ -700,12 +700,13 @@ class AdminFinanceApi {
   }
 
   /// listCommissionTransactions
-  /// finance.view. Paginated successful PLATFORM_FEE_PAYMENT captures to the platform account, excluding late captures. Dates and descending order use paid_at in Asia/Manila. Original captures remain visible after refunds; refunded_centavos and net_collected_centavos distinguish gross payments from retained collections. Gateway mode and evidence origin are retained. Optional status filters apply before pagination and exports.
+  /// finance.view. Paginated successful PLATFORM_FEE_PAYMENT captures to the platform account, excluding late captures. Dates default to paid_at in Asia/Manila. With date_basis&#x3D;BILLING_PERIOD, from and to filter the original statement&#39;s period_start and rows include period_start and period_end as YYYY-MM-DD dates. Results are ordered by paid_at descending. Original captures remain visible after refunds; refunded_centavos and net_collected_centavos distinguish gross payments from retained collections. Gateway mode and evidence origin are retained. Optional status filters apply before pagination and exports.
   ///
   /// Parameters:
   /// * [page]
   /// * [from]
   /// * [to]
+  /// * [dateBasis]
   /// * [status]
   /// * [search]
   /// * [statuses] - Comma-separated payment statuses combined with OR before pagination.
@@ -722,6 +723,7 @@ class AdminFinanceApi {
     int? page,
     Date? from,
     Date? to,
+    String? dateBasis,
     String? status,
     String? search,
     String? statuses,
@@ -761,6 +763,7 @@ class AdminFinanceApi {
       if (page != null) r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (from != null) r'from': encodeQueryParameter(_serializers, from, const FullType(Date)),
       if (to != null) r'to': encodeQueryParameter(_serializers, to, const FullType(Date)),
+      if (dateBasis != null) r'date_basis': encodeQueryParameter(_serializers, dateBasis, const FullType(String)),
       if (status != null) r'status': encodeQueryParameter(_serializers, status, const FullType(String)),
       if (search != null) r'search': encodeQueryParameter(_serializers, search, const FullType(String)),
       if (statuses != null) r'statuses': encodeQueryParameter(_serializers, statuses, const FullType(String)),
@@ -807,9 +810,10 @@ class AdminFinanceApi {
   }
 
   /// listFeeStatements
-  /// finance.view. Monthly commission statements shared with Vendor Finance. Inclusive Manila dates filter issued_on. overdue&#x3D;true returns only issued/partially paid positive balances past the due date; drafts, settled and voided statements are excluded. Approved credits reduce debt on the original statement and any paid excess becomes a separate original-payment refund payable.
+  /// finance.view. Monthly commission statements shared with Vendor Finance. Inclusive Manila dates filter issued_on by default, or period_start with date_basis&#x3D;BILLING_PERIOD. overdue&#x3D;true returns only issued/partially paid positive balances past the due date; drafts, settled and voided statements are excluded. Approved credits reduce debt on the original statement and any paid excess becomes a separate original-payment refund payable.
   ///
   /// Parameters:
+  /// * [dateBasis]
   /// * [search]
   /// * [states] - Comma-separated statement states combined with OR before pagination. Filter totals are returned in meta.totals.
   /// * [overdue] - Issued balances past their due date.
@@ -827,6 +831,7 @@ class AdminFinanceApi {
   /// Returns a [Future] containing a [Response] with a [FeeStatementListEnvelope] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<FeeStatementListEnvelope>> listFeeStatements({
+    String? dateBasis,
     String? search,
     String? states,
     bool? overdue,
@@ -867,6 +872,7 @@ class AdminFinanceApi {
     );
 
     final _queryParameters = <String, dynamic>{
+      if (dateBasis != null) r'date_basis': encodeQueryParameter(_serializers, dateBasis, const FullType(String)),
       if (search != null) r'search': encodeQueryParameter(_serializers, search, const FullType(String)),
       if (states != null) r'states': encodeQueryParameter(_serializers, states, const FullType(String)),
       if (overdue != null) r'overdue': encodeQueryParameter(_serializers, overdue, const FullType(bool)),

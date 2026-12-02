@@ -8,10 +8,13 @@ use App\Domain\Identity\MfaChallengeService;
 use App\Models\User;
 use App\Models\VendorMembership;
 use App\Models\VendorOrganization;
+use Database\Seeders\FirstPartyPassportClientSeeder;
 use Database\Seeders\SystemFoundationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
+use Laravel\Passport\ClientRepository;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 final class MfaEnforcementTest extends TestCase
@@ -82,7 +85,9 @@ final class MfaEnforcementTest extends TestCase
         self::assertFalse($service->requiredFor($staff));
     }
 
-    public function test_vendor_enrollment_and_returning_challenge_preserve_authenticated_web_sessions(): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function test_vendor_enrollment_and_returning_challenge_preserve_authenticated_web_sessions(bool $restoreClient): void
     {
         $password = 'Correct-password-123';
         [$vendor, $organization] = $this->privilegedVendor($password);
@@ -133,6 +138,22 @@ final class MfaEnforcementTest extends TestCase
             ->assertJsonPath('data.user.account_type', 'VENDOR');
 
         self::assertSame('NOT_STARTED', $organization->refresh()->onboarding_status);
+
+        if ($restoreClient) {
+            $clients = app(ClientRepository::class);
+            $previousClient = $clients->personalAccessClient('users');
+            $previousClient->forceFill(['revoked' => true])->save();
+            $clients->createPersonalAccessGrantClient('Import fixture client', 'other');
+
+            $this->seed(FirstPartyPassportClientSeeder::class);
+            $replacement = $clients->personalAccessClient('users');
+            self::assertNotSame($previousClient->getKey(), $replacement->getKey());
+            self::assertTrue($previousClient->refresh()->revoked);
+
+            $this->seed(FirstPartyPassportClientSeeder::class);
+            $this->assertDatabaseCount('oauth_clients', 3);
+            self::assertSame($replacement->getKey(), $clients->personalAccessClient('users')->getKey());
+        }
 
         $returningLogin = $this->webPost('/api/v1/auth/login', [
             'email' => $vendor->email,

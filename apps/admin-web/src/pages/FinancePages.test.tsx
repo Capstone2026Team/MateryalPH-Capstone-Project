@@ -8,12 +8,19 @@ import * as finance from '../lib/finance-api'
 import { AdminFinancePage } from './FinancePages'
 import { FinanceKpiPanel } from './FinanceOperationsPanels'
 import { marketplacePaymentsFixture } from '../test/marketplace-payments-fixture'
+import { commissionBillingFixture } from '../test/commission-billing-fixture'
 
 vi.mock('../lib/finance-api', async original => ({ ...await original<typeof import('../lib/finance-api')>(), resolveReviewItem: vi.fn(), approveFeeCredit: vi.fn(),
-  financeKpis: vi.fn(), getXenditWallet: vi.fn(), listPayments: vi.fn(), listCommissionTransactions: vi.fn(), updateStatementInvoice: vi.fn(), listStatements: vi.fn(), approveStatement: vi.fn(), draftStatements: vi.fn(), listChannelFees: vi.fn(), runReconciliation: vi.fn(), listCommissionPolicies: vi.fn(), publishCommissionPolicy: vi.fn(), previewCommissionPolicy: vi.fn(), getCommissionStatement: vi.fn(), }))
+  financeKpis: vi.fn(), commissionBillingReport: vi.fn(), getXenditWallet: vi.fn(), listPayments: vi.fn(), listCommissionTransactions: vi.fn(), updateStatementInvoice: vi.fn(), listStatements: vi.fn(), approveStatement: vi.fn(), draftStatements: vi.fn(), listChannelFees: vi.fn(), runReconciliation: vi.fn(), listCommissionPolicies: vi.fn(), publishCommissionPolicy: vi.fn(), previewCommissionPolicy: vi.fn(), getCommissionStatement: vi.fn(), }))
 vi.mock('./PhaseThreeAdminPages', async original => ({ ...await original<typeof import('./PhaseThreeAdminPages')>(), AdminShell: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }))
 
-const currentRange = () => calendarMonthRange(Number(manilaToday().slice(0, 4)), Number(manilaToday().slice(5, 7)))
+const currentRange = () => {
+  const today = manilaToday()
+  const year = Number(today.slice(0, 4))
+  const month = Number(today.slice(5, 7))
+  const previous = new Date(Date.UTC(year, month - 1, 0))
+  return calendarMonthRange(previous.getUTCFullYear(), previous.getUTCMonth() + 1)
+}
 const page = <T,>(items: T[]) => ({ items, hasMore: false, total: items.length })
 const at = (path: string, element: React.ReactNode, pattern = path) => render(<MemoryRouter initialEntries={[path]}><Routes><Route path={pattern} element={element} /><Route path="/finance" element={<AdminFinancePage />} /></Routes></MemoryRouter>)
 
@@ -23,6 +30,7 @@ beforeEach(() => {
   vi.mocked(finance.listChannelFees).mockResolvedValue([])
   vi.mocked(finance.listCommissionTransactions).mockResolvedValue(page([]))
   vi.mocked(finance.listStatements).mockResolvedValue(page([]))
+  vi.mocked(finance.commissionBillingReport).mockImplementation(async year => commissionBillingFixture(year))
   vi.mocked(finance.getCommissionStatement).mockImplementation(async () => { const result = await finance.listStatements(1); return { ...result.items[0], can_export: true, can_resend: false, emails: [], lines: { items: [], meta: {} }, payments: { items: [], meta: {} } } })
   vi.mocked(finance.listCommissionPolicies).mockResolvedValue({ policies: { current: { id: 'policy-1', version: 1, commissionBasisPoints: 200, rateLabel: '2.00%', effectiveFrom: new Date('2026-10-01T00:00:00Z'), status: 'CURRENT' }, latestVersion: 1, canManage: true, canExport: true, versions: [] }, hasMore: false })
   vi.mocked(finance.financeKpis).mockResolvedValue({ label: 'Recorded transactions', period: { from: null, to: null }, commerce: [], finance: [
@@ -140,14 +148,14 @@ test('read-only commission access shows the rate without publishing controls', a
 test('overdue debt offers collectible states and clear all resets its server query', async () => {
   vi.mocked(finance.listStatements).mockResolvedValue(page([]))
   at('/finance?view=overdue', <AdminFinancePage />, '/finance')
-  await waitFor(() => expect(finance.listStatements).toHaveBeenLastCalledWith(1, undefined, true, currentRange(), undefined, undefined))
+  await waitFor(() => expect(finance.listStatements).toHaveBeenLastCalledWith(1, undefined, true, currentRange(), undefined, undefined, 'BILLING_PERIOD'))
   expect(await screen.findByText('No overdue commission balances match these filters.')).toBeInTheDocument()
   expect(screen.getByText('Monthly bill')).toBeInTheDocument()
   expect(screen.queryByLabelText('Settled')).not.toBeInTheDocument()
   fireEvent.click(screen.getByLabelText('Partially paid'))
-  await waitFor(() => expect(finance.listStatements).toHaveBeenLastCalledWith(1, undefined, true, currentRange(), undefined, 'PARTIALLY_PAID'))
+  await waitFor(() => expect(finance.listStatements).toHaveBeenLastCalledWith(1, undefined, true, currentRange(), undefined, 'PARTIALLY_PAID', 'BILLING_PERIOD'))
   fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
-  await waitFor(() => expect(finance.listStatements).toHaveBeenLastCalledWith(1, undefined, false, currentRange(), undefined, undefined))
+  await waitFor(() => expect(finance.listStatements).toHaveBeenLastCalledWith(1, undefined, false, currentRange(), undefined, undefined, 'BILLING_PERIOD'))
   expect(screen.getByLabelText('Settled')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Draft last month' })).not.toBeInTheDocument()
 })
@@ -158,8 +166,8 @@ test.each(['tax-remittance', 'tax', 'adjustments', 'queue', 'remittances', 'with
   expect(screen.queryByRole('tab', { name: /Tax|Withholding|Issues/ })).not.toBeInTheDocument()
 })
 
-test('commission transactions retain refund amounts and reset pagination when payment dates change', async () => {
-  vi.mocked(finance.listCommissionTransactions).mockResolvedValue({ items: [{ id: 'p2', reference: 'FS-2026-10', vendor_name: 'Test Supply', purpose: 'PLATFORM_FEE_PAYMENT', account_scope: 'PLATFORM_ACCOUNT', channel_name: 'Maya', status: 'PAID', total_centavos: 2000, refunded_centavos: 500, net_collected_centavos: 1500, evidence_origin: 'XENDIT_TEST', paid_at: '2026-10-03T01:00:00Z' }], hasMore: true, total: 70 })
+test('commission transactions show the billing period and reset pagination when it changes', async () => {
+  vi.mocked(finance.listCommissionTransactions).mockResolvedValue({ items: [{ id: 'p2', reference: 'FS-2026-10', vendor_name: 'Test Supply', purpose: 'PLATFORM_FEE_PAYMENT', account_scope: 'PLATFORM_ACCOUNT', channel_name: 'Maya', status: 'PAID', total_centavos: 2000, refunded_centavos: 500, net_collected_centavos: 1500, evidence_origin: 'XENDIT_TEST', paid_at: '2026-11-03T01:00:00Z', period_start: '2026-10-01', period_end: '2026-10-31' }], hasMore: true, total: 70 })
   at('/finance?view=payments', <AdminFinancePage />, '/finance')
   expect(await screen.findByText('FS-2026-10')).toBeInTheDocument()
   expect(screen.getByRole('tab', { name: 'Commission management' })).toHaveAttribute('aria-selected', 'true')
@@ -169,11 +177,13 @@ test('commission transactions retain refund amounts and reset pagination when pa
   expect(screen.getByText('₱15.00')).toBeInTheDocument()
   expect(finance.listPayments).not.toHaveBeenCalled()
   const payments = within(screen.getByRole('region', { name: 'Commission records' }))
+  expect(payments.getByRole('columnheader', { name: 'Billing period' })).toBeInTheDocument()
+  expect(payments.getByText(/2026-10-01/)).toHaveTextContent('2026-10-31')
   fireEvent.click(payments.getByRole('button', { name: 'Next' }))
-  await waitFor(() => expect(finance.listCommissionTransactions).toHaveBeenLastCalledWith(2, currentRange(), undefined, undefined, undefined))
-  fireEvent.change(screen.getByRole('combobox', { name: 'Collections year' }), { target: { value: '2026' } })
-  fireEvent.click(await screen.findByRole('button', { name: 'October 2026' }))
-  await waitFor(() => expect(finance.listCommissionTransactions).toHaveBeenLastCalledWith(1, calendarMonthRange(2026, 10), undefined, undefined, undefined))
+  await waitFor(() => expect(finance.listCommissionTransactions).toHaveBeenLastCalledWith(2, currentRange(), undefined, undefined, undefined, 'BILLING_PERIOD'))
+  fireEvent.change(screen.getByRole('combobox', { name: 'Collections year' }), { target: { value: '2024' } })
+  fireEvent.click(await screen.findByRole('button', { name: 'October 2024' }))
+  await waitFor(() => expect(finance.listCommissionTransactions).toHaveBeenLastCalledWith(1, calendarMonthRange(2024, 10), undefined, undefined, undefined, 'BILLING_PERIOD'))
   expect(screen.getByText('Page 1 · 70 records')).toBeInTheDocument()
 })
 
@@ -225,9 +235,9 @@ test('commission payment outcome changes reset pagination and expose matching ex
   fireEvent.click(screen.getByRole('tab', { name: 'Payments' }))
   const payments = within(screen.getByRole('region', { name: 'Commission records' }))
   fireEvent.click(await payments.findByRole('button', { name: 'Next' }))
-  await waitFor(() => expect(finance.listCommissionTransactions).toHaveBeenLastCalledWith(2, currentRange(), undefined, undefined, undefined))
+  await waitFor(() => expect(finance.listCommissionTransactions).toHaveBeenLastCalledWith(2, currentRange(), undefined, undefined, undefined, 'BILLING_PERIOD'))
   fireEvent.click(payments.getByLabelText('Refunded'))
-  await waitFor(() => expect(finance.listCommissionTransactions).toHaveBeenLastCalledWith(1, currentRange(), undefined, undefined, 'PAID_REFUNDED'))
+  await waitFor(() => expect(finance.listCommissionTransactions).toHaveBeenLastCalledWith(1, currentRange(), undefined, undefined, 'PAID_REFUNDED', 'BILLING_PERIOD'))
   fireEvent.click(screen.getByText('Export'))
   expect(screen.getByRole('button', { name: 'Export PDF' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Export CSV' })).toBeInTheDocument()

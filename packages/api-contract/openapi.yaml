@@ -5121,14 +5121,34 @@ paths:
         "403": { $ref: "#/components/responses/ErrorResponse" }
         "409": { $ref: "#/components/responses/ErrorResponse" }
         "422": { $ref: "#/components/responses/ErrorResponse" }
+  /vendors/onboarding/verification/private-draft:
+    get:
+      operationId: getVendorVerificationPrivateDraft
+      tags: [ Vendor Onboarding ]
+      security: [ { accessCookie: [] } ]
+      description: Restores the organization's saved ID numbers and TIN in the editable
+        Store Verification form. Requires onboarding manage and private-document permissions.
+        Values are omitted when absent or when verification is pending review.
+        Responses are private and no-store.
+      responses:
+        '200':
+          description: Private editable draft values.
+          headers:
+            Cache-Control: { schema: { type: string, const: 'no-store, private' } }
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/VendorVerificationPrivateDraftEnvelope' } }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
   /vendors/onboarding/verification/submit:
     post:
       operationId: submitVendorVerification
       description: An unchanged successful request replays with the same
         Idempotency-Key before revalidating transient map confirmation tokens.
         Changed or expired idempotency requests return a conflict. First
-        submissions validate the current draft and atomically submit evidence
-        for manual review.
+        submissions require complete, readable OCR for current pending identity fronts,
+        BIR certificates, registration certificates and permits. Mismatched declared fields
+        are rejected with 422 and the accepted scan is linked to the submitted version.
+        Admin review remains a separate decision.
       tags: [ Vendor Onboarding ]
       security: [ { accessCookie: [], webCsrf: [] } ]
       parameters:
@@ -5353,6 +5373,44 @@ paths:
               }
           }
         "422": { $ref: "#/components/responses/ErrorResponse" }
+  /vendors/onboarding/address/autocomplete:
+    post:
+      operationId: autocompleteVendorAddress
+      description: Up to five Philippine Google Maps results for a business, address or landmark. Owner only. Results are not stored.
+      tags: [ Vendor Onboarding ]
+      security: [ { accessCookie: [], webCsrf: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/LocationAutocompleteRequest" } }
+      responses:
+        "200":
+          description: Google Maps suggestions.
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/LocationSuggestionEnvelope" } }
+        "401": { $ref: "#/components/responses/ErrorResponse" }
+        "403": { $ref: "#/components/responses/ErrorResponse" }
+        "422": { $ref: "#/components/responses/ErrorResponse" }
+        "503": { $ref: "#/components/responses/ErrorResponse" }
+  /vendors/onboarding/address/place:
+    post:
+      operationId: locateVendorAddressPlace
+      description: Shows the suggested point on the map for the owner to confirm or adjust. No address is saved.
+      tags: [ Vendor Onboarding ]
+      security: [ { accessCookie: [], webCsrf: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/VendorAddressPlaceRequest" } }
+      responses:
+        "200":
+          description: Coordinates for the interactive map.
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/VendorAddressPlaceEnvelope" } }
+        "401": { $ref: "#/components/responses/ErrorResponse" }
+        "403": { $ref: "#/components/responses/ErrorResponse" }
+        "422": { $ref: "#/components/responses/ErrorResponse" }
+        "503": { $ref: "#/components/responses/ErrorResponse" }
   /vendors/onboarding/address/pin:
     post:
       operationId: resolveVendorAddressPin
@@ -5368,8 +5426,7 @@ paths:
         "200":
           {
             description: Reverse-geocoded Philippine map pin with uniquely matched PSGC
-              codes and a short-lived organization-bound pin token. Unmatched
-              fields require a PSGC selection.,
+              codes when available and a short-lived organization-bound pin token.,
             content:
               {
                 application/json: { schema: { $ref: "#/components/schemas/GenericDataEnvelope" } }
@@ -5378,6 +5435,7 @@ paths:
         "401": { $ref: "#/components/responses/ErrorResponse" }
         "403": { $ref: "#/components/responses/ErrorResponse" }
         "422": { $ref: "#/components/responses/ErrorResponse" }
+        "503": { $ref: "#/components/responses/ErrorResponse" }
   /vendors/onboarding/address/resolve:
     post:
       operationId: resolveVendorAddress
@@ -5471,11 +5529,15 @@ paths:
       operationId: extractVendorIdentity
       tags: [ Vendor Onboarding ]
       security: [ { accessCookie: [], webCsrf: [] } ]
-      description: Reads an owned, content-validated, malware-scanned pending ID image
+      description: Reads the front of an owned, content-validated, malware-scanned pending ID image
         or the first page of a PDF locally. Requires onboarding manage and private-document permissions.
         Returns labelled editable suggestions only, never raw text or an approval.
         Suggestions are encrypted in a separate immutable record; audit logs contain no ID values.
-        Successful extraction is reused for the same file and ID type. Failed attempts can be retried.
+        Each request uses bounded local enhancement retries. EXTRACTED requires a readable
+        ID number, surname and first name, with a middle name if readable and present.
+        A two-sided ID needs an uploaded, safe back
+        before OCR reads its front. Passports require the data page. If either required side
+        changes during extraction, the attempt is discarded.
         Responses are private and no-store.
       parameters:
         - { name: fileId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -5491,6 +5553,7 @@ paths:
         '401': { $ref: '#/components/responses/ErrorResponse' }
         '403': { $ref: '#/components/responses/ErrorResponse' }
         '404': { $ref: '#/components/responses/ErrorResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
         '419': { $ref: '#/components/responses/ErrorResponse' }
         '422': { $ref: '#/components/responses/ErrorResponse' }
         '429': { $ref: '#/components/responses/ErrorResponse' }
@@ -5500,7 +5563,7 @@ paths:
       operationId: extractVendorBusinessEvidence
       tags: [ Vendor Onboarding ]
       security: [ { accessCookie: [], webCsrf: [] } ]
-      description: Reads owned, content-validated, malware-scanned pending BIR, registration, or permit evidence locally from an image or the first page of a PDF. Requires onboarding manage and private-document permissions. Returns transient editable suggestions without changing verification status. Responses are private and no-store.
+      description: Reads owned, content-validated, malware-scanned pending BIR, registration, or permit evidence locally from an image or the rendered first page of a PDF. Bounded enhancement retries require the applicable readable fields before returning EXTRACTED. BIR requires a readable full TIN with branch code. VAT classification is extracted when printed, and an explicitly printed VAT status must be readable. Layouts that omit VAT classification keep the Vendor's required VAT selection for Admin review, without marking it as matched to OCR. Unreadable optional trade names or certificate references are omitted from suggestions. Suggestions are encrypted and tied to the current evidence, independently of Admin review. Requires onboarding manage and private-document permissions. Responses are private and no-store.
       parameters:
         - { name: fileId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
@@ -5537,6 +5600,7 @@ paths:
           }
         "401": { $ref: "#/components/responses/ErrorResponse" }
         "403": { $ref: "#/components/responses/ErrorResponse" }
+        "409": { $ref: "#/components/responses/ErrorResponse" }
         "422": { $ref: "#/components/responses/ErrorResponse" }
   /vendors/onboarding/documents/pending/{requirementKey}:
     delete:
@@ -5548,7 +5612,7 @@ paths:
       responses:
         "200":
           {
-            description: Pending attachment removed without changing submitted history.,
+            description: Pending attachment removed. Clearing an ID side also clears its paired pending upload and draft ID details. Clearing BIR evidence resets draft tax details.,
             content:
               {
                 application/json: { schema: { $ref: "#/components/schemas/VendorOnboardingEnvelope" } }
@@ -11566,6 +11630,27 @@ paths:
           "$ref": "#/components/responses/ErrorResponse"
         "422":
           "$ref": "#/components/responses/ErrorResponse"
+  /admin/finance/commission-billing-report:
+    get:
+      operationId: getAdminCommissionBillingReport
+      tags: [Admin Finance Operations]
+      description: >-
+        finance.view. Twelve Asia/Manila commission billing periods in the selected year.
+        Issued bills, approved statement credits, unpaid and overdue balances, verified
+        allocations and completed commission refunds are assigned to the original
+        statement's period_start. Pending credit count and refunds owed span all years.
+      security: [{ accessCookie: [], webCsrf: [] }]
+      parameters:
+        - { name: year, in: query, required: true, schema: { type: integer, minimum: 2000, maximum: 9999 } }
+      responses:
+        '200':
+          description: Commission billing report including empty months.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCommissionBillingReportEnvelope' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '422': { $ref: '#/components/responses/ErrorResponse' }
   "/vendor/finance/reviews":
     "get":
       "operationId": "getVendorFinanceReviews"
@@ -18706,7 +18791,9 @@ paths:
       tags: [Admin Finance]
       description: >-
         finance.view. Paginated successful PLATFORM_FEE_PAYMENT captures to the platform account,
-        excluding late captures. Dates and descending order use paid_at in Asia/Manila.
+        excluding late captures. Dates default to paid_at in Asia/Manila. With date_basis=BILLING_PERIOD,
+        from and to filter the original statement's period_start and rows include period_start and period_end
+        as YYYY-MM-DD dates. Results are ordered by paid_at descending.
         Original captures remain visible after refunds; refunded_centavos and net_collected_centavos
         distinguish gross payments from retained collections. Gateway mode and evidence origin are retained. Optional status filters apply before pagination and exports.
       security: [{ accessCookie: [], webCsrf: [] }]
@@ -18714,6 +18801,7 @@ paths:
         - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 1000 } }
         - { name: from, in: query, schema: { type: string, format: date } }
         - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: date_basis, in: query, schema: { type: string, enum: [BILLING_PERIOD] } }
         - { name: status, in: query, schema: { type: string, enum: [PAID, PAID_PARTIALLY_REFUNDED, PAID_REFUND_PENDING, PAID_REFUNDED, PAID_REFUND_FAILED] } }
         - { name: search, in: query, schema: { type: string, maxLength: 120 } }
         - { name: statuses, in: query, description: Comma-separated payment statuses combined with OR before pagination., schema: { type: string, maxLength: 160 } }
@@ -18950,7 +19038,8 @@ paths:
       "tags":
         - "Admin Finance"
       "description": "finance.view. Monthly commission statements shared with Vendor
-        Finance. Inclusive Manila dates filter issued_on. overdue=true returns
+        Finance. Inclusive Manila dates filter issued_on by default, or period_start
+        with date_basis=BILLING_PERIOD. overdue=true returns
         only issued/partially paid positive balances past the due date; drafts,
         settled and voided statements are excluded. Approved credits reduce debt
         on the original statement and any paid excess becomes a separate
@@ -18959,6 +19048,7 @@ paths:
         - "accessCookie": []
           "webCsrf": []
       "parameters":
+        - { name: date_basis, in: query, schema: { type: string, enum: [BILLING_PERIOD] } }
         - { name: search, in: query, schema: { type: string, maxLength: 120 } }
         - { name: states, in: query, description: Comma-separated statement states combined with OR before pagination. Filter totals are returned in meta.totals., schema: { type: string, maxLength: 100 } }
         - "name": "overdue"
@@ -21869,10 +21959,12 @@ paths:
       summary: request Document Export
       description: Private immutable snapshot. Current access checked at request, generation and download.
         Admin requires recent authentication. Files expire 24 hours after generation. MAT audience
-        suppression applies. Admin TRANSACTION_HISTORY exports only successful Vendor commission
-        payments, with finance.view plus finance.export; from, to and status filters match the
-        commission payment ledger. Monthly statements are created and issued automatically with
-        immutable invoices.
+        suppression applies. Admin TRANSACTION_HISTORY exports successful Vendor commission
+        payments or Vendor commission bills (filters.view=STATEMENTS), with finance.view plus
+        finance.export. Date, search and status filters match the selected ledger.
+        filters.date_basis=BILLING_PERIOD scopes either export by the original statement period
+        and includes that period in payment exports. Monthly statements are created and issued
+        automatically with immutable invoices.
       security:
         - passportBearer: []
       parameters:
@@ -27090,6 +27182,20 @@ components:
       properties:
         query: { type: string, minLength: 2, maxLength: 200 }
         session_token: { type: string, format: uuid }
+    VendorAddressPlaceRequest:
+      type: object
+      additionalProperties: false
+      required: [ place_id, session_token ]
+      properties:
+        place_id: { type: string, pattern: '^[A-Za-z0-9_-]{10,300}$' }
+        session_token: { type: string, format: uuid, description: Same token used for autocomplete. }
+    VendorAddressPlaceEnvelope:
+      type: object
+      required: [ data, meta, errors ]
+      properties:
+        data: { $ref: "#/components/schemas/VendorAddressGeocode" }
+        meta: { type: object, additionalProperties: true }
+        errors: { type: array, items: { type: object, additionalProperties: true } }
     LocationSuggestion:
       type: object
       required: [ place_id, title, subtitle ]
@@ -28853,7 +28959,11 @@ components:
               latest Admin review (decision, reason, verified_document_number,
               verified_issue_date, expiration_kind, verified_expiration_date,
               evidence_source, remarks, reviewed_at), or null when not
-              reviewed.'
+              reviewed. When a saved MAP draft matches its organization-bound resolution,
+              form_state.address_map_preview contains a JSON string in its first entry
+              with latitude, longitude, and resolution_expired. An expired resolution
+              preserves the saved address step completion and read-only preview, and
+              still requires confirmation for submission.'
           }
         setup:
           type: object
@@ -29090,6 +29200,20 @@ components:
     GovernmentIdType:
       type: string
       enum: [ NATIONAL_ID, DRIVERS_LICENSE, PASSPORT, UMID ]
+    VendorVerificationPrivateDraft:
+      type: object
+      additionalProperties: false
+      properties:
+        identity_id_number: { type: string }
+        representative_id_number: { type: string }
+        tin: { type: string }
+    VendorVerificationPrivateDraftEnvelope:
+      type: object
+      required: [data, meta, errors]
+      properties:
+        data: { $ref: '#/components/schemas/VendorVerificationPrivateDraft' }
+        meta: { type: object, additionalProperties: true }
+        errors: { type: array, items: { type: object, additionalProperties: true } }
     VendorIdentityExtractionInput:
       type: object
       required: [ id_type ]
@@ -29130,11 +29254,14 @@ components:
       additionalProperties: false
       properties:
         registered_name: { type: string, maxLength: 200 }
-        registration_date: { type: string, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' }
         trade_name: { type: string, maxLength: 100 }
         tin: { type: string, pattern: '^[0-9]{3}-[0-9]{3}-[0-9]{3}-[0-9]{3,5}$' }
         vat_category: { type: string, enum: [ VAT, NON_VAT ] }
         bir_cor_reference: { type: string, maxLength: 160 }
+        registration_date:
+          type: string
+          deprecated: true
+          description: Legacy suggestion. Current scans do not return an establishment or registration date.
     VendorBusinessEvidenceExtraction:
       type: object
       required: [ file_id, requirement_key, status, confidence, suggestions ]
@@ -29171,8 +29298,18 @@ components:
             maxLength: 65536,
             description: Encrypted unvalidated form progress as a JSON object of field names to string arrays.
               Saving progress does not submit or update review records. Sensitive identity numbers
-              are omitted on read and merged server-side on final validation.
+              are omitted on read and merged server-side on final validation. A changed business type
+              clears the affected draft identity, business, authority, tax and evidence. A changed ID type
+              clears that draft ID group. The server tracks reset evidence in the returned form state.
           }
+        remove_pending_document_keys:
+          type: array
+          minItems: 1
+          maxItems: 8
+          description: Distinct draft evidence keys to clear atomically with form_state. An ID removal resets its pair and BIR removal clears tax details. Submitted history stays available to the review workflow.
+          items:
+            type: string
+            enum: [identity_evidence, identity_back_evidence, representative_identity, representative_identity_back, authority_to_act, bir_cor, business_registration, lgu_permit]
         draft_lock_version:
           {
             type: integer,
@@ -29190,7 +29327,7 @@ components:
           }
         registered_name: { type: string, maxLength: 180, deprecated: true }
         legal_business_name: { type: string, minLength: 2, maxLength: 200 }
-        store_name: { type: string, minLength: 2, maxLength: 100 }
+        store_name: { type: string, minLength: 2, maxLength: 180, description: The same public name used by the Store Setup profile. }
         date_established: { type: string, format: date }
         store_email: { type: string, format: email }
         store_phone: { type: string, maxLength: 24 }
@@ -29565,6 +29702,7 @@ components:
           }
         file: { type: string, format: binary }
         metadata: { type: object, additionalProperties: { type: string } }
+        draft_lock_version: { type: integer, minimum: 0, description: Store Verification draft version. A stale attachment upload returns 409. }
     VendorDocument:
       type: object
       required: [ id, requirement_key, version, scan_state, status ]
@@ -30125,7 +30263,7 @@ components:
           {
             type: object,
             additionalProperties: true,
-            description: "Sectioned case. Includes workstreams and activation_restrictions
+            description: "Sectioned case. Includes documents with optional OCR document numbers, workstreams and activation_restrictions
               as documented by AdminVendorVerificationDetail."
           }
         meta: { type: object, additionalProperties: true }
@@ -37707,6 +37845,38 @@ components:
           "type": "integer"
         "definition":
           "type": "string"
+    AdminCommissionBillingReportEnvelope:
+      type: object
+      required: [data, meta, errors]
+      properties:
+        data: { $ref: '#/components/schemas/AdminCommissionBillingReport' }
+        meta: { type: object, additionalProperties: true }
+        errors:
+          type: array
+          items: { $ref: '#/components/schemas/ApiError' }
+    AdminCommissionBillingReport:
+      type: object
+      required: [year, months, refunds_owed_centavos, pending_credit_count]
+      properties:
+        year: { type: integer, minimum: 2000, maximum: 9999 }
+        months:
+          type: array
+          minItems: 12
+          maxItems: 12
+          items: { $ref: '#/components/schemas/AdminCommissionBillingMonth' }
+        refunds_owed_centavos: { type: integer, format: int64, minimum: 0 }
+        pending_credit_count: { type: integer, minimum: 0 }
+    AdminCommissionBillingMonth:
+      type: object
+      required: [month, billed_centavos, credits_centavos, outstanding_centavos, overdue_centavos, collected_centavos, refunded_centavos]
+      properties:
+        month: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' }
+        billed_centavos: { type: integer, format: int64, minimum: 0 }
+        credits_centavos: { type: integer, format: int64, minimum: 0 }
+        outstanding_centavos: { type: integer, format: int64, minimum: 0 }
+        overdue_centavos: { type: integer, format: int64, minimum: 0 }
+        collected_centavos: { type: integer, format: int64, minimum: 0 }
+        refunded_centavos: { type: integer, format: int64, minimum: 0 }
     "FinanceKpis":
       "type": "object"
       "required":
@@ -38051,6 +38221,28 @@ components:
     "AdminVendorVerificationDetail":
       "type": "object"
       "properties":
+        "documents":
+          "type": "array"
+          "items":
+            "type": "object"
+            "additionalProperties": true
+            "description": "A current, non-superseded submitted evidence version may contain ocr_document_number, a nullable string up to 64 characters from the scan of that permit or registration document. With permission to view private evidence, ocr_fields holds labelled values from the version's linked scan, separately from Vendor entries. Scanned dates are suggestions to confirm against the document. ID numbers and TINs appear by ending only. Legacy evidence can omit extracted fields."
+            "properties":
+              "ocr_fields":
+                "type": [ "object", "null" ]
+                "additionalProperties": false
+                "properties":
+                  "surname": { "type": "string" }
+                  "first_name": { "type": "string" }
+                  "middle_name": { "type": "string" }
+                  "suffix": { "type": "string" }
+                  "id_number_last4": { "type": "string", "maxLength": 4 }
+                  "tin_last4": { "type": "string", "maxLength": 4 }
+                  "vat_category": { "type": "string", "enum": [ "VAT", "NON_VAT" ] }
+                  "registered_name": { "type": "string" }
+                  "bir_cor_reference": { "type": "string" }
+                  "issue_date": { "type": "string", "format": "date" }
+                  "expiration_date": { "type": "string", "format": "date" }
         "workstreams":
           "$ref": "#/components/schemas/VendorWorkstreams"
         "activation_restrictions":

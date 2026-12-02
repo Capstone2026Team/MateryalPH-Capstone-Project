@@ -30,7 +30,16 @@ export function PortalPageLoading({ children }: { children: ReactNode }) {
 /** Declare at module scope. Only the selected page downloads; failed imports can be retried. */
 export function lazyPortalPage(load: PageLoader): ComponentType {
   let page = lazy(load)
-  const retry = () => (page = lazy(load))
+  const retry = () => (page = lazy(async () => {
+    const retryUrl = window.location.href
+    try {
+      return await load()
+    } catch (error) {
+      // A tab can still reference a removed page asset. Refresh the document only after an explicit retry.
+      if (navigator.onLine && window.location.href === retryUrl) window.location.reload()
+      throw error
+    }
+  }))
   return function LazyPortalPage() {
     return <PageBoundary retry={retry} initialPage={page} />
   }

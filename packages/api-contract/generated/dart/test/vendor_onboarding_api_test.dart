@@ -19,6 +19,13 @@ void main() {
       // TODO
     });
 
+    // Up to five Philippine Google Maps results for a business, address or landmark. Owner only. Results are not stored.
+    //
+    //Future<LocationSuggestionEnvelope> autocompleteVendorAddress(LocationAutocompleteRequest locationAutocompleteRequest) async
+    test('test autocompleteVendorAddress', () async {
+      // TODO
+    });
+
     //Future<AccountMutationResultEnvelope> changeVendorStaffDisputes(VendorStaffDisputeSetting vendorStaffDisputeSetting) async
     test('test changeVendorStaffDisputes', () async {
       // TODO
@@ -55,14 +62,14 @@ void main() {
       // TODO
     });
 
-    // Reads owned, content-validated, malware-scanned pending BIR, registration, or permit evidence locally from an image or the first page of a PDF. Requires onboarding manage and private-document permissions. Returns transient editable suggestions without changing verification status. Responses are private and no-store.
+    // Reads owned, content-validated, malware-scanned pending BIR, registration, or permit evidence locally from an image or the rendered first page of a PDF. Bounded enhancement retries require the applicable readable fields before returning EXTRACTED. BIR requires a readable full TIN with branch code. VAT classification is extracted when printed, and an explicitly printed VAT status must be readable. Layouts that omit VAT classification keep the Vendor's required VAT selection for Admin review, without marking it as matched to OCR. Unreadable optional trade names or certificate references are omitted from suggestions. Suggestions are encrypted and tied to the current evidence, independently of Admin review. Requires onboarding manage and private-document permissions. Responses are private and no-store.
     //
     //Future<VendorBusinessEvidenceExtractionEnvelope> extractVendorBusinessEvidence(String fileId) async
     test('test extractVendorBusinessEvidence', () async {
       // TODO
     });
 
-    // Reads an owned, content-validated, malware-scanned pending ID image or the first page of a PDF locally. Requires onboarding manage and private-document permissions. Returns labelled editable suggestions only, never raw text or an approval. Suggestions are encrypted in a separate immutable record; audit logs contain no ID values. Successful extraction is reused for the same file and ID type. Failed attempts can be retried. Responses are private and no-store.
+    // Reads the front of an owned, content-validated, malware-scanned pending ID image or the first page of a PDF locally. Requires onboarding manage and private-document permissions. Returns labelled editable suggestions only, never raw text or an approval. Suggestions are encrypted in a separate immutable record; audit logs contain no ID values. Each request uses bounded local enhancement retries. EXTRACTED requires a readable ID number, surname and first name, with a middle name if readable and present. A two-sided ID needs an uploaded, safe back before OCR reads its front. Passports require the data page. If either required side changes during extraction, the attempt is discarded. Responses are private and no-store.
     //
     //Future<VendorIdentityExtractionEnvelope> extractVendorIdentity(String fileId, VendorIdentityExtractionInput vendorIdentityExtractionInput) async
     test('test extractVendorIdentity', () async {
@@ -93,6 +100,13 @@ void main() {
       // TODO
     });
 
+    // Restores the organization's saved ID numbers and TIN in the editable Store Verification form. Requires onboarding manage and private-document permissions. Values are omitted when absent or when verification is pending review. Responses are private and no-store.
+    //
+    //Future<VendorVerificationPrivateDraftEnvelope> getVendorVerificationPrivateDraft() async
+    test('test getVendorVerificationPrivateDraft', () async {
+      // TODO
+    });
+
     //Future<VendorInvitationEnvelope> inviteVendorTeamMember(String idempotencyKey, VendorInvitationRequest vendorInvitationRequest) async
     test('test inviteVendorTeamMember', () async {
       // TODO
@@ -109,6 +123,13 @@ void main() {
     //
     //Future<VendorTeamInvitationListEnvelope> listVendorTeamInvitations({ int page }) async
     test('test listVendorTeamInvitations', () async {
+      // TODO
+    });
+
+    // Shows the suggested point on the map for the owner to confirm or adjust. No address is saved.
+    //
+    //Future<VendorAddressPlaceEnvelope> locateVendorAddressPlace(VendorAddressPlaceRequest vendorAddressPlaceRequest) async
+    test('test locateVendorAddressPlace', () async {
       // TODO
     });
 
@@ -176,7 +197,7 @@ void main() {
       // TODO
     });
 
-    // An unchanged successful request replays with the same Idempotency-Key before revalidating transient map confirmation tokens. Changed or expired idempotency requests return a conflict. First submissions validate the current draft and atomically submit evidence for manual review.
+    // An unchanged successful request replays with the same Idempotency-Key before revalidating transient map confirmation tokens. Changed or expired idempotency requests return a conflict. First submissions require complete, readable OCR for current pending identity fronts, BIR certificates, registration certificates and permits. Mismatched declared fields are rejected with 422 and the accepted scan is linked to the submitted version. Admin review remains a separate decision.
     //
     //Future<VendorOnboardingEnvelope> submitVendorVerification(String idempotencyKey, VendorVerificationSubmit vendorVerificationSubmit) async
     test('test submitVendorVerification', () async {
@@ -188,7 +209,7 @@ void main() {
       // TODO
     });
 
-    //Future<VendorDocumentEnvelope> uploadVendorVerificationDocument(String requirementKey, MultipartFile file, { BuiltMap<String, String> metadata }) async
+    //Future<VendorDocumentEnvelope> uploadVendorVerificationDocument(String requirementKey, MultipartFile file, { BuiltMap<String, String> metadata, int draftLockVersion }) async
     test('test uploadVendorVerificationDocument', () async {
       // TODO
     });

@@ -5,7 +5,28 @@
  */
 import { darkMapStyles } from '../../design-tokens/map-styles'
 
-type MapsWindow = Window & { google?: { maps?: unknown }; materyalMapsReady?: () => void }
+type MapsWindow = Window & { google?: { maps?: unknown }; materyalMapsReady?: () => void; gm_authFailure?: () => void }
+
+const authorizationListeners = new Set<() => void>()
+let authorizationFailed = false
+
+function installAuthorizationHandler() {
+  const mapsWindow = window as MapsWindow
+  if (mapsWindow.gm_authFailure === handleAuthorizationFailure) return
+  mapsWindow.gm_authFailure = handleAuthorizationFailure
+}
+
+function handleAuthorizationFailure() {
+  authorizationFailed = true
+  authorizationListeners.forEach(listener => listener())
+}
+
+export function watchGoogleMapsAuthorizationFailure(listener: () => void) {
+  installAuthorizationHandler()
+  authorizationListeners.add(listener)
+  if (authorizationFailed) listener()
+  return () => { authorizationListeners.delete(listener) }
+}
 
 /** Apply presentation changes to the existing map, preserving camera and selection. */
 export function watchGoogleMapTheme(map: { setOptions?: (options: Record<string, unknown>) => void }) {
@@ -20,6 +41,8 @@ const SCRIPT_ID = 'materyalph-google-maps-browser-script'
 let loading: Promise<unknown> | undefined
 
 export function loadGoogleMaps<T = unknown>(browserKey: string): Promise<T> {
+  installAuthorizationHandler()
+  if (authorizationFailed) return Promise.reject(new Error('Google Maps authorization failed.'))
   const existing = (window as MapsWindow).google
   if (existing?.maps && typeof (existing.maps as { Map?: unknown }).Map === 'function') return Promise.resolve(existing as T)
   if (loading) return loading as Promise<T>

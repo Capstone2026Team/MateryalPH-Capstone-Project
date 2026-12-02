@@ -2,8 +2,9 @@ import { expect, test, type Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { marketplacePaymentsFixture } from '../../admin-web/src/test/marketplace-payments-fixture'
+import { commissionBillingFixture } from '../../admin-web/src/test/commission-billing-fixture'
 import { geoDashboardFixture } from '../../admin-web/src/test/geo-dashboard-fixture'
-import { FinanceKpisToJSON, GeoDashboardToJSON } from '@materyalph/api-client-ts'
+import { AdminCommissionBillingReportToJSON, FinanceKpisToJSON, GeoDashboardToJSON } from '@materyalph/api-client-ts'
 
 const adminUrl = process.env.ADMIN_FINANCE_PREVIEW_URL ?? 'http://127.0.0.1:4174'
 
@@ -26,9 +27,15 @@ async function mockFinance(page: Page, payments = false, invoice: { state?: 'PAI
     else if (path.endsWith('/geo-analytics/boundaries')) data = { type: 'FeatureCollection', features: [], missing_codes: [] }
     else if (path.endsWith('/admin/finance/xendit-wallet')) data = { environment: 'TEST', currency: 'PHP', balance_status: 'AVAILABLE', balance_centavos: ++walletReads === 1 ? 7073882 : 7074000, balance_checked_at: '2026-11-25T00:00:00Z', balance_error_code: null }
     else if (path.endsWith('/admin/finance/kpis') && payments) data = FinanceKpisToJSON(marketplacePaymentsFixture())
-    else if (path.endsWith('/admin/finance/kpis')) data = { label: 'Recorded transactions', scenario: 'SAMPLE / TEST commission records.', period: { from: url.searchParams.get('from'), to: url.searchParams.get('to') }, commerce: [], counts: { draft_statements: 1, pending_commission_credits: 2 },
-      finance: Object.entries({ earned_commission: 52002, fee_credits: 2000, refundable_credits: 4500, net_commission: 50002, fee_vat: 0, platform_revenue: 50002, processing_expense: 1050, net_platform_earnings: 48952, collected: 30000, refunded_commissions: 1000, net_collected: 29000, receivables: 21002, overdue: 5000, billed: 50002 }).map(([key, value]) => ({ key, label: key, value_centavos: value, definition: key })),
-      trend_granularity: 'DAY', trend: [{ period: '2026-10-20', earned_centavos: 52002, credits_centavos: 0, collected_centavos: 0, refunded_centavos: 0, net_earnings_centavos: 50952, gmv_centavos: 0, buyer_payments_centavos: 0, buyer_refunds_centavos: 0 }, { period: '2026-10-21', earned_centavos: 0, credits_centavos: 2000, collected_centavos: 30000, refunded_centavos: 1000, net_earnings_centavos: -2000, gmv_centavos: 0, buyer_payments_centavos: 0, buyer_refunds_centavos: 0 }] }
+    else if (path.endsWith('/admin/finance/commission-billing-report')) {
+      const year = Number(url.searchParams.get('year'))
+      const report = commissionBillingFixture(year)
+      if (year === 2026) {
+        Object.assign(report.months[9]!, { billedCentavos: 50002, creditsCentavos: 2000, outstandingCentavos: 21002, overdueCentavos: 5000, collectedCentavos: 126000, refundedCentavos: 26000 })
+        Object.assign(report.months[10]!, { billedCentavos: 71630, outstandingCentavos: 71630 })
+      }
+      data = AdminCommissionBillingReportToJSON(report)
+    }
     else if (path.endsWith('/commission-policies')) data = { current: { id: statement.id, version: 1, commission_basis_points: 200, rate_label: '2.00%', effective_from: '2026-10-01T00:00:00Z', status: 'CURRENT', terms_version: 2, terms_content: 'Versioned TEST commission terms.' }, latest_version: 1, can_manage: !invoice.readOnly, can_export: !invoice.readOnly, min_notice_days: 30, eligible_vendor_count: 128, versions: [] }
     else if (path.endsWith('/statements')) data = [statement]
     else if (path.endsWith('/statements/'+statement.id)) data = { ...statement, can_export: !invoice.readOnly, can_resend: !invoice.readOnly, issuance_origin: 'SYSTEM', issued_at: '2026-11-01T00:05:00+08:00', rate_breakdown: [{ rate_label: '2.00%', basis_centavos: 2600100, commission_centavos: 52002 }], lines: { items: [], meta: {} }, payments: { items: [], meta: {} }, emails: [{ id: 'email-1', type: 'STATEMENT_ISSUED', state: 'SENT', attempts: 1, created_at: '2026-11-01T00:05:00+08:00', sent_at: '2026-11-01T00:06:00+08:00' }] }
@@ -38,22 +45,12 @@ async function mockFinance(page: Page, payments = false, invoice: { state?: 'PAI
       Object.assign(statement, body, { lock_version: 2 })
       data = statement
     }
-    else if (path.endsWith('/commission-transactions')) data = [{ id: 'payment-1', reference: statement.reference, vendor_name: statement.vendor_name, purpose: 'PLATFORM_FEE_PAYMENT', account_scope: 'PLATFORM_ACCOUNT', status: 'PAID', total_centavos: 30000, refunded_centavos: 1000, net_collected_centavos: 29000, paid_at: '2026-11-02T03:00:00Z', evidence_origin: 'XENDIT_TEST', gateway_mode: 'XENDIT_TEST', channel_name: 'GCash' }]
+    else if (path.endsWith('/commission-transactions')) data = [{ id: 'payment-1', reference: statement.reference, vendor_name: statement.vendor_name, purpose: 'PLATFORM_FEE_PAYMENT', account_scope: 'PLATFORM_ACCOUNT', status: 'PAID', total_centavos: 30000, refunded_centavos: 1000, net_collected_centavos: 29000, period_start: statement.period_start, period_end: statement.period_end, paid_at: '2026-11-02T03:00:00Z', evidence_origin: 'XENDIT_TEST', gateway_mode: 'XENDIT_TEST', channel_name: 'GCash' }]
     else if (path.endsWith('/channel-fees')) data = [
       ['GCASH', 'GCash', true], ['GRABPAY', 'GrabPay', true], ['MAYA', 'Maya', true], ['SHOPEEPAY', 'ShopeePay', true], ['CARDS', 'Credit or debit card', true],
       ['BANK_TRANSFER', 'Bank transfer', false], ['DIRECT_DEBIT', 'Online banking direct debit', false], ['OTC', 'Over-the-counter cash', false], ['QRPH', 'QR Ph', false],
     ].map(([code, display_name, enabled]) => ({ code, display_name, kind: 'EWALLET', version: 1, rate_ppm: 23000, fixed_centavos: 0, fee_vat_basis_points: 1200, rate_includes_vat: false,
       refund_supported: Boolean(enabled), enabled, disabled_reason: enabled ? null : 'REFUND_ROUTE_UNAVAILABLE', source_type: 'PUBLISHED', source_reference: 'Published TEST rates', effective_from: '2026-10-01T00:00:00Z' }))
-    if (path.endsWith('/admin/finance/kpis') && url.searchParams.get('from')?.endsWith('-01-01') && url.searchParams.get('to')?.endsWith('-12-31')) {
-      const year = url.searchParams.get('from')!.slice(0, 4)
-      const annual = data as { finance: { key: string; value_centavos: number }[]; trend_granularity: string; trend: unknown[] }
-      annual.finance = annual.finance.map(figure => ({ ...figure, value_centavos: year === '2026' ? ({ collected: 126000, refunded_commissions: 26000, net_collected: 100000 } as Record<string, number>)[figure.key] ?? figure.value_centavos : 0 }))
-      annual.trend_granularity = 'MONTH'
-      annual.trend = Array.from({ length: 12 }, (_, index) => ({ period: `${year}-${String(index + 1).padStart(2, '0')}-01`, earned_centavos: 0, credits_centavos: 0,
-        collected_centavos: year === '2026' ? index === 9 ? 96000 : index === 10 ? 30000 : 0 : 0,
-        refunded_centavos: year === '2026' ? index === 9 ? 25000 : index === 10 ? 1000 : 0 : 0,
-        net_earnings_centavos: 0, gmv_centavos: 0, buyer_payments_centavos: 0, buyer_refunds_centavos: 0 }))
-    }
     await route.fulfill({ json: { data, meta: { page: 1, has_more: false, total: Array.isArray(data) ? data.length : 1, ...(path.endsWith('/statements') ? { totals: { charges_centavos: 52002, credits_centavos: 2000, after_credits_centavos: 50002, outstanding_centavos: 50002 } } : {}) }, errors: [] } })
   })
   return writes
@@ -136,7 +133,7 @@ test('Admin Finance opens Commission management and retains transactions and Xen
 for (const theme of ['light', 'dark'] as const) {
   test(`Admin monthly commission view is clear and filters records in ${theme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme })
-    await page.clock.setFixedTime(new Date('2026-11-25T04:00:00Z'))
+    await page.clock.setFixedTime(new Date('2026-12-01T04:00:00Z'))
     await mockFinance(page)
     await page.goto(`${adminUrl}/finance`)
     const main = page.getByRole('main')
@@ -144,6 +141,8 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(months.getByRole('listitem')).toHaveCount(12)
     await expect(months.locator('.mp-xendit-monthly-total strong')).toHaveText('₱1,000.00')
     await expect(months.getByRole('button', { name: 'November 2026', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(months.getByRole('button', { name: 'October 2026', exact: true })).toContainText('₱1,000.00')
+    await expect(main.getByRole('region', { name: 'Commission reporting summary' })).toContainText('₱716.30')
     await expect(months.getByRole('button', { name: 'January 2026', exact: true })).toContainText('₱0.00')
     await expect(main.getByText('No comparison available', { exact: true })).toHaveCount(0)
     await expect(main.getByText('Credits applied', { exact: true })).toHaveCount(0)
@@ -166,9 +165,9 @@ for (const theme of ['light', 'dark'] as const) {
     } else expect(layout.terms.y).toBeGreaterThanOrEqual(layout.rate.y + layout.rate.height)
     await capture(page, `monthly-commission-${theme}`)
     await main.getByRole('searchbox').fill('BuildSphere')
-    const requests = Promise.all(['/admin/finance/kpis', '/statements', '/commission-transactions'].map(path => page.waitForRequest(request => {
+    const requests = Promise.all(['/statements', '/commission-transactions'].map(path => page.waitForRequest(request => {
       const url = new URL(request.url())
-      return url.pathname.endsWith(path) && url.searchParams.get('from') === '2026-10-01' && url.searchParams.get('to') === '2026-10-31'
+      return url.pathname.endsWith(path) && url.searchParams.get('from') === '2026-10-01' && url.searchParams.get('to') === '2026-10-31' && url.searchParams.get('date_basis') === 'BILLING_PERIOD'
     })))
     await months.getByRole('button', { name: 'October 2026', exact: true }).focus()
     await page.keyboard.press('Enter')

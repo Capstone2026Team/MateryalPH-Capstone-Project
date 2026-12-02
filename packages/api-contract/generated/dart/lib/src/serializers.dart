@@ -55,6 +55,9 @@ import 'package:materyalph_api_client/src/model/admin_analytics_point.dart';
 import 'package:materyalph_api_client/src/model/admin_analytics_row.dart';
 import 'package:materyalph_api_client/src/model/admin_cancellation_request_list_envelope.dart';
 import 'package:materyalph_api_client/src/model/admin_cancellation_request_row.dart';
+import 'package:materyalph_api_client/src/model/admin_commission_billing_month.dart';
+import 'package:materyalph_api_client/src/model/admin_commission_billing_report.dart';
+import 'package:materyalph_api_client/src/model/admin_commission_billing_report_envelope.dart';
 import 'package:materyalph_api_client/src/model/admin_dashboard_activity_point.dart';
 import 'package:materyalph_api_client/src/model/admin_dashboard_area_segment.dart';
 import 'package:materyalph_api_client/src/model/admin_dashboard_areas.dart';
@@ -103,6 +106,8 @@ import 'package:materyalph_api_client/src/model/admin_score_list_envelope.dart';
 import 'package:materyalph_api_client/src/model/admin_score_row.dart';
 import 'package:materyalph_api_client/src/model/admin_vendor_verification_decision.dart';
 import 'package:materyalph_api_client/src/model/admin_vendor_verification_detail.dart';
+import 'package:materyalph_api_client/src/model/admin_vendor_verification_detail_documents_inner.dart';
+import 'package:materyalph_api_client/src/model/admin_vendor_verification_detail_documents_inner_ocr_fields.dart';
 import 'package:materyalph_api_client/src/model/admin_vendor_verification_detail_envelope.dart';
 import 'package:materyalph_api_client/src/model/admin_vendor_verification_queue_envelope.dart';
 import 'package:materyalph_api_client/src/model/admin_vendor_verification_queue_item.dart';
@@ -1061,6 +1066,8 @@ import 'package:materyalph_api_client/src/model/vendor_account_retained_record.d
 import 'package:materyalph_api_client/src/model/vendor_activation_snapshot.dart';
 import 'package:materyalph_api_client/src/model/vendor_address_geocode.dart';
 import 'package:materyalph_api_client/src/model/vendor_address_geocode_envelope.dart';
+import 'package:materyalph_api_client/src/model/vendor_address_place_envelope.dart';
+import 'package:materyalph_api_client/src/model/vendor_address_place_request.dart';
 import 'package:materyalph_api_client/src/model/vendor_address_selection.dart';
 import 'package:materyalph_api_client/src/model/vendor_analytics_point.dart';
 import 'package:materyalph_api_client/src/model/vendor_analytics_row.dart';
@@ -1232,6 +1239,8 @@ import 'package:materyalph_api_client/src/model/vendor_verification_draft_classi
 import 'package:materyalph_api_client/src/model/vendor_verification_draft_legal_identity.dart';
 import 'package:materyalph_api_client/src/model/vendor_verification_draft_representative.dart';
 import 'package:materyalph_api_client/src/model/vendor_verification_draft_tax_profile.dart';
+import 'package:materyalph_api_client/src/model/vendor_verification_private_draft.dart';
+import 'package:materyalph_api_client/src/model/vendor_verification_private_draft_envelope.dart';
 import 'package:materyalph_api_client/src/model/vendor_verification_submit.dart';
 import 'package:materyalph_api_client/src/model/vendor_webhook_envelope.dart';
 import 'package:materyalph_api_client/src/model/vendor_workstreams.dart';
@@ -1320,6 +1329,9 @@ part 'serializers.g.dart';
   AdminAnalyticsRow,$AdminAnalyticsRow,
   AdminCancellationRequestListEnvelope,
   AdminCancellationRequestRow,
+  AdminCommissionBillingMonth,
+  AdminCommissionBillingReport,
+  AdminCommissionBillingReportEnvelope,
   AdminDashboardActivityPoint,
   AdminDashboardAreaSegment,
   AdminDashboardAreas,
@@ -1368,6 +1380,8 @@ part 'serializers.g.dart';
   AdminScoreRow,
   AdminVendorVerificationDecision,
   AdminVendorVerificationDetail,
+  AdminVendorVerificationDetailDocumentsInner,
+  AdminVendorVerificationDetailDocumentsInnerOcrFields,
   AdminVendorVerificationDetailEnvelope,
   AdminVendorVerificationQueueEnvelope,
   AdminVendorVerificationQueueItem,
@@ -2326,6 +2340,8 @@ part 'serializers.g.dart';
   VendorActivationSnapshot,
   VendorAddressGeocode,
   VendorAddressGeocodeEnvelope,
+  VendorAddressPlaceEnvelope,
+  VendorAddressPlaceRequest,
   VendorAddressSelection,
   VendorAnalyticsPoint,
   VendorAnalyticsRow,$VendorAnalyticsRow,
@@ -2497,6 +2513,8 @@ part 'serializers.g.dart';
   VendorVerificationDraftLegalIdentity,
   VendorVerificationDraftRepresentative,
   VendorVerificationDraftTaxProfile,
+  VendorVerificationPrivateDraft,
+  VendorVerificationPrivateDraftEnvelope,
   VendorVerificationSubmit,
   VendorWebhookEnvelope,
   VendorWorkstreams,
@@ -2632,6 +2650,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(NotificationPreference)]),
         () => ListBuilder<NotificationPreference>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(AdminVendorVerificationDetailDocumentsInner)]),
+        () => ListBuilder<AdminVendorVerificationDetailDocumentsInner>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(PaymentMethodEligibility)]),
@@ -3228,6 +3250,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(OrderSummary)]),
         () => ListBuilder<OrderSummary>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(AdminCommissionBillingMonth)]),
+        () => ListBuilder<AdminCommissionBillingMonth>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(ListingStatusChange)]),

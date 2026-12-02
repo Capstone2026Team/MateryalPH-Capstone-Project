@@ -48,6 +48,7 @@ final class AdminFinanceService
     {
         $this->access->admin($request, 'finance.view');
         $commissionOnly = ! empty($filters['commission_only']);
+        $billingPeriod = $commissionOnly && ($filters['date_basis'] ?? null) === 'BILLING_PERIOD';
         $query = DB::table('payments as p')->leftJoin('orders as o', 'o.id', '=', 'p.order_id')->leftJoin('fee_statements as s', 's.id', '=', 'p.fee_statement_id')
             ->leftJoin('vendor_organizations as v', 'v.id', '=', 'p.vendor_organization_id')
             ->leftJoinSub(RefundService::paymentTotals(), 'refund_totals', 'refund_totals.source_payment_id', '=', 'p.id')
@@ -70,7 +71,12 @@ final class AdminFinanceService
             ->when($filters['reconciliation_state'] ?? null, fn (Builder $q, string $state) => $q->where('p.reconciliation_state', $state))
             ->orderByDesc($commissionOnly ? 'p.paid_at' : 'p.created_at')->orderByDesc('p.id')->select(['p.*', 'o.reference as order_reference', 's.statement_reference', 'v.store_name', 'refund_totals.refunded_centavos', 'refund_totals.pending_count', 'refund_totals.failed_count']);
 
-        PortalDateRange::apply($query, $commissionOnly ? 'p.paid_at' : 'p.created_at', $filters);
+        if ($billingPeriod) {
+            $query->addSelect(['s.period_start', 's.period_end'])->whereNotNull('s.period_start');
+            PortalDateRange::apply($query, 's.period_start', $filters, true);
+        } else {
+            PortalDateRange::apply($query, $commissionOnly ? 'p.paid_at' : 'p.created_at', $filters);
+        }
         if (isset($filters['search'])) {
             $query->where(fn (Builder $search) => $search->where('v.store_name', 'ilike', '%'.$filters['search'].'%')->orWhere('s.statement_reference', 'ilike', '%'.$filters['search'].'%'));
         }
@@ -102,7 +108,7 @@ final class AdminFinanceService
             'refunded_centavos' => min((int) $row->total_centavos, (int) ($row->refunded_centavos ?? 0)),
             'net_collected_centavos' => $row->state === 'PAID' ? max(0, (int) $row->total_centavos - (int) ($row->refunded_centavos ?? 0)) : 0,
             'refund_pending_count' => (int) ($row->pending_count ?? 0), 'refund_failed_count' => (int) ($row->failed_count ?? 0),
-        ]);
+        ] + ($billingPeriod ? ['period_start' => (string) $row->period_start, 'period_end' => (string) $row->period_end] : []));
     }
 
     /**
@@ -155,7 +161,7 @@ final class AdminFinanceService
             // Overdue debt: issued balances past their due date (a receivable task, never a Buyer cancellation).
             ->when(! empty($filters['overdue']), fn (Builder $q) => $q->whereIn('s.state', ['ISSUED', 'PARTIALLY_PAID'])->where('s.outstanding_centavos', '>', 0)->where('s.due_on', '<', CarbonImmutable::now('Asia/Manila')->toDateString()))->orderByDesc('s.period_start')->orderByDesc('s.created_at')->select(['s.*', 'v.store_name']);
 
-        PortalDateRange::apply($query, 's.issued_on', $filters, true);
+        PortalDateRange::apply($query, ($filters['date_basis'] ?? null) === 'BILLING_PERIOD' ? 's.period_start' : 's.issued_on', $filters, true);
         if (isset($filters['search'])) {
             $query->where(fn (Builder $search) => $search->where('v.store_name', 'ilike', '%'.$filters['search'].'%')->orWhere('s.statement_reference', 'ilike', '%'.$filters['search'].'%'));
         }

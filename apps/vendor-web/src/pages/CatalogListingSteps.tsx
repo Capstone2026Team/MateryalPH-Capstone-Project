@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'rea
 import { Link } from 'react-router-dom'
 import { AlertCircle, Camera, Check, CheckCircle2, ChevronDown, ClipboardCheck, ClipboardList, Package, Pencil, QrCode, RefreshCw, Search, ShieldAlert, Trash2, Truck, UploadCloud } from 'lucide-react'
 import type { CatalogAttributeDefinition, CompliancePath, ComplianceRegisterRecord, MarkingType } from '@materyalph/api-client-ts'
-import { useFormControlScope, Button, ChoiceField, Field, FileSelectionField, QuantityField, MediaUploadField, RowGroup, StatusMessage, type MediaItem } from '@materyalph/web-ui'
+import { useFormControlScope, Button, ChoiceField, Field, FileSelectionField, QuantityField, MediaUploadField, RowGroup, StatusMessage, UploadStateIcon, type MediaItem } from '@materyalph/web-ui'
 import {
   formatCentavos, getMaterial, readableCatalogError, catalogFieldErrors, lookupCompliance, refusedComplianceLookup, submitCompliance, uploadComplianceEvidence,
   type CatalogListing, type CatalogMaterial, type CatalogMaterialMatch, type CatalogTaxonomy, type ComplianceEvidence, type ComplianceLookup,
@@ -263,7 +263,7 @@ function VolumeTiers({ tiers, unit, readOnly, busy, variantLabel, error, onChang
   </fieldset>
 }
 
-export function ProductPhotosStep({ listing, taxonomy, busy, readOnly, previews, onUpload, onRemove, mediaError }: { listing: CatalogListing; taxonomy: CatalogTaxonomy; busy: boolean; readOnly: boolean; previews: Record<string, string>; onUpload: (file: File, replaces: string | null) => void; onRemove: (mediaId: string) => void; mediaError: string | null }) {
+export function ProductPhotosStep({ listing, taxonomy, busy, readOnly, previews, onUpload, onRemove, mediaError }: { listing: CatalogListing; taxonomy: CatalogTaxonomy; busy: boolean; readOnly: boolean; previews: Record<string, string>; onUpload: (file: File, replaces: string | null) => Promise<boolean> | boolean; onRemove: (mediaId: string) => void; mediaError: string | null }) {
   const items: MediaItem[] = listing.media.map(media => ({ id: media.id, label: media.altText ?? 'Product photo', status: media.status, version: media.version, scanState: media.scanState, contentType: media.contentType, byteSize: media.byteSize, previewUrl: media.status === 'READY' ? previews[media.fileId] ?? null : null }))
   return <div className="grid gap-8">
     <section aria-labelledby="photos-heading" className="grid gap-3">
@@ -464,7 +464,7 @@ function ComplianceSection({ listing, canSubmit, busy, setBusy, onSubmitted, bef
           <h4 id="pending-photo-heading" className="text-lg font-semibold">Check the photo before uploading</h4>
           <p className="break-words text-sm text-text-secondary">{pending.file.name} · {Math.max(1, Math.round(pending.file.size / 1024))} KB</p>
           <p className="text-sm">Make sure the {path === 'QR' ? 'QR code' : `${copy.name} and its ${copy.numberLabel}`} is sharp, fully in frame and readable. A blurry or cropped photo cannot be read or reviewed.</p>
-          <div className="flex min-w-0 flex-wrap gap-2"><Button disabled={busy} onClick={() => void upload()}>{busy ? 'Uploading and reading…' : 'Upload this photo'}</Button><Button variant="secondary" disabled={busy} onClick={() => picker.current?.click()}>Choose a different photo</Button><Button variant="quiet" disabled={busy} onClick={() => setPending(null)}>Cancel</Button></div>
+          <div className="flex min-w-0 flex-wrap gap-2"><Button disabled={busy} onClick={() => void upload()}><UploadStateIcon state={busy ? 'uploading' : 'idle'} />{busy ? 'Uploading and reading…' : 'Upload this photo'}</Button><Button variant="secondary" disabled={busy} onClick={() => picker.current?.click()}>Choose a different photo</Button><Button variant="quiet" disabled={busy} onClick={() => setPending(null)}>Cancel</Button></div>
         </div>
       </section>}
       {error && <StatusMessage tone="error">{error}</StatusMessage>}

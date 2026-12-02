@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync as writeFileOnce, renameSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { normalizeDartPrimitiveSerializer } from "./normalize-dart-primitive-serializer.mjs";
 
 // Windows indexers can temporarily map recently generated files. Replace the
 // normalized output atomically instead of truncating a mapped file in place.
@@ -230,6 +231,9 @@ class _BooleanConstSerializer<T> implements PrimitiveSerializer<T> {
       }
       // The generator leaves raw nested maps in serializer builder factories.
       contents = contents.replaceAll('MapBuilder<String, BuiltMap>()', 'MapBuilder<String, BuiltMap<String, JsonObject>>()');
+      if (relativePath.startsWith("lib/src/model/")) {
+        contents = normalizeDartPrimitiveSerializer(contents);
+      }
       // dart-dio emits imports for error responses and flattened allOf models
       // even when its generated implementation never references those types.
       const body = contents.replace(/^import .*;\r?\n/gmu, "");

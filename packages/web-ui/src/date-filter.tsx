@@ -32,11 +32,11 @@ export function dateFilterPreset(days: number, yesterday = false, now = new Date
 }
 
 /** Missing dates use the portal default; an explicit All dates selection survives navigation. */
-export function dateRangeFromParams(params: URLSearchParams): DateFilterRange {
+export function dateRangeFromParams(params: URLSearchParams, defaultRange?: DateFilterRange): DateFilterRange {
   const from = params.get('from') ?? ''
   const to = params.get('to') ?? ''
   if (from || to) return { label: params.get('date_label') ?? 'Custom range', from, to }
-  return params.get('date_label') === ALL_DATES.label ? ALL_DATES : dateFilterPreset(30)
+  return params.get('date_label') === ALL_DATES.label ? ALL_DATES : defaultRange ?? dateFilterPreset(30)
 }
 
 export function dateRangePatch(range: DateFilterRange): Record<string, string> {

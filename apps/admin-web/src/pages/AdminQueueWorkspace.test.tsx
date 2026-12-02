@@ -16,7 +16,7 @@ vi.mock('../lib/vendor-verification-api', async original => ({ ...await original
 vi.mock('../lib/product-compliance-api', async original => ({ ...await original<typeof import('../lib/product-compliance-api')>(), listComplianceQueue: vi.fn(), listRegisters: vi.fn() }))
 vi.mock('../lib/disputes-api', async original => ({ ...await original<typeof import('../lib/disputes-api')>(), listQueue: vi.fn() }))
 vi.mock('../lib/operations-api', async original => ({ ...await original<typeof import('../lib/operations-api')>(), listEnforcement: vi.fn() }))
-vi.mock('@materyalph/web-ui', async original => ({ ...await original<typeof import('@materyalph/web-ui')>(), PortalShell: ({ children }: { children: React.ReactNode }) => <main>{children}</main>, useNavigationUpdates: () => null }))
+vi.mock('@materyalph/web-ui', async original => ({ ...await original<typeof import('@materyalph/web-ui')>(), PortalShell: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }))
 
 const row = { id: 'row-1', storeName: 'Fixture Supply', registeredName: 'Fixture Supply', displayName: 'Fixture material', publicStoreName: 'Fixture Supply', verificationStatus: 'PENDING_VERIFICATION', progress: {}, pendingRequirements: 3, setupStatus: 'IN_PROGRESS',
   version: 1, path: 'MANUAL', referenceResult: 'UNMATCHED', status: 'PENDING_ADMIN_REVIEW', submittedAt: new Date('2026-11-05T00:00:00Z'),
@@ -43,7 +43,8 @@ test.each(queues)('$name keeps the header, filters and tab totals mounted while 
   const header = screen.getByRole('heading', { level: 1 })
   const tabs = screen.getByRole('tablist')
   const totals = tabs.textContent
-  const dateFilter = screen.getByRole('button', { name: 'Last 30 days' })
+  const dateLabel = queue.name === 'verification' ? 'All dates' : 'Last 30 days'
+  const dateFilter = screen.getByRole('button', { name: dateLabel })
   const nextTab = { verification: /^Approved/, compliance: /^Verified/, disputes: /^Concluded/, enforcement: /^Applied/ }[queue.name]!
   fireEvent.click(screen.getByRole('tab', { name: nextTab }))
   const loading = await screen.findByText('Loading queue…', { selector: '.mp-queue-loading p' })
@@ -51,7 +52,7 @@ test.each(queues)('$name keeps the header, filters and tab totals mounted while 
   expect(screen.getByRole('heading', { level: 1 })).toBe(header)
   expect(screen.getByRole('tablist')).toBe(tabs)
   expect(tabs.textContent).toBe(totals)
-  expect(screen.getByRole('button', { name: 'Last 30 days' })).toBe(dateFilter)
+  expect(screen.getByRole('button', { name: dateLabel })).toBe(dateFilter)
   expect(dateFilter).toBeEnabled()
   expect(screen.queryByText(/Fixture Supply/)).not.toBeInTheDocument()
   await act(async () => { finish(queue.empty) })

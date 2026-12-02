@@ -719,7 +719,7 @@ Routine events use in-app notifications. Important account, order, compliance, a
 
 | **Failure** | **Required behavior** |
 | --- | --- |
-| Google Maps or Places unavailable | Preserve the selected location, allow manual address entry, and display only permitted cached data with a freshness notice |
+| Google Maps or Places unavailable | Preserve the selected location and display only permitted cached data with a freshness notice. Buyer location entry supports manual completion. Vendor registered address entry supports retries, map selection when available and saving draft progress. |
 | Xendit unavailable | Preserve the confirmed order, block new online-payment attempts temporarily, and allow retry; do not mark it paid |
 | Delayed or duplicate Xendit webhook | Process idempotently and reconcile against the authoritative payment record |
 | Cancellation or dispute refund request fails | Preserve `REFUND_FAILED`, retain the original idempotency key and trigger, notify authorized operations staff and the Buyer, and use only the approved retry or fallback path |

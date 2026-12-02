@@ -60,6 +60,7 @@ Route::prefix('admin')->middleware($web('ADMIN'))->group(function (): void {
     Route::get('/geo-analytics/boundaries', [G::class, 'boundaries']);
 
     Route::get('/finance/kpis', [F::class, 'kpis']);
+    Route::get('/finance/commission-billing-report', [F::class, 'commissionBillingReport']);
     Route::get('/finance/xendit-wallet', [F::class, 'wallet']);
 });
 

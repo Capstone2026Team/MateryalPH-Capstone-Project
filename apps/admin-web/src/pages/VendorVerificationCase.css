@@ -1,0 +1,58 @@
+.vendor-verification-case {
+  container: vendor-verification / inline-size;
+}
+
+.vendor-verification-layout,
+.vendor-verification-fields,
+.vendor-verification-data {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+  align-items: start;
+}
+
+.vendor-verification-data {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 12px 16px;
+}
+
+.vendor-verification-decision {
+  container: vendor-decision / inline-size;
+}
+
+.vendor-verification-case :is(#verification-requirements, #review-information-title, #decision-title, #restriction-title) {
+  scroll-margin-block-start: 16px;
+}
+
+.vendor-verification-case :is(#verification-requirements, #review-information-title):focus-visible {
+  outline: 2px solid var(--mp-color-focus-ring);
+  outline-offset: 4px;
+}
+
+@container vendor-verification (min-width: 52rem) {
+  .vendor-verification-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 33%);
+  }
+
+  .vendor-verification-requirements {
+    grid-column: 1 / -1;
+  }
+}
+
+@container vendor-verification (min-width: 71rem) {
+  .vendor-verification-layout {
+    grid-template-columns: minmax(12rem, 18%) minmax(0, 1fr) minmax(18rem, 28%);
+  }
+
+  .vendor-verification-requirements {
+    grid-column: auto;
+  }
+}
+
+@container vendor-decision (min-width: 27rem) {
+  .vendor-verification-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+}

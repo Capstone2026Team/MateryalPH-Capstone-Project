@@ -11,7 +11,7 @@ import { vendorLoginDestination } from '../lib/vendor-destination'
 
 vi.mock('../lib/dashboard-api', async original => ({ ...await original<typeof import('../lib/dashboard-api')>(), getVendorDashboardInsights: vi.fn(async () => (await import('../test/dashboard-insights-fixture')).vendorInsightsFixture()) }))
 vi.mock('../lib/finance-api', async original => ({ ...await original<typeof import('../lib/finance-api')>(), getFinanceOverview: vi.fn(), updatePhysicalPayments: vi.fn() }))
-vi.mock('../lib/onboarding-api', async original => ({ ...await original<typeof import('../lib/onboarding-api')>(), getVendorOnboarding: vi.fn(), previewVendorRequirements: vi.fn(), dismissVendorWelcome: vi.fn(), saveVendorVerificationDraft: vi.fn(), saveVendorSetupDraft: vi.fn(), submitVendorVerification: vi.fn(), completeVendorSetup: vi.fn(), getVendorPrivateFileUrl: vi.fn(), uploadVendorMedia: vi.fn(), removeVendorMedia: vi.fn(), uploadVendorDocument: vi.fn(), extractVendorIdentity: vi.fn(), extractVendorBusinessEvidence: vi.fn(), removePendingVendorDocument: vi.fn(), requestStoreEmailVerification: vi.fn(), confirmStoreEmailVerification: vi.fn() }))
+vi.mock('../lib/onboarding-api', async original => ({ ...await original<typeof import('../lib/onboarding-api')>(), getVendorOnboarding: vi.fn(), resolveAddressPin: vi.fn(), resolveAddressSelection: vi.fn(), previewVendorRequirements: vi.fn(), dismissVendorWelcome: vi.fn(), saveVendorVerificationDraft: vi.fn(), saveVendorSetupDraft: vi.fn(), submitVendorVerification: vi.fn(), completeVendorSetup: vi.fn(), getVendorPrivateFileUrl: vi.fn(), uploadVendorMedia: vi.fn(), removeVendorMedia: vi.fn(), uploadVendorDocument: vi.fn(), extractVendorIdentity: vi.fn(), extractVendorBusinessEvidence: vi.fn(), removePendingVendorDocument: vi.fn(), requestStoreEmailVerification: vi.fn(), confirmStoreEmailVerification: vi.fn() }))
 let snapshot: api.VendorOnboardingSnapshot
 beforeEach(() => {
   vi.clearAllMocks()
@@ -31,6 +31,11 @@ beforeEach(() => {
   vi.mocked(finance.getFinanceOverview).mockResolvedValue({ demoLabel: 'DEMO', xenditConnection: {}, commissionTerms: {}, onlineChannels: {}, physicalPayments: { cod_enabled: false, in_store_enabled: false, lock_version: 4 }, refundCapability: {}, statements: {}, notices: [] })
   vi.mocked(finance.updatePhysicalPayments).mockImplementation(async (lockVersion, codEnabled, inStoreEnabled) => ({ lockVersion: lockVersion + 1, codEnabled, inStoreEnabled }))
 })
+function reviewedDocuments(...keys: string[]) {
+  snapshot.verification = { ...snapshot.verification, documents: keys.map(key => ({
+    requirement_key: key, status: 'CHANGES_REQUIRED', file_id: `reviewed-${key}`, original_name: `${key}.png`, version: 1,
+  })) }
+}
 function open(path: string) {
   const router = createMemoryRouter(createRoutesFromElements(<Route><Route path="/login" element={<h1>Vendor sign in</h1>} /><Route path="/entry" element={<VendorEntryPage />} /><Route path="/welcome" element={<VendorWelcomePage />} /><Route path="/dashboard" element={<VendorDashboardPage />} /><Route path="/onboarding/verification" element={<VendorVerificationPage />} /><Route path="/onboarding/setup" element={<VendorSetupPage />} /><Route path="/store-profile" element={<VendorStoreProfilePage />} /><Route path="/vehicles" element={<h1>Vehicles Management</h1>} /><Route path="/settings" element={<h1>Personal account settings</h1>} /></Route>), { initialEntries: [path] })
   return { ...render(<RouterProvider router={router} />), router }
@@ -67,6 +72,19 @@ test('onboarding is standalone without dashboard navigation', async () => {
   open('/onboarding/verification')
   expect(await screen.findByRole('heading', { name: 'Store Verification', level: 1 })).toBeVisible()
   expect(screen.queryByLabelText('VENDOR PORTAL navigation')).not.toBeInTheDocument()
+})
+
+test.each(['new draft', 'saved uploads mode'])('business identity and contacts are visible by default for %s', async mode => {
+  snapshot.organization = { ...snapshot.organization, store_name: '' }
+  snapshot.verification = { ...snapshot.verification, form_state: mode === 'saved uploads mode' ? { document_review_mode: ['UPLOADS'] } : {} }
+  open('/onboarding/verification')
+  expect(await screen.findByRole('region', { name: 'Store contact information' })).toBeVisible()
+  const identity = screen.getByRole('group', { name: 'Business identity' })
+  expect(identity).toBeVisible()
+  expect(within(identity).getByRole('textbox', { name: 'Public Store Name' })).toHaveValue('')
+  expect(screen.getByRole('textbox', { name: 'Store email' })).toBeVisible()
+  expect(screen.getByRole('textbox', { name: 'Store phone' })).toBeVisible()
+  expect(api.extractVendorBusinessEvidence).not.toHaveBeenCalled()
 })
 
 test('one Store Email field handles change, verification and draft saves', async () => {
@@ -236,7 +254,7 @@ test.each(['CHANGES_REQUIRED', 'REJECTED', 'EXPIRED'] as const)('verification re
     { id: 'address', key: 'registered_business_address', label: 'Registered business address', level: 'REQUIRED', status, reason: 'Correct your registered location.', lockVersion: 1 },
   ] }
   open('/onboarding/verification')
-  expect(await screen.findByRole('textbox', { name: 'Street address' })).toBeVisible()
+  expect(await screen.findByRole('heading', { name: 'Find your business' })).toBeVisible()
   expect(screen.getByRole('button', { name: /Registered Business Address/ })).toHaveAttribute('aria-current', 'step')
   expect(screen.getByText(/Review the correction reasons/)).toBeVisible()
 })
@@ -378,6 +396,43 @@ test('limited dashboard retains both workstreams without extra next-step content
   expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
 })
 
+test.each(['NOT_READY', 'READY', 'RESTRICTED', 'SUSPENDED'] as const)('Store Profile is unavailable from the limited dashboard (%s)', async status => {
+  snapshot.activation.status = status
+  const { router } = open('/dashboard')
+
+  const profile = await screen.findByRole('link', { name: 'Store Profile, unavailable' })
+  expect(profile).toHaveAttribute('aria-disabled', 'true')
+  expect(profile).not.toHaveAttribute('href')
+  fireEvent.click(profile)
+  fireEvent.keyDown(profile, { key: 'Enter' })
+  expect(router.state.location.pathname).toBe('/dashboard')
+})
+
+test.each([
+  { status: 'NOT_READY', unavailable: true },
+  { status: 'READY', unavailable: true },
+  { status: 'ACTIVE', unavailable: false },
+  { status: 'RESTRICTED', unavailable: false },
+  { status: 'SUSPENDED', unavailable: false },
+])('dashboard Orders and Messages follow Store Activation ($status)', async ({ status, unavailable }) => {
+  snapshot.activation.status = status
+  snapshot.permissions.push('portal.orders', 'portal.messages')
+  const { router } = open('/dashboard')
+
+  for (const [label, href] of [['Orders', '/orders'], ['Messages', '/messages']] as const) {
+    const item = await screen.findByRole('link', { name: unavailable ? `${label}, unavailable` : label })
+    if (unavailable) {
+      expect(item).toHaveAttribute('aria-disabled', 'true')
+      expect(item).not.toHaveAttribute('href')
+      fireEvent.click(item)
+      fireEvent.keyDown(item, { key: 'Enter' })
+      expect(router.state.location.pathname).toBe('/dashboard')
+    } else {
+      expect(item).toHaveAttribute('href', href)
+    }
+  }
+})
+
 test('completed checklists retain the final setup action without a duplicate activation panel', async () => {
   const verificationSteps = ['business_information', 'identity_evidence', 'bir_cor', 'business_registration', 'lgu_permit'].map(key => ({ id: key, key, label: key.replaceAll('_', ' '), level: 'REQUIRED' as const, status: 'APPROVED' as const, lockVersion: 1 }))
   const setupSteps = ['public_store_profile', 'bulk_capability', 'fulfillment_method', 'payment_connection', 'store_operation'].map(key => ({ id: key, key, label: key.replaceAll('_', ' '), level: 'REQUIRED' as const, status: 'COMPLETED' as const, lockVersion: 1 }))
@@ -390,9 +445,13 @@ test('completed checklists retain the final setup action without a duplicate act
   snapshot.activation = { ...snapshot.activation, readiness: { ready: false, status: 'NOT_READY', ruleVersion: 'phase3a.v1', blockers: [{ key: 'store_setup', condition: 6, reason: 'Complete Store Setup.' }] } }
   open('/dashboard')
   expect(await screen.findAllByText('5 of 5 checklist items complete.')).toHaveLength(2)
-  expect(screen.getByText('Review status:')).toHaveTextContent('Approved')
-  expect(screen.getByText('Setup status:')).toHaveTextContent('In Progress')
-  expect(screen.getByRole('link', { name: 'Complete Store Setup' })).toBeVisible()
+  const verification = within(screen.getByRole('region', { name: 'Store Verification' }))
+  const setup = within(screen.getByRole('region', { name: 'Store Setup' }))
+  expect(verification.getByText('Review status:')).toHaveTextContent('Approved')
+  expect(setup.getByText('Setup status:')).toHaveTextContent('In Progress')
+  expect(verification.getByRole('progressbar', { name: 'Store Verification checklist progress' })).toHaveAttribute('aria-valuenow', '100')
+  expect(setup.getByRole('progressbar', { name: 'Store Setup checklist progress' })).toHaveAttribute('aria-valuenow', '100')
+  expect(setup.getByRole('link', { name: 'Complete Store Setup' })).toHaveAttribute('href', '/onboarding/setup')
   expect(screen.queryByRole('region', { name: 'Store activation requirements' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Request Store Activation' })).not.toBeInTheDocument()
 })
@@ -441,6 +500,50 @@ test('saved progress completes the address step while keeping Admin review separ
   expect(within(nav).getByText('1 of 1 checklist items complete')).toBeVisible()
 })
 
+test('reconfirms a saved pin, saves edited address details and restores the checklist checkmark on reopen', async () => {
+  const point = { latitude: 14.65, longitude: 121.02 }
+  const fields = { street: '1 Saved Street', unit: '', barangay: 'Alicia', city_municipality: 'Quezon City', province: 'Metro Manila', postal_code: '1100' }
+  const addressStep = { id: 'address', key: 'registered_business_address', label: 'Registered business address', level: 'REQUIRED', status: 'NOT_STARTED', progressStatus: 'COMPLETED', lockVersion: 1 } as const
+  const section = { key: 'STORE_VERIFICATION', label: 'Store Verification', status: 'IN_PROGRESS', complete: 1, total: 1, progress: { complete: 1, total: 1 }, steps: [addressStep] } as const
+  snapshot.sections.STORE_VERIFICATION = { ...section, steps: [addressStep] }
+  snapshot.verification = { ...snapshot.verification, form_state: {
+    address_payload: [JSON.stringify({ ...fields, source: 'MAP', resolution_token: 'expired-test-resolution' })],
+    address_map_preview: [JSON.stringify({ ...point, resolution_expired: true })],
+  } }
+  const resolvePin = vi.mocked(api.resolveAddressPin).mockResolvedValueOnce({ address: { ...fields, ...point, street: 'Provider Street' }, pin_token: 'test-pin' })
+  const resolveAddress = vi.mocked(api.resolveAddressSelection).mockResolvedValueOnce({ address: { ...fields, ...point }, resolution_token: 'fresh-test-resolution' })
+  vi.mocked(api.saveVendorVerificationDraft).mockImplementation(async request => {
+    const state = JSON.parse(request.formState!)
+    const address = JSON.parse(state.address_payload[0])
+    if (address.resolution_token !== 'fresh-test-resolution') return snapshot
+    return {
+      ...snapshot,
+      verification: { ...snapshot.verification, form_state: state },
+      sections: { ...snapshot.sections, STORE_VERIFICATION: { ...section, complete: 1, progress: { complete: 1, total: 1 }, steps: [{ ...addressStep, progressStatus: 'COMPLETED' }] } },
+    }
+  })
+  const page = open('/onboarding/verification')
+  fireEvent.click(await screen.findByRole('button', { name: 'Completed, Registered Business Address' }))
+  const street = await screen.findByRole('textbox', { name: 'Street address' })
+  expect(screen.getByText('Registered business address saved.')).toBeVisible()
+  const form = street.closest('form')!
+  expect(JSON.parse(String(new FormData(form).get('address_payload'))).resolution_token).toBe('expired-test-resolution')
+  expect(resolvePin).not.toHaveBeenCalled()
+  fireEvent.change(street, { target: { value: '1 Saved Street\u00a0' } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Confirm saved pin' }))
+  expect(await screen.findByText('Registered business address saved.', {}, { timeout: 5000 })).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Completed, Registered Business Address' })).toBeVisible()
+  expect(resolvePin).toHaveBeenCalledWith(point)
+  expect(resolveAddress).toHaveBeenCalledWith(expect.objectContaining({ street: '1 Saved Street', pinToken: 'test-pin' }))
+  const savedRequest = vi.mocked(api.saveVendorVerificationDraft).mock.calls.at(-1)![0]
+  expect(JSON.parse(JSON.parse(savedRequest.formState!).address_payload[0])).toEqual({ ...fields, source: 'MAP', resolution_token: 'fresh-test-resolution' })
+  snapshot = await vi.mocked(api.saveVendorVerificationDraft).mock.results.at(-1)!.value
+  page.unmount()
+  open('/onboarding/verification')
+  fireEvent.click(await screen.findByRole('button', { name: 'Completed, Registered Business Address' }))
+  expect(await screen.findByRole('textbox', { name: 'Street address' })).toHaveValue('1 Saved Street')
+}, 10000)
+
 test.each([['2', true], ['1', false]])('privacy draft for version %s restores only the current notice', async (version, checked) => {
   snapshot.verification = { ...snapshot.verification, form_state: { privacy_acknowledged: ['on'], privacy_notice_version: [version] } }
   open('/onboarding/verification')
@@ -467,17 +570,19 @@ test('reopening an unfinished schedule preserves it when another setup field sav
   expect(JSON.parse(draft.formState!)).toMatchObject({ operatingScheduleDraft })
 })
 
-test('verification shows one step, retains draft fields and adapts legal identity before saving', async () => {
+test('a saved OPC draft retains both legal identity sections and saves across steps', async () => {
+  reviewedDocuments('identity_evidence', 'business_registration')
+  snapshot.verification = { ...snapshot.verification, form_state: { business_type: ['ONE_PERSON_CORPORATION'], identity_id_type: ['PASSPORT'] } }
   open('/onboarding/verification')
-  await screen.findByRole('radio', { name: 'One Person Corporation (OPC)' })
-  expect(screen.queryByRole('textbox', { name: 'Company registered name' })).not.toBeInTheDocument()
+  expect(await screen.findByText('One Person Corporation (OPC)', { exact: true })).toBeVisible()
+  expect(screen.queryByRole('radio', { name: 'One Person Corporation (OPC)' })).not.toBeInTheDocument()
   expect(screen.getByRole('group', { name: 'Business and Compliance Evidence' })).toBeVisible()
-  fireEvent.click(screen.getByRole('radio', { name: 'One Person Corporation (OPC)' }))
   fireEvent.change(screen.getByRole('textbox', { name: 'Company registered name' }), { target: { value: 'Draft Supply' } })
   expect(screen.getByRole('textbox', { name: 'Surname' })).toBeVisible()
-  expect(screen.getByRole('radio', { name: 'One Person Corporation (OPC)' })).toBeVisible()
+  const businessTypeOptions = within(screen.getByRole('group', { name: 'Business Type' })).getAllByRole('radio')
+  for (const option of businessTypeOptions) expect(option).not.toBeRequired()
   fireEvent.click(screen.getByRole('button', { name: '2 Registered Business Address' }))
-  expect(await screen.findByRole('textbox', { name: 'Street address' })).toBeVisible()
+  expect(await screen.findByRole('heading', { name: 'Find your business' })).toBeVisible()
   expect(screen.queryByLabelText('Latitude')).not.toBeInTheDocument()
   expect(screen.queryByLabelText('Longitude')).not.toBeInTheDocument()
   expect(screen.queryByRole('textbox', { name: 'Company registered name' })).not.toBeInTheDocument()
@@ -485,15 +590,21 @@ test('verification shows one step, retains draft fields and adapts legal identit
   expect(await screen.findByRole('textbox', { name: 'Company registered name' })).toHaveValue('Draft Supply')
   await waitFor(() => expect(screen.queryByText('Updating applicable requirements…')).not.toBeInTheDocument())
   fireEvent.click(screen.getByRole('button', { name: '1 Business Information' }))
-  await waitFor(() => expect(api.saveVendorVerificationDraft).toHaveBeenCalledWith(expect.objectContaining({ formState: expect.stringContaining('Draft Supply') })))
+  const lastDraft = vi.mocked(api.saveVendorVerificationDraft).mock.calls.at(-1)![0]
+  expect(JSON.parse(lastDraft.formState!)).toMatchObject({
+    business_type: ['ONE_PERSON_CORPORATION'],
+    company_registered_name: ['Draft Supply'],
+  })
+  fireEvent.click(screen.getByRole('radio', { name: /^Corporation$/ }))
+  expect(screen.queryByText('One Person Corporation (OPC)', { exact: true })).not.toBeInTheDocument()
+  expect(new FormData(screen.getByRole('radio', { name: /^Corporation$/ }).closest('form')!).getAll('business_type')).toEqual(['CORPORATION'])
 })
 
 test('combined privacy and review preserves explicit acknowledgement across navigation', async () => {
   open('/onboarding/verification')
   fireEvent.click(await screen.findByRole('button', { name: '4 Privacy, Review and Submit' }))
-  const checklist = await screen.findByRole('region', { name: 'Verification checklist' })
-  const privacyNotice = screen.getByRole('region', { name: 'Privacy Notice' })
-  expect(checklist.compareDocumentPosition(privacyNotice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(await screen.findByRole('region', { name: 'Privacy Notice' })).toBeVisible()
+  expect(screen.queryByRole('region', { name: 'Verification checklist' })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('checkbox', { name: /I acknowledge the current Privacy Notice/ }))
   expect(screen.getByRole('button', { name: 'Submit for Admin Review' })).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Back' }))
@@ -539,6 +650,13 @@ test('setup keeps the persisted setup name when the verification draft differs',
   expect(within(preview).getByRole('heading', { name: 'Previous setup name' })).toBeVisible()
   fireEvent.submit(document.getElementById('setup-draft')!)
   expect(api.saveVendorSetupDraft).not.toHaveBeenCalled()
+})
+
+test('verification displays the saved public profile name even when a previous draft differs', async () => {
+  snapshot.verification = { ...snapshot.verification, form_state: { store_name: ['Previous verification name'] } }
+  snapshot.setup = { ...snapshot.setup, profile: { public_store_name: 'Saved public name' } }
+  open('/onboarding/verification')
+  expect(await screen.findByRole('textbox', { name: 'Public Store Name' })).toHaveValue('Saved public name')
 })
 
 test('setup prefills the submitted organization name before a public profile exists', async () => {
@@ -688,6 +806,7 @@ test('failed setup autosave retains input and retries without reentry', async ()
 
 
 test('saved invalid TIN explains incomplete Business Information without exposing the number', async () => {
+  reviewedDocuments('bir_cor')
   snapshot.sections.STORE_VERIFICATION = { key: 'STORE_VERIFICATION', label: 'Store Verification', status: 'IN_PROGRESS', complete: 0, total: 1, progress: { complete: 0, total: 1 }, steps: [{ id: 'tax', key: 'tax_profile', label: 'Tax profile', level: 'REQUIRED', status: 'NOT_STARTED', progressStatus: 'IN_PROGRESS', lockVersion: 1, reason: 'Enter your 9-digit TIN followed by a 3- to 5-digit branch code (for example, 123-456-789-000).' }] }
   open('/onboarding/verification')
   expect(await screen.findByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' })).toHaveAttribute('aria-invalid', 'true')
@@ -696,8 +815,9 @@ test('saved invalid TIN explains incomplete Business Information without exposin
 })
 
 test('tax uses one combined TIN with VAT radio choices and no office controls', async () => {
+  reviewedDocuments('bir_cor')
   open('/onboarding/verification')
-  await screen.findByRole('radio', { name: 'One Person Corporation (OPC)' })
+  await screen.findByRole('radio', { name: /^Corporation$/ })
   expect(screen.queryByRole('button', { name: /Tax Profile/ })).not.toBeInTheDocument()
   expect(screen.getByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' })).toBeVisible()
   expect(screen.getByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' })).toHaveAttribute('pattern', '([0-9]{12,14}|[0-9]{3}-[0-9]{3}-[0-9]{3}-[0-9]{3,5})')
@@ -714,11 +834,11 @@ test('tax uses one combined TIN with VAT radio choices and no office controls', 
 })
 
 
-test.each(['Sole Proprietorship', 'Partnership', 'Corporation', 'One Person Corporation (OPC)', 'Cooperative'])('Business Type %s displays only applicable identity fields', async name => {
+test.each(['Sole Proprietorship', 'Partnership', 'Corporation', 'Cooperative'])('Business Type %s displays only applicable identity fields', async name => {
   open('/onboarding/verification')
   fireEvent.click(await screen.findByRole('radio', { name }))
-  expect(screen.queryByRole('textbox', { name: 'Surname' }) !== null).toBe(['Sole Proprietorship', 'One Person Corporation (OPC)'].includes(name))
-  expect(screen.queryByRole('textbox', { name: 'Company registered name' }) !== null).toBe(name !== 'Sole Proprietorship')
+  expect(screen.queryByRole('textbox', { name: 'Surname' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('textbox', { name: 'Company registered name' })).not.toBeInTheDocument()
   const evidence = within(screen.getByRole('group', { name: 'Business and Compliance Evidence' }))
   const registration = name === 'Sole Proprietorship' ? 'DTI Registration' : name === 'Cooperative' ? 'CDA Registration' : 'SEC Registration'
   const permit = evidence.getByLabelText("Select Business Permit (Mayor's Permit)")
@@ -729,7 +849,50 @@ test.each(['Sole Proprietorship', 'Partnership', 'Corporation', 'One Person Corp
   await waitFor(() => expect(api.previewVendorRequirements).toHaveBeenCalled())
 })
 
+test('sole proprietors use their registered identity without an authorized representative section', async () => {
+  reviewedDocuments('identity_evidence')
+  snapshot.verification = { ...snapshot.verification, legal_identity: { id_type: 'PASSPORT' } }
+  open('/onboarding/verification')
+  fireEvent.click(await screen.findByRole('radio', { name: 'Sole Proprietorship' }))
+  const identity = within(screen.getByRole('group', { name: 'Registered Legal Identity' }))
+  expect(identity.getByRole('combobox', { name: 'Government ID type' })).toHaveValue('PASSPORT')
+  expect(screen.queryByRole('group', { name: 'Authorized Representative and Authority to Act' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('group', { name: 'Authorized Representative / Authorized Signatory' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('checkbox', { name: 'Someone other than the proprietor represents the business' })).not.toBeInTheDocument()
+  await waitFor(() => expect(api.previewVendorRequirements).toHaveBeenLastCalledWith('SOLE_PROPRIETORSHIP', 'PROPRIETOR', 'PASSPORT', ''))
+  fireEvent.click(screen.getByRole('button', { name: '1 Business Information' }))
+  await waitFor(() => expect(api.saveVendorVerificationDraft).toHaveBeenCalledWith(expect.objectContaining({ formState: expect.stringContaining('"representative_relationship":["PROPRIETOR"]') })))
+})
+
+test('legacy representative details stay hidden for a sole proprietor', async () => {
+  reviewedDocuments('identity_evidence', 'representative_identity')
+  snapshot.verification = { ...snapshot.verification, legal_identity: { id_type: 'PASSPORT' } }
+  snapshot.organization = { ...snapshot.organization, business_type: 'SOLE_PROPRIETORSHIP' }
+  snapshot.verification = { ...snapshot.verification, representative: { id_type: 'PASSPORT', relationship: 'AUTHORIZED_REPRESENTATIVE', full_name: 'Sample Delegate', authority_document_type: 'SPECIAL_POWER_OF_ATTORNEY' } }
+  open('/onboarding/verification')
+  expect(await screen.findByRole('group', { name: 'Registered Legal Identity' })).toBeVisible()
+  expect(screen.queryByRole('group', { name: 'Authorized Representative / Authorized Signatory' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('textbox', { name: 'Representative full legal name' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('checkbox', { name: 'Someone other than the proprietor represents the business' })).not.toBeInTheDocument()
+  await waitFor(() => expect(api.previewVendorRequirements).toHaveBeenLastCalledWith('SOLE_PROPRIETORSHIP', 'PROPRIETOR', 'PASSPORT', 'PASSPORT'))
+  expect(api.extractVendorIdentity).not.toHaveBeenCalled()
+
+  fireEvent.click(screen.getByRole('radio', { name: 'Corporation' }))
+  const representative = within(screen.getByRole('group', { name: 'Authorized Representative / Authorized Signatory' }))
+  expect(representative.queryByRole('textbox', { name: 'Representative full legal name' })).not.toBeInTheDocument()
+  expect(representative.getByRole('combobox', { name: 'Government ID type' })).toHaveValue('')
+  await waitFor(() => expect(api.previewVendorRequirements).toHaveBeenLastCalledWith('CORPORATION', 'PROPRIETOR', '', ''))
+
+  fireEvent.click(screen.getByRole('radio', { name: 'Sole Proprietorship' }))
+  expect(screen.queryByRole('group', { name: 'Authorized Representative / Authorized Signatory' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('group', { name: 'Authority to Act for the Organization' })).not.toBeInTheDocument()
+  await waitFor(() => expect(api.previewVendorRequirements).toHaveBeenLastCalledWith('SOLE_PROPRIETORSHIP', 'PROPRIETOR', '', ''))
+  fireEvent.click(screen.getByRole('button', { name: '1 Business Information' }))
+  await waitFor(() => expect(api.saveVendorVerificationDraft).toHaveBeenLastCalledWith(expect.objectContaining({ formState: expect.stringContaining('"representative_relationship":["PROPRIETOR"]') })))
+})
+
 test.each(['12345678', '1234567890', '12345AB89', '123-45678'])('preserves incomplete TIN %s as a draft and validates on submission', async tin => {
+  reviewedDocuments('bir_cor')
   open('/onboarding/verification')
   fireEvent.change(await screen.findByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' }), { target: { value: tin } })
   fireEvent.click(screen.getByRole('button', { name: '4 Privacy, Review and Submit' }))
@@ -741,6 +904,7 @@ test.each(['12345678', '1234567890', '12345AB89', '123-45678'])('preserves incom
 })
 
 test.each(['123', '1234', '12345'])('autosave retains combined TIN and separate names with concurrency guards for %s', async code => {
+  reviewedDocuments('bir_cor')
   snapshot.organization = { lock_version: 7, store_name: 'Public Supply', business_type: 'CORPORATION' }
   snapshot.drafts = [{ workstream: 'STORE_VERIFICATION', lockVersion: 4 }]
   vi.mocked(api.saveVendorVerificationDraft).mockImplementation(async () => {
@@ -751,7 +915,7 @@ test.each(['123', '1234', '12345'])('autosave retains combined TIN and separate 
   fireEvent.change(await screen.findByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' }), { target: { value: `123-456-789-${code}` } })
   fireEvent.change(screen.getByRole('textbox', { name: 'Registered Business Name' }), { target: { value: 'Legal Trading Name' } })
   fireEvent.click(screen.getByRole('button', { name: '2 Registered Business Address' }))
-  await screen.findByRole('textbox', { name: 'Street address' })
+  await screen.findByRole('heading', { name: 'Find your business' })
   const saved = vi.mocked(api.saveVendorVerificationDraft).mock.calls[0]![0]
   expect(saved).toMatchObject({ lockVersion: 7, draftLockVersion: 4 })
   expect(JSON.parse(saved.formState!)).toMatchObject({ store_name: ['Public Supply'], legal_business_name: ['Legal Trading Name'], tin: [`123-456-789-${code}`] })
@@ -774,7 +938,10 @@ test.each(['RESOURCE_VERSION_CONFLICT', 'STALE_VERSION'])('renders %s as the sam
 
 test.each(['EMPLOYEE', 'ACCOUNTANT', 'OTHER', 'OFFICER'])('authority is separate unless accepted officer records exist: %s', async role => {
   snapshot.organization = { ...snapshot.organization, business_type: 'CORPORATION' }
-  snapshot.verification = { ...snapshot.verification, documents: [{ id: 'accepted-registration', requirement_key: 'business_registration', status: 'APPROVED', original_name: 'registration.pdf' }] }
+  snapshot.verification = { ...snapshot.verification, representative: { id_type: 'PASSPORT' }, documents: [
+    { id: 'accepted-registration', requirement_key: 'business_registration', status: 'APPROVED', original_name: 'registration.pdf' },
+    { id: 'reviewed-passport', requirement_key: 'representative_identity', status: 'CHANGES_REQUIRED', original_name: 'passport.pdf' },
+  ] }
   open('/onboarding/verification')
   fireEvent.change(await screen.findByRole('combobox', { name: 'Relationship to the business' }), { target: { value: role } })
   expect(screen.queryByRole('checkbox', { name: 'Use accepted registration evidence for this officer' }) !== null).toBe(role === 'OFFICER')
@@ -788,17 +955,16 @@ test.each(['EMPLOYEE', 'ACCOUNTANT', 'OTHER', 'OFFICER'])('authority is separate
 test('government ID details appear only after selecting a type with applicable sides', async () => {
   open('/onboarding/verification')
   fireEvent.click(await screen.findByRole('radio', { name: 'Sole Proprietorship' }))
-  expect(screen.queryByRole('textbox', { name: 'Government ID number' })).not.toBeInTheDocument()
-  expect(screen.queryByLabelText('Select Government ID — front')).not.toBeInTheDocument()
+  expect(screen.queryByRole('textbox', { name: 'ID Number' })).not.toBeInTheDocument()
+  expect(screen.queryByLabelText('Select ID Front')).not.toBeInTheDocument()
   fireEvent.change(screen.getByRole('combobox', { name: 'Government ID type' }), { target: { value: 'NATIONAL_ID' } })
-  expect(screen.getByRole('textbox', { name: 'Government ID number' })).not.toHaveAttribute('placeholder')
-  expect(screen.getByRole('textbox', { name: 'Government ID number' })).toHaveAttribute('type', 'text')
+  expect(screen.queryByRole('textbox', { name: 'ID Number' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Show government id number' })).not.toBeInTheDocument()
-  expect(screen.getByLabelText('Select Government ID — front')).toBeInTheDocument()
-  expect(screen.getByLabelText('Select Government ID — back')).toBeInTheDocument()
+  expect(screen.getByLabelText('Select ID Front')).toBeInTheDocument()
+  expect(screen.getByLabelText('Select ID Back')).toBeInTheDocument()
   fireEvent.change(screen.getByRole('combobox', { name: 'Government ID type' }), { target: { value: 'PASSPORT' } })
-  expect(screen.getByLabelText('Select Government ID — front')).toBeInTheDocument()
-  expect(screen.queryByLabelText('Select Government ID — back')).not.toBeInTheDocument()
+  expect(screen.getByLabelText('Select ID Front')).toBeInTheDocument()
+  expect(screen.queryByLabelText('Select ID Back')).not.toBeInTheDocument()
 })
 
 
@@ -810,7 +976,7 @@ test('selection stays pending and can be removed without uploading', () => {
   fireEvent.change(input, { target: { files: [file] } })
   expect(onChange).toHaveBeenCalledWith(file)
   view.rerender(<DocumentUploadField label="ID front" name="id_front" file={file} onChange={onChange} />)
-  expect(screen.getByText('Pending Submission')).toBeVisible()
+  expect(screen.getByText(/^Pending Submission/)).toBeVisible()
   expect(screen.getByRole('button', { name: 'Preview document' })).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Upload reviewed file' })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
@@ -823,28 +989,124 @@ test('selection stays pending and can be removed without uploading', () => {
 test.each(['Corporation', 'Cooperative', 'Partnership'])('%s collects government ID only inside the representative section', async businessType => {
   open('/onboarding/verification')
   fireEvent.click(await screen.findByRole('radio', { name: businessType }))
-  expect(screen.queryByRole('group', { name: 'Government-Issued Identification' })).not.toBeInTheDocument()
   const representative = within(screen.getByRole('group', { name: 'Authorized Representative / Authorized Signatory' }))
-  expect(representative.queryByRole('textbox', { name: 'Representative government ID number' })).not.toBeInTheDocument()
-  expect(screen.queryByLabelText('Select Representative government ID — front')).not.toBeInTheDocument()
-  fireEvent.change(representative.getByRole('combobox', { name: 'Representative government ID type' }), { target: { value: 'NATIONAL_ID' } })
-  expect(representative.getByRole('textbox', { name: 'Representative government ID number' })).not.toHaveAttribute('placeholder')
-  expect(representative.getByRole('textbox', { name: 'Representative government ID number' })).toHaveAttribute('type', 'text')
+  expect(representative.queryByRole('textbox', { name: 'ID Number' })).not.toBeInTheDocument()
+  expect(screen.queryByLabelText('Select ID Front')).not.toBeInTheDocument()
+  fireEvent.change(representative.getByRole('combobox', { name: 'Government ID type' }), { target: { value: 'NATIONAL_ID' } })
+  expect(representative.queryByRole('textbox', { name: 'ID Number' })).not.toBeInTheDocument()
   expect(representative.queryByRole('button', { name: 'Show representative government id number' })).not.toBeInTheDocument()
-  expect(representative.getByLabelText('Select Representative government ID — front')).toBeInTheDocument()
-  expect(representative.getByLabelText('Select Representative government ID — back')).toBeInTheDocument()
-  expect(screen.getAllByLabelText('Select Representative government ID — front')).toHaveLength(1)
+  expect(representative.getByLabelText('Select ID Front')).toBeInTheDocument()
+  expect(representative.getByLabelText('Select ID Back')).toBeInTheDocument()
+  expect(screen.getAllByLabelText('Select ID Front')).toHaveLength(1)
   expect(representative.getAllByText('Private JPG, PNG or PDF, up to 10 MB each. Use a clear image with all edges visible.')).toHaveLength(1)
-  fireEvent.change(representative.getByRole('combobox', { name: 'Representative government ID type' }), { target: { value: 'PASSPORT' } })
-  expect(representative.getByLabelText('Select Representative government ID — front')).toBeInTheDocument()
-  expect(representative.queryByLabelText('Select Representative government ID — back')).not.toBeInTheDocument()
-  fireEvent.change(representative.getByRole('combobox', { name: 'Representative government ID type' }), { target: { value: '' } })
-  expect(representative.queryByRole('textbox', { name: 'Representative government ID number' })).not.toBeInTheDocument()
-  expect(representative.queryByLabelText('Select Representative government ID — front')).not.toBeInTheDocument()
+  fireEvent.change(representative.getByRole('combobox', { name: 'Government ID type' }), { target: { value: 'PASSPORT' } })
+  expect(representative.getByLabelText('Select ID Front')).toBeInTheDocument()
+  expect(representative.queryByLabelText('Select ID Back')).not.toBeInTheDocument()
+  fireEvent.change(representative.getByRole('combobox', { name: 'Government ID type' }), { target: { value: '' } })
+  expect(representative.queryByRole('textbox', { name: 'ID Number' })).not.toBeInTheDocument()
+  expect(representative.queryByLabelText('Select ID Front')).not.toBeInTheDocument()
 })
 
 
+test('a two-sided ID has one progress indicator and a shared retry action when scanning is unavailable', async () => {
+  snapshot.organization = { ...snapshot.organization, business_type: 'SOLE_PROPRIETORSHIP' }
+  snapshot.verification = { ...snapshot.verification, legal_identity: { id_type: 'NATIONAL_ID' }, pending_documents: [
+    { requirement_key: 'identity_evidence', file_id: 'pending-front', original_name: 'front.png', scan_state: 'CLEAN' },
+    { requirement_key: 'identity_back_evidence', file_id: 'pending-back', original_name: 'back.png', scan_state: 'CLEAN' },
+  ] }
+  type Extraction = Awaited<ReturnType<typeof api.extractVendorIdentity>>
+  let finishScan!: (result: Extraction) => void
+  vi.mocked(api.extractVendorIdentity)
+    .mockImplementationOnce(() => new Promise(resolve => { finishScan = resolve }))
+    .mockImplementationOnce(() => new Promise(resolve => { finishScan = resolve }))
+  open('/onboarding/verification')
+
+  const processing = await screen.findByText('Processing ID…')
+  const progress = processing.closest('[role="status"]') as HTMLElement
+  expect(within(progress).getByText('Reading details from the front. The back is included as supporting evidence.')).toBeVisible()
+  expect(progress.querySelectorAll('.document-scan-line')).toHaveLength(1)
+  expect(api.extractVendorIdentity).toHaveBeenCalledWith('pending-front', 'NATIONAL_ID')
+  finishScan({ id: 'unavailable', fileId: 'pending-front', idType: 'NATIONAL_ID', source: 'OCR', provider: 'TESSERACT', status: 'UNAVAILABLE', confidence: null, suggestions: {} })
+  const retry = await screen.findByRole('button', { name: 'Retry ID scan' })
+  const evidence = within(retry.closest('section') as HTMLElement)
+  expect(within(evidence.getByRole('group', { name: 'ID Front' })).queryByRole('button', { name: /Retry/ })).not.toBeInTheDocument()
+  expect(within(evidence.getByRole('group', { name: 'ID Back' })).queryByRole('button', { name: /Retry/ })).not.toBeInTheDocument()
+  fireEvent.click(retry)
+  await screen.findByText('Processing ID…')
+  expect(api.extractVendorIdentity).toHaveBeenCalledTimes(2)
+
+  finishScan({ id: 'extraction', fileId: 'pending-front', idType: 'NATIONAL_ID', source: 'OCR', provider: 'TESSERACT', status: 'EXTRACTED', confidence: null, suggestions: { firstName: 'Sample', surname: 'Owner', idNumber: '1234567890' } })
+  expect(await screen.findByText('Required details read from ID Front. Review them before submitting.')).toBeVisible()
+  expect(screen.queryByText('Processing ID…')).not.toBeInTheDocument()
+  expect(api.extractVendorIdentity).toHaveBeenCalledTimes(2)
+})
+
+test('an unreadable two-sided ID hides both previews and requires a replacement before submission', async () => {
+  snapshot.organization = { ...snapshot.organization, business_type: 'SOLE_PROPRIETORSHIP' }
+  snapshot.verification = { ...snapshot.verification, legal_identity: { id_type: 'NATIONAL_ID' }, pending_documents: [
+    { requirement_key: 'identity_evidence', file_id: 'pending-front', original_name: 'unreadable-front.png' },
+    { requirement_key: 'identity_back_evidence', file_id: 'pending-back', original_name: 'supporting-back.png' },
+  ] }
+  vi.mocked(api.extractVendorIdentity).mockResolvedValueOnce({ id: 'failed', fileId: 'pending-front', idType: 'NATIONAL_ID', source: 'OCR', provider: 'TESSERACT', status: 'FAILED', confidence: null, suggestions: {} })
+  open('/onboarding/verification')
+
+  expect(await screen.findByText('Couldn’t read the required ID details')).toBeVisible()
+  const identity = within(screen.getByRole('group', { name: 'Registered Legal Identity' }))
+  for (const side of ['ID Front', 'ID Back']) {
+    const upload = within(identity.getByRole('group', { name: side }))
+    expect(upload.getByRole('button', { name: `Upload another file for ${side}` })).toBeVisible()
+    expect(upload.queryByRole('button', { name: 'View saved document' })).not.toBeInTheDocument()
+    expect(upload.queryByText('No file selected')).not.toBeInTheDocument()
+  }
+  expect(identity.queryByText(/unreadable-front\.png|supporting-back\.png/)).not.toBeInTheDocument()
+  expect(identity.queryByRole('textbox', { name: 'Surname' })).not.toBeInTheDocument()
+  expect(identity.queryByRole('textbox', { name: 'ID Number' })).not.toBeInTheDocument()
+  expect(identity.queryByRole('button', { name: 'Retry ID scan' })).not.toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: '4 Privacy, Review and Submit' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Submit for Admin Review' }))
+  expect(await screen.findByText('Upload another file for each unreadable document before submitting.')).toBeVisible()
+  expect(api.submitVendorVerification).not.toHaveBeenCalled()
+})
+
+test('representative details appear after scanning and the matching ID number is read-only', async () => {
+  snapshot.organization = { ...snapshot.organization, business_type: 'CORPORATION' }
+  snapshot.verification = { ...snapshot.verification, representative: { id_type: 'PASSPORT' }, pending_documents: [
+    { requirement_key: 'representative_identity', file_id: 'pending-passport', original_name: 'passport.png', scan_state: 'CLEAN' },
+  ] }
+  type Extraction = Awaited<ReturnType<typeof api.extractVendorIdentity>>
+  let finishScan!: (result: Extraction) => void
+  vi.mocked(api.extractVendorIdentity).mockImplementationOnce(() => new Promise(resolve => { finishScan = resolve }))
+  open('/onboarding/verification')
+  const representative = within(await screen.findByRole('group', { name: 'Authorized Representative / Authorized Signatory' }))
+  await waitFor(() => expect(api.extractVendorIdentity).toHaveBeenCalledWith('pending-passport', 'PASSPORT'))
+  expect(representative.queryByRole('textbox', { name: 'Representative full legal name' })).not.toBeInTheDocument()
+  expect(representative.queryByRole('textbox', { name: 'ID Number' })).not.toBeInTheDocument()
+  expect(representative.getByText('Scanning document…')).toBeVisible()
+  finishScan({ id: 'extraction', fileId: 'pending-passport', idType: 'PASSPORT', source: 'OCR', provider: 'TESSERACT', status: 'EXTRACTED', confidence: null, suggestions: { fullName: 'Sample Delegate', idNumber: 'P1234567A' } })
+  const name = await representative.findByRole('textbox', { name: 'Representative full legal name' })
+  expect(name).toHaveValue('Sample Delegate')
+  const number = representative.getByRole('textbox', { name: 'ID Number' })
+  expect(number).toHaveValue('P1234567A')
+  const numberGroup = within(number.closest('.grid') as HTMLElement)
+  expect(numberGroup.getByText('Matches scan')).toBeVisible()
+  expect(number).toHaveAttribute('readonly')
+  expect(number).toHaveAttribute('aria-disabled', 'true')
+  expect(number).toHaveAttribute('tabindex', '-1')
+  act(() => number.focus())
+  expect(number).not.toHaveFocus()
+  const nameGroup = within(name.closest('.grid') as HTMLElement)
+  fireEvent.change(name, { target: { value: 'Another Delegate' } })
+  expect(nameGroup.getByText('Differs from scan')).toBeVisible()
+  fireEvent.change(name, { target: { value: 'Sample Delegate' } })
+  expect(nameGroup.getByText('Matches scan')).toBeVisible()
+  expect(api.extractVendorIdentity).toHaveBeenCalledTimes(1)
+  expect(screen.queryByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' })).not.toBeInTheDocument()
+})
+
 test('authority date and upload appear without the Vendor scope selector', async () => {
+  reviewedDocuments('representative_identity')
+  snapshot.verification = { ...snapshot.verification, representative: { id_type: 'PASSPORT' } }
   open('/onboarding/verification')
   fireEvent.click(await screen.findByRole('radio', { name: 'Corporation' }))
   const authority = within(screen.getByRole('group', { name: 'Authority to Act for the Organization' }))
@@ -862,43 +1124,25 @@ test('authority date and upload appear without the Vendor scope selector', async
 })
 
 
-test('verification review combines identity evidence and omits inactive and optional checklist items', async () => {
-  snapshot.sections.STORE_VERIFICATION = {
-    key: 'STORE_VERIFICATION', label: 'Store Verification', status: 'IN_PROGRESS', complete: 0, total: 1, progress: { complete: 0, total: 1 },
-    steps: [
-      { id: 'inactive', lockVersion: 1, key: 'representative_identity', label: 'Inactive representative evidence', level: 'CONDITIONALLY_REQUIRED', status: 'NOT_APPLICABLE' },
-      { id: 'active', lockVersion: 1, key: 'identity_evidence', label: 'Applicable identity evidence', level: 'CONDITIONALLY_REQUIRED', status: 'IN_PROGRESS' },
-      { id: 'optional', lockVersion: 1, key: 'optional_certification', label: 'Optional certification', level: 'OPTIONAL', status: 'NOT_STARTED' },
-    ],
-  }
-  open('/onboarding/verification')
-  fireEvent.click(await screen.findByRole('button', { name: '4 Privacy, Review and Submit' }))
-  const checklist = within(await screen.findByRole('region', { name: 'Verification checklist' }))
-  expect(checklist.queryByText('Inactive representative evidence')).not.toBeInTheDocument()
-  expect(checklist.getByText('Government ID — Registered legal identity')).toBeVisible()
-  expect(checklist.queryByText('Optional certification')).not.toBeInTheDocument()
-  fireEvent.click(checklist.getByRole('button', { name: 'Review Government ID — Registered legal identity' }))
-  await waitFor(() => expect(screen.getByRole('heading', { name: /^Business Information$/ })).toHaveFocus())
-})
-
-
 test('representative file survives a failed automatic save and is staged on retry', async () => {
+  reviewedDocuments('representative_identity')
+  snapshot.verification = { ...snapshot.verification, representative: { id_type: 'PASSPORT' } }
   snapshot.organization = { ...snapshot.organization, business_type: 'CORPORATION' }
   vi.mocked(api.saveVendorVerificationDraft).mockRejectedValueOnce(new TypeError('Network unavailable')).mockImplementation(async () => snapshot)
   open('/onboarding/verification')
   fireEvent.change(await screen.findByRole('textbox', { name: 'Representative full legal name' }), { target: { value: 'Test Representative' } })
-  fireEvent.change(screen.getByRole('combobox', { name: 'Representative government ID type' }), { target: { value: 'PASSPORT' } })
-  const input = await screen.findByLabelText('Select Representative government ID — front')
+  fireEvent.change(screen.getByRole('combobox', { name: 'Government ID type' }), { target: { value: 'PASSPORT' } })
+  const input = await screen.findByLabelText('Select ID Front')
   const file = new File(['fictional test'], 'representative.pdf', { type: 'application/pdf' })
   fireEvent.change(input, { target: { files: [file] } })
   expect(api.uploadVendorDocument).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: '2 Registered Business Address' }))
   await screen.findByRole('alert')
   expect(screen.getByText(/representative.pdf/)).toBeVisible()
-  expect(screen.getByRole('textbox', { name: 'Representative full legal name' })).toHaveValue('Test Representative')
+  expect(document.querySelector('[name="representative_name"]')).toHaveValue('Test Representative')
   fireEvent.click(screen.getByRole('button', { name: '2 Registered Business Address' }))
   await waitFor(() => expect(api.uploadVendorDocument).toHaveBeenCalledWith('representative_identity', file))
-  await screen.findByRole('textbox', { name: 'Street address' })
+  await screen.findByRole('heading', { name: 'Find your business' })
   expect(api.submitVendorVerification).not.toHaveBeenCalled()
 })
 
@@ -906,9 +1150,9 @@ test('failed document uploads stop automatic retries and retain the selection fo
   snapshot.organization = { ...snapshot.organization, business_type: 'CORPORATION' }
   vi.mocked(api.uploadVendorDocument).mockRejectedValueOnce(new TypeError('Upload unavailable')).mockResolvedValue({ id: 'pending', requirementKey: 'representative_identity', version: 0, scanState: 'CLEAN', status: 'PENDING_SUBMISSION' })
   open('/onboarding/verification')
-  fireEvent.change(await screen.findByRole('combobox', { name: 'Representative government ID type' }), { target: { value: 'PASSPORT' } })
+  fireEvent.change(await screen.findByRole('combobox', { name: 'Government ID type' }), { target: { value: 'PASSPORT' } })
   const file = new File(['fictional fixture'], 'representative.pdf', { type: 'application/pdf' })
-  fireEvent.change(await screen.findByLabelText('Select Representative government ID — front'), { target: { files: [file] } })
+  fireEvent.change(await screen.findByLabelText('Select ID Front'), { target: { files: [file] } })
   fireEvent.click(screen.getByRole('button', { name: '2 Registered Business Address' }))
   await screen.findByRole('button', { name: 'Retry save' })
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 1400)) })
@@ -922,6 +1166,8 @@ test('failed document uploads stop automatic retries and retain the selection fo
 
 
 test('reopening partial progress restores draft email and hides sole proprietor business name', async () => {
+  reviewedDocuments('identity_evidence')
+  snapshot.verification = { ...snapshot.verification, legal_identity: { id_type: 'PASSPORT' } }
   snapshot.organization = { ...snapshot.organization, store_email: 'verified@example.test', store_email_verified: true }
   snapshot.verification = { ...snapshot.verification, form_state: { business_type: ['SOLE_PROPRIETORSHIP'], individual_first_name: ['Saved'], store_email: ['draft@example.test'] } }
   open('/onboarding/verification')
@@ -950,16 +1196,18 @@ test('pending selection survives a failed upload and Finish Later succeeds on re
   expect(api.submitVendorVerification).not.toHaveBeenCalled()
 })
 
-test('removing saved pending evidence hides it immediately while deletion is in flight', async () => {
+test('removing saved evidence hides it immediately and clears the attachment in the draft save', async () => {
   snapshot.verification = { ...snapshot.verification, pending_documents: [{ requirement_key: 'business_registration', file_id: 'pending', original_name: 'saved.pdf', byte_size: 42 }] }
-  let finish!: (value: api.VendorOnboardingSnapshot) => void
-  vi.mocked(api.removePendingVendorDocument).mockImplementation(() => new Promise(resolve => { finish = resolve }))
+  let finishSave!: (value: api.VendorOnboardingSnapshot) => void
+  vi.mocked(api.saveVendorVerificationDraft).mockImplementationOnce(() => new Promise(resolve => { finishSave = resolve }))
   open('/onboarding/verification')
   expect(await screen.findByText(/saved.pdf/)).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
   expect(screen.queryByText(/saved.pdf/)).not.toBeInTheDocument()
-  expect(api.removePendingVendorDocument).toHaveBeenCalledWith('business_registration')
-  finish({ ...snapshot, verification: { ...snapshot.verification, pending_documents: [] } })
+  fireEvent.click(screen.getByRole('button', { name: '1 Business Information' }))
+  await waitFor(() => expect(api.saveVendorVerificationDraft).toHaveBeenCalledWith(expect.objectContaining({ removePendingDocumentKeys: ['business_registration'] })))
+  snapshot = { ...snapshot, verification: { ...snapshot.verification, pending_documents: [] } }
+  await act(async () => finishSave(snapshot))
   await waitFor(() => expect(screen.getByRole('button', { name: 'Finish Later' })).toBeEnabled())
 })
 
@@ -1007,17 +1255,98 @@ test('Back to dashboard automatically preserves incomplete form progress', async
   open('/onboarding/verification')
   fireEvent.change(await screen.findByRole('textbox', { name: 'Public Store Name' }), { target: { value: 'Unfinished Store' } })
   fireEvent.click(screen.getByRole('link', { name: 'Back to dashboard' }))
-  expect(await screen.findByRole('heading', { name: /Welcome back/ })).toBeVisible()
+  expect(await screen.findByText('Limited-Access Vendor Dashboard')).toBeVisible()
   expect(api.saveVendorVerificationDraft).toHaveBeenCalledWith(expect.objectContaining({ formState: expect.stringContaining('Unfinished Store') }))
   expect(api.submitVendorVerification).not.toHaveBeenCalled()
 })
 
-test('multiple invalid fields have their own errors and retain the selected document', async () => {
+test('BIR scan without printed VAT accepts the TIN and leaves VAT for manual review', async () => {
   snapshot.organization = { ...snapshot.organization, business_type: 'SOLE_PROPRIETORSHIP' }
-  vi.mocked(api.uploadVendorDocument).mockResolvedValue({ id: 'pending' } as never)
+  snapshot.verification = { ...snapshot.verification, tax_profile: { vat_category: 'VAT' }, pending_documents: [
+    { requirement_key: 'bir_cor', file_id: 'pending-cor', original_name: 'registration.png', scan_state: 'CLEAN' },
+  ] }
+  vi.mocked(api.extractVendorBusinessEvidence).mockResolvedValueOnce({
+    fileId: 'pending-cor', requirementKey: 'bir_cor', status: 'EXTRACTED', confidence: 0.9,
+    suggestions: { tin: '123-456-789-00000', birCorReference: '001RC20250000000001' },
+  })
+  open('/onboarding/verification')
+  expect(await screen.findByText('Required details read. Review them before submitting.')).toBeVisible()
+  const tax = screen.getByRole('group', { name: 'Tax Information' })
+  expect(within(tax).getByRole('textbox', { name: 'Taxpayer Identification Number (TIN)' })).toHaveValue('123-456-789-00000')
+  expect(within(tax).getAllByText('Matches scan')).toHaveLength(2)
+  const reference = within(tax).getByRole('textbox', { name: 'BIR Certificate of Registration (BIR Form 2303) No.' })
+  expect(reference).toHaveAttribute('readonly')
+  expect(reference).toHaveAttribute('aria-disabled', 'true')
+  expect(reference).toHaveAttribute('tabindex', '-1')
+  act(() => reference.focus())
+  expect(reference).not.toHaveFocus()
+  const vat = within(tax).getByRole('group', { name: 'Value Added Tax Registration Status' })
+  expect(within(vat).getByRole('radio', { name: /^VAT Registered$/ })).toBeChecked()
+  expect(within(vat).queryByText('Matches scan')).not.toBeInTheDocument()
+  expect(within(tax).queryByRole('button', { name: 'Retry scan' })).not.toBeInTheDocument()
+  expect(within(tax).queryByText('Couldn’t read the required document details')).not.toBeInTheDocument()
+})
+
+test.each([
+  { key: 'bir_cor', label: 'BIR Certificate of Registration (BIR Form 2303)', details: ['Taxpayer Identification Number (TIN)'], suggestions: { tin: '123-456-789-00000' } },
+  { key: 'business_registration', label: 'SEC Registration', details: ['Company registered name', 'Registered Business Name'], suggestions: { registeredName: 'Sample Construction Supply' } },
+  { key: 'lgu_permit', label: "Business Permit (Mayor's Permit)", details: [], suggestions: {} },
+] as const)('unreadable $key requires a new file before submission', async ({ key, label, details, suggestions }) => {
+  snapshot.organization = { ...snapshot.organization, business_type: 'CORPORATION' }
+  snapshot.verification = { ...snapshot.verification, pending_documents: [
+    { requirement_key: key, file_id: 'unreadable', original_name: 'unreadable.png' },
+  ] }
+  vi.mocked(api.extractVendorBusinessEvidence)
+    .mockResolvedValueOnce({ fileId: 'unreadable', requirementKey: key, status: 'FAILED', confidence: null, suggestions: {} })
+    .mockResolvedValueOnce({ fileId: 'replacement', requirementKey: key, status: 'EXTRACTED', confidence: 0.9, suggestions })
+  vi.mocked(api.uploadVendorDocument).mockImplementationOnce(async () => {
+    snapshot = { ...snapshot, verification: { ...snapshot.verification, pending_documents: [
+      { requirement_key: key, file_id: 'replacement', original_name: 'replacement.png' },
+    ] } }
+    return { id: 'replacement' } as never
+  })
+
+  open('/onboarding/verification')
+  const upload = within(await screen.findByRole('group', { name: label }))
+  expect(await upload.findByRole('alert')).toHaveTextContent('Couldn’t read the required document details')
+  expect(upload.getByRole('button', { name: `Upload another file for ${label}` })).toBeVisible()
+  expect(upload.getByLabelText(`Select ${label}`)).toHaveAttribute('aria-invalid', 'true')
+  expect(upload.queryByText('unreadable.png')).not.toBeInTheDocument()
+  expect(upload.queryByText('No file selected')).not.toBeInTheDocument()
+  expect(upload.queryByRole('button', { name: 'View saved document' })).not.toBeInTheDocument()
+  expect(upload.queryByRole('button', { name: 'Retry scan' })).not.toBeInTheDocument()
+  for (const name of details) expect(screen.queryByRole('textbox', { name })).not.toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: '4 Privacy, Review and Submit' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Submit for Admin Review' }))
+  expect(await screen.findByText('Upload another file for each unreadable document before submitting.')).toBeVisible()
+  expect(api.submitVendorVerification).not.toHaveBeenCalled()
+
+  fireEvent.change(upload.getByLabelText(`Select ${label}`), { target: { files: [new File(['image'], 'replacement.png', { type: 'image/png' })] } })
+  fireEvent.click(screen.getByRole('button', { name: '1 Business Information' }))
+  expect(await upload.findByText('Required details read. Review them before submitting.')).toBeVisible()
+  expect(upload.getByRole('button', { name: 'View saved document' })).toBeVisible()
+  expect(upload.queryByRole('alert')).not.toBeInTheDocument()
+  for (const name of details) expect(screen.getByRole('textbox', { name })).toBeVisible()
+})
+
+test('multiple invalid fields have their own errors and retain the selected document', async () => {
+  reviewedDocuments('identity_evidence')
+  snapshot.verification = { ...snapshot.verification, legal_identity: { id_type: 'PASSPORT' } }
+  snapshot.organization = { ...snapshot.organization, business_type: 'SOLE_PROPRIETORSHIP' }
+  vi.mocked(api.extractVendorBusinessEvidence).mockResolvedValueOnce({ fileId: 'pending', requirementKey: 'business_registration', status: 'EXTRACTED', confidence: 0.9, suggestions: { registeredName: 'Sample Store' } })
+  vi.mocked(api.uploadVendorDocument).mockImplementationOnce(async () => {
+    snapshot = { ...snapshot, verification: { ...snapshot.verification, pending_documents: [
+      { requirement_key: 'business_registration', file_id: 'pending', original_name: 'keep.png', scan_state: 'CLEAN' },
+    ] } }
+    return { id: 'pending' } as never
+  })
   open('/onboarding/verification')
   const input = await screen.findByLabelText('Select DTI Registration')
   fireEvent.change(input, { target: { files: [new File(['image'], 'keep.png', { type: 'image/png' })] } })
+  fireEvent.click(screen.getByRole('button', { name: '1 Business Information' }))
+  await waitFor(() => expect(api.extractVendorBusinessEvidence).toHaveBeenCalledWith('pending'), { timeout: 3_000 })
+  expect(await screen.findByText('Required details read. Review them before submitting.')).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: '4 Privacy, Review and Submit' }))
   fireEvent.click(await screen.findByRole('checkbox', { name: /I acknowledge/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Submit for Admin Review' }))
@@ -1133,8 +1462,16 @@ test('Finish Later saves and restores an unfinished vehicle and failed dashboard
 test('Store Profile combines business evidence, removes duplicate tabs and persists Vacation Mode', async () => {
   snapshot.activation.status = 'ACTIVE'
   snapshot.organization = { store_name: 'Sample Supply', lock_version: 7, business_type: 'CORPORATION' }
-  snapshot.verification = { status: 'APPROVED', documents: [{ requirement_key: 'lgu_permit', file_id: 'file-1', original_name: 'permit.pdf', version: 1, review: { expiration_kind: 'DATE', verified_expiration_date: '2027-12-31', remarks: 'Verified by Admin' } }], address: { street: 'Example street', city_municipality: 'Quezon City', postal_code: '1100' } }
-  snapshot.sections = { STORE_VERIFICATION: { key: 'STORE_VERIFICATION', label: 'Verification', status: 'APPROVED', complete: 1, total: 1, progress: { complete: 1, total: 1 }, steps: [{ id: 'permit', key: 'lgu_permit', label: 'LGU permit', level: 'REQUIRED', status: 'APPROVED', lockVersion: 1 }] } }
+  snapshot.verification = { status: 'APPROVED', documents: [
+    { requirement_key: 'lgu_permit', file_id: 'file-1', original_name: 'permit.pdf', version: 1, review: { decision: 'APPROVED', expiration_kind: 'DATE', verified_expiration_date: '2027-12-31', remarks: 'Verified by Admin' } },
+    { requirement_key: 'bir_cor', file_id: 'file-2', original_name: 'bir.pdf', version: 2, review: { decision: 'APPROVED', expiration_kind: 'NO_EXPIRATION' } },
+    { requirement_key: 'business_registration', file_id: 'file-3', original_name: 'registration.pdf', version: 3, review: { decision: 'CHANGES_REQUIRED', expiration_kind: 'DATE', verified_expiration_date: '2028-02-14' } },
+  ], address: { street: 'Example street', city_municipality: 'Quezon City', postal_code: '1100' } }
+  snapshot.sections = { STORE_VERIFICATION: { key: 'STORE_VERIFICATION', label: 'Verification', status: 'APPROVED', complete: 2, total: 3, progress: { complete: 2, total: 3 }, steps: [
+    { id: 'permit', key: 'lgu_permit', label: 'LGU permit', level: 'REQUIRED', status: 'APPROVED', lockVersion: 1 },
+    { id: 'bir', key: 'bir_cor', label: 'BIR Form 2303', level: 'REQUIRED', status: 'APPROVED', lockVersion: 1 },
+    { id: 'registration', key: 'business_registration', label: 'Business registration', level: 'REQUIRED', status: 'CHANGES_REQUIRED', lockVersion: 1 },
+  ] } }
   snapshot.setup = { status: 'COMPLETED', vacation_mode: false }
   vi.mocked(api.saveVendorSetupDraft).mockImplementation(async draft => ({ ...snapshot, setup: { ...snapshot.setup, vacation_mode: draft.vacationMode === true, vacation_status: draft.vacationMode ? 'ACTIVE' : 'OFF', vacation_starts_on: draft.vacationStartsOn ?? null, vacation_ends_on: draft.vacationEndsOn ?? null } }))
   open('/store-profile')
@@ -1142,9 +1479,12 @@ test('Store Profile combines business evidence, removes duplicate tabs and persi
   expect(screen.queryByRole('button', { name: 'Primary Contact' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Documents' })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('tab', { name: 'Business Information' }))
-  expect(screen.getByRole('complementary', { name: 'Business documents' })).toBeVisible()
-  expect(screen.getByText('2027-12-31')).toBeVisible()
-  expect(screen.getByRole('button', { name: 'View document' })).toBeVisible()
+  const documents = within(screen.getByRole('complementary', { name: 'Business documents' }))
+  const renewals = within(screen.getByRole('region', { name: 'Document renewals' }))
+  expect(renewals.getByText('December 31, 2027')).toHaveAttribute('datetime', '2027-12-31')
+  expect(renewals.queryByText('February 14, 2028')).not.toBeInTheDocument()
+  expect(documents.getByText('No expiration')).toBeVisible()
+  expect(documents.getAllByRole('button', { name: 'View document' })).toHaveLength(3)
   fireEvent.click(screen.getByRole('tab', { name: 'Store Location' }))
   expect(screen.getByText('No registered map pin is available. Update your registered address in Business Information.')).toBeVisible()
   fireEvent.click(screen.getByRole('tab', { name: 'Vacation Mode' }))
@@ -1340,6 +1680,30 @@ test('Store Profile reaches the dedicated vehicle workspace without duplicating 
   fireEvent.click(screen.getByRole('link', { name: 'Vehicles' }))
   expect(await screen.findByRole('heading', { name: 'Vehicles Management' })).toBeVisible()
   expect(api.saveVendorSetupDraft).not.toHaveBeenCalled()
+})
+
+test('Store Profile shows the delivery configuration and staff invitation only for delivery methods', async () => {
+  snapshot.activation.status = 'ACTIVE'
+  snapshot.permissions.push('staff.manage', 'portal.vehicles', 'vehicles.manage')
+  snapshot.setup = { status: 'COMPLETED', profile: { bulk_capability: false, fulfillment_method: 'SELF_PICKUP' } }
+  open('/store-profile')
+  fireEvent.click(await screen.findByRole('tab', { name: 'Fulfillment Configuration' }))
+  const delivery = () => screen.queryByRole('region', { name: 'Delivery Configuration' })
+  const staff = () => screen.queryByRole('region', { name: 'Fulfillment Staff invitation' })
+  expect(delivery()).not.toBeInTheDocument()
+  expect(staff()).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('radio', { name: 'Vendor Delivery Only' }))
+  expect(delivery()).toBeVisible()
+  expect(staff()).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Manage Vehicles' })).toHaveAttribute('href', '/vehicles')
+  expect(screen.getByRole('link', { name: 'Invite Fulfillment Staff' })).toHaveAttribute('href', '/team?invite=fulfillment')
+  expect(screen.queryByRole('region', { name: 'Vendor Delivery Setup' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('radio', { name: 'Both (Self-Pickup & Vendor Delivery)' }))
+  expect(delivery()).toBeVisible()
+  expect(staff()).toBeVisible()
+  fireEvent.click(screen.getByRole('radio', { name: 'Self-Pickup Only' }))
+  expect(delivery()).not.toBeInTheDocument()
+  expect(staff()).not.toBeInTheDocument()
 })
 
 

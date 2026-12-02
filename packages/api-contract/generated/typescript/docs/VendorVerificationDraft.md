@@ -8,6 +8,7 @@ Store contact information uses store_email and store_phone. The retired contacts
 Name | Type
 ------------ | -------------
 `formState` | string
+`removePendingDocumentKeys` | Array&lt;string&gt;
 `draftLockVersion` | number
 `lockVersion` | number
 `businessType` | string
@@ -31,6 +32,7 @@ import type { VendorVerificationDraft } from '@materyalph/api-client-ts'
 // TODO: Update the object below with actual values
 const example = {
   "formState": null,
+  "removePendingDocumentKeys": null,
   "draftLockVersion": null,
   "lockVersion": null,
   "businessType": null,

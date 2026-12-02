@@ -74,8 +74,6 @@ class _$VendorBusinessEvidenceSuggestions
   @override
   final String? registeredName;
   @override
-  final String? registrationDate;
-  @override
   final String? tradeName;
   @override
   final String? tin;
@@ -83,6 +81,8 @@ class _$VendorBusinessEvidenceSuggestions
   final VendorBusinessEvidenceSuggestionsVatCategoryEnum? vatCategory;
   @override
   final String? birCorReference;
+  @override
+  final String? registrationDate;
 
   factory _$VendorBusinessEvidenceSuggestions(
           [void Function(VendorBusinessEvidenceSuggestionsBuilder)? updates]) =>
@@ -90,11 +90,11 @@ class _$VendorBusinessEvidenceSuggestions
 
   _$VendorBusinessEvidenceSuggestions._(
       {this.registeredName,
-      this.registrationDate,
       this.tradeName,
       this.tin,
       this.vatCategory,
-      this.birCorReference})
+      this.birCorReference,
+      this.registrationDate})
       : super._();
   @override
   VendorBusinessEvidenceSuggestions rebuild(
@@ -110,22 +110,22 @@ class _$VendorBusinessEvidenceSuggestions
     if (identical(other, this)) return true;
     return other is VendorBusinessEvidenceSuggestions &&
         registeredName == other.registeredName &&
-        registrationDate == other.registrationDate &&
         tradeName == other.tradeName &&
         tin == other.tin &&
         vatCategory == other.vatCategory &&
-        birCorReference == other.birCorReference;
+        birCorReference == other.birCorReference &&
+        registrationDate == other.registrationDate;
   }
 
   @override
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, registeredName.hashCode);
-    _$hash = $jc(_$hash, registrationDate.hashCode);
     _$hash = $jc(_$hash, tradeName.hashCode);
     _$hash = $jc(_$hash, tin.hashCode);
     _$hash = $jc(_$hash, vatCategory.hashCode);
     _$hash = $jc(_$hash, birCorReference.hashCode);
+    _$hash = $jc(_$hash, registrationDate.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -134,11 +134,11 @@ class _$VendorBusinessEvidenceSuggestions
   String toString() {
     return (newBuiltValueToStringHelper(r'VendorBusinessEvidenceSuggestions')
           ..add('registeredName', registeredName)
-          ..add('registrationDate', registrationDate)
           ..add('tradeName', tradeName)
           ..add('tin', tin)
           ..add('vatCategory', vatCategory)
-          ..add('birCorReference', birCorReference))
+          ..add('birCorReference', birCorReference)
+          ..add('registrationDate', registrationDate))
         .toString();
   }
 }
@@ -153,11 +153,6 @@ class VendorBusinessEvidenceSuggestionsBuilder
   String? get registeredName => _$this._registeredName;
   set registeredName(String? registeredName) =>
       _$this._registeredName = registeredName;
-
-  String? _registrationDate;
-  String? get registrationDate => _$this._registrationDate;
-  set registrationDate(String? registrationDate) =>
-      _$this._registrationDate = registrationDate;
 
   String? _tradeName;
   String? get tradeName => _$this._tradeName;
@@ -179,6 +174,11 @@ class VendorBusinessEvidenceSuggestionsBuilder
   set birCorReference(String? birCorReference) =>
       _$this._birCorReference = birCorReference;
 
+  String? _registrationDate;
+  String? get registrationDate => _$this._registrationDate;
+  set registrationDate(String? registrationDate) =>
+      _$this._registrationDate = registrationDate;
+
   VendorBusinessEvidenceSuggestionsBuilder() {
     VendorBusinessEvidenceSuggestions._defaults(this);
   }
@@ -187,11 +187,11 @@ class VendorBusinessEvidenceSuggestionsBuilder
     final $v = _$v;
     if ($v != null) {
       _registeredName = $v.registeredName;
-      _registrationDate = $v.registrationDate;
       _tradeName = $v.tradeName;
       _tin = $v.tin;
       _vatCategory = $v.vatCategory;
       _birCorReference = $v.birCorReference;
+      _registrationDate = $v.registrationDate;
       _$v = null;
     }
     return this;
@@ -215,11 +215,11 @@ class VendorBusinessEvidenceSuggestionsBuilder
     final _$result = _$v ??
         _$VendorBusinessEvidenceSuggestions._(
           registeredName: registeredName,
-          registrationDate: registrationDate,
           tradeName: tradeName,
           tin: tin,
           vatCategory: vatCategory,
           birCorReference: birCorReference,
+          registrationDate: registrationDate,
         );
     replace(_$result);
     return _$result;

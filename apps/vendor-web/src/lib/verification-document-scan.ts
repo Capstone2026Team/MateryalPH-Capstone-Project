@@ -2,14 +2,22 @@ import { extractVendorBusinessEvidence, extractVendorIdentity } from './onboardi
 
 export const governmentIdTypes = ['NATIONAL_ID', 'DRIVERS_LICENSE', 'PASSPORT', 'UMID']
 
-export type VerificationScan = { key: string; fileId: string; idType: string | undefined; businessType: string }
-export type VerificationScanStatus = 'reading' | 'filled' | 'unreadable' | 'unavailable'
+export type VerificationScan = { key: string; fileId: string; relatedFileId: string | undefined; idType: string | undefined; businessType: string }
+export type VerificationScanResult = 'filled' | 'unreadable' | 'unavailable'
+export type VerificationScanStatus = 'queued' | 'reading' | VerificationScanResult
 
-export function verificationScanKey({ key, fileId, idType, businessType }: VerificationScan) {
-  return [key, fileId, idType, key === 'business_registration' ? businessType : ''].join(':')
+export function verificationScanKey({ key, fileId, relatedFileId, idType, businessType }: VerificationScan) {
+  return [key, fileId, relatedFileId, idType, businessType].join(':')
 }
 
-export async function readVerificationDocument(scan: VerificationScan): Promise<{ status: VerificationScanStatus; values: Record<string, string> }> {
+export function verificationFieldMatches(name: string, read: string, entered: string) {
+  const number = ['identity_id_number', 'representative_id_number', 'tin', 'bir_cor_reference'].includes(name)
+  const normalize = (value: string) => value.trim().normalize('NFD').replace(/\p{M}/gu, '').replace(/[‘’]/g, "'").toUpperCase().replace(number ? /[\s-]+/g : /\s+/g, number ? '' : ' ')
+  const normalized = normalize(entered)
+  return normalized !== '' && normalize(read) === normalized
+}
+
+export async function readVerificationDocument(scan: VerificationScan): Promise<{ status: VerificationScanResult; values: Record<string, string> }> {
   const { key, fileId, idType, businessType } = scan
   if (idType) {
     const result = await extractVendorIdentity(fileId, idType)
@@ -21,23 +29,21 @@ export async function readVerificationDocument(scan: VerificationScan): Promise<
   }
 
   const result = await extractVendorBusinessEvidence(fileId)
-  const { registeredName, registrationDate, tradeName, tin, vatCategory, birCorReference } = result.suggestions
+  const { registeredName, tin, vatCategory, birCorReference } = result.suggestions
   const company = businessType !== 'SOLE_PROPRIETORSHIP'
   return scanResult(result.status, {
-    company_registered_name: company ? registeredName : undefined,
-    legal_business_name: company ? registeredName : undefined,
-    store_name: tradeName ?? (company ? undefined : registeredName),
-    date_established: registrationDate,
-    tin,
-    vat_category: vatCategory,
-    bir_cor_reference: birCorReference,
+    company_registered_name: key === 'business_registration' && company ? registeredName : undefined,
+    legal_business_name: key === 'business_registration' && company ? registeredName : undefined,
+    tin: key === 'bir_cor' ? tin : undefined,
+    vat_category: key === 'bir_cor' ? vatCategory : undefined,
+    bir_cor_reference: key === 'bir_cor' ? birCorReference : undefined,
   })
 }
 
-function scanResult(status: string, values: Record<string, string | undefined>) {
+function scanResult(status: string, values: Record<string, string | undefined>): { status: VerificationScanResult; values: Record<string, string> } {
   const usable = Object.fromEntries(Object.entries(values).filter((entry): entry is [string, string] => Boolean(entry[1]?.trim())))
   return {
-    status: (status === 'UNAVAILABLE' ? 'unavailable' : status === 'EXTRACTED' && Object.keys(usable).length ? 'filled' : 'unreadable') as VerificationScanStatus,
-    values: usable,
+    status: status === 'UNAVAILABLE' ? 'unavailable' : status === 'EXTRACTED' ? 'filled' : 'unreadable',
+    values: status === 'EXTRACTED' ? usable : {},
   }
 }

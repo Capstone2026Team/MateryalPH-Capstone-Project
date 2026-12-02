@@ -62,15 +62,17 @@ final class DocumentSnapshot
             $rows[] = ['Total commission after credits', self::money(max(0, (int) $statement->charges_centavos - (int) $statement->credits_centavos))];
             $rows[] = ['12% VAT is included in commission where applicable. VAT follows the recorded fee and credit postings.'];
         } elseif ($type === 'TRANSACTION_HISTORY' && $request->user()->account_type === 'ADMIN') {
-            if (array_diff(array_keys($filters), ['from', 'to', 'status', 'statuses', 'search', 'view', 'states', 'overdue']) !== []) {
+            if (array_diff(array_keys($filters), ['from', 'to', 'status', 'statuses', 'search', 'view', 'states', 'overdue', 'date_basis']) !== []) {
                 throw new AuthenticationException('EXPORT_FILTER_UNSUPPORTED', 'Choose supported commission reporting filters.', 422);
             }
             Validator::make($filters, ['from' => ['sometimes', 'date_format:Y-m-d'], 'to' => ['sometimes', 'date_format:Y-m-d', ...(isset($filters['from']) ? ['after_or_equal:from'] : [])],
                 'status' => ['sometimes', Rule::in(AdminFinanceService::COMMISSION_PAYMENT_STATUSES)], 'statuses' => ['sometimes', 'string', 'max:160'], 'search' => ['sometimes', 'string', 'max:120'],
-                'view' => ['sometimes', Rule::in(['STATEMENTS'])], 'states' => ['sometimes', 'string', 'max:100'], 'overdue' => ['sometimes', 'boolean']])->validate();
+                'view' => ['sometimes', Rule::in(['STATEMENTS'])], 'states' => ['sometimes', 'string', 'max:100'], 'overdue' => ['sometimes', 'boolean'],
+                'date_basis' => ['sometimes', Rule::in(['BILLING_PERIOD'])]])->validate();
             $data = [];
             $page = 1;
             $statements = ($filters['view'] ?? null) === 'STATEMENTS';
+            $billingPeriod = ($filters['date_basis'] ?? null) === 'BILLING_PERIOD';
             do {
                 $result = $statements ? app(AdminFinanceService::class)->statementsList($request, $filters + ['page' => $page++])
                     : app(AdminFinanceService::class)->payments($request, $filters + ['commission_only' => true, 'page' => $page++]);
@@ -81,12 +83,13 @@ final class DocumentSnapshot
             } while ($result['meta']['has_more']);
             $rows[] = [$statements ? 'Vendor commission bills — TEST/DEMO. Saved rates; no automatic debit, real funds or BIR filing.' : 'Vendor commission payments — TEST/DEMO. Internal operational report, not a tax invoice.'];
             $rows[] = $statements ? ['Vendor', 'Statement', 'Period start', 'Period end', 'Commission before credits', 'Credits', 'Commission after credits', 'Amount due', 'Due date', 'Status']
-                : ['Vendor', 'Statement', 'Paid at (UTC)', 'Channel', 'Evidence', 'Gross', 'Refunded', 'Net collected'];
+                : ['Vendor', 'Statement', 'Paid at (UTC)', 'Channel', 'Evidence', 'Gross', 'Refunded', 'Net collected', ...($billingPeriod ? ['Period start', 'Period end'] : [])];
             foreach ($data as $record) {
                 $rows[] = $statements ? [$record['vendor_name'], $record['reference'], $record['period_start'], $record['period_end'], self::money((int) $record['charges_centavos']), self::money((int) $record['credits_centavos']),
                     self::money(max(0, (int) $record['charges_centavos'] - (int) $record['credits_centavos'])), self::money((int) $record['outstanding_centavos']), $record['due_on'], $record['state']]
                     : [$record['vendor_name'], $record['reference'], $record['paid_at'], $record['channel_code'], $record['evidence_origin'],
-                        self::money((int) $record['total_centavos']), self::money((int) $record['refunded_centavos']), self::money((int) $record['net_collected_centavos'])];
+                        self::money((int) $record['total_centavos']), self::money((int) $record['refunded_centavos']), self::money((int) $record['net_collected_centavos']),
+                        ...($billingPeriod ? [$record['period_start'], $record['period_end']] : [])];
             }
             $versions = ['content_hash' => hash('sha256', json_encode($data, JSON_THROW_ON_ERROR)), 'filters' => $filters];
         } elseif (in_array($type, ['TRANSACTION_HISTORY', 'EARNINGS'], true)) {

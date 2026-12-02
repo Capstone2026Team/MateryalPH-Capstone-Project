@@ -48,14 +48,9 @@ export function GmvTrendPanel({ marketplace, wide = false }: { marketplace: Admi
       <ForecastNote forecast={forecastView(forecast)} horizonDays={marketplace.forecast.horizonDays} unit="in gross sales" formatValue={value => formatPesoCentavos(Math.round(value))} />
       <MethodNote>Time-series analysis on the daily read model: least-squares trend plus a weekday pattern with a 95% prediction band; diamonds mark days more than three standard deviations from the fitted value. Suppressed days are never fitted. {marketplace.disclosure.description}</MethodNote>
     </>}>
-      <TrendLineChart variant="area" title="Gross and net sales per day" labels={labels} formatLabel={formatChartDay} formatValue={value => formatCompactCentavos(Math.round(value))} emptyReason="No visible order activity in this period."
+      <TrendLineChart fillHeight variant="area" title="Gross and net sales per day" labels={labels} formatLabel={formatChartDay} formatValue={value => formatCompactCentavos(Math.round(value))} emptyReason="No visible order activity in this period."
         series={[{ key: 'gross', label: 'Gross sales', colorVar: '--mp-viz-series-1', values: marketplace.series.map(point => point.grossGmvCentavos ?? null) }, { key: 'net', label: 'Net sales', colorVar: '--mp-viz-series-2', values: marketplace.series.map(point => point.netGmvCentavos ?? null) }]}
         forecast={trendForecast(forecast)} markers={anomalyMarkers(forecast, labels)} />
-      <ChartDataTable caption="GMV per day" rowHeader="Date" rows={labels.map(formatChartDay)} columns={[
-        { key: 'gross', header: 'Gross sales', values: marketplace.series.map(point => (point.suppressed ? 'Suppressed' : formatPesoCentavos(point.grossGmvCentavos ?? null))) },
-        { key: 'net', header: 'Net sales', values: marketplace.series.map(point => (point.suppressed ? 'Suppressed' : formatPesoCentavos(point.netGmvCentavos ?? null))) },
-        { key: 'orders', header: 'Orders', values: marketplace.series.map(point => (point.suppressed ? 'Suppressed' : formatCount(point.orderVolume ?? 0))) },
-      ]} />
   </AnalyticsChartCard>
 }
 

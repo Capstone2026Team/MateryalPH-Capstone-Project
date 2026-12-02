@@ -7,11 +7,11 @@
 Name | Type
 ------------ | -------------
 `registeredName` | string
-`registrationDate` | string
 `tradeName` | string
 `tin` | string
 `vatCategory` | string
 `birCorReference` | string
+`registrationDate` | string
 
 ## Example
 
@@ -21,11 +21,11 @@ import type { VendorBusinessEvidenceSuggestions } from '@materyalph/api-client-t
 // TODO: Update the object below with actual values
 const example = {
   "registeredName": null,
-  "registrationDate": null,
   "tradeName": null,
   "tin": null,
   "vatCategory": null,
   "birCorReference": null,
+  "registrationDate": null,
 } satisfies VendorBusinessEvidenceSuggestions
 
 console.log(example)

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { AlertTriangle, CalendarDays, Camera, ClipboardCheck, History, ImagePlus, PackageCheck, PauseCircle, ShieldAlert, Truck, UserRoundCheck } from 'lucide-react'
 import {
   Button, CancellationAvailability, ConfirmDialog, DeadlineCountdown, Field, FileSelectionField, MilestoneStepper, PrivateEvidenceGallery, RefundTimeline, StatusBadge, StatusMessage,
-  formatManilaDateTime, formatPesoCentavos, fulfillmentScheduledDate, readOrderEvidenceFile, roleLabel, type PrivateEvidenceItem,
+  formatManilaDateTime, formatPesoCentavos, fulfillmentScheduledDate, readOrderEvidenceFile, roleLabel, UploadStateIcon, type PrivateEvidenceItem,
 } from '@materyalph/web-ui'
 import type { FulfillmentProof, FulfillmentStep } from '@materyalph/api-client-ts'
 import type { DeliveryVehicleOption } from '@materyalph/api-client-ts'
@@ -161,6 +161,7 @@ function MilestoneAction({ order, onChanged, onReload }: { order: OrderDetail; o
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [uploadComplete, setUploadComplete] = useState(false)
   const milestones: Record<string, MilestoneInput['milestone']> = { START_PREPARATION: 'PROCESSING', MARK_READY: 'READY_FOR_PICKUP', RECORD_PICKUP: 'PICKED_UP', RECORD_DELIVERY: 'DELIVERED' }
   const milestone: MilestoneInput['milestone'] = milestones[next] ?? 'PROCESSING'
   // Cash on Delivery and In-Store handovers state the cash received, prefilled with the outstanding balance.
@@ -193,9 +194,10 @@ function MilestoneAction({ order, onChanged, onReload }: { order: OrderDetail; o
     if (milestone === 'DELIVERED') Object.assign(input, { receiverName: receiver.trim(), ...(photo ? { file: photo } : {}), ...(signature ? { signature } : {}), ...(additional.some(Boolean) ? { additionalPhotos: additional.filter((file): file is File => file !== null) } : {}) })
     if (milestone === 'PICKED_UP') Object.assign(input, { receiverName: receiver.trim(), receiverKind, handoverConfirmed: true, ...(photo ? { file: photo } : {}) })
     if (cashCentavos !== null) input.cashReceivedCentavos = cashCentavos
-    setBusy(true); setMessage(null)
+    setBusy(true); setMessage(null); setUploadComplete(false)
     try {
       const updated = await recordMilestone(order.id, input, key.current)
+      setUploadComplete(Boolean(photo || signature || additional.some(Boolean)))
       key.current = newIdempotencyKey()
       onChanged(updated, `${label} recorded.`)
     } catch (cause) {
@@ -221,7 +223,7 @@ function MilestoneAction({ order, onChanged, onReload }: { order: OrderDetail; o
       {milestone === 'PICKED_UP' && <label className="grid gap-2 text-sm font-semibold">Receiver<select className={control} value={receiverKind} onChange={event => setReceiverKind(event.target.value as 'BUYER' | 'AUTHORIZED_RECEIVER')}>
         <option value="BUYER">The Buyer</option><option value="AUTHORIZED_RECEIVER">An authorized receiver</option></select></label>}
       <div className={milestone === 'PICKED_UP' ? 'min-w-0 sm:col-span-2' : 'min-w-0'}>
-        <FileSelectionField camera label={milestone === 'DELIVERED' ? 'Delivery photo' : outstanding > 0 ? 'Handover photo (required when cash is received)' : 'Handover photo (optional)'} chooseLabel="Choose photo" accept="image/png,image/jpeg" hint={`JPG or PNG${order.fulfillment?.proofUploadLimitKb ? ` · up to ${Math.round(order.fulfillment.proofUploadLimitKb / 1024)} MB` : ''}`} required={milestone === 'DELIVERED'} file={photo} disabled={busy} error={errors.file} onChange={file => { setPhoto(file); clearFieldError('file') }} />
+        <FileSelectionField camera label={milestone === 'DELIVERED' ? 'Delivery photo' : outstanding > 0 ? 'Handover photo (required when cash is received)' : 'Handover photo (optional)'} chooseLabel="Choose photo" accept="image/png,image/jpeg" hint={`JPG or PNG${order.fulfillment?.proofUploadLimitKb ? ` · up to ${Math.round(order.fulfillment.proofUploadLimitKb / 1024)} MB` : ''}`} required={milestone === 'DELIVERED'} file={photo} disabled={busy} uploading={busy && Boolean(photo)} uploaded={uploadComplete} error={errors.file} onChange={file => { setPhoto(file); setUploadComplete(false); clearFieldError('file') }} />
       </div>
       {milestone === 'PICKED_UP' && <label className="flex min-h-11 items-start gap-3 text-sm sm:col-span-2"><input type="checkbox" className="mt-0.5 h-5 w-5 accent-action-primary" checked={handover} onChange={event => setHandover(event.target.checked)} />
         <span>I handed over every line of this order to the person named above.</span></label>}
@@ -237,7 +239,7 @@ function MilestoneAction({ order, onChanged, onReload }: { order: OrderDetail; o
     {deliveryProof ? <section aria-label="Optional delivery evidence" className="grid min-w-0 gap-4 border-t border-border-default pt-5">
       <h4 className="text-sm font-semibold">Optional details</h4>
       <div className="grid min-w-0 items-start gap-5 md:grid-cols-2">
-        <FileSelectionField label="Receiver signature (optional)" chooseLabel="Choose signature" accept="image/png,image/jpeg" hint="JPG or PNG" file={signature} disabled={busy} error={errors.signature} onChange={setSignature} />
+        <FileSelectionField label="Receiver signature (optional)" chooseLabel="Choose signature" accept="image/png,image/jpeg" hint="JPG or PNG" file={signature} disabled={busy} uploading={busy && Boolean(signature)} uploaded={uploadComplete} error={errors.signature} onChange={file => { setSignature(file); setUploadComplete(false) }} />
         {noteField}
       </div>
       <div className="grid min-w-0 gap-4">
@@ -245,12 +247,12 @@ function MilestoneAction({ order, onChanged, onReload }: { order: OrderDetail; o
           <p className="text-sm text-text-secondary">Up to 3 additional delivery photos</p>
           {additional.length < 3 && <Button variant="secondary" className="w-full sm:w-auto" disabled={busy} onClick={() => setAdditional(current => [...current, null])}><ImagePlus size={16} aria-hidden="true" />Add another delivery photo</Button>}
         </div>
-        {additional.length > 0 && <div className="grid min-w-0 items-start gap-4 md:grid-cols-2">{additional.map((file, index) => <FileSelectionField key={index} camera label={`Additional delivery photo ${index + 1} (optional)`} chooseLabel="Choose photo" accept="image/png,image/jpeg" hint="JPG or PNG" file={file} disabled={busy} error={errors[`additional_${index}`]} onChange={next => setAdditional(current => current.map((item, i) => i === index ? next : item))} />)}</div>}
+        {additional.length > 0 && <div className="grid min-w-0 items-start gap-4 md:grid-cols-2">{additional.map((file, index) => <FileSelectionField key={index} camera label={`Additional delivery photo ${index + 1} (optional)`} chooseLabel="Choose photo" accept="image/png,image/jpeg" hint="JPG or PNG" file={file} disabled={busy} uploading={busy && Boolean(file)} uploaded={uploadComplete} error={errors[`additional_${index}`]} onChange={next => { setAdditional(current => current.map((item, i) => i === index ? next : item)); setUploadComplete(false) }} />)}</div>}
       </div>
     </section> : noteField}
     <div className={deliveryProof ? 'flex min-w-0 flex-col gap-3 border-t border-border-default pt-4 sm:flex-row sm:items-center sm:justify-between' : 'flex flex-wrap items-center gap-3'}>
       {deliveryProof && <p className="max-w-lg text-sm text-text-secondary">The Buyer can review this proof in Order Details.</p>}
-      <Button type="submit" disabled={busy} className={deliveryProof ? 'w-full sm:w-auto' : undefined}>{busy ? 'Recording…' : label}</Button>
+      <Button type="submit" disabled={busy} className={deliveryProof ? 'w-full sm:w-auto' : undefined}>{busy && (photo || signature || additional.some(Boolean)) ? <UploadStateIcon state="uploading" /> : uploadComplete ? <UploadStateIcon state="uploaded" /> : null}{busy ? photo || signature || additional.some(Boolean) ? 'Uploading proof…' : 'Recording…' : uploadComplete ? 'Proof uploaded' : label}</Button>
       {milestone === 'READY_FOR_PICKUP' && <span className="text-xs text-text-secondary">This also opens Fulfillment Messages with the Buyer.</span>}
     </div>
   </form>
@@ -398,6 +400,7 @@ export function CancellationPanel({ order, onChanged }: { order: OrderDetail; on
   const [reason, setReason] = useState('')
   const [retain, setRetain] = useState(false)
   const [evidence, setEvidence] = useState<File | null>(null)
+  const [uploadComplete, setUploadComplete] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const key = useRef(newIdempotencyKey())
@@ -415,6 +418,7 @@ export function CancellationPanel({ order, onChanged }: { order: OrderDetail; on
     setBusy(true); setError(null)
     try {
       const updated = dialog === 'cancel' ? await cancelOrder(order.id, order.lockVersion, reasonCode, reason.trim(), key.current) : await finalizeCancellationRequest(order.id, retain, reason.trim(), evidence ?? undefined, key.current)
+      setUploadComplete(Boolean(evidence))
       key.current = newIdempotencyKey(); setDialog(null); setReason(''); setEvidence(null)
       onChanged(updated, dialog === 'cancel' ? 'Order cancelled. Every Buyer-paid amount is being refunded to the original payment method and the stock was released.' : 'Cancellation finalized. The refund was initiated with the payment provider.')
     } catch (cause) { if (shouldRotateIdempotencyKey(cause)) key.current = newIdempotencyKey(); setError(await readableOrderError(cause)) } finally { setBusy(false) }
@@ -441,7 +445,7 @@ export function CancellationPanel({ order, onChanged }: { order: OrderDetail; on
         {dialog === 'finalize' && (cancellation.nrpcRetainableCentavos ?? 0) > 0 && <label className="flex min-h-11 items-start gap-3 text-sm"><input type="checkbox" className="mt-0.5 h-5 w-5 accent-action-primary" checked={retain} onChange={event => setRetain(event.target.checked)} />
           <span>Retain the accepted NRPC of <strong>{formatPesoCentavos(cancellation.nrpcRetainableCentavos ?? 0)}</strong> — I can show evidence of the actual irreversible preparation.</span></label>}
         {(dialog === 'cancel' || retain) && <label className="grid gap-2 text-sm font-semibold">{dialog === 'cancel' ? 'Message to the Buyer' : 'Describe the preparation'}<textarea className={`${control} min-h-20 py-2`} maxLength={dialog === 'cancel' ? 1000 : 2000} value={reason} onChange={event => setReason(event.target.value)} /></label>}
-        {dialog === 'finalize' && retain && <label className="grid gap-2 text-sm font-semibold">Preparation evidence<input type="file" accept="image/png,image/jpeg,application/pdf" className="min-h-12 w-full min-w-0 text-sm" onChange={event => setEvidence(event.target.files?.[0] ?? null)} /></label>}
+        {dialog === 'finalize' && retain && <FileSelectionField label="Preparation evidence" accept="image/png,image/jpeg,application/pdf" hint="JPG, PNG or PDF · stored privately with the cancellation record." file={evidence} disabled={busy} uploading={busy && Boolean(evidence)} uploaded={uploadComplete} onChange={file => { setEvidence(file); setUploadComplete(false) }} />}
         {plan ? <PlanSummary plan={plan} /> : dialog && !error && <p className="text-sm text-text-secondary">Calculating refund amounts…</p>}
         {error && <p role="alert" className="text-sm text-status-error">{error}</p>}
       </div>
@@ -480,15 +484,16 @@ function ReimbursementForm({ orderId, reimbursementId, amount, onChanged }: { or
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [uploadComplete, setUploadComplete] = useState(false)
   return <form className="grid gap-3 border-t border-border-default pt-3" onSubmit={event => { event.preventDefault(); void (async () => {
     if (!file) { setError('Upload evidence of the cash you returned.'); return }
     setBusy(true); setError(null)
-    try { onChanged(await recordReimbursement(orderId, reimbursementId, file, note.trim() || undefined), 'Reimbursement recorded. The Buyer confirms it on their order.') } catch (cause) { setError(await readableOrderError(cause)) } finally { setBusy(false) }
+    try { const updated = await recordReimbursement(orderId, reimbursementId, file, note.trim() || undefined); setUploadComplete(true); onChanged(updated, 'Reimbursement recorded. The Buyer confirms it on their order.') } catch (cause) { setError(await readableOrderError(cause)) } finally { setBusy(false) }
   })() }}>
     <p className="text-sm">Return <strong className="tabular-nums">{formatPesoCentavos(amount)}</strong> collected in cash, then record the evidence. This is separate from any online refund.</p>
-    <label className="grid gap-2 text-sm font-semibold">Reimbursement evidence<input type="file" accept="image/png,image/jpeg,application/pdf" className="min-h-12 w-full min-w-0 text-sm" onChange={event => setFile(event.target.files?.[0] ?? null)} /></label>
+    <FileSelectionField label="Reimbursement evidence" accept="image/png,image/jpeg,application/pdf" hint="JPG, PNG or PDF · stored privately with the reimbursement record." file={file} disabled={busy} uploading={busy && Boolean(file)} uploaded={uploadComplete} onChange={next => { setFile(next); setUploadComplete(false) }} />
     <label className="grid gap-2 text-sm font-semibold">Note (optional)<input className={control} maxLength={500} value={note} onChange={event => setNote(event.target.value)} /></label>
     {error && <p role="alert" className="text-sm text-status-error">{error}</p>}
-    <Button type="submit" variant="secondary" disabled={busy} className="w-fit">{busy ? 'Recording…' : 'Record reimbursement'}</Button>
+    <Button type="submit" variant="secondary" disabled={busy} className="w-fit">{busy && file ? <UploadStateIcon state="uploading" /> : uploadComplete ? <UploadStateIcon state="uploaded" /> : null}{busy ? file ? 'Uploading evidence…' : 'Recording…' : uploadComplete ? 'Evidence uploaded' : 'Record reimbursement'}</Button>
   </form>
 }

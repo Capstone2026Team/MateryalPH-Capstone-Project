@@ -9,9 +9,61 @@ All URIs are relative to */api/v1*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
+[**getAdminCommissionBillingReport**](AdminFinanceOperationsApi.md#getadmincommissionbillingreport) | **GET** /admin/finance/commission-billing-report |
 [**getAdminXenditWallet**](AdminFinanceOperationsApi.md#getadminxenditwallet) | **GET** /admin/finance/xendit-wallet |
 [**getFinanceKpis**](AdminFinanceOperationsApi.md#getfinancekpis) | **GET** /admin/finance/kpis |
 
+
+# **getAdminCommissionBillingReport**
+> AdminCommissionBillingReportEnvelope getAdminCommissionBillingReport(year)
+
+
+
+finance.view. Twelve Asia/Manila commission billing periods in the selected year. Issued bills, approved statement credits, unpaid and overdue balances, verified allocations and completed commission refunds are assigned to the original statement's period_start. Pending credit count and refunds owed span all years.
+
+### Example
+```dart
+import 'package:materyalph_api_client/api.dart';
+// TODO Configure API key authorization: accessCookie
+//defaultApiClient.getAuthentication<ApiKeyAuth>('accessCookie').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('accessCookie').apiKeyPrefix = 'Bearer';
+// TODO Configure API key authorization: webCsrf
+//defaultApiClient.getAuthentication<ApiKeyAuth>('webCsrf').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('webCsrf').apiKeyPrefix = 'Bearer';
+
+final api = MateryalphApiClient().getAdminFinanceOperationsApi();
+final int year = 56; // int |
+
+try {
+    final response = api.getAdminCommissionBillingReport(year);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling AdminFinanceOperationsApi->getAdminCommissionBillingReport: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **year** | **int**|  |
+
+### Return type
+
+[**AdminCommissionBillingReportEnvelope**](AdminCommissionBillingReportEnvelope.md)
+
+### Authorization
+
+[accessCookie](../README.md#accessCookie), [webCsrf](../README.md#webCsrf)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **getAdminXenditWallet**
 > GetAdminXenditWallet200Response getAdminXenditWallet()

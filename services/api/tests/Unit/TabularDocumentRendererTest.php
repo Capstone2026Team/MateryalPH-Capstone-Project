@@ -20,10 +20,14 @@ final class TabularDocumentRendererTest extends TestCase
         self::assertStringStartsWith('%PDF-', $pdf);
         self::assertGreaterThan(1, preg_match_all('~/Type\s*/Page\b~', $pdf));
         // CPDF uses LF delimiters; a CR at the end of compressed bytes is part of the stream.
-        preg_match_all('~stream\n(.*?)\nendstream~s', $pdf, $streams);
+        preg_match_all('~<<([^<>]*)>>\nstream\n(.*?)\nendstream~s', $pdf, $streams, PREG_SET_ORDER);
         $contents = '';
-        foreach ($streams[1] as $stream) {
-            $contents .= @gzuncompress($stream) ?: $stream;
+        foreach ($streams as [, $dictionary, $stream]) {
+            if (str_contains($dictionary, '/Filter /FlateDecode')) {
+                $stream = gzuncompress($stream);
+                self::assertIsString($stream);
+            }
+            $contents .= $stream;
         }
         foreach (['ROW-0000', 'ROW-4999', 'Unicode: ₱ and ñ'] as $expected) {
             self::assertStringContainsString(mb_convert_encoding($expected, 'UTF-16BE', 'UTF-8'), $contents);

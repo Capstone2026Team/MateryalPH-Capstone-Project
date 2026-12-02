@@ -20,7 +20,7 @@ final class VendorVerificationDraftRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'form_state' => ['sometimes', 'string', 'json', 'max:65536', function (string $attribute, mixed $value, \Closure $fail): void {
+            'form_state' => ['required_with:remove_pending_document_keys', 'string', 'json', 'max:65536', function (string $attribute, mixed $value, \Closure $fail): void {
                 $state = is_string($value) ? json_decode($value) : null;
                 if (! $state instanceof \stdClass || count(get_object_vars($state)) > 100) {
                     $fail('Invalid form progress.');
@@ -34,13 +34,18 @@ final class VendorVerificationDraftRequest extends FormRequest
                         return;
                     }
                 }
+                if (mb_strlen(trim($state->store_name[0] ?? '')) > 180) {
+                    $fail('The public store name may not exceed 180 characters.');
+                }
             }],
+            'remove_pending_document_keys' => ['sometimes', 'array', 'list', 'min:1', 'max:8'],
+            'remove_pending_document_keys.*' => ['required', 'string', 'distinct', Rule::in(VendorOnboardingService::RESETTABLE_EVIDENCE)],
             'draft_lock_version' => ['sometimes', 'integer', 'min:0'],
             'lock_version' => ['required', 'integer', 'min:1'],
             'business_type' => ['sometimes', Rule::in(VendorOnboardingService::BUSINESS_TYPES)],
             'registered_name' => ['exclude_if:business_type,SOLE_PROPRIETORSHIP', 'sometimes', 'string', 'max:180'],
             'legal_business_name' => ['exclude_if:business_type,SOLE_PROPRIETORSHIP', 'sometimes', 'string', 'min:2', 'max:200'],
-            'store_name' => ['sometimes', 'string', 'min:2', 'max:100'],
+            'store_name' => ['sometimes', 'string', 'min:2', 'max:180'],
             'date_established' => ['sometimes', 'date', 'before_or_equal:today'],
             'store_email' => ['sometimes', 'email:rfc', 'max:254'],
             'store_phone' => ['sometimes', 'string', 'max:24'],

@@ -56,16 +56,16 @@ void main() {
       // TODO
     });
 
-    // finance.view. Paginated successful PLATFORM_FEE_PAYMENT captures to the platform account, excluding late captures. Dates and descending order use paid_at in Asia/Manila. Original captures remain visible after refunds; refunded_centavos and net_collected_centavos distinguish gross payments from retained collections. Gateway mode and evidence origin are retained. Optional status filters apply before pagination and exports.
+    // finance.view. Paginated successful PLATFORM_FEE_PAYMENT captures to the platform account, excluding late captures. Dates default to paid_at in Asia/Manila. With date_basis=BILLING_PERIOD, from and to filter the original statement's period_start and rows include period_start and period_end as YYYY-MM-DD dates. Results are ordered by paid_at descending. Original captures remain visible after refunds; refunded_centavos and net_collected_centavos distinguish gross payments from retained collections. Gateway mode and evidence origin are retained. Optional status filters apply before pagination and exports.
     //
-    //Future<AdminPaymentListEnvelope> listCommissionTransactions({ int page, Date from, Date to, String status, String search, String statuses }) async
+    //Future<AdminPaymentListEnvelope> listCommissionTransactions({ int page, Date from, Date to, String dateBasis, String status, String search, String statuses }) async
     test('test listCommissionTransactions', () async {
       // TODO
     });
 
-    // finance.view. Monthly commission statements shared with Vendor Finance. Inclusive Manila dates filter issued_on. overdue=true returns only issued/partially paid positive balances past the due date; drafts, settled and voided statements are excluded. Approved credits reduce debt on the original statement and any paid excess becomes a separate original-payment refund payable.
+    // finance.view. Monthly commission statements shared with Vendor Finance. Inclusive Manila dates filter issued_on by default, or period_start with date_basis=BILLING_PERIOD. overdue=true returns only issued/partially paid positive balances past the due date; drafts, settled and voided statements are excluded. Approved credits reduce debt on the original statement and any paid excess becomes a separate original-payment refund payable.
     //
-    //Future<FeeStatementListEnvelope> listFeeStatements({ String search, String states, bool overdue, int page, String state, Date from, Date to }) async
+    //Future<FeeStatementListEnvelope> listFeeStatements({ String dateBasis, String search, String states, bool overdue, int page, String state, Date from, Date to }) async
     test('test listFeeStatements', () async {
       // TODO
     });

@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight, Check, FileCheck2, FileClock, FileText, MessageSquare, ReceiptText, RefreshCw, Save, Send, Upload } from 'lucide-react'
 import { serializeDate } from '@materyalph/api-client-ts'
 import {
-  Button, DateFilter, DeadlineCountdown, FileSelectionField, FilterTabs, FormDialog, InvoicePresetFields, type InvoicePresetValues, EmptyState, InvoiceRecordList, Pagination, PlatformDocumentNotice, StatCard, StatusBadge, StatusMessage, formatManilaDateTime, formatPesoCentavos, InvoiceWorkspace, InvoiceListItem, InvoiceDetailSummary, InvoiceSelectionPlaceholder,
+  Button, DateFilter, DeadlineCountdown, FileSelectionField, FilterTabs, FormDialog, InvoicePresetFields, type InvoicePresetValues, EmptyState, InvoiceRecordList, Pagination, PlatformDocumentNotice, StatCard, StatusBadge, StatusMessage, UploadStateIcon, formatManilaDateTime, formatPesoCentavos, InvoiceWorkspace, InvoiceListItem, InvoiceDetailSummary, InvoiceSelectionPlaceholder,
 } from '@materyalph/web-ui'
 import {
   disputeApiBasePath, getOrderInvoices, listInvoices, uploadInvoice, saveInvoicePreset, sendInvoice, getInvoicePreset,
@@ -261,7 +261,7 @@ function UploadForm({ data, onChanged, onReview }: { data: VendorOrderInvoices; 
   }
   return <>
     <Button variant="secondary" className="w-fit" onClick={() => { onReview(); setOpen(true) }}>{unsent ? <Check size={17} className="text-success-strong" aria-hidden="true" /> : <Upload size={16} aria-hidden="true" />}{correction ? unsent ? 'Review corrected invoice' : 'Prepare corrected invoice' : unsent ? 'Review uploaded copy' : 'Upload invoice copy'}</Button>
-    <FormDialog open={open} title="Upload invoice copy" description="Prepare and review your copy here. The Buyer receives it only after you select Send." size="compact" busy={busy} onClose={() => setOpen(false)} footer={<div className="flex flex-wrap justify-end gap-3"><Button variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" form={formId} disabled={busy}>{busy ? 'Saving…' : unsent ? 'Save changes' : 'Upload copy'}</Button></div>}>
+    <FormDialog open={open} title="Upload invoice copy" description="Prepare and review your copy here. The Buyer receives it only after you select Send." size="compact" busy={busy} onClose={() => setOpen(false)} footer={<div className="flex flex-wrap justify-end gap-3"><Button variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" form={formId} disabled={busy}>{busy && file ? <UploadStateIcon state="uploading" /> : null}{busy ? file ? 'Uploading…' : 'Saving…' : unsent ? 'Save changes' : 'Upload copy'}</Button></div>}>
       <form id={formId} className="grid min-w-0 gap-5" noValidate aria-label="Upload invoice copy" onSubmit={event => { event.preventDefault(); void submit() }}>
         {message && <StatusMessage tone="error">{message}</StatusMessage>}
         {presetNotice && <StatusMessage tone="success">{presetNotice}</StatusMessage>}
@@ -282,7 +282,7 @@ function UploadForm({ data, onChanged, onReview }: { data: VendorOrderInvoices; 
           {data.lines.length > 1 && <fieldset className="grid gap-2"><legend className="text-sm font-semibold">Lines covered (leave unchecked for the whole order)</legend>{data.lines.map(line => <label key={line.orderLineId} className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="h-5 w-5 accent-action-primary" checked={lines.includes(line.orderLineId)} onChange={event => setLines(current => event.target.checked ? [...current, line.orderLineId] : current.filter(id => id !== line.orderLineId))} />{line.displayName}</label>)}</fieldset>}
         </fieldset>
         {(draft || previous) && <p className="flex items-center gap-2 text-sm"><Check size={16} className="shrink-0 text-success-strong" aria-hidden="true" />Current copy: {existingFile ?? 'Invoice document'}. Keep it for a details correction, or choose another file to replace it.</p>}
-        <FileSelectionField label="Copy (PDF, JPG or PNG)" accept="application/pdf,image/png,image/jpeg" hint="Upload the issued invoice copy. It stays private until sent." file={file} disabled={busy} required={!draft && !previous} error={errors.file} onChange={setFile} />
+        <FileSelectionField label="Copy (PDF, JPG or PNG)" accept="application/pdf,image/png,image/jpeg" hint="Upload the issued invoice copy. It stays private until sent." file={file} disabled={busy} uploading={busy && Boolean(file)} uploaded={Boolean(existingFile) && !file} required={!draft && !previous} error={errors.file} onChange={selected => setFile(selected)} />
         <p className="text-xs leading-5 text-text-secondary">TEST documents remain DEMO samples. Sending locks this version and never changes the Buyer’s accepted order amount.</p>
       </form>
     </FormDialog>

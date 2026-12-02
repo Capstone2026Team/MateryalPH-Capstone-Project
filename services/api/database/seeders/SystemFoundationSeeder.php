@@ -8,7 +8,6 @@ use App\Domain\Finance\CommissionTermsTemplate;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Laravel\Passport\ClientRepository;
 use RuntimeException;
 
 final class SystemFoundationSeeder extends Seeder
@@ -25,7 +24,7 @@ final class SystemFoundationSeeder extends Seeder
         $this->roles();
         $this->financePolicies();
         app(CommissionTermsTemplate::class)->backfill();
-        $this->passportClient();
+        $this->call(FirstPartyPassportClientSeeder::class);
     }
 
     private function agreements(): void
@@ -118,16 +117,6 @@ final class SystemFoundationSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
-        }
-    }
-
-    private function passportClient(): void
-    {
-        $hasPersonalClient = DB::table('oauth_clients')->get(['grant_types'])->contains(
-            fn (object $client): bool => in_array('personal_access', json_decode($client->grant_types, true) ?? [], true),
-        );
-        if (! $hasPersonalClient) {
-            app(ClientRepository::class)->createPersonalAccessGrantClient('MateryalPH first-party clients', 'users');
         }
     }
 }

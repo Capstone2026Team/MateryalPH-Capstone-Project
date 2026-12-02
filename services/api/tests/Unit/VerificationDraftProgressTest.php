@@ -61,13 +61,16 @@ final class VerificationDraftProgressTest extends TestCase
         self::assertSame('COMPLETED', (new VerificationDraftProgress)->formStatuses('vendor', $state, $this->source())['tax_profile']);
     }
 
-    public function test_resolved_map_fields_match_independently_of_json_key_order(): void
+    public function test_resolved_map_fields_match_after_trimming_and_independently_of_json_key_order(): void
     {
         $state = $this->state();
         $address = json_decode($state['address_payload'][0], true);
         $address['source'] = 'MAP';
+        $address['unit'] = '';
         $resolved = array_reverse(array_diff_key($address, ['source' => true]), true);
         $address['resolution_token'] = Crypt::encryptString(json_encode(['organization_id' => 'vendor', 'expires_at' => time() + 1800, 'address' => $resolved], JSON_THROW_ON_ERROR));
+        $address['street'] .= ' ';
+        $address['unit'] = ' ';
         $state['address_payload'] = [json_encode($address, JSON_THROW_ON_ERROR)];
         $progress = new VerificationDraftProgress;
         self::assertSame('COMPLETED', $progress->formStatuses('vendor', $state, $this->source())['registered_business_address']);
@@ -75,16 +78,21 @@ final class VerificationDraftProgressTest extends TestCase
         $address['street'] = 'Changed Street';
         $state['address_payload'] = [json_encode($address, JSON_THROW_ON_ERROR)];
         self::assertSame('IN_PROGRESS', $progress->formStatuses('vendor', $state, $this->source())['registered_business_address']);
+        $address['street'] = $resolved['street'];
+        $address['resolution_token'] = Crypt::encryptString(json_encode(['organization_id' => 'vendor', 'expires_at' => now()->subMinute()->timestamp, 'address' => $resolved], JSON_THROW_ON_ERROR));
+        $state['address_payload'] = [json_encode($address, JSON_THROW_ON_ERROR)];
+        self::assertSame('COMPLETED', $progress->formStatuses('vendor', $state, $this->source())['registered_business_address']);
     }
 
     public function test_invalid_draft_fields_and_unverified_email_never_count_as_complete(): void
     {
         $state = $this->state();
-        $state['date_established'] = ['2999-01-01'];
+        unset($state['date_established']);
         $state['tin'] = ['123'];
         $state['address_payload'] = ['{"source":"MANUAL","street":"Main Street","province":"Metro Manila","city_municipality":"Quezon City","barangay":"Sample","postal_code":"bad"}'];
         $result = (new VerificationDraftProgress)->formStatuses('vendor', $state, $this->source());
-        foreach (['business_information', 'registered_business_address', 'tax_profile'] as $key) {
+        self::assertSame('COMPLETED', $result['business_information']);
+        foreach (['registered_business_address', 'tax_profile'] as $key) {
             self::assertSame('IN_PROGRESS', $result[$key], $key);
         }
         $state = $this->state();

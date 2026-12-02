@@ -27,6 +27,7 @@ const phaseThreePaths = new Set([
   '/vendors/onboarding',
   '/vendors/onboarding/requirements',
   '/vendors/onboarding/verification',
+  '/vendors/onboarding/verification/private-draft',
   '/vendors/onboarding/verification/submit',
   '/vendors/onboarding/verification/commission',
   '/vendors/onboarding/setup',
@@ -34,6 +35,8 @@ const phaseThreePaths = new Set([
   '/vendors/onboarding/welcome/dismiss',
   '/vendors/onboarding/address/geocode',
   '/vendors/onboarding/address/areas',
+  '/vendors/onboarding/address/autocomplete',
+  '/vendors/onboarding/address/place',
   '/vendors/onboarding/address/resolve',
   '/vendors/onboarding/address/pin',
   '/vendors/onboarding/store-email',
@@ -60,14 +63,51 @@ const phaseThreePaths = new Set([
 ])
 const expected = new Set()
 
+for (const path of ['/vendors/onboarding/address/autocomplete', '/vendors/onboarding/address/place', '/vendors/onboarding/address/pin']) {
+  const operation = spec.paths[path].post
+  assert.deepEqual(operation.security, [{ accessCookie: [], webCsrf: [] }])
+  assert.ok(operation.responses['422'] && operation.responses['503'], `${path} must distinguish invalid selections from provider outages`)
+}
+assert.equal(spec.components.schemas.LocationSuggestionEnvelope.properties.data.maxItems, 5)
+assert.deepEqual(spec.components.schemas.VendorAddressPlaceRequest.required, ['place_id', 'session_token'])
+assert.match(spec.components.schemas.VendorOnboardingSnapshot.properties.verification.description, /address_map_preview.*resolution_expired/s)
+
 assert.deepEqual(spec.components.schemas.GovernmentIdType.enum, ['NATIONAL_ID', 'DRIVERS_LICENSE', 'PASSPORT', 'UMID'])
 assert.deepEqual(spec.components.schemas.VendorIdentityExtraction.properties.status.enum, ['EXTRACTED', 'FAILED', 'UNAVAILABLE', 'UNSUPPORTED'])
 assert.equal(spec.components.schemas.VendorIdentitySuggestions.additionalProperties, false)
 assert.ok(!('raw_text' in spec.components.schemas.VendorIdentitySuggestions.properties))
 assert.deepEqual(spec.paths['/vendors/onboarding/documents/{fileId}/extract-identity'].post.security, [{ accessCookie: [], webCsrf: [] }])
+const idExtraction = spec.paths['/vendors/onboarding/documents/{fileId}/extract-identity'].post
+assert.match(idExtraction.description, /two-sided ID needs an uploaded, safe back/)
+assert.match(idExtraction.description, /Passports require the data page/)
+assert.ok(idExtraction.responses['409'])
+assert.deepEqual(spec.components.schemas.VendorVerificationDraft.properties.remove_pending_document_keys.items.enum, [
+  'identity_evidence', 'identity_back_evidence', 'representative_identity', 'representative_identity_back', 'authority_to_act', 'bir_cor', 'business_registration', 'lgu_permit',
+])
+assert.equal(spec.components.schemas.VendorDocumentUpload.properties.draft_lock_version.minimum, 0)
+const privateDraft = spec.paths['/vendors/onboarding/verification/private-draft'].get
+assert.deepEqual(privateDraft.security, [{ accessCookie: [] }])
+assert.equal(privateDraft.responses['200'].headers['Cache-Control'].schema.const, 'no-store, private')
+assert.deepEqual(Object.keys(spec.components.schemas.VendorVerificationPrivateDraft.properties), ['identity_id_number', 'representative_id_number', 'tin'])
+assert.equal(spec.components.schemas.VendorVerificationPrivateDraft.additionalProperties, false)
 assert.deepEqual(spec.paths['/vendors/onboarding/documents/{fileId}/extract-business-evidence'].post.security, [{ accessCookie: [], webCsrf: [] }])
 assert.deepEqual(spec.components.schemas.VendorBusinessEvidenceExtraction.properties.requirement_key.enum, ['bir_cor', 'business_registration', 'lgu_permit'])
 assert.equal(spec.components.schemas.VendorBusinessEvidenceSuggestions.additionalProperties, false)
+assert.ok(!('document_number' in spec.components.schemas.VendorBusinessEvidenceSuggestions.properties))
+assert.match(spec.paths['/vendors/onboarding/documents/{fileId}/extract-business-evidence'].post.description, /Layouts that omit VAT classification/)
+const evidenceDocument = spec.components.schemas.AdminVendorVerificationDetail.properties.documents.items
+assert.match(evidenceDocument.description, /ocr_document_number, a nullable string/)
+const adminScan = evidenceDocument.properties.ocr_fields
+assert.equal(adminScan.additionalProperties, false)
+for (const key of ['id_number', 'tin', 'raw_text']) assert.ok(!(key in adminScan.properties))
+for (const key of ['id_number_last4', 'tin_last4']) assert.equal(adminScan.properties[key].maxLength, 4)
+for (const key of ['issue_date', 'expiration_date']) {
+  assert.deepEqual(adminScan.properties[key], { type: 'string', format: 'date' })
+  assert.ok(!(key in spec.components.schemas.VendorBusinessEvidenceSuggestions.properties))
+}
+const verificationSubmit = spec.paths['/vendors/onboarding/verification/submit'].post
+assert.match(verificationSubmit.description, /require complete, readable OCR/)
+assert.ok(verificationSubmit.responses['422'])
 
 for (const [path, method] of [['/stores', 'get'], ['/stores/{storeId}/profile', 'get']]) {
   const operation = spec.paths[path]?.[method]

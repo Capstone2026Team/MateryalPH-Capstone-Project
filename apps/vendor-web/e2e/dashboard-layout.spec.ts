@@ -722,6 +722,56 @@ test('sparse sales fit every date in a compact full-width plot without scrolling
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
+test('Admin dashboard retry reloads a tab with an unavailable page asset', async ({ page }) => {
+  const dashboardUrl = 'http://127.0.0.1:4174/dashboard'
+  await mockDashboard(page, 'admin')
+  let documentLoads = 0
+  await page.route(dashboardUrl, route => {
+    documentLoads++
+    return route.continue()
+  })
+  await page.route('**/assets/AdminDashboardPage-*.js', route => documentLoads === 1
+    ? route.fulfill({ status: 404 })
+    : route.continue())
+
+  await page.goto(dashboardUrl)
+  await expect(page.getByRole('alert')).toContainText('Unable to open this page')
+  await page.getByRole('button', { name: 'Try again' }).click()
+
+  await expect(page.getByRole('region', { name: 'Priority actions', exact: true })).toBeVisible()
+  await expect(page).toHaveURL(dashboardUrl)
+  expect(documentLoads).toBe(2)
+})
+
+test('Admin verification lists older approvals and keeps sidebar reads mounted across pages', async ({ page }) => {
+  await mockDashboard(page, 'admin')
+  const reads = { navigation: 0, realtime: 0 }
+  page.on('request', request => {
+    const { pathname } = new URL(request.url())
+    if (pathname.endsWith('/admin/navigation-updates')) reads.navigation++
+    if (pathname.endsWith('/admin/notifications/realtime')) reads.realtime++
+  })
+  await page.route('**/api/v1/admin/vendor-verification?*', route => {
+    const dates = new URL(route.request().url()).searchParams
+    const allDates = !dates.has('submitted_from') && !dates.has('submitted_to')
+    return route.fulfill({ json: { data: allDates ? [{
+      id: 'older-store', store_name: 'Earlier Approved Supply', verification_status: 'APPROVED', activation_status: 'ACTIVE',
+      submitted_at: '2026-09-17T10:00:00Z', progress: { complete: 1, total: 1 },
+    }] : [], meta: { total: allDates ? 24 : 0, last_page: allDates ? 2 : 1, status_counts: { APPROVED: allDates ? 24 : 0 } }, errors: [] } })
+  })
+
+  await page.goto('http://127.0.0.1:4174/vendor-verification?status=APPROVED')
+  await expect(page.getByRole('button', { name: 'All dates' })).toBeVisible()
+  await expect(page.getByText('24 records', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Earlier Approved Supply' })).toBeVisible()
+  await expect.poll(() => reads).toEqual({ navigation: 1, realtime: 1 })
+  const openNavigation = page.getByRole('button', { name: 'Open navigation' })
+  if (await openNavigation.isVisible()) await openNavigation.click()
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Priority actions', exact: true })).toBeVisible()
+  expect(reads).toEqual({ navigation: 1, realtime: 1 })
+})
+
 test('Admin recent activity uses the shared icon layout and safe event descriptions', async ({ page }) => {
   await mockDashboard(page, 'admin')
   await page.route('**/admin/dashboard/audit*', route => route.fulfill({ json: { data: [

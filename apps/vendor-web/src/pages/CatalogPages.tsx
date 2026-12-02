@@ -301,7 +301,7 @@ export function VendorListingEditorPage() {
     <EditorContent onDelete={() => setConfirmingDelete(true)} listing={listing} taxonomy={taxonomy} form={form} setForm={setForm} rows={rows} setRows={setRows} material={material} setMaterial={setMaterial}
       step={step} goToStep={goToStep} busy={busy} setBusy={setBusy} readOnly={readOnly} conflict={conflict} message={message} fieldErrors={fieldErrors}
       onReload={() => void load()} saveStatus={autosave.status} manualSave={manualReason} onSaveNow={() => void saveNow()} onRetrySave={() => void autosave.saveNow()}
-      onUpload={(file, replaces) => void run(() => uploadListingMedia(listing.id, file, listing.displayName, replaces), replaces ? 'Photo replaced. The previous version is retained in history.' : 'Photo uploaded.')}
+      onUpload={async (file, replaces) => Boolean(await run(() => uploadListingMedia(listing.id, file, listing.displayName, replaces), replaces ? 'Photo replaced. The previous version is retained in history.' : 'Photo uploaded.'))}
       onRemove={mediaId => void run(() => removeListingMedia(listing.id, mediaId), 'Photo removed.')}
       beforeComplianceSubmit={async () => {
         if (!await autosave.saveNow() || autosave.isDirty()) throw new Error('Finish and save your product changes before verifying the marking.')
@@ -317,7 +317,7 @@ function EditorContent(props: {
   listing: CatalogListing; taxonomy: CatalogTaxonomy; form: DetailsForm; setForm: (form: DetailsForm) => void; rows: VariantRow[]; setRows: (rows: VariantRow[]) => void
   material: CatalogMaterial | null; setMaterial: (material: CatalogMaterial | null) => void; step: number; goToStep: (step: number) => void; busy: boolean; setBusy: (busy: boolean) => void
   readOnly: boolean; conflict: boolean; message: { tone: 'success' | 'error' | 'info'; text: string } | null; fieldErrors: Record<string, string>
-  onReload: () => void; saveStatus: SaveStatus; manualSave: 'LIVE' | 'REGULATED' | null; onSaveNow: () => void; onRetrySave: () => void; onUpload: (file: File, replaces: string | null) => void; onRemove: (mediaId: string) => void
+  onReload: () => void; saveStatus: SaveStatus; manualSave: 'LIVE' | 'REGULATED' | null; onSaveNow: () => void; onRetrySave: () => void; onUpload: (file: File, replaces: string | null) => Promise<boolean>; onRemove: (mediaId: string) => void
   beforeComplianceSubmit: () => Promise<number>; onComplianceSubmitted: (listing: CatalogListing) => void; onPublish: () => void; onDeactivate: (reason: string | null) => void; onDelete: () => void
 }) {
   const { listing, taxonomy, form, step, busy, readOnly, fieldErrors } = props

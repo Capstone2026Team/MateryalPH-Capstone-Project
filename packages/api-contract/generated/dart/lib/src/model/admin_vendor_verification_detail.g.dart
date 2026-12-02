@@ -8,6 +8,8 @@ part of 'admin_vendor_verification_detail.dart';
 
 class _$AdminVendorVerificationDetail extends AdminVendorVerificationDetail {
   @override
+  final BuiltList<AdminVendorVerificationDetailDocumentsInner>? documents;
+  @override
   final VendorWorkstreams? workstreams;
   @override
   final ActivationRestrictions? activationRestrictions;
@@ -19,7 +21,10 @@ class _$AdminVendorVerificationDetail extends AdminVendorVerificationDetail {
       (AdminVendorVerificationDetailBuilder()..update(updates))._build();
 
   _$AdminVendorVerificationDetail._(
-      {this.workstreams, this.activationRestrictions, this.readiness})
+      {this.documents,
+      this.workstreams,
+      this.activationRestrictions,
+      this.readiness})
       : super._();
   @override
   AdminVendorVerificationDetail rebuild(
@@ -34,6 +39,7 @@ class _$AdminVendorVerificationDetail extends AdminVendorVerificationDetail {
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
     return other is AdminVendorVerificationDetail &&
+        documents == other.documents &&
         workstreams == other.workstreams &&
         activationRestrictions == other.activationRestrictions &&
         readiness == other.readiness;
@@ -42,6 +48,7 @@ class _$AdminVendorVerificationDetail extends AdminVendorVerificationDetail {
   @override
   int get hashCode {
     var _$hash = 0;
+    _$hash = $jc(_$hash, documents.hashCode);
     _$hash = $jc(_$hash, workstreams.hashCode);
     _$hash = $jc(_$hash, activationRestrictions.hashCode);
     _$hash = $jc(_$hash, readiness.hashCode);
@@ -52,6 +59,7 @@ class _$AdminVendorVerificationDetail extends AdminVendorVerificationDetail {
   @override
   String toString() {
     return (newBuiltValueToStringHelper(r'AdminVendorVerificationDetail')
+          ..add('documents', documents)
           ..add('workstreams', workstreams)
           ..add('activationRestrictions', activationRestrictions)
           ..add('readiness', readiness))
@@ -64,6 +72,15 @@ class AdminVendorVerificationDetailBuilder
         Builder<AdminVendorVerificationDetail,
             AdminVendorVerificationDetailBuilder> {
   _$AdminVendorVerificationDetail? _$v;
+
+  ListBuilder<AdminVendorVerificationDetailDocumentsInner>? _documents;
+  ListBuilder<AdminVendorVerificationDetailDocumentsInner> get documents =>
+      _$this._documents ??=
+          ListBuilder<AdminVendorVerificationDetailDocumentsInner>();
+  set documents(
+          ListBuilder<AdminVendorVerificationDetailDocumentsInner>?
+              documents) =>
+      _$this._documents = documents;
 
   VendorWorkstreamsBuilder? _workstreams;
   VendorWorkstreamsBuilder get workstreams =>
@@ -91,6 +108,7 @@ class AdminVendorVerificationDetailBuilder
   AdminVendorVerificationDetailBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
+      _documents = $v.documents?.toBuilder();
       _workstreams = $v.workstreams?.toBuilder();
       _activationRestrictions = $v.activationRestrictions?.toBuilder();
       _readiness = $v.readiness?.toBuilder();
@@ -117,6 +135,7 @@ class AdminVendorVerificationDetailBuilder
     try {
       _$result = _$v ??
           _$AdminVendorVerificationDetail._(
+            documents: _documents?.build(),
             workstreams: _workstreams?.build(),
             activationRestrictions: _activationRestrictions?.build(),
             readiness: _readiness?.build(),
@@ -124,6 +143,8 @@ class AdminVendorVerificationDetailBuilder
     } catch (_) {
       late String _$failedField;
       try {
+        _$failedField = 'documents';
+        _documents?.build();
         _$failedField = 'workstreams';
         _workstreams?.build();
         _$failedField = 'activationRestrictions';

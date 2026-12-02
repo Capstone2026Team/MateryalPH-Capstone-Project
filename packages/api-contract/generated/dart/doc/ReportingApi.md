@@ -213,7 +213,7 @@ Name | Type | Description  | Notes
 
 request Document Export
 
-Private immutable snapshot. Current access checked at request, generation and download. Admin requires recent authentication. Files expire 24 hours after generation. MAT audience suppression applies. Admin TRANSACTION_HISTORY exports only successful Vendor commission payments, with finance.view plus finance.export; from, to and status filters match the commission payment ledger. Monthly statements are created and issued automatically with immutable invoices.
+Private immutable snapshot. Current access checked at request, generation and download. Admin requires recent authentication. Files expire 24 hours after generation. MAT audience suppression applies. Admin TRANSACTION_HISTORY exports successful Vendor commission payments or Vendor commission bills (filters.view=STATEMENTS), with finance.view plus finance.export. Date, search and status filters match the selected ledger. filters.date_basis=BILLING_PERIOD scopes either export by the original statement period and includes that period in payment exports. Monthly statements are created and issued automatically with immutable invoices.
 
 ### Example
 ```dart

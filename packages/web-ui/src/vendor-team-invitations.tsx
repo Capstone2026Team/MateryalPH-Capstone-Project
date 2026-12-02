@@ -14,7 +14,8 @@ function invitationDate(value: Date | string | null | undefined) {
   return value ? new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }).format(new Date(value)) : 'Not yet accepted'
 }
 
-export function VendorTeamInvitations({ organizationName, canInviteManager, invite, list, explainError, children, verifyChange, deleteInvitation }: {
+export function VendorTeamInvitations({ organizationName, canInviteManager, invite, list, explainError, children, verifyChange, deleteInvitation, initialInvitationRole }: {
+  initialInvitationRole?: 'FULFILLMENT' | undefined
   deleteInvitation?: ((id: string, lockVersion: number) => Promise<unknown>) | undefined
   verifyChange: RequestAccountVerification
   children?: ReactNode
@@ -27,10 +28,10 @@ export function VendorTeamInvitations({ organizationName, canInviteManager, invi
   const [tab, setTab] = useState<'members' | 'invitations'>(children ? 'members' : 'invitations')
   const [deleting, setDeleting] = useState<VendorTeamInvitationRecord | null>(null)
   const deleteFormId = useId()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(Boolean(initialInvitationRole))
   const formId = useId()
   const descriptionId = useId()
-  const [role, setRole] = useState<VendorInvitationRequest['role']>('STORE_STAFF')
+  const [role, setRole] = useState<VendorInvitationRequest['role']>(initialInvitationRole ?? 'STORE_STAFF')
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)

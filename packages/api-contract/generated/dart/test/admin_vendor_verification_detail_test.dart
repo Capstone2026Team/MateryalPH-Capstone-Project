@@ -7,6 +7,11 @@ void main() {
   // TODO add properties to the builder and call build()
 
   group(AdminVendorVerificationDetail, () {
+    // BuiltList<AdminVendorVerificationDetailDocumentsInner> documents
+    test('to test the property `documents`', () async {
+      // TODO
+    });
+
     // VendorWorkstreams workstreams
     test('to test the property `workstreams`', () async {
       // TODO

@@ -7,8 +7,10 @@ namespace App\Domain\Vendors;
 use App\Domain\Identity\AuditRecorder;
 use App\Domain\Identity\AuthenticationException;
 use App\Domain\Operations\OutboxPublisher;
+use App\Policies\VendorEvidencePolicy;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use stdClass;
@@ -36,16 +38,24 @@ final class AdminVendorVerificationService
     {
         $this->authorize($request, 'vendor_verification.review');
         $regions = new PhilippineRegionDirectory;
-        $query = $this->queueQuery($regions, $filters)
-            ->select('vendor_organizations.*', 'submission.submitted_at', 'address.province', 'address.city_municipality', 'region.region_code', 'region.region_name');
-        if (is_string($filters['status'] ?? null) && $filters['status'] !== '') {
-            $query->where('store_verification_status', $filters['status']);
+        $query = $this->queueQuery($regions, $filters, includeListingJoins: true)
+            ->select([
+                'vendor_organizations.id', 'vendor_organizations.store_name', 'vendor_organizations.registered_name',
+                'vendor_organizations.business_type', 'vendor_organizations.store_verification_status',
+                'vendor_organizations.store_setup_status', 'vendor_organizations.store_activation_status',
+                'vendor_organizations.marketplace_discoverability_status', 'vendor_organizations.activation_hold_code',
+                'submission.submitted_at', 'address.province', 'address.city_municipality', 'region.region_code', 'region.region_name',
+            ]);
+        $status = is_string($filters['status'] ?? null) ? $filters['status'] : '';
+        if ($status !== '') {
+            $query->where('store_verification_status', $status);
         }
         // Tab counts follow every other active filter, so each count is what that tab would list.
         $counts = $this->queueQuery($regions, $filters)->select('store_verification_status')->selectRaw('COUNT(*) AS total')->groupBy('store_verification_status')->pluck('total', 'store_verification_status');
+        $total = $status === '' ? (int) $counts->sum() : (int) ($counts[$status] ?? 0);
         $statusCounts = [];
-        foreach (['PENDING_VERIFICATION', 'CHANGES_REQUIRED', 'REJECTED', 'APPROVED', 'EXPIRED'] as $status) {
-            $statusCounts[$status] = (int) ($counts[$status] ?? 0);
+        foreach (['PENDING_VERIFICATION', 'CHANGES_REQUIRED', 'REJECTED', 'APPROVED', 'EXPIRED'] as $tabStatus) {
+            $statusCounts[$tabStatus] = (int) ($counts[$tabStatus] ?? 0);
         }
         $sort = $filters['sort'] ?? 'submitted_desc';
         if ($sort === 'location') {
@@ -55,29 +65,33 @@ final class AdminVendorVerificationService
             $query->orderByRaw('(SELECT MIN(r.submitted_at) FROM vendor_onboarding_requirements r WHERE r.vendor_organization_id = vendor_organizations.id AND r.is_current AND r.status = ? ) ASC NULLS LAST', ['PENDING_VERIFICATION']);
         }
         $query->orderByRaw('submission.submitted_at '.($sort === 'submitted_asc' || $sort === 'oldest_pending' ? 'ASC' : 'DESC').' NULLS LAST');
-        $rows = $query->orderBy('vendor_organizations.id')->paginate(20);
+        $rows = $query->orderBy('vendor_organizations.id')->paginate(20, total: $total);
 
         return [
-            'items' => array_map(fn (mixed $row): array => $this->queueItem($row), $rows->items()),
+            'items' => $this->queueItems($rows->items()),
             'meta' => ['current_page' => $rows->currentPage(), 'last_page' => $rows->lastPage(), 'per_page' => $rows->perPage(), 'total' => $rows->total(), 'regions' => $regions->options(), 'status_counts' => $statusCounts],
         ];
     }
 
     /**
-     * The queue's joins and every filter except the review status, shared by the listing and the per-status tab counts.
+     * The list and the tab counts apply the same filters. Counts only join related data used by an active filter.
      *
      * @param  array<string, mixed>  $filters
      */
-    private function queueQuery(PhilippineRegionDirectory $regions, array $filters): Builder
+    private function queueQuery(PhilippineRegionDirectory $regions, array $filters, bool $includeListingJoins = false): Builder
     {
-        $submitted = DB::table('vendor_onboarding_steps')->select('vendor_organization_id')->selectRaw('MAX(submitted_at) AS submitted_at')->where('section', 'STORE_VERIFICATION')->where('is_current', true)->groupBy('vendor_organization_id');
         $query = DB::table('vendor_organizations')
-            ->leftJoinSub($submitted, 'submission', 'submission.vendor_organization_id', '=', 'vendor_organizations.id')
-            ->leftJoin('addresses as address', function ($join): void {
-                $join->on('address.owner_id', '=', 'vendor_organizations.id')->where('address.owner_type', 'VENDOR_ORGANIZATION')->where('address.is_current', true);
-            })
-            ->leftJoinSub($regions->mapping(), 'region', 'region.code', '=', 'address.psgc_code')
             ->whereIn('store_verification_status', ['SUBMITTED', 'PENDING_VERIFICATION', 'CHANGES_REQUIRED', 'REJECTED', 'APPROVED', 'EXPIRED']);
+        if ($includeListingJoins || ! empty($filters['submitted_from']) || ! empty($filters['submitted_to'])) {
+            $submitted = DB::table('vendor_onboarding_requirements')->select('vendor_organization_id')->selectRaw('MAX(submitted_at) AS submitted_at')
+                ->where('section', 'STORE_VERIFICATION')->where('is_current', true)->groupBy('vendor_organization_id');
+            $query->leftJoinSub($submitted, 'submission', 'submission.vendor_organization_id', '=', 'vendor_organizations.id');
+        }
+        if ($includeListingJoins || ! empty($filters['region_code'])) {
+            $query->leftJoin('addresses as address', function ($join): void {
+                $join->on('address.owner_id', '=', 'vendor_organizations.id')->where('address.owner_type', 'VENDOR_ORGANIZATION')->where('address.is_current', true);
+            })->leftJoinSub($regions->mapping(), 'region', 'region.code', '=', 'address.psgc_code');
+        }
         if (is_string($filters['business_type'] ?? null) && $filters['business_type'] !== '') {
             $query->where('business_type', $filters['business_type']);
         }
@@ -143,18 +157,53 @@ final class AdminVendorVerificationService
         }
     }
 
-    /** @return array<string, mixed> */
-    private function queueItem(mixed $value): array
+    /**
+     * @param  array<int, stdClass>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function queueItems(array $rows): array
     {
-        if (! $value instanceof stdClass) {
-            throw new \RuntimeException('Unexpected Vendor verification queue row.');
+        if ($rows === []) {
+            return [];
         }
-        $steps = DB::table('vendor_onboarding_steps')->where('vendor_organization_id', $value->id)->where('section', 'STORE_VERIFICATION')->where('requirement_key', '!=', 'commission_terms')->where('is_current', true)->get(['status', 'level', 'submitted_at']);
-        $pending = DB::table('vendor_onboarding_requirements')->where('vendor_organization_id', $value->id)->where('is_current', true)->where('status', 'PENDING_VERIFICATION');
-        $connection = DB::table('vendor_payment_accounts')->where('vendor_organization_id', $value->id)->value('connection_status');
+        $organizationIds = array_column($rows, 'id');
+        $requirements = DB::table('vendor_onboarding_requirements')->whereIn('vendor_organization_id', $organizationIds)
+            ->where('is_current', true)->select('vendor_organization_id')->selectRaw(<<<'SQL'
+                COUNT(*) FILTER (WHERE section = 'STORE_VERIFICATION' AND requirement_key <> 'commission_terms'
+                    AND status IN ('APPROVED', 'NOT_APPLICABLE')) AS complete,
+                COUNT(*) FILTER (WHERE section = 'STORE_VERIFICATION' AND requirement_key <> 'commission_terms'
+                    AND level <> 'OPTIONAL') AS required,
+                COUNT(*) FILTER (WHERE status = 'PENDING_VERIFICATION') AS pending_requirements,
+                MIN(submitted_at) FILTER (WHERE status = 'PENDING_VERIFICATION') AS oldest_pending_at
+                SQL)
+            ->groupBy('vendor_organization_id')->get()->keyBy('vendor_organization_id');
+        $connections = DB::table('vendor_payment_accounts')->whereIn('vendor_organization_id', $organizationIds)
+            ->pluck('connection_status', 'vendor_organization_id');
 
-        return ['pending_requirements' => (clone $pending)->count(), 'oldest_pending_at' => (clone $pending)->min('submitted_at'), 'provider_status' => $connection ?? 'NOT_STARTED',
-            'discoverability_status' => $value->marketplace_discoverability_status, 'hold_code' => $value->activation_hold_code, 'id' => $value->id, 'store_name' => $value->store_name, 'registered_name' => $value->registered_name, 'business_type' => $value->business_type, 'verification_status' => $value->store_verification_status, 'setup_status' => $value->store_setup_status, 'activation_status' => $value->store_activation_status, 'submitted_at' => $value->submitted_at, 'region_code' => $value->region_code, 'region_name' => $value->region_name, 'province' => $value->province, 'city_municipality' => $value->city_municipality, 'progress' => ['complete' => $steps->whereIn('status', ['APPROVED', 'NOT_APPLICABLE'])->count(), 'total' => $steps->where('level', '!=', 'OPTIONAL')->count()]];
+        return array_values(array_map(function (stdClass $row) use ($requirements, $connections): array {
+            $progress = $requirements->get($row->id);
+
+            return [
+                'id' => $row->id,
+                'store_name' => $row->store_name,
+                'registered_name' => $row->registered_name,
+                'business_type' => $row->business_type,
+                'verification_status' => $row->store_verification_status,
+                'setup_status' => $row->store_setup_status,
+                'activation_status' => $row->store_activation_status,
+                'discoverability_status' => $row->marketplace_discoverability_status,
+                'hold_code' => $row->activation_hold_code,
+                'submitted_at' => $row->submitted_at,
+                'region_code' => $row->region_code,
+                'region_name' => $row->region_name,
+                'province' => $row->province,
+                'city_municipality' => $row->city_municipality,
+                'pending_requirements' => (int) ($progress->pending_requirements ?? 0),
+                'oldest_pending_at' => $progress->oldest_pending_at ?? null,
+                'provider_status' => $connections->get($row->id) ?? 'NOT_STARTED',
+                'progress' => ['complete' => (int) ($progress->complete ?? 0), 'total' => (int) ($progress->required ?? 0)],
+            ];
+        }, $rows));
     }
 
     /** @return array<string, mixed> */
@@ -166,7 +215,10 @@ final class AdminVendorVerificationService
             throw new AuthenticationException('RESOURCE_NOT_FOUND', 'The Vendor verification case is unavailable.', 404);
         }
         $steps = DB::table('vendor_onboarding_steps')->where('vendor_organization_id', $organizationId)->where('is_current', true)->orderBy('section')->orderBy('id')->get();
-        $documents = DB::table('vendor_documents as d')->where('d.review_submitted', true)->leftJoin('vendor_document_versions as v', 'v.id', '=', 'd.current_version_id')->where('d.vendor_organization_id', $organizationId)->get(['d.id', 'd.requirement_key', 'd.document_type', 'd.status', 'd.lock_version', 'v.id as version_id', 'v.version', 'v.scan_state', 'v.file_id', 'v.vendor_metadata']);
+        $documents = DB::table('vendor_documents as d')->where('d.review_submitted', true)->leftJoin('vendor_document_versions as v', 'v.id', '=', 'd.current_version_id')
+            ->leftJoin('vendor_identity_extractions as i', 'i.id', '=', 'v.identity_extraction_id')
+            ->leftJoin('vendor_business_evidence_extractions as b', 'b.id', '=', 'v.business_extraction_id')
+            ->where('d.vendor_organization_id', $organizationId)->get(['d.id', 'd.requirement_key', 'd.document_type', 'd.status', 'd.lock_version', 'd.superseded_at', 'v.id as version_id', 'v.version', 'v.scan_state', 'v.file_id', 'v.ocr_document_number_encrypted', 'i.suggestions_encrypted as identity_ocr', 'b.suggestions_encrypted as business_ocr']);
         $reviews = DB::table('business_document_reviews as r')->join('vendor_document_versions as v', 'v.id', '=', 'r.business_document_version_id')->join('vendor_documents as d', 'd.id', '=', 'v.business_document_id')->join('users as u', 'u.id', '=', 'r.reviewer_user_id')->whereIn('v.business_document_id', $documents->pluck('id')->filter()->all())->orderByDesc('r.reviewed_at')->orderByDesc('r.id')->get(['r.id', 'r.business_document_version_id', 'd.requirement_key', 'v.version', 'r.decision', 'r.reason', 'r.verified_document_number', 'r.verified_issue_date', 'r.expiration_kind', 'r.verified_expiration_date', 'r.evidence_source', 'r.remarks', 'r.reviewed_at', 'r.reviewer_user_id', 'u.name as reviewer_name']);
         $address = DB::table('addresses')->where('owner_type', 'VENDOR_ORGANIZATION')->where('owner_id', $organizationId)->where('is_current', true)->first();
         $classification = DB::table('vendor_classifications')->where('vendor_organization_id', $organizationId)->first();
@@ -176,10 +228,45 @@ final class AdminVendorVerificationService
         $companyIdentityRequired = in_array($businessType, ['PARTNERSHIP', 'CORPORATION', 'ONE_PERSON_CORPORATION', 'COOPERATIVE'], true);
         $individualIdentityRequired = in_array($businessType, ['SOLE_PROPRIETORSHIP', 'ONE_PERSON_CORPORATION'], true);
         $readiness = $this->onboarding->readinessForOrganization($organizationId);
+        $canViewPrivateEvidence = app(VendorEvidencePolicy::class)->view($request->user(), $organizationId);
+        $documentDetails = $documents->whereNull('superseded_at')->values()->map(fn (object $document): array => [
+            'id' => $document->id,
+            'requirement_key' => $document->requirement_key,
+            'document_type' => $document->document_type,
+            'status' => $document->status,
+            'lock_version' => (int) $document->lock_version,
+            'version_id' => $document->version_id,
+            'version' => $document->version === null ? null : (int) $document->version,
+            'scan_state' => $document->scan_state,
+            'file_id' => $document->file_id,
+            'ocr_document_number' => $canViewPrivateEvidence && $document->scan_state === 'CLEAN' && $document->ocr_document_number_encrypted !== null
+                ? Crypt::decryptString($document->ocr_document_number_encrypted)
+                : null,
+            'ocr_fields' => $canViewPrivateEvidence && $document->scan_state === 'CLEAN' ? $this->reviewOcrFields($document->identity_ocr ?? $document->business_ocr) : null,
+        ])->all();
 
-        return ['representative' => $this->authority->snapshot($organizationId), 'representative_history' => DB::table('vendor_representative_versions')->where('vendor_organization_id', $organizationId)->orderByDesc('version')->get(['id', 'version', 'created_at', 'created_by_user_id'])->map(fn (object $row): array => (array) $row)->all(), 'authority_reviews' => DB::table('vendor_authority_reviews as r')->join('vendor_representative_versions as v', 'v.id', '=', 'r.representative_version_id')->where('v.vendor_organization_id', $organizationId)->orderByDesc('r.reviewed_at')->get(['r.*', 'v.version'])->map(fn (object $row): array => (array) $row)->all(), 'organization' => ['id' => $organization->id, 'store_name' => $organization->store_name, 'registered_name' => $organization->registered_name, 'legal_name' => $organization->legal_name, 'business_type' => $organization->business_type, 'date_established' => $organization->date_established, 'store_email' => $organization->store_email, 'store_phone' => $organization->store_phone, 'verification_status' => $organization->store_verification_status, 'setup_status' => $organization->store_setup_status, 'activation_status' => $organization->store_activation_status, 'lock_version' => (int) $organization->lock_version], 'sections' => ['STORE_VERIFICATION' => $steps->where('section', 'STORE_VERIFICATION')->values()->map(fn (object $step): array => $this->step($step, $organization->business_type))->all(), 'STORE_SETUP' => $steps->where('section', 'STORE_SETUP')->values()->map(fn (object $step): array => $this->step($step, $organization->business_type))->all()], 'legal_identity' => ['individual_required' => $individualIdentityRequired, 'company_required' => $companyIdentityRequired, 'same_as_owner' => (bool) ($organization->legal_identity_same_as_owner ?? false), 'surname' => $organization->individual_registered_surname ?? null, 'first_name' => $organization->individual_registered_first_name ?? null, 'middle_name' => $organization->individual_registered_middle_name ?? null, 'suffix' => $organization->individual_registered_suffix ?? null, 'company_registered_name' => $organization->company_registered_name ?? $organization->registered_name ?? null, 'id_type' => $organization->identity_id_type ?? null, 'id_number_last4' => $organization->identity_id_number_last4 ?? null], 'address' => $address === null ? null : ['street' => $address->street, 'unit' => $address->unit, 'barangay' => $address->barangay, 'city_municipality' => $address->city_municipality, 'province' => $address->province, 'postal_code' => $address->postal_code, 'formatted_address' => $address->formatted_address, 'latitude' => $address->latitude === null ? null : (float) $address->latitude, 'longitude' => $address->longitude === null ? null : (float) $address->longitude, 'review_state' => $address->review_state, 'version' => (int) $address->version], 'classification' => $classification === null ? null : ['supplier_type' => $classification->supplier_type, 'niches' => $this->jsonArray($classification->niches), 'custom_label' => $classification->custom_label, 'custom_labels' => $this->jsonArray($classification->custom_labels)], 'tax_profile' => $tax === null ? null : ['status' => $tax->status, 'environment' => $tax->environment, 'version' => $tax->version === null ? null : (int) $tax->version, 'entity_class' => $tax->entity_class, 'registration_category' => $tax->registration_category, 'vat_category' => $tax->vat_category, 'vat_verified_category' => $tax->vat_verified_category, 'bir_cor_reference' => $tax->bir_cor_reference, 'fiscal_year_start_month' => $tax->fiscal_year_start_month, 'taxpayer_key_last4' => $tax->taxpayer_key_last4, 'tin_last4' => $tax->tin_last4, 'details' => array_intersect_key(is_string($tax->tax_details) ? (json_decode($tax->tax_details, true) ?: []) : [], array_flip(VendorOnboardingService::TAX_DETAIL_FIELDS)), 'owner_attested' => $tax->owner_attested_at !== null], 'payment' => $payment === null ? null : ['provider' => $payment->provider, 'environment' => $payment->environment, 'provider_account_id' => $payment->provider_account_id, 'connection_status' => $payment->connection_status, 'provider_status' => $payment->provider_status, 'capabilities' => is_string($payment->capabilities) ? (json_decode($payment->capabilities, true) ?: []) : [], 'invitation_url_masked' => $payment->invitation_url_masked, 'last_reconciled_at' => $payment->last_reconciled_at, 'last_error_code' => $payment->last_error_code], 'documents' => $documents->map(fn (object $document): array => ['id' => $document->id, 'requirement_key' => $document->requirement_key, 'document_type' => $document->document_type, 'status' => $document->status, 'lock_version' => (int) $document->lock_version, 'version_id' => $document->version_id, 'version' => $document->version === null ? null : (int) $document->version, 'scan_state' => $document->scan_state, 'file_id' => $document->file_id])->all(), 'reviews' => $reviews->map(fn (object $review): array => (array) $review)->all(), 'readiness' => $readiness,
+        return ['representative' => $this->authority->snapshot($organizationId), 'representative_history' => DB::table('vendor_representative_versions')->where('vendor_organization_id', $organizationId)->orderByDesc('version')->get(['id', 'version', 'created_at', 'created_by_user_id'])->map(fn (object $row): array => (array) $row)->all(), 'authority_reviews' => DB::table('vendor_authority_reviews as r')->join('vendor_representative_versions as v', 'v.id', '=', 'r.representative_version_id')->where('v.vendor_organization_id', $organizationId)->orderByDesc('r.reviewed_at')->get(['r.*', 'v.version'])->map(fn (object $row): array => (array) $row)->all(), 'organization' => ['id' => $organization->id, 'store_name' => $organization->store_name, 'registered_name' => $organization->registered_name, 'legal_name' => $organization->legal_name, 'business_type' => $organization->business_type, 'date_established' => $organization->date_established, 'store_email' => $organization->store_email, 'store_phone' => $organization->store_phone, 'verification_status' => $organization->store_verification_status, 'setup_status' => $organization->store_setup_status, 'activation_status' => $organization->store_activation_status, 'lock_version' => (int) $organization->lock_version], 'sections' => ['STORE_VERIFICATION' => $steps->where('section', 'STORE_VERIFICATION')->values()->map(fn (object $step): array => $this->step($step, $organization->business_type))->all(), 'STORE_SETUP' => $steps->where('section', 'STORE_SETUP')->values()->map(fn (object $step): array => $this->step($step, $organization->business_type))->all()], 'legal_identity' => ['individual_required' => $individualIdentityRequired, 'company_required' => $companyIdentityRequired, 'same_as_owner' => (bool) ($organization->legal_identity_same_as_owner ?? false), 'surname' => $organization->individual_registered_surname ?? null, 'first_name' => $organization->individual_registered_first_name ?? null, 'middle_name' => $organization->individual_registered_middle_name ?? null, 'suffix' => $organization->individual_registered_suffix ?? null, 'company_registered_name' => $organization->company_registered_name ?? $organization->registered_name ?? null, 'id_type' => $organization->identity_id_type ?? null, 'id_number_last4' => $organization->identity_id_number_last4 ?? null], 'address' => $address === null ? null : ['street' => $address->street, 'unit' => $address->unit, 'barangay' => $address->barangay, 'city_municipality' => $address->city_municipality, 'province' => $address->province, 'postal_code' => $address->postal_code, 'formatted_address' => $address->formatted_address, 'latitude' => $address->latitude === null ? null : (float) $address->latitude, 'longitude' => $address->longitude === null ? null : (float) $address->longitude, 'review_state' => $address->review_state, 'version' => (int) $address->version], 'classification' => $classification === null ? null : ['supplier_type' => $classification->supplier_type, 'niches' => $this->jsonArray($classification->niches), 'custom_label' => $classification->custom_label, 'custom_labels' => $this->jsonArray($classification->custom_labels)], 'tax_profile' => $tax === null ? null : ['status' => $tax->status, 'environment' => $tax->environment, 'version' => $tax->version === null ? null : (int) $tax->version, 'entity_class' => $tax->entity_class, 'registration_category' => $tax->registration_category, 'vat_category' => $tax->vat_category, 'vat_verified_category' => $tax->vat_verified_category, 'bir_cor_reference' => $tax->bir_cor_reference, 'fiscal_year_start_month' => $tax->fiscal_year_start_month, 'taxpayer_key_last4' => $tax->taxpayer_key_last4, 'tin_last4' => $tax->tin_last4, 'details' => array_intersect_key(is_string($tax->tax_details) ? (json_decode($tax->tax_details, true) ?: []) : [], array_flip(VendorOnboardingService::TAX_DETAIL_FIELDS)), 'owner_attested' => $tax->owner_attested_at !== null], 'payment' => $payment === null ? null : ['provider' => $payment->provider, 'environment' => $payment->environment, 'provider_account_id' => $payment->provider_account_id, 'connection_status' => $payment->connection_status, 'provider_status' => $payment->provider_status, 'capabilities' => is_string($payment->capabilities) ? (json_decode($payment->capabilities, true) ?: []) : [], 'invitation_url_masked' => $payment->invitation_url_masked, 'last_reconciled_at' => $payment->last_reconciled_at, 'last_error_code' => $payment->last_error_code], 'documents' => $documentDetails, 'reviews' => $reviews->map(fn (object $review): array => (array) $review)->all(), 'readiness' => $readiness,
             'workstreams' => app(ActivationRestrictions::class)->workstreams(DB::table('vendor_organizations')->where('id', $organizationId)->first()),
             'activation_restrictions' => app(ActivationRestrictions::class)->explain($organizationId, $readiness)];
+    }
+
+    /** @return array<string, string>|null */
+    private function reviewOcrFields(?string $ciphertext): ?array
+    {
+        if ($ciphertext === null) {
+            return null;
+        }
+        $fields = array_intersect_key(json_decode(Crypt::decryptString($ciphertext), true, flags: JSON_THROW_ON_ERROR), array_flip([
+            'surname', 'first_name', 'middle_name', 'suffix', 'id_number', 'tin', 'vat_category', 'registered_name', 'bir_cor_reference', ...VerificationDocumentDates::FIELDS,
+        ]));
+        foreach (['id_number', 'tin'] as $key) {
+            if (isset($fields[$key])) {
+                $fields[$key.'_last4'] = substr(preg_replace('/[^A-Z0-9]/i', '', $fields[$key]) ?? '', -4);
+                unset($fields[$key]);
+            }
+        }
+
+        return $fields === [] ? null : $fields;
     }
 
     /**

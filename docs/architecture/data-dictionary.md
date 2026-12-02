@@ -1530,6 +1530,84 @@ Phase 1 platform foundation record.
 - `checkout_vendor_groups_checkout_group_id_vendor_organization_id` — `CREATE UNIQUE INDEX checkout_vendor_groups_checkout_group_id_vendor_organization_id ON public.checkout_vendor_groups USING btree (checkout_group_id, vendor_organization_id)`
 - `checkout_vendor_groups_pkey` — `CREATE UNIQUE INDEX checkout_vendor_groups_pkey ON public.checkout_vendor_groups USING btree (id)`
 
+## `commission_credit_executions`
+
+Phase 1 platform foundation record.
+
+| Column | Database type | Null | Default | Key / meaning |
+| --- | --- | --- | --- | --- |
+| `dispute_remedy_id` | `uuid` | No | — | Primary key. Dispute remedy id. |
+| `fee_assessment_id` | `uuid` | No | — | Fee assessment id. |
+| `created_at` | `timestamp with time zone` | No | — | Created at. |
+
+**Constraints**
+
+- `commission_credit_executions_dispute_remedy_id_foreign` — FOREIGN KEY: `FOREIGN KEY (dispute_remedy_id) REFERENCES dispute_remedies(id) ON DELETE RESTRICT`
+- `commission_credit_executions_fee_assessment_id_foreign` — FOREIGN KEY: `FOREIGN KEY (fee_assessment_id) REFERENCES fee_assessments(id) ON DELETE RESTRICT`
+- `commission_credit_executions_pkey` — PRIMARY KEY: `PRIMARY KEY (dispute_remedy_id)`
+
+**Indexes**
+
+- `commission_credit_executions_pkey` — `CREATE UNIQUE INDEX commission_credit_executions_pkey ON public.commission_credit_executions USING btree (dispute_remedy_id)`
+
+## `commission_email_events`
+
+Phase 1 platform foundation record.
+
+| Column | Database type | Null | Default | Key / meaning |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | No | — | Primary key. Id. |
+| `event_key` | `character varying` | No | — | Event key. |
+| `subject_type` | `character varying` | No | — | Subject type. |
+| `subject_id` | `uuid` | No | — | Subject id. |
+| `vendor_organization_id` | `uuid` | No | — | Vendor organization id. |
+| `notification_id` | `uuid` | Yes | — | Notification id. |
+| `notification_type` | `character varying` | No | — | Notification type. |
+| `old_basis_points` | `integer` | Yes | — | Old basis points. |
+| `created_at` | `timestamp with time zone` | No | — | Created at. |
+
+**Constraints**
+
+- `commission_email_events_notification_id_foreign` — FOREIGN KEY: `FOREIGN KEY (notification_id) REFERENCES notifications(id) ON DELETE RESTRICT`
+- `commission_email_events_vendor_organization_id_foreign` — FOREIGN KEY: `FOREIGN KEY (vendor_organization_id) REFERENCES vendor_organizations(id) ON DELETE RESTRICT`
+- `commission_email_events_pkey` — PRIMARY KEY: `PRIMARY KEY (id)`
+- `commission_email_events_event_key_unique` — UNIQUE: `UNIQUE (event_key)`
+- `commission_email_events_notification_id_unique` — UNIQUE: `UNIQUE (notification_id)`
+
+**Indexes**
+
+- `commission_email_events_event_key_unique` — `CREATE UNIQUE INDEX commission_email_events_event_key_unique ON public.commission_email_events USING btree (event_key)`
+- `commission_email_events_notification_id_unique` — `CREATE UNIQUE INDEX commission_email_events_notification_id_unique ON public.commission_email_events USING btree (notification_id)`
+- `commission_email_events_pkey` — `CREATE UNIQUE INDEX commission_email_events_pkey ON public.commission_email_events USING btree (id)`
+- `commission_email_events_subject_type_subject_id_index` — `CREATE INDEX commission_email_events_subject_type_subject_id_index ON public.commission_email_events USING btree (subject_type, subject_id)`
+
+## `commission_policy_revisions`
+
+Phase 1 platform foundation record.
+
+| Column | Database type | Null | Default | Key / meaning |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | No | — | Primary key. Id. |
+| `policy_id` | `uuid` | No | — | Policy id. |
+| `replacement_policy_id` | `uuid` | No | — | Replacement policy id. |
+| `kind` | `character varying` | No | — | Kind. |
+| `created_by_user_id` | `bigint` | No | — | Created by user id. |
+| `reason` | `text` | No | — | Reason. |
+| `created_at` | `timestamp with time zone` | No | — | Created at. |
+
+**Constraints**
+
+- `commission_policy_revisions_created_by_user_id_foreign` — FOREIGN KEY: `FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE RESTRICT`
+- `commission_policy_revisions_policy_id_foreign` — FOREIGN KEY: `FOREIGN KEY (policy_id) REFERENCES fee_policy_versions(id) ON DELETE RESTRICT`
+- `commission_policy_revisions_replacement_policy_id_foreign` — FOREIGN KEY: `FOREIGN KEY (replacement_policy_id) REFERENCES fee_policy_versions(id) ON DELETE RESTRICT`
+- `commission_policy_revisions_pkey` — PRIMARY KEY: `PRIMARY KEY (id)`
+- `commission_policy_revisions_policy_id_unique` — UNIQUE: `UNIQUE (policy_id)`
+
+**Indexes**
+
+- `commission_policy_revisions_pkey` — `CREATE UNIQUE INDEX commission_policy_revisions_pkey ON public.commission_policy_revisions USING btree (id)`
+- `commission_policy_revisions_policy_id_unique` — `CREATE UNIQUE INDEX commission_policy_revisions_policy_id_unique ON public.commission_policy_revisions USING btree (policy_id)`
+
 ## `compiled_estimate_lines`
 
 Phase 1 platform foundation record.
@@ -2691,6 +2769,32 @@ Phase 1 platform foundation record.
 - `enforcement_events_enforcement_action_id_occurred_at_index` — `CREATE INDEX enforcement_events_enforcement_action_id_occurred_at_index ON public.enforcement_events USING btree (enforcement_action_id, occurred_at)`
 - `enforcement_events_pkey` — `CREATE UNIQUE INDEX enforcement_events_pkey ON public.enforcement_events USING btree (id)`
 
+## `enforcement_evidence`
+
+Phase 1 platform foundation record.
+
+| Column | Database type | Null | Default | Key / meaning |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | No | — | Primary key. Id. |
+| `enforcement_action_id` | `uuid` | No | — | Enforcement action id. |
+| `file_id` | `uuid` | No | — | File id. |
+| `recorded_by_user_id` | `bigint` | No | — | Recorded by user id. |
+| `created_at` | `timestamp with time zone` | No | — | Created at. |
+
+**Constraints**
+
+- `enforcement_evidence_enforcement_action_id_foreign` — FOREIGN KEY: `FOREIGN KEY (enforcement_action_id) REFERENCES enforcement_actions(id) ON DELETE RESTRICT`
+- `enforcement_evidence_file_id_foreign` — FOREIGN KEY: `FOREIGN KEY (file_id) REFERENCES files(id) ON DELETE RESTRICT`
+- `enforcement_evidence_recorded_by_user_id_foreign` — FOREIGN KEY: `FOREIGN KEY (recorded_by_user_id) REFERENCES users(id) ON DELETE RESTRICT`
+- `enforcement_evidence_pkey` — PRIMARY KEY: `PRIMARY KEY (id)`
+- `enforcement_evidence_file_id_unique` — UNIQUE: `UNIQUE (file_id)`
+
+**Indexes**
+
+- `enforcement_evidence_enforcement_action_id_created_at_index` — `CREATE INDEX enforcement_evidence_enforcement_action_id_created_at_index ON public.enforcement_evidence USING btree (enforcement_action_id, created_at)`
+- `enforcement_evidence_file_id_unique` — `CREATE UNIQUE INDEX enforcement_evidence_file_id_unique ON public.enforcement_evidence USING btree (file_id)`
+- `enforcement_evidence_pkey` — `CREATE UNIQUE INDEX enforcement_evidence_pkey ON public.enforcement_evidence USING btree (id)`
+
 ## `export_access_events`
 
 Phase 1 platform foundation record.
@@ -2762,17 +2866,19 @@ Phase 1 platform foundation record.
 | `linked_at` | `timestamp with time zone` | No | — | Linked at. |
 | `created_at` | `timestamp with time zone` | Yes | — | Created at. |
 | `updated_at` | `timestamp with time zone` | Yes | — | Updated at. |
+| `account_type` | `character varying` | No | — | Account type. |
 
 **Constraints**
 
+- `external_identities_user_id_account_type_foreign` — FOREIGN KEY: `FOREIGN KEY (user_id, account_type) REFERENCES users(id, account_type) ON DELETE RESTRICT`
 - `external_identities_user_id_foreign` — FOREIGN KEY: `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT`
 - `external_identities_pkey` — PRIMARY KEY: `PRIMARY KEY (id)`
-- `external_identities_provider_provider_subject_unique` — UNIQUE: `UNIQUE (provider, provider_subject)`
+- `external_identities_provider_subject_account_type_unique` — UNIQUE: `UNIQUE (provider, provider_subject, account_type)`
 
 **Indexes**
 
 - `external_identities_pkey` — `CREATE UNIQUE INDEX external_identities_pkey ON public.external_identities USING btree (id)`
-- `external_identities_provider_provider_subject_unique` — `CREATE UNIQUE INDEX external_identities_provider_provider_subject_unique ON public.external_identities USING btree (provider, provider_subject)`
+- `external_identities_provider_subject_account_type_unique` — `CREATE UNIQUE INDEX external_identities_provider_subject_account_type_unique ON public.external_identities USING btree (provider, provider_subject, account_type)`
 
 ## `failed_jobs`
 
@@ -2860,23 +2966,28 @@ FIN-01–FIN-12 financial control and evidence record.
 | `target_fee_before_centavos` | `bigint` | No | — | Integer Philippine centavos. Target fee before centavos. |
 | `target_fee_after_centavos` | `bigint` | No | — | Integer Philippine centavos. Target fee after centavos. |
 | `reason` | `text` | No | — | Reason. |
-| `prepared_by_user_id` | `bigint` | No | — | Prepared by user id. |
-| `approved_by_user_id` | `bigint` | No | — | Approved by user id. |
+| `prepared_by_user_id` | `bigint` | Yes | — | Prepared by user id. |
+| `approved_by_user_id` | `bigint` | Yes | — | Approved by user id. |
 | `approved_at` | `timestamp with time zone` | No | — | Approved at. |
 | `created_at` | `timestamp with time zone` | Yes | — | Created at. |
 | `updated_at` | `timestamp with time zone` | Yes | — | Updated at. |
+| `origin` | `character varying` | No | `'MANUAL'::character varying` | Origin. |
+| `dispute_remedy_id` | `uuid` | Yes | — | Dispute remedy id. |
 
 **Constraints**
 
-- `fee_adjustment_actor_check` — CHECK: `CHECK (prepared_by_user_id <> approved_by_user_id)`
+- `fee_adjustment_actor_check` — CHECK: `CHECK (origin::text = 'MANUAL'::text AND dispute_remedy_id IS NULL AND prepared_by_user_id IS NOT NULL AND approved_by_user_id IS NOT NULL AND prepared_by_user_id <> approved_by_user_id OR origin::text = 'DISPUTE'::text AND kind::text = 'CREDIT'::text AND dispute_remedy_id IS NOT NULL AND prepared_by_user_id IS NULL AND approved_by_user_id IS NULL)`
 - `fee_adjustment_amount_check` — CHECK: `CHECK (amount_centavos > 0 AND target_fee_before_centavos >= target_fee_after_centavos AND target_fee_after_centavos >= 0)`
 - `fee_adjustments_approved_by_user_id_foreign` — FOREIGN KEY: `FOREIGN KEY (approved_by_user_id) REFERENCES users(id) ON DELETE RESTRICT`
+- `fee_adjustments_dispute_remedy_id_foreign` — FOREIGN KEY: `FOREIGN KEY (dispute_remedy_id) REFERENCES dispute_remedies(id) ON DELETE RESTRICT`
 - `fee_adjustments_fee_assessment_id_foreign` — FOREIGN KEY: `FOREIGN KEY (fee_assessment_id) REFERENCES fee_assessments(id) ON DELETE RESTRICT`
 - `fee_adjustments_prepared_by_user_id_foreign` — FOREIGN KEY: `FOREIGN KEY (prepared_by_user_id) REFERENCES users(id) ON DELETE RESTRICT`
 - `fee_adjustments_pkey` — PRIMARY KEY: `PRIMARY KEY (id)`
+- `fee_adjustments_dispute_remedy_id_unique` — UNIQUE: `UNIQUE (dispute_remedy_id)`
 
 **Indexes**
 
+- `fee_adjustments_dispute_remedy_id_unique` — `CREATE UNIQUE INDEX fee_adjustments_dispute_remedy_id_unique ON public.fee_adjustments USING btree (dispute_remedy_id)`
 - `fee_adjustments_pkey` — `CREATE UNIQUE INDEX fee_adjustments_pkey ON public.fee_adjustments USING btree (id)`
 
 ## `fee_assessment_events`
@@ -2999,6 +3110,10 @@ FIN-01–FIN-12 financial control and evidence record.
 | `updated_at` | `timestamp with time zone` | Yes | — | Updated at. |
 | `agreement_version_id` | `uuid` | Yes | — | Agreement version id. |
 | `reason` | `text` | Yes | — | Reason. |
+| `legacy_agreement_version_id` | `uuid` | Yes | — | Legacy agreement version id. |
+| `vendor_message` | `text` | Yes | — | Vendor message. |
+| `notice_override_reason` | `text` | Yes | — | Notice override reason. |
+| `notice_hours` | `integer` | Yes | — | Notice hours. |
 
 **Constraints**
 
@@ -3006,6 +3121,7 @@ FIN-01–FIN-12 financial control and evidence record.
 - `fee_policy_environment_check` — CHECK: `CHECK (environment::text = ANY (ARRAY['TEST'::character varying, 'DEMO'::character varying, 'LIVE'::character varying]::text[]))`
 - `fee_policy_versions_agreement_version_id_foreign` — FOREIGN KEY: `FOREIGN KEY (agreement_version_id) REFERENCES agreement_versions(id) ON DELETE RESTRICT`
 - `fee_policy_versions_approved_by_user_id_foreign` — FOREIGN KEY: `FOREIGN KEY (approved_by_user_id) REFERENCES users(id) ON DELETE RESTRICT`
+- `fee_policy_versions_legacy_agreement_version_id_foreign` — FOREIGN KEY: `FOREIGN KEY (legacy_agreement_version_id) REFERENCES agreement_versions(id) ON DELETE RESTRICT`
 - `fee_policy_versions_pkey` — PRIMARY KEY: `PRIMARY KEY (id)`
 - `fee_policy_versions_environment_code_version_unique` — UNIQUE: `UNIQUE (environment, code, version)`
 
@@ -3085,13 +3201,19 @@ FIN-01–FIN-12 financial control and evidence record.
 | `last_overdue_notice_at` | `timestamp with time zone` | Yes | — | Last overdue notice at. |
 | `finance_review_at` | `timestamp with time zone` | Yes | — | Finance review at. |
 | `lock_version` | `integer` | No | `1` | Lock version. |
+| `issued_invoice_snapshot` | `jsonb` | Yes | — | Issued invoice snapshot. |
+| `issued_invoice_hash` | `character varying` | Yes | — | Issued invoice hash. |
+| `invoice_heading` | `character varying` | No | `'Platform service invoice'::character varying` | Invoice heading. |
+| `invoice_message` | `text` | No | `''::text` | Invoice message. |
+| `issuance_origin` | `character varying` | No | `'MANUAL'::character varying` | Issuance origin. |
 
 **Constraints**
 
 - `fee_statement_amounts_check` — CHECK: `CHECK (charges_centavos >= 0 AND credits_centavos >= 0 AND paid_centavos >= 0 AND balance_centavos >= 0 AND outstanding_centavos = balance_centavos AND balance_centavos = GREATEST(0::bigint, charges_centavos - credits_centavos - paid_centavos))`
-- `fee_statement_approval_check` — CHECK: `CHECK ((state::text = ANY (ARRAY['DRAFT'::character varying, 'VOIDED'::character varying]::text[])) = (approved_at IS NULL) AND (approved_at IS NULL OR approved_by_user_id IS NOT NULL))`
+- `fee_statement_approval_check` — CHECK: `CHECK ((issuance_origin::text = ANY (ARRAY['MANUAL'::character varying, 'SYSTEM'::character varying]::text[])) AND (state::text = ANY (ARRAY['DRAFT'::character varying, 'VOIDED'::character varying]::text[])) = (approved_at IS NULL) AND (approved_at IS NULL OR issuance_origin::text = 'SYSTEM'::text AND approved_by_user_id IS NULL OR issuance_origin::text = 'MANUAL'::text AND approved_by_user_id IS NOT NULL))`
 - `fee_statement_dates_check` — CHECK: `CHECK (period_start <= period_end AND issued_on <= due_on)`
 - `fee_statement_state_check` — CHECK: `CHECK (state::text = ANY (ARRAY['DRAFT'::character varying, 'ISSUED'::character varying, 'PARTIALLY_PAID'::character varying, 'PAID'::character varying, 'VOIDED'::character varying]::text[]))`
+- `issued_fee_invoice_snapshot_check` — CHECK: `CHECK ((issued_invoice_snapshot IS NULL) = (issued_invoice_hash IS NULL))`
 - `fee_statements_approved_by_user_id_foreign` — FOREIGN KEY: `FOREIGN KEY (approved_by_user_id) REFERENCES users(id) ON DELETE RESTRICT`
 - `fee_statements_fee_policy_version_id_foreign` — FOREIGN KEY: `FOREIGN KEY (fee_policy_version_id) REFERENCES fee_policy_versions(id) ON DELETE RESTRICT`
 - `fee_statements_vendor_organization_id_foreign` — FOREIGN KEY: `FOREIGN KEY (vendor_organization_id) REFERENCES vendor_organizations(id) ON DELETE RESTRICT`
@@ -3925,6 +4047,7 @@ FIN-01–FIN-12 financial control and evidence record.
 - `invoice_issuer_number_unique` — `CREATE UNIQUE INDEX invoice_issuer_number_unique ON public.invoice_records USING btree (environment, issuer_taxpayer_key_hash, invoice_number_hash)`
 - `invoice_records_order_id_created_at_index` — `CREATE INDEX invoice_records_order_id_created_at_index ON public.invoice_records USING btree (order_id, created_at)`
 - `invoice_records_pkey` — `CREATE UNIQUE INDEX invoice_records_pkey ON public.invoice_records USING btree (id)`
+- `platform_service_invoice_statement_unique` — `CREATE UNIQUE INDEX platform_service_invoice_statement_unique ON public.invoice_records USING btree (fee_statement_id) WHERE (((invoice_type)::text = 'PLATFORM_SERVICE_INVOICE'::text) AND (amends_invoice_record_id IS NULL))`
 
 ## `invoice_requests`
 
@@ -4845,6 +4968,7 @@ Phase 1 platform foundation record.
 | `sealed_recipient` | `text` | Yes | — | Sealed recipient. |
 | `failure_code` | `character varying` | Yes | — | Failure code. |
 | `available_at` | `timestamp with time zone` | Yes | — | Available at. |
+| `retry_after_attempt` | `integer` | No | `0` | Retry after attempt. |
 
 **Constraints**
 
@@ -5227,7 +5351,7 @@ Phase 1 platform foundation record.
 | `target_label` | `character varying` | No | — | Target label. |
 | `reason` | `text` | No | — | Reason. |
 | `outcome` | `character varying` | No | — | Outcome. |
-| `actor_user_id` | `bigint` | No | — | Actor user id. |
+| `actor_user_id` | `bigint` | Yes | — | Actor user id. |
 | `actor_role` | `character varying` | No | — | Actor role. |
 | `correlation_id` | `character varying` | No | — | Correlation id. |
 | `created_at` | `timestamp with time zone` | No | — | Created at. |
@@ -5235,6 +5359,7 @@ Phase 1 platform foundation record.
 **Constraints**
 
 - `operation_retry_check` — CHECK: `CHECK ((target_type::text = ANY (ARRAY['FAILED_JOB'::character varying, 'OUTBOX_EVENT'::character varying, 'GEO_FACTS_RUN'::character varying, 'MATERIAL_SNAPSHOT'::character varying]::text[])) AND (outcome::text = ANY (ARRAY['QUEUED'::character varying, 'REJECTED'::character varying]::text[])) AND length(TRIM(BOTH FROM reason)) >= 10)`
+- `operation_retry_system_check` — CHECK: `CHECK (actor_user_id IS NOT NULL OR actor_role::text = 'SYSTEM'::text AND target_type::text = 'OUTBOX_EVENT'::text)`
 - `operation_retries_actor_user_id_foreign` — FOREIGN KEY: `FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE RESTRICT`
 - `operation_retries_pkey` — PRIMARY KEY: `PRIMARY KEY (id)`
 
@@ -5655,9 +5780,11 @@ Phase 1 platform foundation record.
 | `created_at` | `timestamp with time zone` | Yes | — | Created at. |
 | `updated_at` | `timestamp with time zone` | Yes | — | Updated at. |
 | `dispatched_until` | `timestamp with time zone` | Yes | — | Dispatched until. |
+| `automatic_recovery_count` | `smallint` | No | `'0'::smallint` | Automatic recovery count. |
 
 **Constraints**
 
+- `outbox_automatic_recovery_check` — CHECK: `CHECK (automatic_recovery_count >= 0 AND automatic_recovery_count <= 3)`
 - `outbox_events_pkey` — PRIMARY KEY: `PRIMARY KEY (id)`
 
 **Indexes**
@@ -5929,7 +6056,7 @@ Payment, refund, or physical-money evidence record with an independent lifecycle
 
 - `physical_payment_amount_check` — CHECK: `CHECK (obligation_before_centavos >= 0 AND amount_centavos >= 0 AND remaining_obligation_centavos >= 0 AND amount_centavos <= obligation_before_centavos AND remaining_obligation_centavos = (obligation_before_centavos - amount_centavos))`
 - `physical_payment_correction_link_check` — CHECK: `CHECK ((record_kind::text = 'CORRECTION'::text) = (original_record_id IS NOT NULL AND correction_reason IS NOT NULL))`
-- `physical_payment_evidence_check` — CHECK: `CHECK (amount_centavos = 0 OR record_kind::text = 'ONLINE_BALANCE_CREDIT'::text AND online_payment_id IS NOT NULL OR record_kind::text <> 'ONLINE_BALANCE_CREDIT'::text AND evidence_file_id IS NOT NULL AND recorded_by_user_id IS NOT NULL)`
+- `physical_payment_evidence_check` — CHECK: `CHECK (amount_centavos = 0 OR record_kind::text = 'ONLINE_BALANCE_CREDIT'::text AND online_payment_id IS NOT NULL OR record_kind::text <> 'ONLINE_BALANCE_CREDIT'::text AND recorded_by_user_id IS NOT NULL AND (record_kind::text = 'COLLECTION'::text OR evidence_file_id IS NOT NULL))`
 - `physical_payment_kind_check` — CHECK: `CHECK (record_kind::text = ANY (ARRAY['OBLIGATION_OPENED'::character varying, 'COLLECTION'::character varying, 'ONLINE_BALANCE_CREDIT'::character varying, 'CORRECTION'::character varying, 'CANCELLATION_RELEASE'::character varying]::text[]))`
 - `physical_payment_opening_check` — CHECK: `CHECK (record_kind::text <> 'OBLIGATION_OPENED'::text OR state::text = 'UNPAID'::text AND amount_centavos = 0)`
 - `physical_payment_state_amount_check` — CHECK: `CHECK (state::text = 'UNPAID'::text AND amount_centavos = 0 AND remaining_obligation_centavos = obligation_before_centavos OR state::text = 'PARTIALLY_RECORDED'::text AND amount_centavos > 0 AND remaining_obligation_centavos > 0 OR state::text = 'PHYSICAL_PAYMENT_RECORDED'::text AND amount_centavos > 0 AND remaining_obligation_centavos = 0 OR state::text = 'CANCELLED_UNPAID'::text AND record_kind::text = 'CANCELLATION_RELEASE'::text AND amount_centavos = 0 AND remaining_obligation_centavos = obligation_before_centavos)`
@@ -6567,17 +6694,24 @@ Phase 1 platform foundation record.
 | `created_at` | `timestamp with time zone` | Yes | — | Created at. |
 | `updated_at` | `timestamp with time zone` | Yes | — | Updated at. |
 | `lock_version` | `integer` | No | `1` | Lock version. |
+| `archived_at` | `timestamp with time zone` | Yes | — | Archived at. |
+| `delete_after` | `timestamp with time zone` | Yes | — | Delete after. |
+| `archived_from_status` | `character varying` | Yes | — | Archived from status. |
+| `deleted_at` | `timestamp with time zone` | Yes | — | Deleted at. |
 
 **Constraints**
 
 - `project_dates_check` — CHECK: `CHECK (starts_on IS NULL OR ends_on IS NULL OR ends_on >= starts_on)`
 - `project_status_check` — CHECK: `CHECK (status::text = ANY (ARRAY['ACTIVE'::character varying, 'COMPLETED'::character varying, 'ARCHIVED'::character varying]::text[]))`
+- `projects_archive_state_check` — CHECK: `CHECK ((status::text = 'ARCHIVED'::text) = (archived_at IS NOT NULL) AND (archived_from_status IS NULL OR (archived_from_status::text = ANY (ARRAY['ACTIVE'::character varying, 'COMPLETED'::character varying]::text[]))) AND (deleted_at IS NULL OR status::text = 'ARCHIVED'::text))`
+- `projects_archive_window_check` — CHECK: `CHECK (archived_at IS NULL AND delete_after IS NULL OR archived_at IS NOT NULL AND delete_after IS NOT NULL AND delete_after = (archived_at + '720:00:00'::interval))`
 - `projects_budget_check` — CHECK: `CHECK (budget_centavos >= 0)`
 - `projects_buyer_profile_id_foreign` — FOREIGN KEY: `FOREIGN KEY (buyer_profile_id) REFERENCES buyer_profiles(id) ON DELETE RESTRICT`
 - `projects_pkey` — PRIMARY KEY: `PRIMARY KEY (id)`
 
 **Indexes**
 
+- `projects_delete_after_index` — `CREATE INDEX projects_delete_after_index ON public.projects USING btree (delete_after)`
 - `projects_pkey` — `CREATE UNIQUE INDEX projects_pkey ON public.projects USING btree (id)`
 
 ## `psgc_areas`
@@ -7238,6 +7372,42 @@ FIN-01–FIN-12 financial control and evidence record.
 - `remittance_groups_pkey` — `CREATE UNIQUE INDEX remittance_groups_pkey ON public.remittance_groups USING btree (id)`
 - `remittance_groups_vendor_organization_id_withholding_assignment` — `CREATE UNIQUE INDEX remittance_groups_vendor_organization_id_withholding_assignment ON public.remittance_groups USING btree (vendor_organization_id, withholding_assignment_id, period_key)`
 
+## `remittance_reconciliation_decisions`
+
+FIN-01–FIN-12 financial control and evidence record.
+
+| Column | Database type | Null | Default | Key / meaning |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | No | — | Primary key. Id. |
+| `remittance_assessment_id` | `uuid` | No | — | Remittance assessment id. |
+| `environment` | `character varying` | No | — | Environment. |
+| `method` | `character varying` | No | — | Method. |
+| `previous_state` | `character varying` | No | — | Previous state. |
+| `actor_user_id` | `bigint` | Yes | — | Actor user id. |
+| `actor_role` | `character varying` | No | — | Actor role. |
+| `source_version` | `character varying` | No | — | Source version. |
+| `request_key` | `character varying` | Yes | — | Request key. |
+| `request_hash` | `character varying` | Yes | — | Request hash. |
+| `reason` | `text` | No | — | Reason. |
+| `evidence` | `jsonb` | No | — | Evidence. |
+| `correlation_id` | `character varying` | No | — | Correlation id. |
+| `created_at` | `timestamp with time zone` | No | — | Created at. |
+
+**Constraints**
+
+- `remittance_reconciliation_decision_check` — CHECK: `CHECK (environment::text = 'TEST'::text AND (previous_state::text = ANY (ARRAY['PENDING'::character varying, 'RECONCILIATION_EXCEPTION'::character varying]::text[])) AND (method::text = 'AUTOMATIC'::text AND actor_user_id IS NULL AND actor_role::text = 'SYSTEM'::text AND request_key IS NULL AND request_hash IS NULL OR method::text = 'BACKUP_APPROVAL'::text AND actor_user_id IS NOT NULL AND (actor_role::text = ANY (ARRAY['ADMIN_SUPERADMIN'::character varying, 'ADMIN_FINANCE'::character varying]::text[])) AND request_key IS NOT NULL AND request_hash IS NOT NULL))`
+- `remittance_reconciliation_decisions_actor_user_id_foreign` — FOREIGN KEY: `FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE RESTRICT`
+- `remittance_reconciliation_decisions_remittance_assessment_id_fo` — FOREIGN KEY: `FOREIGN KEY (remittance_assessment_id) REFERENCES remittance_assessments(id) ON DELETE RESTRICT`
+- `remittance_reconciliation_decisions_pkey` — PRIMARY KEY: `PRIMARY KEY (id)`
+- `remittance_reconciliation_decisions_actor_user_id_request_key_u` — UNIQUE: `UNIQUE (actor_user_id, request_key)`
+- `remittance_reconciliation_decisions_remittance_assessment_id_un` — UNIQUE: `UNIQUE (remittance_assessment_id)`
+
+**Indexes**
+
+- `remittance_reconciliation_decisions_actor_user_id_request_key_u` — `CREATE UNIQUE INDEX remittance_reconciliation_decisions_actor_user_id_request_key_u ON public.remittance_reconciliation_decisions USING btree (actor_user_id, request_key)`
+- `remittance_reconciliation_decisions_pkey` — `CREATE UNIQUE INDEX remittance_reconciliation_decisions_pkey ON public.remittance_reconciliation_decisions USING btree (id)`
+- `remittance_reconciliation_decisions_remittance_assessment_id_un` — `CREATE UNIQUE INDEX remittance_reconciliation_decisions_remittance_assessment_id_un ON public.remittance_reconciliation_decisions USING btree (remittance_assessment_id)`
+
 ## `review_flags`
 
 Phase 1 platform foundation record.
@@ -7851,6 +8021,28 @@ Vendor organization, access, onboarding, or storefront record.
 - `store_profiles_vacation_window_index` — `CREATE INDEX store_profiles_vacation_window_index ON public.store_profiles USING btree (vacation_starts_at, vacation_ends_at) WHERE (vacation_starts_at IS NOT NULL)`
 - `store_profiles_vendor_organization_id_unique` — `CREATE UNIQUE INDEX store_profiles_vendor_organization_id_unique ON public.store_profiles USING btree (vendor_organization_id)`
 
+## `store_view_days`
+
+Vendor organization, access, onboarding, or storefront record.
+
+| Column | Database type | Null | Default | Key / meaning |
+| --- | --- | --- | --- | --- |
+| `vendor_organization_id` | `uuid` | No | — | Primary key. Vendor organization id. |
+| `view_date` | `date` | No | — | Primary key. View date. |
+| `buyer_profile_id` | `uuid` | No | — | Primary key. Buyer profile id. |
+| `first_viewed_at` | `timestamp with time zone` | No | — | First viewed at. |
+
+**Constraints**
+
+- `store_view_days_buyer_profile_id_foreign` — FOREIGN KEY: `FOREIGN KEY (buyer_profile_id) REFERENCES buyer_profiles(id) ON DELETE CASCADE`
+- `store_view_days_vendor_organization_id_foreign` — FOREIGN KEY: `FOREIGN KEY (vendor_organization_id) REFERENCES vendor_organizations(id) ON DELETE RESTRICT`
+- `store_view_days_pkey` — PRIMARY KEY: `PRIMARY KEY (vendor_organization_id, view_date, buyer_profile_id)`
+
+**Indexes**
+
+- `store_view_days_buyer_profile_id_index` — `CREATE INDEX store_view_days_buyer_profile_id_index ON public.store_view_days USING btree (buyer_profile_id)`
+- `store_view_days_pkey` — `CREATE UNIQUE INDEX store_view_days_pkey ON public.store_view_days USING btree (vendor_organization_id, view_date, buyer_profile_id)`
+
 ## `support_attachments`
 
 Phase 1 platform foundation record.
@@ -8445,6 +8637,32 @@ Phase 1 platform foundation record.
 - `user_profiles_pkey` — `CREATE UNIQUE INDEX user_profiles_pkey ON public.user_profiles USING btree (id)`
 - `user_profiles_user_id_unique` — `CREATE UNIQUE INDEX user_profiles_user_id_unique ON public.user_profiles USING btree (user_id)`
 
+## `user_tutorials`
+
+Phase 1 platform foundation record.
+
+| Column | Database type | Null | Default | Key / meaning |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | No | — | Primary key. Id. |
+| `user_id` | `bigint` | No | — | User id. |
+| `tutorial_key` | `character varying` | No | — | Tutorial key. |
+| `status` | `character varying` | No | — | Status. |
+| `created_at` | `timestamp with time zone` | Yes | — | Created at. |
+| `updated_at` | `timestamp with time zone` | Yes | — | Updated at. |
+
+**Constraints**
+
+- `user_tutorial_key_check` — CHECK: `CHECK (tutorial_key::text = ANY (ARRAY['overview'::character varying, 'discovery'::character varying, 'procurement'::character varying, 'projects'::character varying, 'messages'::character varying, 'orders'::character varying, 'store'::character varying, 'products'::character varying, 'inventory'::character varying, 'dashboard'::character varying, 'fulfillment'::character varying, 'invoices'::character varying, 'disputes'::character varying, 'reviews'::character varying, 'vehicles'::character varying, 'finance'::character varying, 'commissions'::character varying, 'transactions'::character varying, 'remittance'::character varying, 'performance'::character varying, 'analytics'::character varying, 'team'::character varying, 'tracking'::character varying, 'settings'::character varying, 'notifications'::character varying, 'support'::character varying]::text[]))`
+- `user_tutorial_status_check` — CHECK: `CHECK (status::text = ANY (ARRAY['COMPLETED'::character varying, 'SKIPPED'::character varying]::text[]))`
+- `user_tutorials_user_id_foreign` — FOREIGN KEY: `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT`
+- `user_tutorials_pkey` — PRIMARY KEY: `PRIMARY KEY (id)`
+- `user_tutorials_user_id_tutorial_key_unique` — UNIQUE: `UNIQUE (user_id, tutorial_key)`
+
+**Indexes**
+
+- `user_tutorials_pkey` — `CREATE UNIQUE INDEX user_tutorials_pkey ON public.user_tutorials USING btree (id)`
+- `user_tutorials_user_id_tutorial_key_unique` — `CREATE UNIQUE INDEX user_tutorials_user_id_tutorial_key_unique ON public.user_tutorials USING btree (user_id, tutorial_key)`
+
 ## `users`
 
 Phase 1 platform foundation record.
@@ -8473,17 +8691,18 @@ Phase 1 platform foundation record.
 - `users_account_deleted_check` — CHECK: `CHECK ((account_status::text = 'DELETED'::text) = (account_deleted_at IS NOT NULL))`
 - `users_account_type_check` — CHECK: `CHECK (account_type::text = ANY (ARRAY['BUYER'::character varying, 'VENDOR'::character varying, 'ADMIN'::character varying]::text[]))`
 - `users_pkey` — PRIMARY KEY: `PRIMARY KEY (id)`
-- `users_email_unique` — UNIQUE: `UNIQUE (email)`
+- `users_id_account_type_unique` — UNIQUE: `UNIQUE (id, account_type)`
 - `users_public_id_unique` — UNIQUE: `UNIQUE (public_id)`
 
 **Indexes**
 
 - `users_account_status_index` — `CREATE INDEX users_account_status_index ON public.users USING btree (account_status)`
 - `users_account_type_index` — `CREATE INDEX users_account_type_index ON public.users USING btree (account_type)`
-- `users_email_normalized_unique` — `CREATE UNIQUE INDEX users_email_normalized_unique ON public.users USING btree (lower((email)::text))`
-- `users_email_unique` — `CREATE UNIQUE INDEX users_email_unique ON public.users USING btree (email)`
+- `users_buyer_email_normalized_unique` — `CREATE UNIQUE INDEX users_buyer_email_normalized_unique ON public.users USING btree (lower((email)::text)) WHERE ((account_type)::text = ANY ((ARRAY['BUYER'::character varying, 'ADMIN'::character varying])::text[]))`
+- `users_id_account_type_unique` — `CREATE UNIQUE INDEX users_id_account_type_unique ON public.users USING btree (id, account_type)`
 - `users_pkey` — `CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)`
 - `users_public_id_unique` — `CREATE UNIQUE INDEX users_public_id_unique ON public.users USING btree (public_id)`
+- `users_vendor_email_normalized_unique` — `CREATE UNIQUE INDEX users_vendor_email_normalized_unique ON public.users USING btree (lower((email)::text)) WHERE ((account_type)::text = ANY ((ARRAY['VENDOR'::character varying, 'ADMIN'::character varying])::text[]))`
 
 ## `vehicle_rate_versions`
 
@@ -8899,6 +9118,37 @@ Vendor organization, access, onboarding, or storefront record.
 - `business_documents_pkey` — `CREATE UNIQUE INDEX business_documents_pkey ON public.vendor_documents USING btree (id)`
 - `business_documents_vendor_organization_id_requirement_key_uniqu` — `CREATE UNIQUE INDEX business_documents_vendor_organization_id_requirement_key_uniqu ON public.vendor_documents USING btree (vendor_organization_id, requirement_key)`
 
+## `vendor_identity_extractions`
+
+Identity and secure-session record.
+
+| Column | Database type | Null | Default | Key / meaning |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | No | — | Primary key. Id. |
+| `vendor_organization_id` | `uuid` | No | — | Vendor organization id. |
+| `file_id` | `uuid` | No | — | File id. |
+| `requested_by_user_id` | `bigint` | No | — | Requested by user id. |
+| `id_type` | `character varying` | No | — | Id type. |
+| `provider` | `character varying` | No | `'TESSERACT'::character varying` | Provider. |
+| `status` | `character varying` | No | — | Status. |
+| `confidence` | `numeric` | Yes | — | Confidence. |
+| `suggestions_encrypted` | `text` | No | — | Suggestions encrypted. |
+| `created_at` | `timestamp with time zone` | No | — | Created at. |
+
+**Constraints**
+
+- `vendor_identity_extractions_status_check` — CHECK: `CHECK ((status::text = ANY (ARRAY['EXTRACTED'::character varying, 'FAILED'::character varying, 'UNAVAILABLE'::character varying, 'UNSUPPORTED'::character varying]::text[])) AND (confidence IS NULL OR confidence >= 0::numeric AND confidence <= 1::numeric))`
+- `vendor_identity_extractions_type_check` — CHECK: `CHECK (id_type::text = ANY (ARRAY['NATIONAL_ID'::character varying, 'DRIVERS_LICENSE'::character varying, 'PASSPORT'::character varying, 'UMID'::character varying]::text[]))`
+- `vendor_identity_extractions_file_id_foreign` — FOREIGN KEY: `FOREIGN KEY (file_id) REFERENCES files(id) ON DELETE RESTRICT`
+- `vendor_identity_extractions_requested_by_user_id_foreign` — FOREIGN KEY: `FOREIGN KEY (requested_by_user_id) REFERENCES users(id) ON DELETE RESTRICT`
+- `vendor_identity_extractions_vendor_organization_id_foreign` — FOREIGN KEY: `FOREIGN KEY (vendor_organization_id) REFERENCES vendor_organizations(id) ON DELETE RESTRICT`
+- `vendor_identity_extractions_pkey` — PRIMARY KEY: `PRIMARY KEY (id)`
+
+**Indexes**
+
+- `vendor_identity_extractions_file_id_id_type_index` — `CREATE INDEX vendor_identity_extractions_file_id_id_type_index ON public.vendor_identity_extractions USING btree (file_id, id_type)`
+- `vendor_identity_extractions_pkey` — `CREATE UNIQUE INDEX vendor_identity_extractions_pkey ON public.vendor_identity_extractions USING btree (id)`
+
 ## `vendor_inventory_settings`
 
 Vendor organization, access, onboarding, or storefront record.
@@ -9238,9 +9488,11 @@ Vendor organization, access, onboarding, or storefront record.
 | `staff_disputes_enabled` | `boolean` | No | `true` | Staff disputes enabled. |
 | `marketplace_discoverability_reason` | `character varying` | Yes | — | Marketplace discoverability reason. |
 | `discoverability_evaluated_at` | `timestamp with time zone` | Yes | — | Discoverability evaluated at. |
+| `account_deleted_at` | `timestamp with time zone` | Yes | — | Account deleted at. |
 
 **Constraints**
 
+- `vendor_account_deleted_check` — CHECK: `CHECK ((account_status::text = 'DELETED'::text) = (account_deleted_at IS NOT NULL) AND (account_deleted_at IS NULL OR store_activation_status::text = 'NOT_READY'::text AND marketplace_discoverability_status::text = 'NOT_DISCOVERABLE'::text))`
 - `vendor_activation_status_check` — CHECK: `CHECK (store_activation_status::text = ANY (ARRAY['NOT_READY'::character varying, 'READY'::character varying, 'ACTIVE'::character varying, 'RESTRICTED'::character varying, 'SUSPENDED'::character varying]::text[]))`
 - `vendor_business_type_check` — CHECK: `CHECK (business_type IS NULL OR (business_type::text = ANY (ARRAY['SOLE_PROPRIETORSHIP'::character varying, 'PARTNERSHIP'::character varying, 'CORPORATION'::character varying, 'ONE_PERSON_CORPORATION'::character varying, 'COOPERATIVE'::character varying]::text[])))`
 - `vendor_discoverability_status_check` — CHECK: `CHECK (marketplace_discoverability_status::text = ANY (ARRAY['NOT_DISCOVERABLE'::character varying, 'DISCOVERABLE'::character varying]::text[]))`
@@ -9661,6 +9913,28 @@ Vendor organization, access, onboarding, or storefront record.
 - `vendor_withholding_status_events_pkey` — `CREATE UNIQUE INDEX vendor_withholding_status_events_pkey ON public.vendor_withholding_status_events USING btree (id)`
 - `withholding_one_crossing_event` — `CREATE UNIQUE INDEX withholding_one_crossing_event ON public.vendor_withholding_status_events USING btree (accumulator_id) WHERE ((to_status)::text = 'SUBJECT_THRESHOLD_BREACHED'::text)`
 
+## `vendor_xendit_account_claims`
+
+Vendor organization, access, onboarding, or storefront record.
+
+| Column | Database type | Null | Default | Key / meaning |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | No | — | Primary key. Id. |
+| `vendor_organization_id` | `uuid` | No | — | Vendor organization id. |
+| `provider_account_id` | `character varying` | No | — | Provider account id. |
+| `created_at` | `timestamp with time zone` | No | — | Created at. |
+
+**Constraints**
+
+- `vendor_xendit_account_claims_vendor_organization_id_foreign` — FOREIGN KEY: `FOREIGN KEY (vendor_organization_id) REFERENCES vendor_organizations(id) ON DELETE RESTRICT`
+- `vendor_xendit_account_claims_pkey` — PRIMARY KEY: `PRIMARY KEY (id)`
+- `vendor_xendit_account_claims_provider_account_id_unique` — UNIQUE: `UNIQUE (provider_account_id)`
+
+**Indexes**
+
+- `vendor_xendit_account_claims_pkey` — `CREATE UNIQUE INDEX vendor_xendit_account_claims_pkey ON public.vendor_xendit_account_claims USING btree (id)`
+- `vendor_xendit_account_claims_provider_account_id_unique` — `CREATE UNIQUE INDEX vendor_xendit_account_claims_provider_account_id_unique ON public.vendor_xendit_account_claims USING btree (provider_account_id)`
+
 ## `webhook_events`
 
 Phase 1 platform foundation record.
@@ -9857,10 +10131,13 @@ Procurement or immutable commerce record.
 | `lock_version` | `integer` | No | `1` | Lock version. |
 | `deleted_at` | `timestamp with time zone` | Yes | — | Deleted at. |
 | `selected_arrangement_id` | `uuid` | Yes | — | Selected arrangement id. |
+| `archived_at` | `timestamp with time zone` | Yes | — | Archived at. |
+| `delete_after` | `timestamp with time zone` | Yes | — | Delete after. |
 
 **Constraints**
 
 - `package_status_check` — CHECK: `CHECK (status::text = ANY (ARRAY['DRAFT'::character varying, 'ACTIVE'::character varying, 'QUOTATION_INQUIRY'::character varying, 'VENDOR_SELECTED'::character varying, 'AWAITING_PAYMENT'::character varying, 'IN_PROGRESS'::character varying, 'COMPLETED'::character varying, 'CANCELLED'::character varying]::text[]))`
+- `work_packages_archive_window_check` — CHECK: `CHECK (archived_at IS NULL AND delete_after IS NULL OR archived_at IS NOT NULL AND delete_after IS NOT NULL AND delete_after = (archived_at + '720:00:00'::interval))`
 - `work_packages_budget_check` — CHECK: `CHECK (budget_centavos >= 0)`
 - `work_packages_deleted_is_cancelled_check` — CHECK: `CHECK (deleted_at IS NULL OR status::text = 'CANCELLED'::text)`
 - `work_packages_current_version_id_foreign` — FOREIGN KEY: `FOREIGN KEY (current_version_id) REFERENCES work_package_versions(id) ON DELETE RESTRICT`
@@ -9871,5 +10148,6 @@ Procurement or immutable commerce record.
 
 **Indexes**
 
+- `work_packages_delete_after_index` — `CREATE INDEX work_packages_delete_after_index ON public.work_packages USING btree (delete_after)`
 - `work_packages_pkey` — `CREATE UNIQUE INDEX work_packages_pkey ON public.work_packages USING btree (id)`
 - `work_packages_project_visible_idx` — `CREATE INDEX work_packages_project_visible_idx ON public.work_packages USING btree (project_id) WHERE (deleted_at IS NULL)`

@@ -87,11 +87,13 @@ services:
       - services/api/.env
     environment:
       PASSPORT_KEY_PATH: /var/lib/materyalph/passport
+      SCANNER_DRIVER: clamd
+      CLAMAV_ADDRESS: tcp://scanner:3310
     volumes:
       - .:/workspace
       - api-vendor:/workspace/services/api/vendor
       - passport-keys:/var/lib/materyalph/passport:ro
-      - avatar-scan-definitions:/var/lib/clamav:ro
+    networks: [default, scanning]
     ports:
       - "${API_PORT:-8080}:8080"
     healthcheck:
@@ -102,6 +104,8 @@ services:
     depends_on:
       api-setup:
         condition: service_completed_successfully
+      scanner:
+        condition: service_started
 
   reverb:
     profiles: [realtime]
@@ -118,6 +122,9 @@ services:
     ports:
       - "${REVERB_PUBLIC_PORT:-8081}:8081"
     restart: unless-stopped
+    depends_on:
+      api-setup:
+        condition: service_completed_successfully
 
   avatar-signatures:
     build:
@@ -127,6 +134,41 @@ services:
     volumes:
       - avatar-scan-definitions:/var/lib/clamav
     restart: unless-stopped
+
+  scanner:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    user: clamav
+    environment:
+      TZ: UTC
+    command:
+      - sh
+      - -ec
+      - |
+        # Wait for verified databases on a fresh volume while the API starts independently.
+        for database in daily main bytecode; do
+          until [ -s "/var/lib/clamav/$$database.cvd" ] || [ -s "/var/lib/clamav/$$database.cld" ]; do
+            sleep 2
+          done
+        done
+        exec clamd --config-file=/etc/clamav/materyalph-clamd.conf
+    volumes:
+      - avatar-scan-definitions:/var/lib/clamav:ro
+      - ./infrastructure/docker/vps-clamd.conf:/etc/clamav/materyalph-clamd.conf:ro
+    networks: [scanning]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    depends_on:
+      avatar-signatures:
+        condition: service_started
+    healthcheck:
+      test: [CMD, clamdscan, --config-file=/etc/clamav/materyalph-clamd.conf, --ping=1]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      retries: 5
 
   horizon:
     build:
@@ -163,6 +205,10 @@ services:
     depends_on:
       api-setup:
         condition: service_completed_successfully
+
+networks:
+  scanning:
+    internal: true
 
 volumes:
   avatar-scan-definitions:

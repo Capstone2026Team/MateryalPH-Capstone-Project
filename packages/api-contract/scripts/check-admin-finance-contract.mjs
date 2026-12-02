@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
 import { createRequire } from 'node:module'
 
-const { Configuration, AdminFinanceApi, VendorFinanceApi, FinanceKpisFromJSON } = createRequire(import.meta.url)('../generated/typescript/dist/index.js')
+const { Configuration, AdminFinanceApi, AdminFinanceOperationsApi, VendorFinanceApi, FinanceKpisFromJSON } = createRequire(import.meta.url)('../generated/typescript/dist/index.js')
 
 const spec = parse(readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf8'))
 const schemas = spec.components.schemas
@@ -43,8 +43,9 @@ const api = new AdminFinanceApi(new Configuration({ basePath: 'https://example.i
   requested = String(url)
   return new Response(JSON.stringify({ data: [], meta: {}, errors: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } })
 } }))
-await api.listFeeStatements({ overdue: true, page: 1 })
+await api.listFeeStatements({ overdue: true, page: 1, dateBasis: 'BILLING_PERIOD' })
 assert.equal(new URL(requested).searchParams.get('overdue'), 'true', 'The backend must accept the generated boolean query value.')
+assert.equal(new URL(requested).searchParams.get('date_basis'), 'BILLING_PERIOD')
 assert.deepEqual(spec.paths['/admin/finance/kpis'].get.security, [{ accessCookie: [], webCsrf: [] }])
 assert.equal(schemas.FeeAssessment.properties.commission_basis_points.const, undefined)
 assert.equal(schemas.CommissionPolicyPublishRequest.properties.commission_basis_points.maximum, 10000)
@@ -81,7 +82,26 @@ const commissionApi = new AdminFinanceApi(new Configuration({ basePath: 'https:/
   assert.equal(query.get('status'), 'PAID_PARTIALLY_REFUNDED')
   assert.equal(query.get('from'), '2026-11-01')
   assert.equal(query.get('to'), '2026-11-07')
+  assert.equal(query.get('date_basis'), 'BILLING_PERIOD')
   return new Response(JSON.stringify({ data: [], meta: { page: 2, total: 25, has_more: false }, errors: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } })
 } }))
-await commissionApi.listCommissionTransactions({ page: 2, status: 'PAID_PARTIALLY_REFUNDED', from: new Date('2026-11-01T00:00:00Z'), to: new Date('2026-11-07T00:00:00Z') })
-console.log('Commission payment status, dates and pagination transport passed.')
+await commissionApi.listCommissionTransactions({ page: 2, status: 'PAID_PARTIALLY_REFUNDED', from: new Date('2026-11-01T00:00:00Z'), to: new Date('2026-11-07T00:00:00Z'), dateBasis: 'BILLING_PERIOD' })
+const billingPath = '/admin/finance/commission-billing-report'
+assert.deepEqual(spec.paths[billingPath].get.security, [{ accessCookie: [], webCsrf: [] }])
+assert.equal(schemas.AdminCommissionBillingReport.properties.months.minItems, 12)
+assert.equal(schemas.AdminCommissionBillingReport.properties.months.maxItems, 12)
+const reports = new AdminFinanceOperationsApi(new Configuration({ basePath: 'https://example.invalid/api/v1', fetchApi: async url => {
+  const request = new URL(url)
+  assert.equal(request.pathname, '/api/v1' + billingPath)
+  assert.equal(request.searchParams.get('year'), '2026')
+  const months = Array.from({ length: 12 }, (_, index) => ({
+    month: `2026-${String(index + 1).padStart(2, '0')}`,
+    billed_centavos: 0, credits_centavos: 0, outstanding_centavos: 0, overdue_centavos: 0,
+    collected_centavos: index === 9 ? 10000 : 0, refunded_centavos: index === 9 ? 2000 : 0,
+  }))
+  return new Response(JSON.stringify({ data: { year: 2026, months, refunds_owed_centavos: 0, pending_credit_count: 1 }, meta: {}, errors: [] }), { headers: { 'Content-Type': 'application/json' } })
+} }))
+const billing = (await reports.getAdminCommissionBillingReport({ year: 2026 })).data
+assert.deepEqual(billing.months.slice(9, 11).map(month => [month.month, month.collectedCentavos, month.refundedCentavos]), [['2026-10', 10000, 2000], ['2026-11', 0, 0]])
+assert.equal(billing.pendingCreditCount, 1)
+console.log('Commission payment filters, pagination and billing-period report transport passed.')

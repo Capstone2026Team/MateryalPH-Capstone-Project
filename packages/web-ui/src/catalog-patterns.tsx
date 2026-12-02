@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
-import { AlertCircle, ImagePlus, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { AlertCircle, CheckCircle2, ImagePlus, Plus, Trash2 } from 'lucide-react'
 import { Button } from './button'
+import { UploadStateIcon } from './upload-state'
 import { StatusBadge } from './portal-shell'
 import './compact-page-patterns.css'
 
@@ -73,22 +74,34 @@ const formatBytes = (bytes: number) => bytes >= 1_048_576 ? `${(bytes / 1_048_57
  */
 export function MediaUploadField({ label, accept, acceptedLabel, maxBytes, items, busy, error, onUpload, onReplace, onRemove, maxItems }: {
   label: string; accept: string[]; acceptedLabel: string; maxBytes: number; items: MediaItem[]; busy: boolean; error?: string | null
-  onUpload: (file: File) => void; onReplace: (id: string, file: File) => void; onRemove: (id: string) => void; maxItems: number
+  onUpload: (file: File) => Promise<boolean> | boolean; onReplace: (id: string, file: File) => Promise<boolean> | boolean; onRemove: (id: string) => void; maxItems: number
 }) {
   const inputId = useId()
   const hintId = `${inputId}-hint`
   const input = useRef<HTMLInputElement>(null)
   const [replacing, setReplacing] = useState<string | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const [uploaded, setUploaded] = useState(false)
+  const [uploadingReplaceId, setUploadingReplaceId] = useState<string | null>(null)
   const ready = items.filter(item => item.status === 'READY')
   const history = items.filter(item => item.status !== 'READY')
   function choose(file: File | undefined) {
     if (!file) return
     setLocalError(null)
+    setUploaded(false)
     if (!accept.includes(file.type)) setLocalError(`${file.name} is not an accepted type. Use ${acceptedLabel}.`)
     else if (file.size > maxBytes) setLocalError(`${file.name} is ${formatBytes(file.size)}. The limit is ${formatBytes(maxBytes)}.`)
-    else if (replacing) onReplace(replacing, file)
-    else onUpload(file)
+    else {
+      const replacingId = replacing
+      setUploading(true)
+      setUploadingReplaceId(replacingId)
+      void (async () => {
+        try { setUploaded(await (replacing ? onReplace(replacing, file) : onUpload(file))) }
+        catch (cause) { setLocalError(cause instanceof Error ? cause.message : 'Upload failed. Try again.') }
+        finally { setUploading(false); setUploadingReplaceId(null) }
+      })()
+    }
     setReplacing(null)
     if (input.current) input.current.value = ''
   }
@@ -108,14 +121,15 @@ export function MediaUploadField({ label, accept, acceptedLabel, maxBytes, items
           {index === 0 && <span className="absolute left-2 top-2 rounded-pill bg-action-primary px-2 py-0.5 text-xs font-semibold text-white">Main photo</span>}
         </div>
         <div className="grid gap-1 p-2">
-          <p className="truncate text-xs text-text-secondary" title={`Version ${item.version} · ${item.contentType} · ${formatBytes(item.byteSize)}`}>{item.scanState === 'CLEAN' ? 'Safety check passed' : `Scan: ${item.scanState}`} · {formatBytes(item.byteSize)}</p>
-          <div className="flex flex-wrap gap-1"><Button variant="quiet" disabled={busy} onClick={() => { setReplacing(item.id); input.current?.click() }} aria-label={`Replace ${index === 0 ? 'main photo' : `photo ${index + 1}`}`}><RefreshCw size={16} aria-hidden="true" /> Replace</Button><Button variant="quiet" disabled={busy} onClick={() => onRemove(item.id)} aria-label={`Remove ${index === 0 ? 'main photo' : `photo ${index + 1}`}`}><Trash2 size={16} aria-hidden="true" /> Remove</Button></div>
+          <p className="flex items-center gap-1 truncate text-xs text-text-secondary" title={`Version ${item.version} · ${item.contentType} · ${formatBytes(item.byteSize)}`}>{item.scanState === 'CLEAN' && <CheckCircle2 size={14} className="shrink-0 text-success-strong" aria-hidden="true" />}{item.scanState === 'CLEAN' ? 'Safety check passed' : `Scan: ${item.scanState}`} · {formatBytes(item.byteSize)}</p>
+          <div className="flex flex-wrap gap-1"><Button variant="quiet" disabled={busy || uploading} onClick={() => { setReplacing(item.id); input.current?.click() }} aria-label={`Replace ${index === 0 ? 'main photo' : `photo ${index + 1}`}`}><UploadStateIcon state={uploadingReplaceId === item.id ? 'uploading' : 'idle'} size={16} />{uploadingReplaceId === item.id ? 'Uploading…' : 'Replace'}</Button><Button variant="quiet" disabled={busy || uploading} onClick={() => { setUploaded(false); onRemove(item.id) }} aria-label={`Remove ${index === 0 ? 'main photo' : `photo ${index + 1}`}`}><Trash2 size={16} aria-hidden="true" /> Remove</Button></div>
         </div>
       </li>)}
-      {canAdd && <li className="min-w-0"><button type="button" disabled={busy} onClick={() => { setReplacing(null); input.current?.click() }} className="grid aspect-square w-full place-items-center rounded-surface border-2 border-dashed border-border-default bg-surface-canvas p-3 text-center text-sm font-semibold text-text-strong transition-colors hover:border-text-action hover:bg-brand-orange-50 disabled:opacity-60 motion-reduce:transition-none">
-        <span className="grid justify-items-center gap-2"><ImagePlus size={24} className="text-text-action" aria-hidden="true" />{busy ? 'Uploading…' : ready.length === 0 ? 'Add main photo' : `Add photo ${ready.length + 1}`}</span>
+      {canAdd && <li className="min-w-0"><button type="button" disabled={busy || uploading} onClick={() => { setReplacing(null); input.current?.click() }} className="grid aspect-square w-full place-items-center rounded-surface border-2 border-dashed border-border-default bg-surface-canvas p-3 text-center text-sm font-semibold text-text-strong transition-colors hover:border-text-action hover:bg-brand-orange-50 disabled:opacity-60 motion-reduce:transition-none">
+        <span className="grid justify-items-center gap-2"><UploadStateIcon state={uploading && uploadingReplaceId === null ? 'uploading' : 'idle'} size={24} />{uploading && uploadingReplaceId === null ? 'Uploading…' : ready.length === 0 ? 'Add main photo' : `Add photo ${ready.length + 1}`}</span>
       </button></li>}
     </ul>
+    {uploaded && <p role="status" className="flex items-center gap-2 text-sm text-text-secondary"><UploadStateIcon state="uploaded" />Photo uploaded successfully.</p>}
     {ready.length === 0 && <p className="text-sm text-text-secondary">No photos yet. Upload at least one clear product photo.</p>}
     {history.length > 0 && <details className="text-sm"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Earlier photo versions ({history.length})</summary>
       <ul className="grid gap-1 text-text-secondary">{history.map(item => <li key={item.id} className="flex flex-wrap items-center gap-2"><StatusBadge label={item.status === 'REPLACED' ? 'Replaced' : 'Removed'} tone="neutral" />Version {item.version} · {formatBytes(item.byteSize)}</li>)}</ul>

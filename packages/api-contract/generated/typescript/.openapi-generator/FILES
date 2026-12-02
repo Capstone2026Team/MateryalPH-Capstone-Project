@@ -47,6 +47,9 @@ docs/AdminAuditLogApi.md
 docs/AdminBudgetOverridesApi.md
 docs/AdminCancellationRequestListEnvelope.md
 docs/AdminCancellationRequestRow.md
+docs/AdminCommissionBillingMonth.md
+docs/AdminCommissionBillingReport.md
+docs/AdminCommissionBillingReportEnvelope.md
 docs/AdminDashboardActivityPoint.md
 docs/AdminDashboardApi.md
 docs/AdminDashboardAreaSegment.md
@@ -111,6 +114,8 @@ docs/AdminUserDirectoryApi.md
 docs/AdminVendorVerificationApi.md
 docs/AdminVendorVerificationDecision.md
 docs/AdminVendorVerificationDetail.md
+docs/AdminVendorVerificationDetailDocumentsInner.md
+docs/AdminVendorVerificationDetailDocumentsInnerOcrFields.md
 docs/AdminVendorVerificationDetailEnvelope.md
 docs/AdminVendorVerificationQueueEnvelope.md
 docs/AdminVendorVerificationQueueItem.md
@@ -1092,6 +1097,8 @@ docs/VendorAccountRetainedRecord.md
 docs/VendorActivationSnapshot.md
 docs/VendorAddressGeocode.md
 docs/VendorAddressGeocodeEnvelope.md
+docs/VendorAddressPlaceEnvelope.md
+docs/VendorAddressPlaceRequest.md
 docs/VendorAddressSelection.md
 docs/VendorAnalyticsPoint.md
 docs/VendorAnalyticsRow.md
@@ -1279,6 +1286,8 @@ docs/VendorVerificationDraftClassification.md
 docs/VendorVerificationDraftLegalIdentity.md
 docs/VendorVerificationDraftRepresentative.md
 docs/VendorVerificationDraftTaxProfile.md
+docs/VendorVerificationPrivateDraft.md
+docs/VendorVerificationPrivateDraftEnvelope.md
 docs/VendorVerificationSubmit.md
 docs/VendorWebhookEnvelope.md
 docs/VendorWorkstreams.md
@@ -1424,6 +1433,9 @@ src/models/AdminAnalyticsPoint.ts
 src/models/AdminAnalyticsRow.ts
 src/models/AdminCancellationRequestListEnvelope.ts
 src/models/AdminCancellationRequestRow.ts
+src/models/AdminCommissionBillingMonth.ts
+src/models/AdminCommissionBillingReport.ts
+src/models/AdminCommissionBillingReportEnvelope.ts
 src/models/AdminDashboardActivityPoint.ts
 src/models/AdminDashboardAreaSegment.ts
 src/models/AdminDashboardAreas.ts
@@ -1472,6 +1484,8 @@ src/models/AdminScoreListEnvelope.ts
 src/models/AdminScoreRow.ts
 src/models/AdminVendorVerificationDecision.ts
 src/models/AdminVendorVerificationDetail.ts
+src/models/AdminVendorVerificationDetailDocumentsInner.ts
+src/models/AdminVendorVerificationDetailDocumentsInnerOcrFields.ts
 src/models/AdminVendorVerificationDetailEnvelope.ts
 src/models/AdminVendorVerificationQueueEnvelope.ts
 src/models/AdminVendorVerificationQueueItem.ts
@@ -2430,6 +2444,8 @@ src/models/VendorAccountRetainedRecord.ts
 src/models/VendorActivationSnapshot.ts
 src/models/VendorAddressGeocode.ts
 src/models/VendorAddressGeocodeEnvelope.ts
+src/models/VendorAddressPlaceEnvelope.ts
+src/models/VendorAddressPlaceRequest.ts
 src/models/VendorAddressSelection.ts
 src/models/VendorAnalyticsPoint.ts
 src/models/VendorAnalyticsRow.ts
@@ -2601,6 +2617,8 @@ src/models/VendorVerificationDraftClassification.ts
 src/models/VendorVerificationDraftLegalIdentity.ts
 src/models/VendorVerificationDraftRepresentative.ts
 src/models/VendorVerificationDraftTaxProfile.ts
+src/models/VendorVerificationPrivateDraft.ts
+src/models/VendorVerificationPrivateDraftEnvelope.ts
 src/models/VendorVerificationSubmit.ts
 src/models/VendorWebhookEnvelope.ts
 src/models/VendorWorkstreams.ts

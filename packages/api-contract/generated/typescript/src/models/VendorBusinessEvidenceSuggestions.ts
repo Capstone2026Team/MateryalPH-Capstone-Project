@@ -26,10 +26,6 @@ export interface VendorBusinessEvidenceSuggestions {
     /**
      *
      */
-    registrationDate?: string;
-    /**
-     *
-     */
     tradeName?: string;
     /**
      *
@@ -43,6 +39,11 @@ export interface VendorBusinessEvidenceSuggestions {
      *
      */
     birCorReference?: string;
+    /**
+     * Legacy suggestion. Current scans do not return an establishment or registration date.
+     * @deprecated
+     */
+    registrationDate?: string;
 }
 
 
@@ -74,11 +75,11 @@ export function VendorBusinessEvidenceSuggestionsFromJSONTyped(json: any, ignore
     return {
 
         'registeredName': json['registered_name'] == null ? undefined : json['registered_name'],
-        'registrationDate': json['registration_date'] == null ? undefined : json['registration_date'],
         'tradeName': json['trade_name'] == null ? undefined : json['trade_name'],
         'tin': json['tin'] == null ? undefined : json['tin'],
         'vatCategory': json['vat_category'] == null ? undefined : json['vat_category'],
         'birCorReference': json['bir_cor_reference'] == null ? undefined : json['bir_cor_reference'],
+        'registrationDate': json['registration_date'] == null ? undefined : json['registration_date'],
     };
 }
 
@@ -94,11 +95,11 @@ export function VendorBusinessEvidenceSuggestionsToJSONTyped(value?: VendorBusin
     return {
 
         'registered_name': value['registeredName'],
-        'registration_date': value['registrationDate'],
         'trade_name': value['tradeName'],
         'tin': value['tin'],
         'vat_category': value['vatCategory'],
         'bir_cor_reference': value['birCorReference'],
+        'registration_date': value['registrationDate'],
     };
 }
 

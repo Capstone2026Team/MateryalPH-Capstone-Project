@@ -24,7 +24,7 @@ import { createWebApiConfiguration } from '@materyalph/web-ui'
 const basePath = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'
 
 function onboardingApi(): VendorOnboardingApi {
-  return new VendorOnboardingApi(createWebApiConfiguration(basePath, { refreshSession: true, readOnlyPostPaths: ['/vendors/onboarding/address/pin', '/vendors/onboarding/address/resolve'] }))
+  return new VendorOnboardingApi(createWebApiConfiguration(basePath, { refreshSession: true, readOnlyPostPaths: ['/vendors/onboarding/address/autocomplete', '/vendors/onboarding/address/place', '/vendors/onboarding/address/pin', '/vendors/onboarding/address/resolve'] }))
 }
 
 export type { VendorOnboardingSnapshot }
@@ -44,6 +44,10 @@ export function newIdempotencyKey(): string {
 export async function getVendorOnboarding(): Promise<VendorOnboardingSnapshot> {
   const response = await onboardingApi().getAuthoritativeVendorOnboarding()
   return response.data
+}
+
+export async function getVendorVerificationPrivateDraft() {
+  return (await onboardingApi().getVendorVerificationPrivateDraft()).data
 }
 
 export async function previewVendorRequirements(businessType: string, representativeRole: string, identityIdType: string, representativeIdType: string) {
@@ -96,11 +100,12 @@ export async function confirmStoreEmailVerification(input: VendorStoreEmailConfi
   return response.data
 }
 
-export async function uploadVendorDocument(requirementKey: string, file: Blob, metadata: Record<string, string> = {}) {
+export async function uploadVendorDocument(requirementKey: string, file: Blob, metadata: Record<string, string> = {}, draftLockVersion?: number) {
   const response = await onboardingApi().uploadVendorVerificationDocument({
     requirementKey: requirementKey as UploadVendorVerificationDocumentRequirementKeyEnum,
     file,
     metadata,
+    ...(draftLockVersion === undefined ? {} : { draftLockVersion }),
   })
   return response.data
 }
@@ -229,6 +234,14 @@ export async function resolveAddressSelection(input: import('@materyalph/api-cli
 export async function resolveAddressPin(input: VendorAddressGeocode) {
   const response = await onboardingApi().resolveVendorAddressPin({ vendorAddressGeocode: input })
   return response.data
+}
+
+export async function autocompleteBusinessAddress(query: string, sessionToken: string) {
+  return (await onboardingApi().autocompleteVendorAddress({ locationAutocompleteRequest: { query, sessionToken } })).data
+}
+
+export async function locateBusinessAddress(placeId: string, sessionToken: string) {
+  return (await onboardingApi().locateVendorAddressPlace({ vendorAddressPlaceRequest: { placeId, sessionToken } })).data
 }
 
 export async function removePendingVendorDocument(requirementKey: string) {

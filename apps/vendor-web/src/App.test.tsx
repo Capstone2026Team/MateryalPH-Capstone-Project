@@ -209,9 +209,13 @@ describe('Vendor public portal', () => {
     expect(password).toHaveAttribute('type', 'password')
   })
 
-  test('registration shows each password requirement and marks it met as the Owner types', () => {
+  test('registration shows password requirements only while the password control has focus and updates them as the Owner types', () => {
     window.history.replaceState({}, '', '/register')
     renderApp()
+    const password = screen.getByLabelText(/^Password/i, { selector: 'input' })
+    expect(screen.queryByRole('list', { name: 'Requirements for this password' })).not.toBeInTheDocument()
+    expect(password).not.toHaveAttribute('aria-describedby')
+    act(() => password.focus())
     const requirements = screen.getByRole('list', { name: 'Requirements for this password' })
     const status = () => Array.from(requirements.querySelectorAll('li')).map(item => item.textContent)
     expect(status()).toEqual([
@@ -220,7 +224,6 @@ describe('Vendor public portal', () => {
       'Must contain at least 1 lowercase letter (not met)',
       'Must contain at least 1 number (not met)',
     ])
-    const password = screen.getByLabelText(/^Password/i, { selector: 'input' })
     expect(password).toHaveAccessibleDescription(/minimum of 12 characters/)
     fireEvent.change(password, { target: { value: 'abcdefghijkl' } })
     expect(status()).toEqual([
@@ -231,6 +234,17 @@ describe('Vendor public portal', () => {
     ])
     fireEvent.change(password, { target: { value: 'Abcdefghijk1' } })
     expect(status().every(item => item?.endsWith('(met)'))).toBe(true)
+    const showPassword = screen.getByRole('button', { name: 'Show password' })
+    act(() => showPassword.focus())
+    fireEvent.click(showPassword)
+    expect(requirements).toBeVisible()
+    expect(password).toHaveValue('Abcdefghijk1')
+    act(() => screen.getByLabelText(/^Confirm Password/i, { selector: 'input' }).focus())
+    expect(screen.queryByRole('list', { name: 'Requirements for this password' })).not.toBeInTheDocument()
+    expect(password).not.toHaveAttribute('aria-describedby')
+    act(() => password.focus())
+    expect(screen.getByRole('list', { name: 'Requirements for this password' })).toBeVisible()
+    expect(screen.getAllByRole('listitem').filter(item => item.textContent?.endsWith('(met)'))).toHaveLength(4)
   })
 
   test.each(['ACCOUNT_NOT_FOUND', 'OIDC_STATE_INVALID', 'OIDC_KEYS_UNAVAILABLE', 'access_denied', 'unknown-internal-detail'])('Google callback %s offers safe recovery actions', (code) => {

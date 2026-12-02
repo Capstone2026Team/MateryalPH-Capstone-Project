@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { ResponseError } from '@materyalph/api-client-ts'
+import { StrictMode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { AdminForgotPasswordPage, AdminMfaPage, AdminResetPasswordPage } from './AuthSupportPages'
-import { completePasswordRecovery, readableApiError, requestPasswordRecovery, verifyPasswordRecovery } from '../lib/auth-api'
+import { completeMfaChallenge, completePasswordRecovery, confirmMfaEnrollment, getMfaStatus, readableApiError, requestPasswordRecovery, startMfaEnrollment, verifyPasswordRecovery } from '../lib/auth-api'
 
 vi.mock('../lib/auth-api', () => ({
   getMfaStatus: vi.fn().mockResolvedValue({ data: { mfaEnrollmentRequired: true } }),
@@ -113,19 +114,52 @@ it('keeps the legacy reset link behind code verification', () => {
   expect(screen.queryByLabelText(/^New password/)).not.toBeInTheDocument()
 })
 
-it('renders a local enrollment QR and downloads the issued recovery set', async () => {
+it('starts enrollment once in Strict Mode, confirms the new authenticator and downloads the recovery set', async () => {
   const create = vi.fn().mockReturnValue('blob:test-only')
   const revoke = vi.fn()
   Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: create })
   Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revoke })
   const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-  render(<MemoryRouter><AdminMfaPage /></MemoryRouter>)
+  render(<StrictMode><MemoryRouter><AdminMfaPage /></MemoryRouter></StrictMode>)
   expect(await screen.findByRole('img', { name: 'Authenticator setup QR code' })).toBeTruthy()
+  expect(startMfaEnrollment).toHaveBeenCalledOnce()
   fireEvent.change(screen.getByLabelText(/Six-digit authenticator code/), { target: { value: '123456' } })
   fireEvent.click(screen.getByRole('button', { name: 'Enroll and continue' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Download recovery codes (.txt)' }))
+  expect(confirmMfaEnrollment).toHaveBeenCalledWith('123456')
+  expect(completeMfaChallenge).not.toHaveBeenCalled()
   expect(create).toHaveBeenCalledOnce()
   expect(click).toHaveBeenCalledOnce()
   expect(revoke).toHaveBeenCalledWith('blob:test-only')
   click.mockRestore()
+})
+
+it.each([
+  ['status', getMfaStatus],
+  ['enrollment', startMfaEnrollment],
+] as const)('allows retry after a failed MFA %s request without showing the returning-user form', async (_phase, request) => {
+  vi.mocked(request).mockRejectedValueOnce(new Error('The security step could not be loaded.'))
+  render(<MemoryRouter><AdminMfaPage /></MemoryRouter>)
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('The security step could not be loaded.')
+  expect(screen.queryByLabelText(/Six-digit authenticator code/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Use a recovery code' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Cancel and sign in again' })).toHaveAttribute('href', '/login')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByRole('img', { name: 'Authenticator setup QR code' })).toBeVisible()
+  expect(completeMfaChallenge).not.toHaveBeenCalled()
+})
+
+it('sends codes to the returning-user challenge only when the API confirms enrollment', async () => {
+  vi.mocked(getMfaStatus).mockResolvedValueOnce({ data: { mfaRequired: true, mfaEnrollmentRequired: false }, meta: {}, errors: [] })
+  vi.mocked(completeMfaChallenge).mockRejectedValueOnce(new Error('The verification code is incorrect.'))
+  render(<MemoryRouter><AdminMfaPage /></MemoryRouter>)
+
+  fireEvent.change(await screen.findByLabelText(/Six-digit authenticator code/), { target: { value: '012345' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Verify and continue' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('The verification code is incorrect.')
+  expect(completeMfaChallenge).toHaveBeenCalledWith('012345')
+  expect(startMfaEnrollment).not.toHaveBeenCalled()
+  expect(confirmMfaEnrollment).not.toHaveBeenCalled()
 })

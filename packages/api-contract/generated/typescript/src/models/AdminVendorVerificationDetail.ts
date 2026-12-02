@@ -27,6 +27,13 @@ import {
     ActivationRestrictionsToJSON,
     ActivationRestrictionsToJSONTyped,
 } from './ActivationRestrictions';
+import type { AdminVendorVerificationDetailDocumentsInner } from './AdminVendorVerificationDetailDocumentsInner';
+import {
+    AdminVendorVerificationDetailDocumentsInnerFromJSON,
+    AdminVendorVerificationDetailDocumentsInnerFromJSONTyped,
+    AdminVendorVerificationDetailDocumentsInnerToJSON,
+    AdminVendorVerificationDetailDocumentsInnerToJSONTyped,
+} from './AdminVendorVerificationDetailDocumentsInner';
 
 /**
  * Documents the Phase 16 keys of the free-form Phase 3E case payload (AdminVendorVerificationDetailEnvelope.data): separate workstream states and source-revision activation restrictions.
@@ -34,6 +41,10 @@ import {
  * @interface AdminVendorVerificationDetail
  */
 export interface AdminVendorVerificationDetail {
+    /**
+     *
+     */
+    documents?: Array<AdminVendorVerificationDetailDocumentsInner>;
     /**
      *
      */
@@ -65,6 +76,7 @@ export function AdminVendorVerificationDetailFromJSONTyped(json: any, ignoreDisc
     }
     return {
 
+        'documents': json['documents'] == null ? undefined : ((json['documents'] as Array<any>).map(AdminVendorVerificationDetailDocumentsInnerFromJSON)),
         'workstreams': json['workstreams'] == null ? undefined : VendorWorkstreamsFromJSON(json['workstreams']),
         'activationRestrictions': json['activation_restrictions'] == null ? undefined : ActivationRestrictionsFromJSON(json['activation_restrictions']),
         'readiness': json['readiness'] == null ? undefined : json['readiness'],
@@ -82,6 +94,7 @@ export function AdminVendorVerificationDetailToJSONTyped(value?: AdminVendorVeri
 
     return {
 
+        'documents': value['documents'] == null ? undefined : ((value['documents'] as Array<any>).map(AdminVendorVerificationDetailDocumentsInnerToJSON)),
         'workstreams': VendorWorkstreamsToJSON(value['workstreams']),
         'activation_restrictions': ActivationRestrictionsToJSON(value['activationRestrictions']),
         'readiness': value['readiness'],

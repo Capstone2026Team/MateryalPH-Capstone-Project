@@ -88,6 +88,23 @@ final class VendorOnboardingService
         'identity_evidence' => ['label' => 'Government-issued identity evidence', 'level' => 'CONDITIONALLY_REQUIRED'],
     ];
 
+    private const INDIVIDUAL_ID_EVIDENCE = ['identity_evidence', 'identity_back_evidence'];
+
+    private const REPRESENTATIVE_ID_EVIDENCE = ['representative_identity', 'representative_identity_back'];
+
+    public const RESETTABLE_EVIDENCE = [...self::INDIVIDUAL_ID_EVIDENCE, ...self::REPRESENTATIVE_ID_EVIDENCE, 'authority_to_act', 'bir_cor', 'business_registration', 'lgu_permit'];
+
+    private const INDIVIDUAL_ID_FIELDS = ['individual_surname', 'individual_first_name', 'individual_middle_name', 'individual_suffix', 'identity_id_number'];
+
+    private const REPRESENTATIVE_ID_FIELDS = ['representative_name', 'representative_id_number'];
+
+    private const TAX_FIELDS = ['tin', 'vat_category', 'bir_cor_reference', 'taxpayer_key', 'registration_category', 'fiscal_year_start_month'];
+
+    private const BUSINESS_FIELDS = ['store_name', 'legal_business_name', 'company_registered_name', 'identity_id_type', 'representative_id_type',
+        ...self::INDIVIDUAL_ID_FIELDS, ...self::REPRESENTATIVE_ID_FIELDS, ...self::TAX_FIELDS,
+        'representative_position', 'representative_email', 'representative_phone', 'representative_relationship', 'representative_relationship_other',
+        'representative_same_as_owner', 'authority_evidence_source', 'authority_evidence_version_id', 'authority_document_type', 'authority_document_date'];
+
     public function __construct(
         private readonly AccountAccess $access,
         private readonly StoreActivationGate $activationGate,
@@ -167,6 +184,10 @@ final class VendorOnboardingService
         }
         $verificationProgress['privacy_acknowledgement'] = $privacyAcknowledged || (($verificationState['privacy_acknowledged'][0] ?? '') === 'on'
             && ($verificationState['privacy_notice_version'][0] ?? '') !== '' && ($verificationState['privacy_notice_version'][0] ?? '') === (string) ($privacyNotice['version'] ?? '')) ? 'COMPLETED' : 'NOT_STARTED';
+        $verificationFormState = $this->verificationFormState($organizationId, true);
+        if ($profile !== null && isset($verificationFormState['store_name'])) {
+            $verificationFormState['store_name'] = [$profile->public_store_name];
+        }
 
         return [
             'lock_version' => (int) $organization->lock_version,
@@ -207,7 +228,7 @@ final class VendorOnboardingService
 
                     return (array) $row + ['recent_versions' => $versions, 'review' => DB::table('business_document_reviews')->where('business_document_version_id', $row->id)->orderByDesc('reviewed_at')->orderByDesc('id')->first(['decision', 'reason', 'verified_document_number', 'verified_issue_date', 'expiration_kind', 'verified_expiration_date', 'evidence_source', 'remarks', 'reviewed_at'])];
                 })->all(),
-                'form_state' => $this->verificationFormState($organizationId, true),
+                'form_state' => $verificationFormState,
                 'pending_documents' => DB::table('vendor_pending_documents as p')->join('files as f', 'f.id', '=', 'p.file_id')->where('p.vendor_organization_id', $organizationId)->get(['p.requirement_key', 'p.file_id', 'f.original_name', 'f.byte_size', 'f.content_type'])->map(fn (object $row): array => (array) $row + ['status' => 'PENDING_SUBMISSION'])->all(),
                 'commission_terms' => $this->commissionTerms($request, $organizationId),
                 'privacy_notice' => $privacyNotice,
@@ -266,6 +287,34 @@ final class VendorOnboardingService
         return $this->saveVerificationProgress($request, $input);
     }
 
+    /** @return array<string, string> */
+    public function privateVerificationDraft(Request $request): array
+    {
+        $this->requireVendorPermission($request, 'vendor.onboarding.manage');
+        $this->requireVendorPermission($request, 'vendor.onboarding.private_documents');
+        $organizationId = $this->organizationId($request);
+
+        return DB::transaction(function () use ($request, $organizationId): array {
+            $organization = DB::table('vendor_organizations')->where('id', $organizationId)->sharedLock()->firstOrFail();
+            if ($organization->store_verification_status === 'PENDING_VERIFICATION') {
+                return [];
+            }
+            $state = $this->verificationFormState($organizationId);
+            $values = [];
+            foreach (['tin', 'identity_id_number', 'representative_id_number'] as $field) {
+                $value = $state[$field][0] ?? null;
+                if (is_string($value) && trim($value) !== '') {
+                    $values[$field] = $value;
+                }
+            }
+            if ($values !== []) {
+                $this->audit->account($request, 'VENDOR_VERIFICATION_PRIVATE_DRAFT_VIEWED', 'VENDOR_ORGANIZATION', $organizationId, after: ['fields' => array_keys($values)]);
+            }
+
+            return $values;
+        });
+    }
+
     /** @param array<string, mixed> $input
      * @param  array<string, mixed>|null  $resolvedAddress
      * @return array<string, mixed>
@@ -276,14 +325,45 @@ final class VendorOnboardingService
         $organizationId = $this->organizationId($request);
         if (isset($input['form_state'])) {
             $this->requireVendorPermission($request, 'vendor.onboarding.private_documents');
-            DB::transaction(function () use ($request, $input, $organizationId): void {
-                $organization = DB::table('vendor_organizations')->where('id', $organizationId)->lockForUpdate()->first();
+            $discards = DB::transaction(function () use ($request, $input, $organizationId): array {
+                $organization = DB::table('vendor_organizations')->where('id', $organizationId)->lockForUpdate()->firstOrFail();
                 $this->assertVersion($organization, $input['lock_version'] ?? null);
                 $state = json_decode($input['form_state'], true, flags: JSON_THROW_ON_ERROR);
                 $previous = $this->verificationFormState($organizationId);
-                foreach (['tin', 'identity_id_number', 'representative_id_number'] as $field) {
-                    if (empty($state[$field][0]) && ! empty($previous[$field][0])) {
+                $keys = $input['remove_pending_document_keys'] ?? [];
+                $previousBusinessType = $previous['business_type'][0] ?? $organization->business_type;
+                $businessChanged = $previousBusinessType && isset($state['business_type'][0]) && $state['business_type'][0] !== $previousBusinessType;
+                if ($businessChanged) {
+                    $keys = self::RESETTABLE_EVIDENCE;
+                } else {
+                    $previousIdType = $previous['identity_id_type'][0] ?? $organization->identity_id_type;
+                    $previousRepresentativeIdType = $previous['representative_id_type'][0] ?? ($this->authority->snapshot($organizationId)['id_type'] ?? null);
+                    if ($previousIdType && isset($state['identity_id_type'][0]) && $state['identity_id_type'][0] !== $previousIdType) {
+                        $keys = [...$keys, ...self::INDIVIDUAL_ID_EVIDENCE];
+                    }
+                    if ($previousRepresentativeIdType && isset($state['representative_id_type'][0]) && $state['representative_id_type'][0] !== $previousRepresentativeIdType) {
+                        $keys = [...$keys, ...self::REPRESENTATIVE_ID_EVIDENCE];
+                    }
+                }
+                if ($keys !== [] && $organization->store_verification_status === 'PENDING_VERIFICATION') {
+                    throw new AuthenticationException('VERIFICATION_ALREADY_SUBMITTED', 'Your verification is already awaiting Admin review.', 409);
+                }
+                foreach (['tin' => null, 'identity_id_number' => 'identity_id_type', 'representative_id_number' => 'representative_id_type'] as $field => $typeField) {
+                    if (empty($state[$field][0]) && ! empty($previous[$field][0])
+                        && ($typeField === null || ($state[$typeField][0] ?? null) === ($previous[$typeField][0] ?? null))) {
                         $state[$field] = $previous[$field];
+                    }
+                }
+                unset($state['reset_evidence_keys']);
+                if (isset($previous['reset_evidence_keys'])) {
+                    $state['reset_evidence_keys'] = $previous['reset_evidence_keys'];
+                }
+                $discards = $this->resetPendingEvidence($request, $organizationId, $keys, $state, $businessChanged);
+                if (isset($state['store_name'][0])) {
+                    $state['store_name'] = [trim($state['store_name'][0])];
+                    $this->savePublicStoreName($organizationId, $state['store_name'][0]);
+                    if ($state['store_name'][0] !== $organization->store_name) {
+                        $this->audit->account($request, 'VENDOR_VERIFICATION_DRAFT_SAVED', 'VENDOR_ORGANIZATION', $organizationId, after: ['fields' => ['store_name']]);
                     }
                 }
                 $this->drafts->save($organizationId, 'STORE_VERIFICATION', ['form_state' => json_encode($state, JSON_THROW_ON_ERROR)], (int) $request->user()->getKey(), $input['draft_lock_version'] ?? null);
@@ -292,7 +372,10 @@ final class VendorOnboardingService
                         ->update(['store_verification_status' => 'IN_PROGRESS']);
                 }
                 DB::table('vendor_organizations')->where('id', $organizationId)->update(['lock_version' => DB::raw('lock_version + 1'), 'updated_at' => now()]);
+
+                return $discards;
             });
+            $this->discardResetFiles($discards);
 
             return $this->snapshot($request);
         }
@@ -300,8 +383,9 @@ final class VendorOnboardingService
             unset($input['legal_business_name'], $input['registered_name']);
         }
         $savedState = $this->verificationFormState($organizationId);
-        foreach (['tin' => ['tax_profile', 'tin'], 'identity_id_number' => ['legal_identity', 'id_number'], 'representative_id_number' => ['representative', 'id_number']] as $field => [$group, $key]) {
-            if (isset($input[$group]) && empty($input[$group][$key]) && ! empty($savedState[$field][0])) {
+        foreach (['tin' => ['tax_profile', 'tin', null], 'identity_id_number' => ['legal_identity', 'id_number', 'identity_id_type'], 'representative_id_number' => ['representative', 'id_number', 'representative_id_type']] as $field => [$group, $key, $typeField]) {
+            if (isset($input[$group]) && empty($input[$group][$key]) && ! empty($savedState[$field][0])
+                && ($typeField === null || ($input[$group]['id_type'] ?? null) === ($savedState[$typeField][0] ?? null))) {
                 $input[$group][$key] = $savedState[$field][0];
             }
         }
@@ -309,7 +393,8 @@ final class VendorOnboardingService
         if (is_array($input['address'] ?? null)) {
             $input['address'] = $resolvedAddress ?? app(VendorAddressResolver::class)->validated($organizationId, $input['address']);
         }
-        DB::transaction(function () use ($request, $input, $organizationId): void {
+        $resetEvidence = $savedState['reset_evidence_keys'] ?? [];
+        DB::transaction(function () use ($request, $input, $organizationId, $resetEvidence): void {
             $organization = DB::table('vendor_organizations')->where('id', $organizationId)->lockForUpdate()->first();
             $this->assertVersion($organization, $input['lock_version'] ?? null);
             $before = $this->reviewFingerprints($organizationId);
@@ -331,7 +416,7 @@ final class VendorOnboardingService
                 }
             }
             if (array_key_exists('store_name', $input)) {
-                $update['store_name'] = trim((string) $input['store_name']);
+                $this->savePublicStoreName($organizationId, trim((string) $input['store_name']));
             }
             if ($update !== []) {
                 $update['lock_version'] = (int) $organization->lock_version + 1;
@@ -339,7 +424,7 @@ final class VendorOnboardingService
                 DB::table('vendor_organizations')->where('id', $organizationId)->update($update);
             }
             if (is_array($input['legal_identity'] ?? null)) {
-                $this->saveLegalIdentity($request, $organizationId, $input['legal_identity']);
+                $this->saveLegalIdentity($request, $organizationId, $input['legal_identity'], in_array('identity_evidence', $resetEvidence, true));
             }
             if (is_array($input['representative'] ?? null)) {
                 $this->authority->save($request, $organizationId, $input['representative']);
@@ -356,7 +441,7 @@ final class VendorOnboardingService
             }
             $taxExists = DB::table('vendor_tax_profiles')->where('vendor_organization_id', $organizationId)->whereNotNull('current_version_id')->exists();
             if (is_array($input['tax_profile'] ?? null) || ($taxExists && $beforeTax['business_registration'] !== $before['business_registration'])) {
-                $this->saveTaxProfile($request, $organizationId, $input['tax_profile'] ?? []);
+                $this->saveTaxProfile($request, $organizationId, $input['tax_profile'] ?? [], in_array('bir_cor', $resetEvidence, true));
             }
             $this->ensureBlueprint($organizationId);
             $this->markDraftProgress($organizationId);
@@ -375,7 +460,15 @@ final class VendorOnboardingService
             }
             DB::table('vendor_organizations')->where('id', $organizationId)->update(['lock_version' => DB::raw('lock_version + 1')]);
             $this->audit->account($request, 'VENDOR_VERIFICATION_DRAFT_SAVED', 'VENDOR_ORGANIZATION', $organizationId, after: ['fields' => array_keys($input)]);
-            $this->drafts->save($organizationId, 'STORE_VERIFICATION', $input, (int) $request->user()->getKey(), isset($input['draft_lock_version']) ? (int) $input['draft_lock_version'] : null);
+            $draft = $input;
+            if (isset($input['store_name'])) {
+                $state = $this->verificationFormState($organizationId);
+                if (isset($state['store_name'])) {
+                    $state['store_name'] = [trim($input['store_name'])];
+                    $draft['form_state'] = json_encode($state, JSON_THROW_ON_ERROR);
+                }
+            }
+            $this->drafts->save($organizationId, 'STORE_VERIFICATION', $draft, (int) $request->user()->getKey(), isset($input['draft_lock_version']) ? (int) $input['draft_lock_version'] : null);
             $this->requirements->synchronize($organizationId);
         });
 
@@ -414,11 +507,18 @@ final class VendorOnboardingService
             if ($organization->store_verification_status === 'PENDING_VERIFICATION') {
                 throw new AuthenticationException('VERIFICATION_ALREADY_SUBMITTED', 'Your verification is already awaiting Admin review.', 409);
             }
+            $state = $this->verificationFormState($organizationId);
+            $resetEvidence = $state['reset_evidence_keys'] ?? [];
             if (is_array($input['draft'] ?? null)) {
                 $this->saveVerificationProgress($request, array_replace($input['draft'], ['lock_version' => (int) $organization->lock_version]), $resolvedAddress);
                 $organization = DB::table('vendor_organizations')->where('id', $organizationId)->first();
             }
-            $this->submitPendingDocuments($request, $organizationId);
+            if ($resetEvidence !== []) {
+                $this->requireResetVerificationDetails($organizationId, (string) $organization->business_type, $input['draft'] ?? [], $state);
+                DB::table('vendor_documents')->where('vendor_organization_id', $organizationId)->whereIn('requirement_key', $resetEvidence)
+                    ->whereNull('superseded_at')->update(['superseded_at' => now(), 'updated_at' => now()]);
+            }
+            $this->submitPendingDocuments($request, $organizationId, $this->checkPendingDocumentScans($organizationId));
             $this->requireVerificationCompleteness($request, $organizationId, (bool) ($input['privacy_acknowledged'] ?? false));
             $this->acceptPrivacyNotice($request, $organizationId);
             $this->drafts->save($organizationId, 'STORE_VERIFICATION', ['form_state' => '{}'], (int) $request->user()->getKey(), null);
@@ -435,6 +535,51 @@ final class VendorOnboardingService
         });
 
         return $this->snapshot($request);
+    }
+
+    /** @param array<string, mixed> $draft
+     * @param  array<string, list<string>>  $state
+     */
+    private function requireResetVerificationDetails(string $organizationId, string $businessType, array $draft, array $state): void
+    {
+        $reset = $state['reset_evidence_keys'] ?? [];
+        $required = [];
+        $businessReset = array_diff(self::RESETTABLE_EVIDENCE, $reset) === [];
+        if ($businessReset) {
+            $required['store_name'] = $draft['store_name'] ?? null;
+            if (! $this->individualIdentityRequired($businessType) || $businessType === 'ONE_PERSON_CORPORATION') {
+                $required['legal_business_name'] = $draft['legal_business_name'] ?? null;
+            }
+        }
+        if (in_array('identity_evidence', $reset, true) && $this->individualIdentityRequired($businessType)) {
+            $required['legal_identity.surname'] = $draft['legal_identity']['surname'] ?? null;
+            $required['legal_identity.first_name'] = $draft['legal_identity']['first_name'] ?? null;
+            $required['legal_identity.id_type'] = $draft['legal_identity']['id_type'] ?? null;
+            $required['legal_identity.id_number'] = $draft['legal_identity']['id_number'] ?? ($state['identity_id_number'][0] ?? null);
+        }
+        if (in_array('representative_identity', $reset, true) && $this->authority->required($organizationId)) {
+            $required['representative.full_name'] = $draft['representative']['full_name'] ?? null;
+            $required['representative.id_type'] = $draft['representative']['id_type'] ?? null;
+            $required['representative.id_number'] = $draft['representative']['id_number'] ?? ($state['representative_id_number'][0] ?? null);
+            if ($businessReset) {
+                foreach (['position', 'email', 'phone', 'relationship'] as $field) {
+                    $required['representative.'.$field] = $draft['representative'][$field] ?? null;
+                }
+            }
+        }
+        if (in_array('bir_cor', $reset, true)) {
+            $required['tax_profile.tin'] = $draft['tax_profile']['tin'] ?? ($state['tin'][0] ?? null);
+            $required['tax_profile.vat_category'] = $draft['tax_profile']['vat_category'] ?? null;
+        }
+        $blockers = [];
+        foreach ($required as $key => $value) {
+            if (! is_string($value) || trim($value) === '') {
+                $blockers[] = ['key' => $key, 'reason' => 'Complete the field again after resetting its evidence.'];
+            }
+        }
+        if ($blockers !== []) {
+            throw new AuthenticationException('VERIFICATION_INCOMPLETE', 'Complete the highlighted Store Verification requirements before submitting.', 422, ['blockers' => $blockers]);
+        }
     }
 
     /**
@@ -484,6 +629,9 @@ final class VendorOnboardingService
                 'lock_version' => ($existing === null ? 0 : (int) $existing->lock_version) + 1,
                 'updated_at' => now(),
             ];
+            if (array_key_exists('public_store_name', $input)) {
+                $this->savePublicStoreName($organizationId, $profile['public_store_name'], updateProfile: false);
+            }
             if ($existing === null) {
                 $profile['id'] = (string) Str::uuid7();
                 $profile['vendor_organization_id'] = $organizationId;
@@ -628,6 +776,22 @@ final class VendorOnboardingService
         return app(VendorAddressResolver::class)->resolve($this->organizationId($request), $input);
     }
 
+    /** @return list<array{place_id: string, title: string, subtitle: ?string}> */
+    public function autocompleteAddress(Request $request, string $query, string $sessionToken): array
+    {
+        $this->requireVendorPermission($request, 'vendor.onboarding.manage');
+
+        return app(VendorAddressResolver::class)->autocomplete($query, $sessionToken);
+    }
+
+    /** @return array{latitude: float, longitude: float} */
+    public function locateAddressPlace(Request $request, string $placeId, string $sessionToken): array
+    {
+        $this->requireVendorPermission($request, 'vendor.onboarding.manage');
+
+        return app(VendorAddressResolver::class)->locatePlace($placeId, $sessionToken);
+    }
+
     /** @return array<string, mixed> */
     public function resolvePin(Request $request, float $latitude, float $longitude): array
     {
@@ -700,7 +864,7 @@ final class VendorOnboardingService
      * @param  array<string, mixed>  $metadata
      * @return array<string, mixed>
      */
-    public function uploadDocument(Request $request, UploadedFile $file, string $requirementKey, array $metadata = []): array
+    public function uploadDocument(Request $request, UploadedFile $file, string $requirementKey, array $metadata = [], ?int $draftVersion = null): array
     {
         $this->requireVendorPermission($request, 'vendor.onboarding.private_documents');
         if (! isset(self::DOCUMENTS[$requirementKey])) {
@@ -719,11 +883,14 @@ final class VendorOnboardingService
         $fileId = $this->storeUploadedFile($request, $file, $organizationId, 'BUSINESS_DOCUMENT');
 
         try {
-            $previousFile = DB::transaction(function () use ($organizationId, $requirementKey, $fileId, $metadata): ?string {
+            $previousFile = DB::transaction(function () use ($organizationId, $requirementKey, $fileId, $metadata, $draftVersion): ?string {
                 DB::table('vendor_organizations')->where('id', $organizationId)->lockForUpdate()->first();
+                if ($draftVersion !== null && $draftVersion !== (int) DB::table('vendor_onboarding_drafts')->where('vendor_organization_id', $organizationId)->where('workstream', 'STORE_VERIFICATION')->value('lock_version')) {
+                    throw new AuthenticationException('STALE_VERSION', 'This draft changed. Reload before uploading evidence.', 409);
+                }
                 $query = DB::table('vendor_pending_documents')->where('vendor_organization_id', $organizationId)->where('requirement_key', $requirementKey);
                 $previous = $query->first();
-                $values = ['file_id' => $fileId, 'metadata' => json_encode($this->safeMetadata($metadata), JSON_THROW_ON_ERROR), 'updated_at' => now()];
+                $values = ['file_id' => $fileId, 'metadata' => json_encode($this->safeMetadata($metadata), JSON_THROW_ON_ERROR), 'ocr_document_number_encrypted' => null, 'updated_at' => now()];
                 if ($previous === null) {
                     $query->insert($values + ['id' => (string) Str::uuid7(), 'vendor_organization_id' => $organizationId, 'requirement_key' => $requirementKey, 'created_at' => now()]);
                 } else {
@@ -748,33 +915,130 @@ final class VendorOnboardingService
     {
         $this->requireVendorPermission($request, 'vendor.onboarding.private_documents');
         $organizationId = $this->organizationId($request);
-        $fileId = DB::transaction(function () use ($organizationId, $requirementKey): ?string {
+        $discards = DB::transaction(function () use ($request, $organizationId, $requirementKey): array {
             DB::table('vendor_organizations')->where('id', $organizationId)->lockForUpdate()->first();
-            $query = DB::table('vendor_pending_documents')->where('vendor_organization_id', $organizationId)->where('requirement_key', $requirementKey);
-            $fileId = $query->value('file_id');
-            $query->delete();
+            if (! isset(self::DOCUMENTS[$requirementKey]) || ! DB::table('vendor_pending_documents')->where('vendor_organization_id', $organizationId)->where('requirement_key', $requirementKey)->exists()) {
+                return [];
+            }
+            $state = $this->verificationFormState($organizationId);
+            $discards = $this->resetPendingEvidence($request, $organizationId, [$requirementKey], $state);
+            $this->drafts->save($organizationId, 'STORE_VERIFICATION', ['form_state' => json_encode($state, JSON_THROW_ON_ERROR)], (int) $request->user()->getKey(), null);
+            DB::table('vendor_organizations')->where('id', $organizationId)->increment('lock_version');
 
-            return $fileId;
+            return $discards;
         });
-        if (is_string($fileId)) {
-            $this->discardPendingFile($fileId);
-        }
+        $this->discardResetFiles($discards);
 
         return $this->snapshot($request);
+    }
+
+    /** @param list<string> $keys
+     * @param  array<string, list<string>>  $state
+     * @return list<string>
+     */
+    private function resetPendingEvidence(Request $request, string $organizationId, array $keys, array &$state, bool $businessChanged = false): array
+    {
+        if ($keys === []) {
+            return [];
+        }
+        $fields = $businessChanged ? self::BUSINESS_FIELDS : [];
+        foreach ([
+            [self::INDIVIDUAL_ID_EVIDENCE, self::INDIVIDUAL_ID_FIELDS],
+            [self::REPRESENTATIVE_ID_EVIDENCE, self::REPRESENTATIVE_ID_FIELDS],
+            [['bir_cor'], self::TAX_FIELDS],
+        ] as [$evidence, $associatedFields]) {
+            if (array_intersect($keys, $evidence) !== []) {
+                $keys = [...$keys, ...$evidence];
+                $fields = [...$fields, ...$associatedFields];
+            }
+        }
+        $keys = array_values(array_unique($keys));
+        foreach ($state['document_prefill_sources'] ?? [] as $source) {
+            [$field, $document] = array_pad(explode(':', $source, 2), 2, '');
+            if (in_array($document, $keys, true) && in_array($field, self::BUSINESS_FIELDS, true)) {
+                $fields[] = $field;
+            }
+        }
+        $state['reset_evidence_keys'] = array_values(array_unique([...($state['reset_evidence_keys'] ?? []), ...array_intersect($keys, self::RESETTABLE_EVIDENCE)]));
+        foreach ($fields as $field) {
+            $state[$field] = [''];
+        }
+        $state['document_prefill_sources'] = array_values(array_filter($state['document_prefill_sources'] ?? [], static function (string $source) use ($fields, $keys): bool {
+            [$field, $document] = array_pad(explode(':', $source, 2), 2, '');
+
+            return ! in_array($field, $fields, true) && ! in_array($document, $keys, true);
+        }));
+        $documents = DB::table('vendor_pending_documents')->where('vendor_organization_id', $organizationId)->whereIn('requirement_key', $keys);
+        $discards = $documents->pluck('file_id')->all();
+        $documents->delete();
+        $this->audit->account($request, 'VENDOR_VERIFICATION_EVIDENCE_RESET', 'VENDOR_ORGANIZATION', $organizationId, after: ['requirement_keys' => $keys]);
+
+        return $discards;
+    }
+
+    /** @param list<string> $fileIds */
+    private function discardResetFiles(array $fileIds): void
+    {
+        foreach ($fileIds as $fileId) {
+            DB::afterCommit(fn () => rescue(fn () => $this->discardPendingFile($fileId), report: false));
+        }
     }
 
     private function discardPendingFile(string $fileId): void
     {
         $file = DB::table('files')->where('id', $fileId)->first();
-        if ($file !== null && ! DB::table('vendor_document_versions')->where('file_id', $fileId)->exists() && ! DB::table('vendor_pending_documents')->where('file_id', $fileId)->exists() && ! DB::table('vendor_identity_extractions')->where('file_id', $fileId)->exists()) {
+        if ($file !== null && ! DB::table('vendor_document_versions')->where('file_id', $fileId)->exists()
+            && ! DB::table('vendor_pending_documents')->where('file_id', $fileId)->exists()
+            && ! DB::table('vendor_identity_extractions')->where('file_id', $fileId)->orWhere('back_file_id', $fileId)->exists()
+            && ! DB::table('vendor_business_evidence_extractions')->where('file_id', $fileId)->exists()) {
             if (Storage::disk($this->disk())->delete($file->object_key)) {
                 DB::table('files')->where('id', $fileId)->delete();
             }
         }
     }
 
-    private function submitPendingDocuments(Request $request, string $organizationId): void
+    /** @return array<string, array<string, string>> */
+    private function checkPendingDocumentScans(string $organizationId): array
     {
+        $pendingDocuments = DB::table('vendor_pending_documents')->where('vendor_organization_id', $organizationId)->orderBy('requirement_key')->get();
+        $organization = DB::table('vendor_organizations')->where('id', $organizationId)->firstOrFail();
+        $steps = DB::table('vendor_onboarding_steps')->where('vendor_organization_id', $organizationId)->where('section', 'STORE_VERIFICATION')->where('is_current', true)->get()->keyBy('requirement_key');
+        $scans = app(VerificationDocumentScans::class);
+        $links = [];
+        $replaced = [];
+        // Check the current pairs before moving any pending side into submitted evidence.
+        foreach ($pendingDocuments as $pending) {
+            $kind = $pending->requirement_key;
+            if (DB::table('files')->where('id', $pending->file_id)->value('scan_state') !== 'CLEAN') {
+                throw new AuthenticationException('FILE_VALIDATION_FAILED', 'The selected file must pass security checks.', 422,
+                    ['blockers' => [['key' => $kind, 'reason' => 'Select a file that passes security checks.']]]);
+            }
+            if (! isset($steps[$kind]) || $steps[$kind]->status === 'NOT_APPLICABLE') {
+                continue;
+            }
+            $idType = match ($kind) {
+                'identity_evidence' => (string) $organization->identity_id_type,
+                'representative_identity' => (string) ($this->authority->snapshot($organizationId)['id_type'] ?? ''),
+                default => null,
+            };
+            if ($idType !== null && ! in_array($idType, IdentityTextParser::ID_TYPES, true)) {
+                throw new AuthenticationException('VERIFICATION_ID_TYPE_REQUIRED', 'Select a supported ID type.', 422,
+                    ['blockers' => [['key' => $kind, 'reason' => 'Select a supported ID type and scan the current uploads.']]]);
+            }
+            $back = $idType === null ? null : $this->identityScanBack($organizationId, $kind, $idType);
+            $links[$pending->id] = $scans->link($pending, $organization, $idType, $back);
+            $replaced[] = (string) $kind;
+        }
+        $scans->checkRetained($organization, $replaced);
+
+        return $links;
+    }
+
+    /** @param array<string, array<string, string>> $links */
+    private function submitPendingDocuments(Request $request, string $organizationId, array $links): void
+    {
+        $organization = DB::table('vendor_organizations')->where('id', $organizationId)->firstOrFail();
+        $steps = DB::table('vendor_onboarding_steps')->where('vendor_organization_id', $organizationId)->where('section', 'STORE_VERIFICATION')->where('is_current', true)->get()->keyBy('requirement_key');
         foreach (DB::table('vendor_pending_documents')->where('vendor_organization_id', $organizationId)->orderBy('requirement_key')->get() as $pending) {
             $requirementKey = $pending->requirement_key;
             $fileId = $pending->file_id;
@@ -783,14 +1047,13 @@ final class VendorOnboardingService
                 throw new AuthenticationException('FILE_VALIDATION_FAILED', 'The selected file must pass security checks.', 422, ['blockers' => [['key' => $requirementKey, 'reason' => 'Select a file that passes security checks.']]]);
             }
             $metadata = json_decode($pending->metadata ?? '{}', true, flags: JSON_THROW_ON_ERROR);
-            $step = DB::table('vendor_onboarding_steps')->where('vendor_organization_id', $organizationId)->where('section', 'STORE_VERIFICATION')->where('requirement_key', $requirementKey)->where('is_current', true)->first();
+            $step = $steps[$requirementKey] ?? null;
             if ($step === null || $step->status === 'NOT_APPLICABLE') {
                 continue;
             }
             if (in_array($step->status, ['PENDING_VERIFICATION', 'SUBMITTED', 'APPROVED'], true)) {
                 throw new AuthenticationException('DOCUMENT_NOT_EDITABLE', 'This requirement has not been returned for correction.', 422, ['blockers' => [['key' => $requirementKey, 'reason' => 'This document is already submitted.']]]);
             }
-            $organization = DB::table('vendor_organizations')->where('id', $organizationId)->first(['business_type']);
             $taxVersionId = null;
             if (str_starts_with($requirementKey, 'representative_identity') || $requirementKey === 'authority_to_act') {
                 $representative = $this->authority->current($organizationId);
@@ -803,7 +1066,7 @@ final class VendorOnboardingService
             $documentId = $document === null ? (string) Str::uuid7() : (string) $document->id;
             $previous = $document === null ? null : DB::table('vendor_document_versions')->where('id', $document->current_version_id)->first();
             $documentType = $requirementKey === 'business_registration'
-                ? $this->registrationEvidenceType($organization === null ? null : $organization->business_type)
+                ? $this->registrationEvidenceType($organization->business_type)
                 : ($requirementKey === 'identity_evidence' ? 'GOVERNMENT_ID' : $requirementKey);
             if ($document === null) {
                 DB::table('vendor_documents')->insert(['id' => $documentId, 'vendor_organization_id' => $organizationId, 'onboarding_step_id' => $step->id, 'requirement_key' => $requirementKey, 'document_type' => $documentType, 'status' => 'SUBMITTED', 'lock_version' => 1, 'created_at' => now(), 'updated_at' => now()]);
@@ -811,7 +1074,7 @@ final class VendorOnboardingService
             $versionId = (string) Str::uuid7();
             $version = ($previous === null ? 0 : (int) $previous->version) + 1;
             $checksum = $file->checksum_sha256;
-            DB::table('vendor_document_versions')->insert(['id' => $versionId, 'business_document_id' => $documentId, 'file_id' => $fileId, 'version' => $version, 'uploaded_by_user_id' => $request->user()->getKey(), 'content_hash' => $checksum, 'mime_type' => $file->content_type, 'byte_size' => $file->byte_size, 'content_validation_state' => 'VALID', 'scan_state' => 'CLEAN', 'vendor_metadata' => $metadata === [] ? null : json_encode($this->safeMetadata($metadata), JSON_THROW_ON_ERROR), 'supersedes_version_id' => $previous === null ? null : $previous->id, 'submitted_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('vendor_document_versions')->insert(['id' => $versionId, 'business_document_id' => $documentId, 'file_id' => $fileId, 'version' => $version, 'uploaded_by_user_id' => $request->user()->getKey(), 'content_hash' => $checksum, 'mime_type' => $file->content_type, 'byte_size' => $file->byte_size, 'content_validation_state' => 'VALID', 'scan_state' => 'CLEAN', 'ocr_document_number_encrypted' => $pending->ocr_document_number_encrypted, 'vendor_metadata' => $metadata === [] ? null : json_encode($this->safeMetadata($metadata), JSON_THROW_ON_ERROR), 'supersedes_version_id' => $previous === null ? null : $previous->id, 'submitted_at' => now(), 'created_at' => now(), 'updated_at' => now()] + ($links[$pending->id] ?? []));
             DB::table('vendor_documents')->where('id', $documentId)->update(['review_submitted' => true, 'superseded_at' => null, 'document_type' => $documentType, 'current_version_id' => $versionId, 'status' => 'SUBMITTED', 'lock_version' => DB::raw('lock_version + 1'), 'updated_at' => now()]);
             $this->setStep($organizationId, 'STORE_VERIFICATION', $requirementKey, 'PENDING_VERIFICATION');
             $this->audit->account($request, 'VENDOR_EVIDENCE_SUBMITTED', 'BUSINESS_DOCUMENT_VERSION', $versionId, after: ['requirement_key' => $requirementKey, 'version' => $version]);
@@ -895,35 +1158,69 @@ final class VendorOnboardingService
         $file = $this->authorizedFile($request, $fileId);
         $organizationId = $this->organizationId($request);
         $pending = DB::table('vendor_pending_documents')->where('vendor_organization_id', $organizationId)->where('file_id', $fileId)
-            ->whereIn('requirement_key', ['identity_evidence', 'identity_back_evidence', 'representative_identity', 'representative_identity_back'])->exists();
-        if (! $pending) {
-            throw new AuthenticationException('RESOURCE_NOT_FOUND', 'Select and save an ID document before reading its details.', 404);
+            ->whereIn('requirement_key', ['identity_evidence', 'representative_identity']);
+        $requirement = $pending->value('requirement_key');
+        if (! is_string($requirement)) {
+            throw new AuthenticationException('RESOURCE_NOT_FOUND', 'Select and save the front of an ID before reading its details.', 404);
         }
-        $existing = DB::table('vendor_identity_extractions')->where('file_id', $fileId)->where('id_type', $idType)->where('status', 'EXTRACTED')->first();
-        if ($existing !== null) {
-            return ['id' => $existing->id, 'file_id' => $fileId, 'id_type' => $idType, 'source' => 'OCR', 'provider' => $existing->provider,
-                'status' => $existing->status, 'confidence' => $existing->confidence === null ? null : (float) $existing->confidence,
-                'suggestions' => (object) json_decode(Crypt::decryptString($existing->suggestions_encrypted), true, flags: JSON_THROW_ON_ERROR)];
-        }
+        $backFileId = $this->identityScanBack($organizationId, $requirement, $idType);
         $result = $this->readPrivateOcrFile($file, fn (string $path, string $contentType): array => $extractor->extract($path, $contentType, $idType));
+        if ($result['status'] === 'EXTRACTED' && ! VerificationScanFields::complete($requirement, $result['suggestions'])) {
+            $result['status'] = 'FAILED';
+        }
         $id = (string) Str::uuid7();
-        DB::transaction(function () use ($request, $organizationId, $fileId, $idType, $result, $id): void {
+        DB::transaction(function () use ($request, $organizationId, $fileId, $idType, $result, $id, $pending, $requirement, $backFileId): void {
             $request->user()->refresh();
             $this->requireVendorPermission($request, 'vendor.onboarding.manage');
             $this->requireVendorPermission($request, 'vendor.onboarding.private_documents');
             DB::table('vendor_organizations')->where('id', $organizationId)->lockForUpdate()->firstOrFail();
             $this->authorizedFile($request, $fileId);
-            if (! DB::table('vendor_pending_documents')->where('vendor_organization_id', $organizationId)->where('file_id', $fileId)->exists()) {
+            if (! $pending->exists()) {
                 throw new AuthenticationException('RESOURCE_NOT_FOUND', 'The selected ID is no longer pending.', 404);
+            }
+            if ($this->identityScanBack($organizationId, $requirement, $idType) !== $backFileId) {
+                throw new AuthenticationException('VERIFICATION_ID_EVIDENCE_CHANGED', 'The ID uploads changed. Scan the current ID again.', 409);
             }
             DB::table('vendor_identity_extractions')->insert(['id' => $id, 'vendor_organization_id' => $organizationId, 'file_id' => $fileId,
                 'requested_by_user_id' => $request->user()->getKey(), 'id_type' => $idType, 'provider' => 'TESSERACT', 'status' => $result['status'],
-                'confidence' => $result['confidence'], 'suggestions_encrypted' => Crypt::encryptString(json_encode($result['suggestions'], JSON_THROW_ON_ERROR)), 'created_at' => now()]);
+                'back_file_id' => $backFileId, 'readability_checked' => true, 'confidence' => $result['confidence'],
+                'suggestions_encrypted' => Crypt::encryptString(json_encode($result['suggestions'], JSON_THROW_ON_ERROR)), 'created_at' => now()]);
             $this->audit->account($request, 'VENDOR_IDENTITY_EXTRACTED', 'VENDOR_IDENTITY_EXTRACTION', $id, after: ['file_id' => $fileId, 'id_type' => $idType, 'status' => $result['status']]);
         });
 
+        $suggestions = array_diff_key($result['suggestions'], array_flip(VerificationDocumentDates::FIELDS));
+
         return ['id' => $id, 'file_id' => $fileId, 'id_type' => $idType, 'source' => 'OCR', 'provider' => 'TESSERACT',
-            'status' => $result['status'], 'confidence' => $result['confidence'], 'suggestions' => (object) $result['suggestions']];
+            'status' => $result['status'], 'confidence' => $result['confidence'], 'suggestions' => (object) ($result['status'] === 'EXTRACTED' ? $suggestions : [])];
+    }
+
+    private function identityScanBack(string $organizationId, string $front, string $idType): ?string
+    {
+        $state = $this->verificationFormState($organizationId);
+        $individual = $front === self::INDIVIDUAL_ID_EVIDENCE[0];
+        $canonicalType = $individual ? DB::table('vendor_organizations')->where('id', $organizationId)->value('identity_id_type')
+            : ($this->authority->snapshot($organizationId)['id_type'] ?? null);
+        $savedType = $state[$individual ? 'identity_id_type' : 'representative_id_type'][0] ?? $canonicalType;
+        if (is_string($savedType) && $savedType !== '' && $savedType !== $idType) {
+            throw new AuthenticationException('VERIFICATION_ID_EVIDENCE_CHANGED', 'The saved ID type changed. Upload the current ID again.', 409);
+        }
+        if ($idType === 'PASSPORT') {
+            return null;
+        }
+        $back = $individual ? self::INDIVIDUAL_ID_EVIDENCE[1] : self::REPRESENTATIVE_ID_EVIDENCE[1];
+        $pendingBack = DB::table('vendor_pending_documents as p')->join('files as f', 'f.id', '=', 'p.file_id')
+            ->where('p.vendor_organization_id', $organizationId)->where('p.requirement_key', $back)->first(['p.file_id', 'f.scan_state']);
+        $fileId = $pendingBack?->scan_state === 'CLEAN' ? $pendingBack->file_id : null;
+        if ($pendingBack === null && $canonicalType === $idType && ! in_array($back, $state['reset_evidence_keys'] ?? [], true)) {
+            $fileId = DB::table('vendor_documents as d')->join('vendor_document_versions as v', 'v.id', '=', 'd.current_version_id')->join('files as f', 'f.id', '=', 'v.file_id')
+                ->where('d.vendor_organization_id', $organizationId)->where('d.requirement_key', $back)->whereNull('d.superseded_at')->where('d.status', 'APPROVED')
+                ->where('v.scan_state', 'CLEAN')->where('f.scan_state', 'CLEAN')->where('v.content_validation_state', 'VALID')->value('v.file_id');
+        }
+        if (! is_string($fileId)) {
+            throw new AuthenticationException('VERIFICATION_ID_BACK_REQUIRED', 'Upload the back of the ID before scanning.', 409);
+        }
+
+        return $fileId;
     }
 
     /** @return array<string, mixed> */
@@ -940,16 +1237,33 @@ final class VendorOnboardingService
             throw new AuthenticationException('RESOURCE_NOT_FOUND', 'Select and save an eligible business document before scanning.', 404);
         }
         $result = $this->readPrivateOcrFile($file, fn (string $path, string $contentType): array => $extractor->extract($path, $contentType, $requirement));
-        $request->user()->refresh();
-        $this->requireVendorPermission($request, 'vendor.onboarding.manage');
-        $this->requireVendorPermission($request, 'vendor.onboarding.private_documents');
-        $this->authorizedFile($request, $fileId);
-        if (! $pending->exists()) {
-            throw new AuthenticationException('RESOURCE_NOT_FOUND', 'The selected document is no longer pending.', 404);
+        if ($result['status'] === 'EXTRACTED' && ! VerificationScanFields::complete($requirement, $result['suggestions'])) {
+            $result['status'] = 'FAILED';
         }
+        $documentNumber = $result['suggestions']['document_number'] ?? null;
+        $id = (string) Str::uuid7();
+        DB::transaction(function () use ($request, $organizationId, $fileId, $pending, $requirement, $documentNumber, $result, $id): void {
+            $request->user()->refresh();
+            $this->requireVendorPermission($request, 'vendor.onboarding.manage');
+            $this->requireVendorPermission($request, 'vendor.onboarding.private_documents');
+            DB::table('vendor_organizations')->where('id', $organizationId)->lockForUpdate()->first();
+            $this->authorizedFile($request, $fileId);
+            if (! $pending->exists()) {
+                throw new AuthenticationException('RESOURCE_NOT_FOUND', 'The selected document is no longer pending.', 404);
+            }
+            DB::table('vendor_business_evidence_extractions')->insert(['id' => $id, 'vendor_organization_id' => $organizationId, 'file_id' => $fileId,
+                'requested_by_user_id' => $request->user()->getKey(), 'requirement_key' => $requirement, 'status' => $result['status'], 'confidence' => $result['confidence'],
+                'suggestions_encrypted' => Crypt::encryptString(json_encode($result['suggestions'], JSON_THROW_ON_ERROR)), 'created_at' => now()]);
+            $this->audit->account($request, 'VENDOR_BUSINESS_EVIDENCE_EXTRACTED', 'VENDOR_BUSINESS_EVIDENCE_EXTRACTION', $id, after: ['file_id' => $fileId, 'requirement_key' => $requirement, 'status' => $result['status']]);
+            if ($result['status'] === 'EXTRACTED' && $requirement !== 'bir_cor' && is_string($documentNumber)
+                && preg_match('~\A(?=[A-Z0-9/-]*[0-9])[A-Z0-9][A-Z0-9/-]{2,63}\z~', $documentNumber)) {
+                $pending->update(['ocr_document_number_encrypted' => Crypt::encryptString($documentNumber), 'updated_at' => now()]);
+            }
+        });
+        $suggestions = array_diff_key($result['suggestions'], array_flip(['document_number', ...VerificationDocumentDates::FIELDS]));
 
         return ['file_id' => $fileId, 'requirement_key' => $requirement, 'status' => $result['status'],
-            'confidence' => $result['confidence'], 'suggestions' => (object) $result['suggestions']];
+            'confidence' => $result['confidence'], 'suggestions' => (object) ($result['status'] === 'EXTRACTED' ? $suggestions : [])];
     }
 
     /**
@@ -963,7 +1277,7 @@ final class VendorOnboardingService
         $metadata = is_string($file->metadata) ? json_decode($file->metadata, true) : [];
         $temporary = tempnam(sys_get_temp_dir(), 'verification-ocr-');
         if ($temporary === false) {
-            throw new AuthenticationException('FILE_UNAVAILABLE', 'The document could not be read. Try again or enter its details manually.', 503);
+            throw new AuthenticationException('FILE_UNAVAILABLE', 'The private document is temporarily unavailable. Retry the scan.', 503);
         }
         $stream = null;
         $destination = null;
@@ -1412,7 +1726,7 @@ final class VendorOnboardingService
     }
 
     /** @param array<string, mixed> $identity */
-    private function saveLegalIdentity(Request $request, string $organizationId, array $identity): void
+    private function saveLegalIdentity(Request $request, string $organizationId, array $identity, bool $resetId): void
     {
         $organization = DB::table('vendor_organizations')->where('id', $organizationId)->first();
         if ($organization === null) {
@@ -1422,8 +1736,8 @@ final class VendorOnboardingService
         $sameAsOwner = (bool) ($identity['same_as_owner'] ?? false);
         $surname = trim((string) ($identity['surname'] ?? ($current->individual_registered_surname ?? '')));
         $firstName = trim((string) ($identity['first_name'] ?? ($current->individual_registered_first_name ?? '')));
-        $middleName = trim((string) ($identity['middle_name'] ?? ($current->individual_registered_middle_name ?? '')));
-        $suffix = trim((string) ($identity['suffix'] ?? ($current->individual_registered_suffix ?? '')));
+        $middleName = trim((string) ($identity['middle_name'] ?? ($resetId ? '' : ($current->individual_registered_middle_name ?? ''))));
+        $suffix = trim((string) ($identity['suffix'] ?? ($resetId ? '' : ($current->individual_registered_suffix ?? ''))));
         if ($sameAsOwner && $surname === '' && $firstName === '') {
             $owner = DB::table('vendor_memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->leftJoin('user_profiles as p', 'p.user_id', '=', 'u.id')->where('m.vendor_organization_id', $organizationId)->where('m.role', 'OWNER')->where('m.status', 'ACTIVE')->first(['u.name', 'p.full_name']);
             $ownerName = trim((string) ($owner->full_name ?? $owner->name ?? ''));
@@ -1450,7 +1764,7 @@ final class VendorOnboardingService
         }
         $legalName = in_array($organization->business_type, ['PARTNERSHIP', 'CORPORATION', 'ONE_PERSON_CORPORATION', 'COOPERATIVE'], true)
             ? (string) $values['company_registered_name'] : trim(implode(' ', array_filter([$firstName, $middleName, $surname, $suffix])));
-        if ($legalName !== '' && empty($organization->legal_business_name)) {
+        if ($legalName !== '' && (empty($organization->legal_business_name) || ($resetId && $organization->business_type === 'SOLE_PROPRIETORSHIP'))) {
             $values['registered_name'] = $legalName;
             $values['legal_name'] = $legalName;
             $values['legal_business_name'] = $legalName;
@@ -1651,7 +1965,7 @@ final class VendorOnboardingService
     }
 
     /** @param array<string, mixed> $tax */
-    private function saveTaxProfile(Request $request, string $organizationId, array $tax): void
+    private function saveTaxProfile(Request $request, string $organizationId, array $tax, bool $resetBir): void
     {
         $ownerAttested = (bool) ($tax['owner_attested'] ?? false);
         if ($ownerAttested && $this->vendorScope($request)['role'] !== 'OWNER') {
@@ -1684,7 +1998,7 @@ final class VendorOnboardingService
         $tinHash = $tin === '' ? (string) ($current->tin_hash ?? '') : TaxpayerIdentityHash::tin($coreTin);
         $tinEncrypted = $tin === '' ? ($current->tin_encrypted ?? null) : Crypt::encryptString($tinDigits);
         $combinedTin = $tin === '' ? (empty($tinEncrypted) ? '' : Crypt::decryptString($tinEncrypted)) : $tinDigits;
-        $birCorReference = trim((string) ($tax['bir_cor_reference'] ?? ($current->bir_cor_reference ?? '')));
+        $birCorReference = trim((string) ($tax['bir_cor_reference'] ?? ($resetBir ? '' : ($current->bir_cor_reference ?? ''))));
         $currentDetails = $current === null ? [] : (is_string($current->tax_details) ? (json_decode($current->tax_details, true) ?: []) : (is_array($current->tax_details) ? $current->tax_details : []));
         $details = array_merge($this->taxDetails($currentDetails), $this->taxDetails($tax));
         unset($details['head_office'], $details['branch_code_length']);
@@ -1753,13 +2067,26 @@ final class VendorOnboardingService
         };
     }
 
+    private function savePublicStoreName(string $organizationId, string $name, bool $updateProfile = true): void
+    {
+        DB::table('vendor_organizations')->where('id', $organizationId)->update(['store_name' => $name]);
+        if ($updateProfile) {
+            DB::table('store_profiles')->where('vendor_organization_id', $organizationId)->where('public_store_name', '!=', $name)->update([
+                'public_store_name' => $name,
+                'version' => DB::raw('version + 1'),
+                'lock_version' => DB::raw('lock_version + 1'),
+                'updated_at' => now(),
+            ]);
+        }
+    }
+
     private function markDraftProgress(string $organizationId): void
     {
         $organization = DB::table('vendor_organizations')->where('id', $organizationId)->first();
         if ($organization !== null && $organization->business_type !== null) {
             $this->markUnreviewedStep($organizationId, 'STORE_VERIFICATION', 'business_type', 'IN_PROGRESS');
         }
-        if ($organization !== null && ($organization->business_type === 'SOLE_PROPRIETORSHIP' || $organization->registered_name !== null) && $organization->date_established !== null && $organization->store_email !== null && $organization->store_phone !== null) {
+        if ($organization !== null && ($organization->business_type === 'SOLE_PROPRIETORSHIP' || $organization->registered_name !== null) && $organization->store_email !== null && $organization->store_phone !== null) {
             $this->markUnreviewedStep($organizationId, 'STORE_VERIFICATION', 'business_information', 'IN_PROGRESS');
         }
         if (DB::table('addresses')->where('owner_type', 'VENDOR_ORGANIZATION')->where('owner_id', $organizationId)->where('is_current', true)->exists()) {
@@ -1812,6 +2139,11 @@ final class VendorOnboardingService
                 $state['saved_private_fields'] = $savedFields;
             }
             unset($state['tin'], $state['identity_id_number'], $state['representative_id_number']);
+            $addressPayload = $state['address_payload'][0] ?? null;
+            $draftAddress = is_string($addressPayload) ? json_decode($addressPayload, true) : null;
+            if (is_array($draftAddress) && ($preview = app(VendorAddressResolver::class)->draftPreview($organizationId, $draftAddress)) !== null) {
+                $state['address_map_preview'] = [json_encode($preview, JSON_THROW_ON_ERROR)];
+            }
         }
 
         return $state;
@@ -1832,7 +2164,7 @@ final class VendorOnboardingService
             $blockers[] = ['key' => 'privacy_acknowledgement', 'reason' => 'Acknowledge the Privacy Notice before submission.'];
         }
         foreach (['business_type' => $organization->business_type, 'store_name' => $organization->store_name, 'registered_name' => $organization->registered_name,
-            'legal_business_name' => $organization->legal_business_name, 'date_established' => $organization->date_established, 'store_email' => $organization->store_email, 'store_email_verified_at' => $organization->store_email_verified_at, 'store_phone' => $organization->store_phone] as $key => $value) {
+            'legal_business_name' => $organization->legal_business_name, 'store_email' => $organization->store_email, 'store_email_verified_at' => $organization->store_email_verified_at, 'store_phone' => $organization->store_phone] as $key => $value) {
             if (in_array($key, ['registered_name', 'legal_business_name'], true) && $organization->business_type === 'SOLE_PROPRIETORSHIP') {
                 continue;
             }

@@ -9,6 +9,7 @@ import {
   type StatementInvoiceUpdateRequest,
   type FinanceKpi,
   type FinanceKpis,
+  type AdminCommissionBillingReport,
   type AdminXenditWallet,
   type ChannelFeeVersion,
   type FinanceReviewItem,
@@ -21,6 +22,7 @@ import { createWebApiConfiguration } from '@materyalph/web-ui'
 import { dateQuery, type CalendarRange, type JsonRecord } from './admin-format'
 
 export type { ChannelFeeVersion, FinanceKpi, FinanceKpis,FinanceReviewItem, }
+export type { AdminCommissionBillingReport }
 export type Page<T> = { items: T[]; hasMore: boolean; total: number; totals?: Record<string, number> }
 export type { CommissionPolicy, CommissionPolicies, CommissionPolicyPublishRequest, CommissionPolicyPreview }
 
@@ -66,8 +68,8 @@ export async function listPayments(page: number, state?: string, range?: Calenda
   return pageOf(response.data as JsonRecord[], response.meta)
 }
 
-export async function listCommissionTransactions(page: number, range?: CalendarRange, status?: string, search?: string, statuses?: string): Promise<Page<JsonRecord>> {
-  const response = await financeApi().listCommissionTransactions({ page, ...dateQuery(range), ...(status ? { status: status as 'PAID' | 'PAID_PARTIALLY_REFUNDED' | 'PAID_REFUND_PENDING' | 'PAID_REFUNDED' | 'PAID_REFUND_FAILED' } : {}), ...(search ? { search } : {}), ...(statuses ? { statuses } : {}) })
+export async function listCommissionTransactions(page: number, range?: CalendarRange, status?: string, search?: string, statuses?: string, dateBasis?: 'BILLING_PERIOD'): Promise<Page<JsonRecord>> {
+  const response = await financeApi().listCommissionTransactions({ page, ...dateQuery(range), ...(dateBasis ? { dateBasis } : {}), ...(status ? { status: status as 'PAID' | 'PAID_PARTIALLY_REFUNDED' | 'PAID_REFUND_PENDING' | 'PAID_REFUNDED' | 'PAID_REFUND_FAILED' } : {}), ...(search ? { search } : {}), ...(statuses ? { statuses } : {}) })
   return pageOf(response.data as JsonRecord[], response.meta)
 }
 
@@ -87,8 +89,8 @@ export async function resolveReviewItem(itemId: string, resolution: string): Pro
 
 
 
-export async function listStatements(page: number, state?: string, overdue = false, range?: CalendarRange, search?: string, states?: string): Promise<Page<JsonRecord>> {
-  const response = await financeApi().listFeeStatements({ page, ...(state ? { state: state as ListFeeStatementsStateEnum } : {}), ...(overdue ? { overdue: true } : {}), ...dateQuery(range), ...(search ? { search } : {}), ...(states ? { states } : {}) })
+export async function listStatements(page: number, state?: string, overdue = false, range?: CalendarRange, search?: string, states?: string, dateBasis?: 'BILLING_PERIOD'): Promise<Page<JsonRecord>> {
+  const response = await financeApi().listFeeStatements({ page, ...(state ? { state: state as ListFeeStatementsStateEnum } : {}), ...(overdue ? { overdue: true } : {}), ...dateQuery(range), ...(dateBasis ? { dateBasis } : {}), ...(search ? { search } : {}), ...(states ? { states } : {}) })
   const meta = response.meta as { totals?: Record<string, number> }
   return { ...pageOf(response.data as JsonRecord[], response.meta), ...(meta.totals ? { totals: meta.totals } : {}) }
 }
@@ -116,6 +118,10 @@ export async function runReconciliation(): Promise<JsonRecord> {
 // FIN-10 queues. Preparer and reviewer are distinct named users; the server returns 409 PREPARER_CANNOT_REVIEW otherwise.
 export async function financeKpis(from: string, to: string, options: { localForbidden?: boolean } = {}): Promise<FinanceKpis> {
   return (await operationsApi(options.localForbidden).getFinanceKpis(dateQuery({ from, to }))).data
+}
+
+export async function commissionBillingReport(year: number): Promise<AdminCommissionBillingReport> {
+  return (await operationsApi().getAdminCommissionBillingReport({ year })).data
 }
 
 export async function getXenditWallet(): Promise<AdminXenditWallet> {

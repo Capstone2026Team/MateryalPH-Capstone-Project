@@ -571,11 +571,11 @@ example().catch(console.error);
 
 ## listCommissionTransactions
 
-> AdminPaymentListEnvelope listCommissionTransactions(page, from, to, status, search, statuses)
+> AdminPaymentListEnvelope listCommissionTransactions(page, from, to, dateBasis, status, search, statuses)
 
 
 
-finance.view. Paginated successful PLATFORM_FEE_PAYMENT captures to the platform account, excluding late captures. Dates and descending order use paid_at in Asia/Manila. Original captures remain visible after refunds; refunded_centavos and net_collected_centavos distinguish gross payments from retained collections. Gateway mode and evidence origin are retained. Optional status filters apply before pagination and exports.
+finance.view. Paginated successful PLATFORM_FEE_PAYMENT captures to the platform account, excluding late captures. Dates default to paid_at in Asia/Manila. With date_basis&#x3D;BILLING_PERIOD, from and to filter the original statement\&#39;s period_start and rows include period_start and period_end as YYYY-MM-DD dates. Results are ordered by paid_at descending. Original captures remain visible after refunds; refunded_centavos and net_collected_centavos distinguish gross payments from retained collections. Gateway mode and evidence origin are retained. Optional status filters apply before pagination and exports.
 
 ### Example
 
@@ -603,6 +603,8 @@ async function example() {
     from: 2013-10-20,
     // Date (optional)
     to: 2013-10-20,
+    // 'BILLING_PERIOD' (optional)
+    dateBasis: dateBasis_example,
     // 'PAID' | 'PAID_PARTIALLY_REFUNDED' | 'PAID_REFUND_PENDING' | 'PAID_REFUNDED' | 'PAID_REFUND_FAILED' (optional)
     status: status_example,
     // string (optional)
@@ -631,6 +633,7 @@ example().catch(console.error);
 | **page** | `number` |  | [Optional] [Defaults to `undefined`] |
 | **from** | `Date` |  | [Optional] [Defaults to `undefined`] |
 | **to** | `Date` |  | [Optional] [Defaults to `undefined`] |
+| **dateBasis** | `BILLING_PERIOD` |  | [Optional] [Defaults to `undefined`] [Enum: BILLING_PERIOD] |
 | **status** | `PAID`, `PAID_PARTIALLY_REFUNDED`, `PAID_REFUND_PENDING`, `PAID_REFUNDED`, `PAID_REFUND_FAILED` |  | [Optional] [Defaults to `undefined`] [Enum: PAID, PAID_PARTIALLY_REFUNDED, PAID_REFUND_PENDING, PAID_REFUNDED, PAID_REFUND_FAILED] |
 | **search** | `string` |  | [Optional] [Defaults to `undefined`] |
 | **statuses** | `string` | Comma-separated payment statuses combined with OR before pagination. | [Optional] [Defaults to `undefined`] |
@@ -662,11 +665,11 @@ example().catch(console.error);
 
 ## listFeeStatements
 
-> FeeStatementListEnvelope listFeeStatements(search, states, overdue, page, state, from, to)
+> FeeStatementListEnvelope listFeeStatements(dateBasis, search, states, overdue, page, state, from, to)
 
 
 
-finance.view. Monthly commission statements shared with Vendor Finance. Inclusive Manila dates filter issued_on. overdue&#x3D;true returns only issued/partially paid positive balances past the due date; drafts, settled and voided statements are excluded. Approved credits reduce debt on the original statement and any paid excess becomes a separate original-payment refund payable.
+finance.view. Monthly commission statements shared with Vendor Finance. Inclusive Manila dates filter issued_on by default, or period_start with date_basis&#x3D;BILLING_PERIOD. overdue&#x3D;true returns only issued/partially paid positive balances past the due date; drafts, settled and voided statements are excluded. Approved credits reduce debt on the original statement and any paid excess becomes a separate original-payment refund payable.
 
 ### Example
 
@@ -688,6 +691,8 @@ async function example() {
   const api = new AdminFinanceApi(config);
 
   const body = {
+    // 'BILLING_PERIOD' (optional)
+    dateBasis: dateBasis_example,
     // string (optional)
     search: search_example,
     // string | Comma-separated statement states combined with OR before pagination. Filter totals are returned in meta.totals. (optional)
@@ -721,6 +726,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
+| **dateBasis** | `BILLING_PERIOD` |  | [Optional] [Defaults to `undefined`] [Enum: BILLING_PERIOD] |
 | **search** | `string` |  | [Optional] [Defaults to `undefined`] |
 | **states** | `string` | Comma-separated statement states combined with OR before pagination. Filter totals are returned in meta.totals. | [Optional] [Defaults to `undefined`] |
 | **overdue** | `boolean` | Issued balances past their due date. | [Optional] [Defaults to `undefined`] |

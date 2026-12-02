@@ -2,7 +2,7 @@ import { BackNavigation } from '@materyalph/web-ui'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AlertCircle, BadgeCheck, CheckCircle2, Clock, ExternalLink, FileSearch, ShieldCheck, XCircle } from 'lucide-react'
-import { dateFilterPreset, dateRangePatch, Button, DateFilter, Field, FilterPanel, FilterTabs, FormDialog, Pagination, PrivateEvidenceGallery, QueueSurface, useQueueStatusCounts, ResponsiveRecordList, ReviewWorkspace, StatusMessage, manilaToday, type PrivateEvidenceItem, type RecordColumn } from '@materyalph/web-ui'
+import { dateFilterPreset, dateRangePatch, Button, DateFilter, Field, FilterPanel, FilterTabs, FormDialog, Pagination, PrivateEvidenceGallery, QueueSurface, useQueueStatusCounts, ResponsiveRecordList, ReviewWorkspace, StatusMessage, UploadStateIcon, manilaToday, type PrivateEvidenceItem, type RecordColumn } from '@materyalph/web-ui'
 import type { ComplianceReferenceResult, CompliancePath, ListProductComplianceQueueStatusEnum } from '@materyalph/api-client-ts'
 import { activateRegister, complianceErrorCode, decideCompliance, getComplianceCase, getComplianceFileUrl, importRegister, listComplianceQueue, listRegisters, type ComplianceRegister, type ProductComplianceCase, type ProductComplianceQueueItem } from '../lib/product-compliance-api'
 import { readableVerificationError } from '../lib/vendor-verification-api'
@@ -69,12 +69,13 @@ function RegisterSnapshotsDialog() {
   const [open, setOpen] = useState(false)
   const [registers, setRegisters] = useState<ComplianceRegister[]>([])
   const [busy, setBusy] = useState(false)
+  const [importing, setImporting] = useState(false)
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
   const [imported, setImported] = useState<ComplianceRegister | null>(null)
   const load = useCallback(async () => { try { setRegisters((await listRegisters()).items) } catch (cause) { setMessage({ tone: 'error', text: await readableVerificationError(cause) }) } }, [])
   useEffect(() => { void load() }, [load])
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setMessage(null); setImported(null)
+    event.preventDefault(); setBusy(true); setImporting(true); setMessage(null); setImported(null)
     const form = event.currentTarget
     const data = new FormData(form)
     const file = data.get('file')
@@ -83,7 +84,7 @@ function RegisterSnapshotsDialog() {
       const result = await importRegister(String(data.get('register_kind')) as 'PS_LICENSE' | 'ICC_CERTIFICATE', String(data.get('source_reference')), String(data.get('snapshot_date')), file)
       setImported(result); form.reset(); await load()
       setMessage({ tone: result.rejectedRowCount > 0 ? 'error' : 'success', text: `Imported ${result.rowCount} records as a draft snapshot${result.rejectedRowCount > 0 ? `; ${result.rejectedRowCount} rows were rejected and not imported` : ''}. Activate it to use it for matching.` })
-    } catch (cause) { setMessage({ tone: 'error', text: await readableVerificationError(cause) }) } finally { setBusy(false) }
+    } catch (cause) { setMessage({ tone: 'error', text: await readableVerificationError(cause) }) } finally { setBusy(false); setImporting(false) }
   }
   async function activate(register: ComplianceRegister) {
     setBusy(true); setMessage(null)
@@ -100,7 +101,7 @@ function RegisterSnapshotsDialog() {
       <Field label="Snapshot date" name="snapshot_date" type="date" required max={manilaToday()} />
       <Field label="Source" name="source_reference" required minLength={3} maxLength={500} hint="Where the list came from, for example the DTI-BPS sheet link." />
       <label className="grid min-w-0 gap-2 text-sm font-semibold">Register file<span className="font-normal text-text-secondary">Excel (.xlsx) or CSV in the official layout. Title rows are skipped; the ICC list needs its sticker serial from/to columns.</span><input name="file" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required className="min-h-11 w-full min-w-0 text-sm" /></label>
-      <Button type="submit" className="w-fit" disabled={busy}>{busy ? 'Importing…' : 'Import snapshot'}</Button>
+      <Button type="submit" className="w-fit" disabled={busy}><UploadStateIcon state={importing ? 'uploading' : imported ? 'uploaded' : 'idle'} />{importing ? 'Importing…' : imported ? 'Snapshot imported' : 'Import snapshot'}</Button>
     </form>
     {imported && imported.rejectedRows && imported.rejectedRows.length > 0 && <details className="text-sm"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Rejected rows ({imported.rejectedRowCount})</summary><ul className="mt-2 grid gap-1">{records(imported.rejectedRows).map(row => <li key={numberValue(row.row_number)}>Row {numberValue(row.row_number)}: {stringValue(row.reason)}</li>)}</ul></details>}
     {registers.length > 0 && <div className="overflow-x-auto mp-card"><table className="w-full min-w-[640px] text-left text-sm"><caption className="sr-only">Register snapshots</caption><thead className="bg-surface-canvas"><tr>{['Register', 'Snapshot', 'Records', 'Status', 'Source', 'Action'].map(label => <th key={label} scope="col" className="px-4 py-3">{label}</th>)}</tr></thead><tbody>{registers.map(register => <tr key={register.id} className="border-t border-border-default"><td className="px-4 py-3">{register.registerKind === 'PS_LICENSE' ? 'PS licensees' : 'ICC certificates'}</td><td className="px-4 py-3">{formatDate(register.snapshotDate)}</td><td className="px-4 py-3">{register.rowCount}{register.rejectedRowCount ? ` (${register.rejectedRowCount} rejected)` : ''}</td><td className="px-4 py-3">{statusLabel(register.status)}{register.stale && <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-status-warning-text"><AlertCircle size={14} aria-hidden="true" />Older than a month — import the latest list</span>}</td><td className="px-4 py-3">{register.sourceChannel === 'FEED' ? 'Authorized feed' : 'Admin upload'}</td><td className="px-4 py-3">{register.status === 'DRAFT' ? <Button variant="secondary" disabled={busy} onClick={() => void activate(register)}>Activate</Button> : '—'}</td></tr>)}</tbody></table></div>}
