@@ -43,7 +43,43 @@ try {
             throw $error;
         }
     }
-    echo "Recovery traversal, key normalization, complete checksums and tamper rejection passed.\n";
+    // Target rules: default stays PostgreSQL 16 with at-least-source extensions; the explicit
+    // Supabase profile accepts PostgreSQL 17 and PostGIS 3.3+, and nothing older.
+    $source = [['extname' => 'postgis', 'extversion' => '3.5.2'], ['extname' => 'pg_trgm', 'extversion' => '1.6'], ['extname' => 'pgcrypto', 'extversion' => '1.3']];
+    $supabase = ['postgis' => '3.3.7', 'pg_trgm' => '1.6', 'pgcrypto' => '1.3', 'plpgsql' => '1.0'];
+    if (! recoveryServerSupported(160013, 'default') || recoveryServerSupported(170012, 'default')
+        || ! recoveryServerSupported(170012, 'supabase') || recoveryServerSupported(160013, 'supabase') || recoveryServerSupported(180001, 'supabase')) {
+        throw new LogicException('Server version rules changed.');
+    }
+    recoveryAssertExtensions($supabase, $source, 'supabase');
+    $rejections = [
+        [$supabase, 'default', 'RESTORED_EXTENSION_VERSION_MISMATCH'],
+        [['postgis' => '3.2.9'] + $supabase, 'supabase', 'RESTORED_EXTENSION_VERSION_MISMATCH'],
+        [['pg_trgm' => '1.5'] + $supabase, 'supabase', 'RESTORED_EXTENSION_VERSION_MISMATCH'],
+        [array_diff_key($supabase, ['pgcrypto' => true]), 'supabase', 'RESTORED_EXTENSION_VERSION_MISMATCH'],
+    ];
+    foreach ($rejections as [$installed, $profile, $expected]) {
+        try {
+            recoveryAssertExtensions($installed, $source, $profile);
+            throw new LogicException('Unsupported target extensions accepted.');
+        } catch (RuntimeException $error) {
+            if ($error->getMessage() !== $expected) {
+                throw $error;
+            }
+        }
+    }
+    putenv('RECOVERY_TARGET_PROFILE=unknown');
+    try {
+        recoveryTargetProfile();
+        throw new LogicException('Unknown target profile accepted.');
+    } catch (RuntimeException $error) {
+        if ($error->getMessage() !== 'RECOVERY_TARGET_PROFILE_INVALID') {
+            throw $error;
+        }
+    } finally {
+        putenv('RECOVERY_TARGET_PROFILE');
+    }
+    echo "Recovery traversal, key normalization, complete checksums, tamper rejection and target rules passed.\n";
 } finally {
     foreach (glob($directory.'/objects/*') as $path) {
         unlink($path);

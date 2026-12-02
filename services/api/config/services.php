@@ -8,6 +8,10 @@ return [
         'refresh_token' => env('GMAIL_API_REFRESH_TOKEN', ''),
     ],
 
+    'brevo' => [
+        'api_key' => env('BREVO_API_KEY', ''),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

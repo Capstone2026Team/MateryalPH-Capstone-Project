@@ -38,7 +38,7 @@ final class VendorDocumentUploadRequest extends FormRequest
 
         $this->files->remove('metadata');
         // Laravel initializes this untyped cache to null and rebuilds it with ??= in allFiles().
-        $this->convertedFiles = null; // @phpstan-ignore assign.propertyType (Framework PHPDoc omits the supported null cache state.)
+        $this->convertedFiles = null;
         $this->merge(['metadata' => get_object_vars($decoded)]);
     }
 

@@ -40,3 +40,11 @@ $fence = ($standby === 'true' ? "return 503;\n" : '')."if (-f /run/materyalph/fe
 if (file_put_contents($directory.'/deployment-fence.conf', $fence) === false) {
     throw new RuntimeException('Unable to prepare deployment fence.');
 }
+// Reverb is proxied only when it runs inside this container; Render and the VPS run it separately.
+$reverb = getenv('RUN_REVERB') ?: 'false';
+if (! in_array($reverb, ['true', 'false'], true)) {
+    throw new RuntimeException('Invalid Reverb switch.');
+}
+if (file_put_contents($directory.'/reverb-gate.conf', $reverb === 'true' ? "\n" : "return 404;\n") === false) {
+    throw new RuntimeException('Unable to prepare the Reverb gate.');
+}

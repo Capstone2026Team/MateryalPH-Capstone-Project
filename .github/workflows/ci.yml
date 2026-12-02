@@ -552,6 +552,11 @@ jobs:
       - run: python -m py_compile scripts/deployment/prepare-vps-environment.py
       - run: sh -n infrastructure/docker/install-phpredis.sh && sh scripts/deployment/test-phpredis-installer.sh
       - run: sh -n infrastructure/docker/render-start.sh && sh -n scripts/deployment/build-portal.sh
+      - name: Validate Vercel portal configuration
+        run: |
+          for portal in vendor-web admin-web; do
+            node -e "const c=JSON.parse(require('fs').readFileSync('apps/$portal/vercel.json','utf8')); if (!c.rewrites?.some(r=>r.source==='/api/v1/:path*'&&r.destination.startsWith('https://'))) process.exit(1)"
+          done
       - run: node --check scripts/deployment/deploy-render-staging.mjs && node --check scripts/ci/changed-paths.mjs
       - name: Validate the isolated Compose file with ephemeral CI settings
         shell: bash

@@ -39,6 +39,7 @@ use App\Infrastructure\Geography\GooglePlacesProvider;
 use App\Infrastructure\Geography\GoogleRoutesProvider;
 use App\Infrastructure\Geography\PsgcCloudProvider;
 use App\Infrastructure\Identity\GoogleRecaptchaEnterpriseGateway;
+use App\Infrastructure\Notifications\BrevoApiTransport;
 use App\Infrastructure\Notifications\FakePushGateway;
 use App\Infrastructure\Notifications\FcmPushGateway;
 use App\Infrastructure\Notifications\GmailApiTransport;
@@ -116,6 +117,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Mail::extend('gmail_api', fn (): GmailApiTransport => new GmailApiTransport);
+        Mail::extend('brevo', fn (): BrevoApiTransport => new BrevoApiTransport);
         require base_path('routes/channels.php');
         // Integration and Job Health: every scheduled task records its start, outcome and duration (no output or payload).
         Event::listen(ScheduledTaskStarting::class, [ScheduledTaskRecorder::class, 'starting']);

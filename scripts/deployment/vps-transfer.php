@@ -26,6 +26,50 @@ function recoveryKey(string $key): string
     return $raw;
 }
 
+/**
+ * Target database rules. The default (VPS/Render) target must match the PostgreSQL 16
+ * source and carry every extension at least at its source version. The explicit
+ * "supabase" profile (ADR 0004) accepts PostgreSQL 17 and Supabase's PostGIS 3.3+,
+ * whose functions cover every PostGIS call the application makes; other extensions
+ * keep the at-least-source rule.
+ */
+function recoveryTargetProfile(): string
+{
+    $profile = getenv('RECOVERY_TARGET_PROFILE') ?: 'default';
+    if (! in_array($profile, ['default', 'supabase'], true)) {
+        throw new RuntimeException('RECOVERY_TARGET_PROFILE_INVALID');
+    }
+
+    return $profile;
+}
+
+function recoveryServerSupported(int $versionNum, string $profile): bool
+{
+    return $profile === 'supabase'
+        ? $versionNum >= 170000 && $versionNum < 180000
+        : $versionNum >= 160000 && $versionNum < 170000;
+}
+
+/**
+ * @param  array<string, string>  $installed
+ * @param  list<array{extname: string, extversion: string}>  $source
+ */
+function recoveryAssertExtensions(array $installed, array $source, string $profile): void
+{
+    foreach ($source as $extension) {
+        $name = $extension['extname'];
+        $minimum = $profile === 'supabase' && $name === 'postgis' ? '3.3.0' : $extension['extversion'];
+        if (! isset($installed[$name]) || version_compare($installed[$name], $minimum, '<')) {
+            throw new RuntimeException('RESTORED_EXTENSION_VERSION_MISMATCH');
+        }
+    }
+    foreach (['postgis', 'pg_trgm', 'pgcrypto'] as $required) {
+        if (! isset($installed[$required])) {
+            throw new RuntimeException('RESTORED_EXTENSION_MISSING');
+        }
+    }
+}
+
 function recoveryObjectKey(string $key): void
 {
     if ($key === '' || str_contains($key, '\\') || str_contains($key, "\0") || str_starts_with($key, '/') || str_contains($key, ':') || preg_match('#(?:^|/)\.\.(?:/|$)#', $key)) {
@@ -37,7 +81,7 @@ function recoveryObjectKey(string $key): void
 function recoveryVerify(string $directory): array
 {
     $manifest = json_decode((string) file_get_contents($directory.'/manifest.json'), true, flags: JSON_THROW_ON_ERROR);
-    if (is_link($directory.'/manifest.json') || ($manifest['format'] ?? '') !== 'materyalph-recovery-v1' || ($manifest['postgres_major'] ?? 0) !== 16
+    if (is_link($directory.'/manifest.json') || ($manifest['format'] ?? '') !== 'materyalph-recovery-v1' || ! in_array($manifest['postgres_major'] ?? 0, [16, 17], true)
         || ! preg_match('/\A[a-f0-9]{64}\z/', $manifest['target_key_sha256'] ?? '') || ! is_int($manifest['database_bytes'] ?? null)
         || ! is_array($manifest['table_counts'] ?? null) || ! is_array($manifest['objects'] ?? null) || is_link($directory.'/objects')) {
         throw new RuntimeException('MANIFEST_FORMAT_INVALID');
@@ -240,16 +284,7 @@ function recoveryRestore(string $directory, array $manifest): void
     foreach (DB::select('SELECT extname,extversion FROM pg_extension') as $extension) {
         $installed[$extension->extname] = $extension->extversion;
     }
-    foreach ($manifest['extensions'] ?? [] as $extension) {
-        if (! isset($installed[$extension['extname']]) || version_compare($installed[$extension['extname']], $extension['extversion'], '<')) {
-            throw new RuntimeException('RESTORED_EXTENSION_VERSION_MISMATCH');
-        }
-    }
-    foreach (['postgis', 'pg_trgm', 'pgcrypto'] as $extension) {
-        if (! isset($installed[$extension])) {
-            throw new RuntimeException('RESTORED_EXTENSION_MISSING');
-        }
-    }
+    recoveryAssertExtensions($installed, $manifest['extensions'] ?? [], recoveryTargetProfile());
     $counts = recoveryCounts();
     if (array_keys($counts) !== array_keys($manifest['table_counts'])) {
         throw new RuntimeException('RESTORED_DATABASE_TABLE_SET_MISMATCH');
@@ -352,8 +387,7 @@ if (! defined('MATERYALPH_RECOVERY_LIBRARY')) {
             $app = require $root.'/bootstrap/app.php';
             $app->make(Kernel::class)->bootstrap();
             if (! in_array($app->environment(), ['development', 'staging'], true) || DB::getDriverName() !== 'pgsql'
-                || (int) DB::selectOne('SHOW server_version_num')->server_version_num < 160000
-                || (int) DB::selectOne('SHOW server_version_num')->server_version_num >= 170000
+                || ! recoveryServerSupported((int) DB::selectOne('SHOW server_version_num')->server_version_num, recoveryTargetProfile())
                 || config('finance.live_commerce_enabled') || config('services.xendit.mode') !== 'TEST') {
                 throw new RuntimeException('RECOVERY_ENVIRONMENT_GUARD_FAILED');
             }
@@ -390,7 +424,7 @@ if (! defined('MATERYALPH_RECOVERY_LIBRARY')) {
                     file_put_contents($directory.'/recovery.jsonl', '');
                 }
                 [$objects, $external] = recoveryExportObjects($directory);
-                $manifest = ['format' => 'materyalph-recovery-v1', 'postgres_major' => 16, 'created_at' => now()->toISOString(), 'source_environment' => $app->environment(), 'commit' => getenv('VPS_DEPLOY_COMMIT') ?: null,
+                $manifest = ['format' => 'materyalph-recovery-v1', 'postgres_major' => intdiv((int) DB::selectOne('SHOW server_version_num')->server_version_num, 10000), 'created_at' => now()->toISOString(), 'source_environment' => $app->environment(), 'commit' => getenv('VPS_DEPLOY_COMMIT') ?: null,
                     'target_key_sha256' => hash('sha256', recoveryKey($targetText)), 'database_bytes' => (int) DB::selectOne('SELECT pg_database_size(current_database()) AS bytes')->bytes,
                     'outbox_delivery_not_before' => $command === 'export-source' ? now()->toISOString() : config('mail.outbox_delivery_not_before'),
                     'mail_delivery_not_before' => $command === 'export-source' ? now()->toISOString() : config('mail.delivery_not_before'),

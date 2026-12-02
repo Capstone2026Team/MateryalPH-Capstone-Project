@@ -44,6 +44,12 @@ return [
             'timeout' => (int) env('MAIL_TIMEOUT_SECONDS', 10),
         ],
 
+        // HTTPS API transport for hosts that block outbound SMTP (Railway Trial/Free/Hobby).
+        'brevo' => [
+            'transport' => 'brevo',
+            'timeout' => (int) env('MAIL_TIMEOUT_SECONDS', 10),
+        ],
+
         'smtp' => [
             'transport' => 'smtp',
             'scheme' => env('MAIL_SCHEME', 'smtp'),

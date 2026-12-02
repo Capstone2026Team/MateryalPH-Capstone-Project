@@ -43,6 +43,11 @@ final class LaravelMailProvider implements MailProvider
 
             return;
         }
+        if (config('mail.default') === 'brevo') {
+            BrevoApiTransport::assertConfigured();
+
+            return;
+        }
         /** @var array<string, mixed> $smtp */
         $smtp = config('mail.mailers.smtp', []);
         if (config('mail.default') !== 'smtp' || ($smtp['transport'] ?? null) !== 'smtp'

@@ -55,6 +55,14 @@ def main():
         "} else { echo 'fast-ok'; }\n",
         encoding="utf-8",
     )
+    # Stand-in for colocated Reverb: echoes what nginx forwards to the loopback upstream.
+    (fixture / "reverb.php").write_text(
+        "<?php\n"
+        "header('Content-Type: application/json');\n"
+        "echo json_encode(['uri' => $_SERVER['REQUEST_URI'], 'upgrade' => $_SERVER['HTTP_UPGRADE'] ?? '',\n"
+        "    'connection' => $_SERVER['HTTP_CONNECTION'] ?? '', 'origin' => $_SERVER['HTTP_ORIGIN'] ?? '']);\n",
+        encoding="utf-8",
+    )
     (fixture / "portal-hosts.conf").write_text(
         "map $host $portal_host { default $host; }\n", encoding="utf-8"
     )
@@ -101,10 +109,28 @@ function upload(array $sizes): array {
     // Nginx uses chunked transfer for this fixture; retain the file result independently of framing.
     return [(int) ($match[1] ?? 0), $body];
 }
+function websocket(string $path): array {
+    $socket = fsockopen('127.0.0.1', 10000, $code, $message, 5);
+    verify(is_resource($socket), 'websocket fixture could not connect');
+    stream_set_timeout($socket, 10);
+    fwrite($socket, "GET $path HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nOrigin: https://vendor.example.test\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ".base64_encode(random_bytes(16))."\r\n\r\n");
+    $response = (string) stream_get_contents($socket);
+    fclose($socket);
+    [$responseHeaders, $body] = explode("\r\n\r\n", $response, 2) + [1 => ''];
+    preg_match('/ (\d{3}) /', (string) strtok($responseHeaders, "\r\n"), $match);
+    return [(int) ($match[1] ?? 0), $body];
+}
 for ($attempt = 0; $attempt < 100; $attempt++) {
     if (request('/fast')[0] === 200) { break; }
     usleep(100000);
 }
+[$socketStatus, $socketBody] = websocket('/app/fixture-key?protocol=7');
+preg_match('/\{.*\}/s', $socketBody, $json);
+$forwarded = json_decode($json[0] ?? '', true);
+verify($socketStatus === 200 && is_array($forwarded) && $forwarded['uri'] === '/app/fixture-key?protocol=7'
+    && strtolower($forwarded['upgrade']) === 'websocket' && strtolower($forwarded['connection']) === 'upgrade'
+    && $forwarded['origin'] === 'https://vendor.example.test', 'Reverb WebSocket proxy did not forward the upgrade');
+verify(request('/apps/fixture/events')[1] === 'fast-ok', 'Reverb publish API must not be proxied publicly');
 verify(request('/fast')[1] === 'fast-ok', 'ordinary PHP request failed');
 verify(request('/api/v1/vendors/account/photo?signature=runtime-query-redaction-fixture')[0] === 200, 'rewritten diagnostic route failed');
 [$uploadStatus, $uploadBody] = upload([25 * 1024 * 1024]);
@@ -152,10 +178,21 @@ foreach ($children as $pid) {
 touch('/run/materyalph/fenced');
 [$fencedStatus] = request('/api/v1/fixture');
 [$fencedHealth] = request('/up');
-verify($fencedStatus === 503 && $fencedHealth === 200, 'maintenance fence failed or blocked liveness');
+[$fencedSocket] = websocket('/app/fixture-key');
+verify($fencedStatus === 503 && $fencedHealth === 200 && $fencedSocket === 503, 'maintenance fence failed or blocked liveness');
 unlink('/run/materyalph/fenced');
 [$openedStatus] = request('/api/v1/fixture');
 verify($openedStatus === 200, 'maintenance fence did not reopen');
+// Render and the VPS run Reverb separately: the closed gate never reaches loopback.
+file_put_contents('/tmp/nginx/reverb-gate.conf', "return 404;\n");
+exec('nginx -e /dev/null -c /check/nginx.conf -s reload', $ignored, $reloadStatus);
+verify($reloadStatus === 0, 'nginx reload failed');
+for ($attempt = 0; $attempt < 50; $attempt++) {
+    [$gatedStatus] = websocket('/app/fixture-key');
+    if ($gatedStatus === 404) { break; }
+    usleep(100000);
+}
+verify($gatedStatus === 404, 'closed Reverb gate still proxied');
 verify(posix_kill((int) file_get_contents('/tmp/test-fpm.pid'), SIGTERM), 'could not stop fixture FPM');
 for ($attempt = 0; $attempt < 50; $attempt++) {
     [$downStatus] = request('/up');
@@ -171,6 +208,9 @@ echo json_encode([
     'nginx_request_limit_enforced' => true,
     'concurrent_request_workers' => $workerCount,
     'maintenance_fence_passed' => true,
+    'reverb_websocket_proxy_passed' => true,
+    'reverb_publish_api_private' => true,
+    'reverb_gate_closed_passed' => true,
     'health_while_workers_busy_passed' => true,
     'health_latency_ms' => round($duration * 1000, 1),
     'head_health_passed' => true,
@@ -204,6 +244,7 @@ echo json_encode([
             args.image, "-c",
             'mkdir -p /tmp/nginx; cp /fixture/portal-hosts.conf /tmp/nginx/portal-hosts.conf; '
             'printf "if (-f /run/materyalph/fenced) { return 503; }\\n" > /tmp/nginx/deployment-fence.conf; '
+            ': > /tmp/nginx/reverb-gate.conf; php -S 127.0.0.1:8080 /fixture/reverb.php > /dev/null 2>&1 & '
             + ('php-fpm -F -y /check/vps-php-fpm.conf' if args.vps else 'php-fpm -F') + ' & echo $! > /tmp/test-fpm.pid; '
             'nginx -e /dev/null -c /check/nginx.conf -g "daemon off;" & wait',
         )
