@@ -13,6 +13,7 @@
 apps/buyer-mobile/config/development.json
 apps/buyer-mobile/config/staging.json
 apps/buyer-mobile/config/hostinger.json
+apps/buyer-mobile/config/railway.json
 apps/buyer-mobile/config/deployments.json
 apps/buyer-mobile/config/production.json
 apps/buyer-mobile/android/secrets.properties

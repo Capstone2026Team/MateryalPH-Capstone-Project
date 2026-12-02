@@ -84,6 +84,29 @@ FRONTEND_VENDOR_HOST=<vendor>.vercel.app  FRONTEND_ADMIN_HOST=<admin>.vercel.app
   - `VITE_GOOGLE_MAPS_BROWSER_KEY`
 - **Proxy limit:** Vercel allows 120 seconds to first byte on proxied requests. Measure a portal document upload before acceptance.
 
+## Data restore (done 2026-12-02)
+
+1. Created `postgis` and `pg_trgm` in `public`; `pgcrypto` stays in Supabase's `extensions` schema. The archive's types are `public.geography`.
+2. Ran `pg_restore --no-owner --no-privileges --single-transaction --exit-on-error` through the session pooler, using a TOC list without the three `EXTENSION` entries and without the empty `spatial_ref_sys` data entry. It took about 3 minutes.
+3. Ran `RECOVERY_TARGET_PROFILE=supabase php /app/infrastructure/vps-transfer.php restore /recovery` in the committed API image, with the staging variables. Result: `verified: true`. All 296 table counts matched the 2026-11-12 manifest, the 271 private objects matched their checksums in B2, and every encrypted column decrypted with the staging `APP_KEY`.
+4. Ran `render-start release` (the guarded release) locally against Supabase. The 8 migrations from 2026-11-18 to 2026-11-30 applied cleanly on Postgres 17.12.
+5. Set `OUTBOX_DELIVERY_NOT_BEFORE` and `MAIL_DELIVERY_NOT_BEFORE` to the recovery manifest's values (`2026-10-26T02:35:30.047933Z` and `2026-10-26T02:35:31Z`), not to an older draft's. The first deploy used the 22 October draft values, so 161 events imported on 24–25 October became eligible. They are encrypted with the development key, which never leaves the workstation, so they failed with `The MAC is invalid`. With the manifest values, 0 imported events are eligible and the queued jobs completed as skipped.
+6. After the restore, no application table grants anything to `anon`/`authenticated`. The only such grants are on PostGIS's own catalogs (`spatial_ref_sys`, `geometry_columns`, `geography_columns`).
+
+## Deploying the API
+
+Railway's GitHub app could not list the repository for the owner's Railway login, so deployments use the Railway CLI from a clean export of an accepted commit. **Never deploy from the working folder**, which holds `.tmp/` secrets.
+
+```sh
+git archive <commit> services/api infrastructure scripts/deployment .dockerignore | tar -x -C <export>
+cp <export>/.dockerignore <export>/.railwayignore
+cd <export>
+railway link --project de52d11f-61dd-460c-8551-b645a3557e8e --environment 2d7afa3c-3385-4a62-8429-49c09ce469f7 --service fc57e7b0-6b0a-425c-9aff-72a3e609a620
+railway up --detach -m "Deploy <commit>"
+```
+
+The portals deploy with `vercel deploy --prod --archive=tgz` from an export of `apps/vendor-web`, `apps/admin-web`, `packages` and `scripts/deployment/build-portal.sh`. Vercel Hobby rejects uploads of more than 5,000 individual files per day.
+
 ## Smoke checks after each deploy
 
 1. `GET` and `HEAD` `/up` return 200 `ok`. `GET /api/v1/health` returns the JSON envelope.

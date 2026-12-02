@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Hostinger', 'Render')] [string] $Deployment = 'Render',
+    [ValidateSet('Hostinger', 'Render', 'Railway')] [string] $Deployment = 'Render',
     [switch] $Release,
     [string] $BuildName,
     [int] $BuildNumber = 0,
@@ -38,7 +38,7 @@ function Find-AndroidApkSigner {
 
 $taskRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $buyerPath = Join-Path $taskRoot 'apps/buyer-mobile'
-$profile = if ($Deployment -eq 'Hostinger') { 'hostinger' } else { 'staging' }
+$profile = switch ($Deployment) { 'Hostinger' { 'hostinger' } 'Railway' { 'railway' } default { 'staging' } }
 $configPath = Join-Path $buyerPath "config/$profile.json"
 $registryPath = Join-Path $buyerPath 'config/deployments.json'
 if (-not (Test-Path -LiteralPath $configPath) -or -not (Test-Path -LiteralPath $registryPath)) {
