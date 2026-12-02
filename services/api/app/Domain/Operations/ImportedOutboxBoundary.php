@@ -11,7 +11,8 @@ use RuntimeException;
 /** Quarantines imported side effects without rewriting their immutable source history. */
 final class ImportedOutboxBoundary
 {
-    public static function apply(Builder $query): Builder
+    /** The column is the record's creation time: created_at for outbox events, failed_at for failed jobs. */
+    public static function apply(Builder $query, string $column = 'created_at'): Builder
     {
         $boundary = config('mail.outbox_delivery_not_before');
         if (! app()->environment('staging') || ! is_string($boundary) || $boundary === '') {
@@ -29,6 +30,6 @@ final class ImportedOutboxBoundary
             throw new RuntimeException('Invalid staging outbox import boundary.');
         }
 
-        return $query->where('created_at', '>=', $instant);
+        return $query->where($column, '>=', $instant);
     }
 }

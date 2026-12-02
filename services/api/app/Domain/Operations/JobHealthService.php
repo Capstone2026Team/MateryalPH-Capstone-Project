@@ -56,7 +56,7 @@ final class JobHealthService
         $since = now()->subDay();
 
         return ['generated_at' => now()->toIso8601String(), 'environment' => ['app' => self::label((string) app()->environment()), 'commerce' => 'TEST — LIVE commerce disabled',
-            'deployment' => $this->isVpsDeployment() ? 'HOSTINGER_VPS' : 'OTHER'],
+            'deployment' => $this->deployment()],
             'integrations' => $this->integrations($since), 'queues' => $this->queues(), 'automatic_recovery' => $this->recoveryHealth(), 'scheduled_tasks' => $this->scheduled(), 'analytics' => $this->analytics(),
             'can_retry' => in_array('jobs.retry', $actor['permissions'], true)];
     }
@@ -70,7 +70,7 @@ final class JobHealthService
         $this->access->require($request, 'integrations.view');
         $page = max(1, min(1000, (int) ($filters['page'] ?? 1)));
         if (($filters['kind'] ?? 'OUTBOX') === 'JOBS') {
-            $query = DB::table('failed_jobs');
+            $query = ImportedOutboxBoundary::apply(DB::table('failed_jobs'), 'failed_at');
             PortalDateRange::apply($query, 'failed_at', $filters);
             $total = (clone $query)->count();
             $items = $query->orderByDesc('failed_at')->offset(($page - 1) * self::PER_PAGE)->limit(self::PER_PAGE)->get(['uuid', 'queue', 'payload', 'exception', 'failed_at'])
@@ -86,7 +86,7 @@ final class JobHealthService
                         ...AutomaticOperationRecovery::state($event)];
                 })->all();
         } else {
-            $query = DB::table('outbox_events')->whereNull('processed_at')->where('attempts', '>=', OutboxProcessor::MAX_ATTEMPTS);
+            $query = ImportedOutboxBoundary::apply(DB::table('outbox_events'))->whereNull('processed_at')->where('attempts', '>=', OutboxProcessor::MAX_ATTEMPTS);
             PortalDateRange::apply($query, 'updated_at', $filters);
             $total = (clone $query)->count();
             $items = $query->orderByDesc('updated_at')->offset(($page - 1) * self::PER_PAGE)->limit(self::PER_PAGE)->get(['id', 'event_type', 'aggregate_type', 'attempts', 'updated_at', 'processed_at', 'automatic_recovery_count', 'dispatched_until'])
@@ -131,17 +131,22 @@ final class JobHealthService
                 'created_at' => CarbonImmutable::parse((string) $row->created_at)->toIso8601String()])->all();
     }
 
-    /** @return array<string, int> counts for the operations home */
+    /**
+     * Counts for the operations home. Imported staging history before the delivery boundary is quarantined by the
+     * dispatcher, processor and automatic recovery, so it is not reported as live backlog or failure either.
+     *
+     * @return array<string, int>
+     */
     public static function counts(): array
     {
-        return ['failed_jobs' => DB::table('failed_jobs')->count(),
-            'dead_letters' => DB::table('outbox_events')->whereNull('processed_at')->where('attempts', '>=', OutboxProcessor::MAX_ATTEMPTS)->count()];
+        return ['failed_jobs' => ImportedOutboxBoundary::apply(DB::table('failed_jobs'), 'failed_at')->count(),
+            'dead_letters' => ImportedOutboxBoundary::apply(DB::table('outbox_events'))->whereNull('processed_at')->where('attempts', '>=', OutboxProcessor::MAX_ATTEMPTS)->count()];
     }
 
     private function retryJob(string $uuid): string
     {
         return DB::transaction(function () use ($uuid): string {
-            $row = DB::table('failed_jobs')->where('uuid', $uuid)->lockForUpdate()->first(['payload']);
+            $row = ImportedOutboxBoundary::apply(DB::table('failed_jobs'), 'failed_at')->where('uuid', $uuid)->lockForUpdate()->first(['payload']);
             if ($row === null) {
                 throw new AuthenticationException('RETRY_TARGET_NOT_FOUND', 'This failed job is no longer listed.', 404);
             }
@@ -198,7 +203,7 @@ final class JobHealthService
     private function retryOutbox(string $id): string
     {
         return DB::transaction(function () use ($id): string {
-            $row = Str::isUuid($id) ? DB::table('outbox_events')->where('id', $id)->lockForUpdate()->first(['id', 'event_type', 'aggregate_id', 'attempts', 'processed_at']) : null;
+            $row = Str::isUuid($id) ? ImportedOutboxBoundary::apply(DB::table('outbox_events'))->where('id', $id)->lockForUpdate()->first(['id', 'event_type', 'aggregate_id', 'attempts', 'processed_at']) : null;
             if ($row === null || $row->processed_at !== null || (int) $row->attempts < OutboxProcessor::MAX_ATTEMPTS) {
                 throw new AuthenticationException('RETRY_TARGET_NOT_FOUND', 'This delivery is not dead-lettered.', 404);
             }
@@ -230,10 +235,11 @@ final class JobHealthService
     private function integrations(\DateTimeInterface $since): array
     {
         $configured = static fn (mixed $value): bool => is_string($value) && trim($value) !== '';
-        $vps = $this->isVpsDeployment();
+        $vps = $this->deployment() !== 'OTHER';
         $smtpHost = strtolower((string) config('mail.mailers.smtp.host'));
-        $brevo = config('mail.default') === 'smtp' && (str_ends_with($smtpHost, '.brevo.com') || str_ends_with($smtpHost, '.sendinblue.com'))
-            && $configured(config('mail.mailers.smtp.username')) && $configured(config('mail.mailers.smtp.password'));
+        $brevoApi = config('mail.default') === 'brevo' && $configured(config('services.brevo.api_key'));
+        $brevo = $brevoApi || (config('mail.default') === 'smtp' && (str_ends_with($smtpHost, '.brevo.com') || str_ends_with($smtpHost, '.sendinblue.com'))
+            && $configured(config('mail.mailers.smtp.username')) && $configured(config('mail.mailers.smtp.password')));
         $firebase = config('notifications.push_driver') === 'fcm' && $configured(config('notifications.firebase_project_id'))
             && ($configured(config('notifications.firebase_credentials_base64')) || $configured(config('notifications.firebase_credentials')));
         $cloudinary = $configured(config('services.cloudinary.cloud_name')) && $configured(config('services.cloudinary.api_key')) && $configured(config('services.cloudinary.api_secret'));
@@ -272,7 +278,7 @@ final class JobHealthService
                 ? 'Server key configured (value hidden). Places '.(config('services.google_maps.places.enabled') ? 'enabled' : 'disabled').'.' : 'No server key configured; geocoding and routes use manual fallbacks.'),
             $item('google_oidc', 'Google sign-in', $configured(config('services.google_oidc.client_id')) ? 'HEALTHY' : 'NOT_CONFIGURED', 'Client configuration '.($configured(config('services.google_oidc.client_id')) ? 'present' : 'absent').' (values hidden).'),
             $item('email', $vps ? 'Brevo transactional email' : 'Email delivery', $vps && ! $brevo ? 'NOT_CONFIGURED' : ($emailFailures > 0 ? 'DEGRADED' : 'HEALTHY'),
-                $vps && ! $brevo ? 'Brevo SMTP configuration is incomplete (values hidden).' : $emailFailures.' failed email deliveries in 24 h.', $vps ? 'Brevo SMTP' : 'Mailer: '.self::label((string) config('mail.default'))),
+                $vps && ! $brevo ? 'Brevo configuration is incomplete (values hidden).' : $emailFailures.' failed email deliveries in 24 h.', $vps ? ($brevoApi ? 'Brevo API' : 'Brevo SMTP') : 'Mailer: '.self::label((string) config('mail.default'))),
             $item('push', $vps ? 'Firebase Cloud Messaging' : 'Push notifications', $vps && ! $firebase ? 'NOT_CONFIGURED' : ($pushFailures > 0 ? 'DEGRADED' : 'HEALTHY'),
                 $vps && ! $firebase ? 'Firebase push configuration is incomplete (values hidden).' : $pushFailures.' failed push deliveries in 24 h.', $vps ? 'Firebase FCM' : 'Driver: '.self::label((string) config('notifications.push_driver'))),
             $item('file_storage', 'Private file storage and scanning', $scanBacklog > 0 ? 'DEGRADED' : 'HEALTHY', $scanBacklog.' file(s) waiting for a malware scan over 1 hour; '.$quarantined.' rejected or quarantined in 24 h. Pending files never satisfy a requirement.',
@@ -294,18 +300,28 @@ final class JobHealthService
         ];
     }
 
-    private function isVpsDeployment(): bool
+    /**
+     * Main staging runs on the Hostinger VPS (Duck DNS hosts); the reserve runs the same API on Railway with
+     * Vercel portals and Supabase PostgreSQL. Any other host is local or unapproved and reports OTHER.
+     */
+    private function deployment(): string
     {
         $host = parse_url((string) config('app.url'), PHP_URL_HOST);
+        if (! app()->environment('staging') || ! is_string($host)) {
+            return 'OTHER';
+        }
 
-        return app()->environment('staging') && is_string($host)
-            && preg_match('/\Amateryalph[0-9]+-(?:api|vendor|admin)\.duckdns\.org\z/', strtolower($host)) === 1;
+        return match (true) {
+            preg_match('/\Amateryalph[0-9]+-(?:api|vendor|admin)\.duckdns\.org\z/', strtolower($host)) === 1 => 'HOSTINGER_VPS',
+            preg_match('/\Amateryalph-api(?:-[a-z0-9]+)*\.up\.railway\.app\z/', strtolower($host)) === 1 => 'RAILWAY_RESERVE',
+            default => 'OTHER',
+        };
     }
 
     /** @return array<string, mixed> */
     private function queues(): array
     {
-        $backlog = DB::table('outbox_events')->whereNull('processed_at')->where('attempts', '<', OutboxProcessor::MAX_ATTEMPTS)->where('available_at', '<', now()->subMinutes(5))->count();
+        $backlog = ImportedOutboxBoundary::apply(DB::table('outbox_events'))->whereNull('processed_at')->where('attempts', '<', OutboxProcessor::MAX_ATTEMPTS)->where('available_at', '<', now()->subMinutes(5))->count();
         $counts = self::counts();
 
         return ['connection' => self::label((string) config('queue.default')), 'outbox_backlog' => $backlog, 'dead_letters' => $counts['dead_letters'], 'failed_jobs' => $counts['failed_jobs'],

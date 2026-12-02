@@ -609,6 +609,55 @@ final class PhaseSixteenAdminOperationsTest extends TestCase
         }
     }
 
+    public function test_railway_reserve_reports_provider_health_and_recognizes_brevo_api_mail(): void
+    {
+        $this->signInAdmin($this->admin('ADMIN_SUPERADMIN'));
+        $this->app->instance('env', 'staging');
+        $hidden = 'test-only-configuration-marker';
+        config()->set([
+            'app.url' => 'https://materyalph-api-staging.up.railway.app',
+            'mail.default' => 'brevo', 'services.brevo.api_key' => $hidden,
+            'services.cloudinary.cloud_name' => $hidden, 'services.cloudinary.api_key' => $hidden, 'services.cloudinary.api_secret' => $hidden,
+        ]);
+        $response = $this->getJson('/api/v1/admin/integrations')->assertOk()->assertJsonPath('data.environment.deployment', 'RAILWAY_RESERVE');
+        $services = collect($response->json('data.integrations'))->keyBy('key');
+        self::assertSame(['Brevo transactional email', 'HEALTHY', 'Brevo API'], [$services['email']['label'], $services['email']['status'], $services['email']['environment']]);
+        self::assertSame('HEALTHY', $services['cloudinary']['status']);
+        self::assertStringNotContainsString($hidden, $response->getContent());
+
+        config()->set('services.brevo.api_key', '');
+        $incomplete = collect($this->getJson('/api/v1/admin/integrations')->assertOk()->json('data.integrations'))->keyBy('key');
+        self::assertSame('NOT_CONFIGURED', $incomplete['email']['status']);
+
+        foreach (['https://other-app.up.railway.app', 'https://materyalph-api.up.railway.app.example.com'] as $url) {
+            config()->set('app.url', $url);
+            $this->getJson('/api/v1/admin/integrations')->assertOk()->assertJsonPath('data.environment.deployment', 'OTHER');
+        }
+    }
+
+    public function test_imported_history_before_the_delivery_boundary_is_not_live_backlog_or_failure(): void
+    {
+        $this->app->instance('env', 'staging');
+        config()->set('mail.outbox_delivery_not_before', now()->subHour()->utc()->format('Y-m-d\TH:i:s\Z'));
+        $imported = $this->deadLetter('NOTIFICATION_READY');
+        DB::table('outbox_events')->where('id', $imported)->update(['created_at' => now()->subDays(40)]);
+        $pending = $this->deadLetter('NOTIFICATION_READY');
+        DB::table('outbox_events')->where('id', $pending)->update(['created_at' => now()->subDays(40), 'attempts' => 0, 'available_at' => now()->subDays(40)]);
+        $importedJob = $this->failedOutboxJob($imported);
+        DB::table('failed_jobs')->where('uuid', $importedJob)->update(['failed_at' => now()->subDays(40)]);
+        $live = $this->deadLetter('NOTIFICATION_READY');
+        $liveJob = $this->failedOutboxJob($live);
+
+        $this->signInAdmin($this->admin('ADMIN_SUPERADMIN'));
+        $queues = $this->getJson('/api/v1/admin/integrations')->assertOk()->json('data.queues');
+        self::assertSame([1, 1, 0], [$queues['dead_letters'], $queues['failed_jobs'], $queues['outbox_backlog']]);
+        self::assertSame([$live], array_column($this->getJson('/api/v1/admin/integrations/failures')->assertOk()->json('data'), 'reference'));
+        self::assertSame([$liveJob], array_column($this->getJson('/api/v1/admin/integrations/failures?kind=JOBS')->assertOk()->json('data'), 'reference'));
+        $this->keyedPost('/api/v1/admin/integrations/retries', ['target_type' => 'OUTBOX_EVENT', 'reference' => $imported, 'reason' => 'Imported history must stay quarantined.'])
+            ->assertNotFound()->assertJsonPath('errors.0.code', 'RETRY_TARGET_NOT_FOUND');
+        self::assertSame(OutboxProcessor::MAX_ATTEMPTS, (int) DB::table('outbox_events')->where('id', $imported)->value('attempts'));
+    }
+
     private function failedOutboxJob(string $event): string
     {
         $uuid = (string) Str::uuid();

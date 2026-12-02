@@ -36,7 +36,7 @@ beforeEach(() => {
 test('snapshot charts distinguish simulated and unconfigured integrations and print exact queue counts', async () => {
   open()
   const metrics = await screen.findByLabelText('Operational summary')
-  expect(within(metrics).getByText('VPS third-party services').closest('div')).toHaveTextContent('9')
+  expect(within(metrics).getByText('Third-party services').closest('div')).toHaveTextContent('12')
   expect(within(metrics).getByText('Tasks needing attention').closest('div')).toHaveTextContent('2')
   expect(screen.getByText(/Configuration presence does not confirm live provider availability/)).toBeInTheDocument()
   const chart = screen.getByRole('list', { name: 'Queue exception counts' })
@@ -100,8 +100,8 @@ test('service consoles use local logos and safe external links; recovery has no 
   await screen.findByLabelText('Operational summary')
   const consoles = screen.getByRole('group', { name: 'Services and integrations' })
   const links = within(consoles).getAllByRole('link')
-  expect(links).toHaveLength(9)
-  expect([...new Set(links.map(link => link.getAttribute('href')))].sort()).toEqual(['https://hpanel.hostinger.com/', 'https://www.duckdns.org/', 'https://secure.backblaze.com/', 'https://app.brevo.com/', 'https://console.cloudinary.com/users/login', 'https://usebouncer.dev/dashboard/', 'https://console.cloud.google.com/', 'https://console.firebase.google.com/', 'https://dashboard.xendit.co/'].sort())
+  expect(links).toHaveLength(12)
+  expect([...new Set(links.map(link => link.getAttribute('href')))].sort()).toEqual(['https://hpanel.hostinger.com/', 'https://www.duckdns.org/', 'https://vercel.com/dashboard', 'https://railway.com/dashboard', 'https://supabase.com/dashboard', 'https://secure.backblaze.com/', 'https://app.brevo.com/', 'https://console.cloudinary.com/users/login', 'https://usebouncer.dev/dashboard/', 'https://console.cloud.google.com/', 'https://console.firebase.google.com/', 'https://dashboard.xendit.co/'].sort())
   links.forEach(link => {
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
@@ -128,7 +128,7 @@ test('local or Render checks stay visible without becoming VPS provider health a
   ] }))
   open()
   const providers = await screen.findByRole('group', { name: 'Services and integrations' })
-  for (const provider of ['Hostinger', 'Duck DNS', 'Backblaze B2', 'Brevo', 'Cloudinary', 'Bouncer', 'Google Cloud', 'Firebase', 'Xendit']) {
+  for (const provider of ['Hostinger', 'Duck DNS', 'Vercel', 'Railway', 'Supabase', 'Backblaze B2', 'Brevo', 'Cloudinary', 'Bouncer', 'Google Cloud', 'Firebase', 'Xendit']) {
     expect(within(providers).getByRole('link', { name: `Open ${provider} console (new tab)` })).toBeInTheDocument()
   }
   for (const label of ['Mailpit', 'MinIO', 'Local Reverb']) {
@@ -154,7 +154,32 @@ test('individual Google diagnostics remain visible and unreported infrastructure
   expect(within(providers).getByRole('heading', { name: 'reCAPTCHA' }).closest('li')).toHaveTextContent('Not configured')
   expect(within(providers).getByRole('heading', { name: 'reCAPTCHA' }).closest('li')).toHaveTextContent('Bot protection is disabled.')
   expect(within(providers).getByRole('heading', { name: 'Cloudinary' }).closest('li')).toHaveTextContent('Not reported')
-  expect(within(providers).getByRole('heading', { name: 'Hostinger' }).closest('li')).toHaveTextContent('Manage in console')
+  expect(within(providers).getByRole('heading', { name: 'Hostinger' }).closest('li')).toHaveTextContent('Serving now')
+  expect(within(providers).getByRole('heading', { name: 'Railway' }).closest('li')).toHaveTextContent('Standby')
+})
+
+test('the Railway reserve reports real provider health and marks only the reserve infrastructure as serving', async () => {
+  vi.mocked(operations.integrationOverview).mockResolvedValue(snapshot({ environment: { app: 'STAGING', deployment: 'RAILWAY_RESERVE', commerce: 'TEST — LIVE commerce disabled' }, integrations: [
+    { key: 'email', label: 'Brevo transactional email', status: 'HEALTHY', detail: '0 failed email deliveries in 24 h.', environment: 'Brevo API' },
+    { key: 'cloudinary', label: 'Cloudinary images and media', status: 'HEALTHY', detail: 'Media provider configuration present (values hidden).' },
+  ] }))
+  open()
+  const providers = await screen.findByRole('group', { name: 'Services and integrations' })
+  expect(within(providers).queryByRole('note', { name: 'Service status scope' })).not.toBeInTheDocument()
+  const infrastructure = within(providers).getByRole('region', { name: 'Infrastructure' })
+  for (const reserve of ['Vercel', 'Railway', 'Supabase']) {
+    const entry = within(infrastructure).getByRole('heading', { name: reserve }).closest('li')!
+    expect(entry).toHaveTextContent('Reserve support')
+    expect(entry).toHaveTextContent('Serving now')
+  }
+  for (const main of ['Hostinger', 'Duck DNS']) {
+    const entry = within(infrastructure).getByRole('heading', { name: main }).closest('li')!
+    expect(entry).toHaveTextContent('Main')
+    expect(entry).toHaveTextContent('Standby')
+  }
+  expect(within(providers).getByRole('heading', { name: 'Brevo' }).closest('li')).toHaveTextContent('Healthy')
+  expect(within(providers).getByRole('heading', { name: 'Cloudinary' }).closest('li')).toHaveTextContent('Healthy')
+  expect(within(screen.getByLabelText('Operational summary')).getByText('Third-party services').closest('div')).toHaveTextContent('12')
 })
 
 test('retry limits and scheduler outages remain visible', async () => {
@@ -181,7 +206,7 @@ test('retains every original integration, its complete diagnostics and provider 
   open()
   const checks = await screen.findByRole('group', { name: 'Services and integrations' })
   const diagnosticRows = within(checks).getAllByRole('list', { name: / checks$/ }).flatMap(list => within(list).getAllByRole('listitem'))
-  expect(diagnosticRows).toHaveLength(16)
+  expect(diagnosticRows).toHaveLength(19)
   for (const entry of integrations) {
     const row = within(checks).getByRole('listitem', { name: entry.label })
     expect(row).toHaveTextContent(entry.detail)
@@ -189,12 +214,12 @@ test('retains every original integration, its complete diagnostics and provider 
     expect(row).toHaveTextContent('Healthy')
     expect(row.closest('ul')!.closest('li')!.querySelector('img, svg')).not.toBeNull()
   }
-  expect(checks.querySelectorAll('img')).toHaveLength(10)
+  expect(checks.querySelectorAll('img')).toHaveLength(13)
   expect(checks).toHaveTextContent(/Last event .+2026/)
   expect(screen.getByRole('heading', { name: 'Services & integrations' })).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: 'Connected services' })).not.toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: /^Integrations$/ })).not.toBeInTheDocument()
-  expect(new Set(within(checks).getAllByRole('link').map(link => link.getAttribute('href'))).size).toBe(10)
+  expect(new Set(within(checks).getAllByRole('link').map(link => link.getAttribute('href'))).size).toBe(13)
   const certifiedProducts = within(checks).getByRole('link', { name: 'Certified products (new tab)' })
   expect(certifiedProducts).toHaveAttribute('href', 'https://bps.dti.gov.ph/product-certification/certified-products')
   expect(certifiedProducts).toHaveAttribute('target', '_blank')
@@ -213,7 +238,7 @@ test('groups services by responsibility and keeps related checks under one servi
   open()
   const directory = await screen.findByRole('group', { name: 'Services and integrations' })
   const expected = {
-    Infrastructure: ['Hostinger', 'Duck DNS'],
+    Infrastructure: ['Hostinger', 'Duck DNS', 'Vercel', 'Railway', 'Supabase'],
     'Payments & onboarding': ['Xendit'],
     'Storage & media': ['Backblaze B2', 'Cloudinary', 'Bouncer'],
     'Maps & identity': ['Google Cloud'],

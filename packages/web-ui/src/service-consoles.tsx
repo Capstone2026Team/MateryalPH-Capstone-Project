@@ -15,6 +15,9 @@ const logos = {
   brevo: new URL('./assets/service-logos/brevo.svg', import.meta.url).href,
   cloudinary: new URL('./assets/service-logos/cloudinary.svg', import.meta.url).href,
   bouncer: new URL('./assets/service-logos/bouncer.svg', import.meta.url).href,
+  vercel: new URL('./assets/service-logos/vercel.svg', import.meta.url).href,
+  railway: new URL('./assets/service-logos/railway.svg', import.meta.url).href,
+  supabase: new URL('./assets/service-logos/supabase.svg', import.meta.url).href,
 }
 
 export type ServiceBrand = keyof typeof logos
@@ -27,12 +30,18 @@ export function ServiceLogo({ service, fallback, compact = false }: { service?: 
 }
 
 type ServiceRole = 'infrastructure' | 'payments' | 'storage' | 'identity' | 'communication' | 'verification' | 'other'
+/** Main staging runs on the Hostinger VPS; the reserve runs the same system on Vercel, Railway and Supabase. */
+type ServiceTier = 'MAIN' | 'RESERVE'
+const tierDeployments: Record<ServiceTier, string> = { MAIN: 'HOSTINGER_VPS', RESERVE: 'RAILWAY_RESERVE' }
 
-export const VPS_SERVICE_CONSOLES: { brand: ServiceBrand; role: ServiceRole; label: string; purpose: string; description: string; href: string; integrationKeys: string[] }[] = [
-  { brand: 'hostinger', role: 'infrastructure', label: 'Hostinger', purpose: 'Server · hPanel', description: 'VPS hosting for the API, portals and background services.', href: 'https://hpanel.hostinger.com/', integrationKeys: [] },
-  { brand: 'duckdns', role: 'infrastructure', label: 'Duck DNS', purpose: 'Domain & DNS', description: 'Public addresses for the API, portals and realtime connection.', href: 'https://www.duckdns.org/', integrationKeys: [] },
+export const VPS_SERVICE_CONSOLES: { brand: ServiceBrand; role: ServiceRole; tier?: ServiceTier; label: string; purpose: string; description: string; href: string; integrationKeys: string[] }[] = [
+  { brand: 'hostinger', role: 'infrastructure', tier: 'MAIN', label: 'Hostinger', purpose: 'Main · Server · hPanel', description: 'VPS hosting for the API, portals and background services.', href: 'https://hpanel.hostinger.com/', integrationKeys: [] },
+  { brand: 'duckdns', role: 'infrastructure', tier: 'MAIN', label: 'Duck DNS', purpose: 'Main · Domain & DNS', description: 'Public addresses for the API, portals and realtime connection.', href: 'https://www.duckdns.org/', integrationKeys: [] },
+  { brand: 'vercel', role: 'infrastructure', tier: 'RESERVE', label: 'Vercel', purpose: 'Reserve support · Portals', description: 'Hosts the Vendor and Admin portals and forwards their API requests.', href: 'https://vercel.com/dashboard', integrationKeys: [] },
+  { brand: 'railway', role: 'infrastructure', tier: 'RESERVE', label: 'Railway', purpose: 'Reserve support · API & workers', description: 'Runs the API, queue worker, scheduler and realtime server.', href: 'https://railway.com/dashboard', integrationKeys: [] },
+  { brand: 'supabase', role: 'infrastructure', tier: 'RESERVE', label: 'Supabase', purpose: 'Reserve support · Database', description: 'PostgreSQL with PostGIS for the reserve deployment.', href: 'https://supabase.com/dashboard', integrationKeys: [] },
   { brand: 'backblaze', role: 'storage', label: 'Backblaze B2', purpose: 'Private storage & backups', description: 'Private file storage and encrypted offsite backups.', href: 'https://secure.backblaze.com/', integrationKeys: ['backblaze'] },
-  { brand: 'brevo', role: 'communication', label: 'Brevo', purpose: 'Transactional email', description: 'Account, order and other transactional email over SMTP.', href: 'https://app.brevo.com/', integrationKeys: ['email'] },
+  { brand: 'brevo', role: 'communication', label: 'Brevo', purpose: 'Transactional email', description: 'Account, order and other transactional email over SMTP or the Brevo HTTPS API.', href: 'https://app.brevo.com/', integrationKeys: ['email'] },
   { brand: 'cloudinary', role: 'storage', label: 'Cloudinary', purpose: 'Images & media', description: 'Hosted images, media transformations and delivery.', href: 'https://console.cloudinary.com/users/login', integrationKeys: ['cloudinary'] },
   { brand: 'bouncer', role: 'storage', label: 'Bouncer', purpose: 'Malware scanning', description: 'Scans uploaded files before they can be used.', href: 'https://usebouncer.dev/dashboard/', integrationKeys: ['bouncer'] },
   { brand: 'googlecloud', role: 'identity', label: 'Google Cloud', purpose: 'Maps, sign-in & reCAPTCHA', description: 'Maps, Places, Routes, Google sign-in and reCAPTCHA Enterprise.', href: 'https://console.cloud.google.com/', integrationKeys: ['google_maps', 'google_oidc', 'recaptcha'] },
@@ -43,15 +52,20 @@ export const VPS_SERVICE_CONSOLES: { brand: ServiceBrand; role: ServiceRole; lab
 type ReportedIntegration = { key: string; status: string; detail: string; environment?: string | null }
 export type VpsServiceSnapshot = { brand: ServiceBrand; label: string; purpose: string; description: string; href: string; status: string; detail: string }
 
-/** A local/Render response must never become a claim about VPS provider health. */
-export function vpsServiceSnapshot(integrations: readonly ReportedIntegration[], deployed: boolean): VpsServiceSnapshot[] {
+/** Infrastructure is serving only when the API reports that exact deployment; the other tier is standby. */
+function tierStatus(tier: ServiceTier | undefined, deployment: string | undefined) {
+  return tier && deployment ? (tierDeployments[tier] === deployment ? 'SERVING' : 'STANDBY') : undefined
+}
+
+/** A local/Render response must never become a claim about deployed provider health. */
+export function vpsServiceSnapshot(integrations: readonly ReportedIntegration[], deployed: boolean, deployment?: string): VpsServiceSnapshot[] {
   const severity = ['DEGRADED', 'NOT_CONFIGURED', 'SIMULATED']
   return VPS_SERVICE_CONSOLES.map(service => {
     const reports = service.integrationKeys.map(key => integrations.find(item => item.key === key))
     const reported = reports.filter((item): item is ReportedIntegration => Boolean(item))
-    const status = !deployed ? 'VPS_REFERENCE' : reports.length === 0 ? 'CONSOLE_ONLY'
+    const status = !deployed ? 'VPS_REFERENCE' : tierStatus(service.tier, deployment) ?? (reports.length === 0 ? 'CONSOLE_ONLY'
       : severity.find(state => reported.some(item => item.status === state))
-        ?? (reports.some(item => !item || item.status !== 'HEALTHY') ? 'UNKNOWN' : 'HEALTHY')
+        ?? (reports.some(item => !item || item.status !== 'HEALTHY') ? 'UNKNOWN' : 'HEALTHY'))
     return { brand: service.brand, label: service.label, purpose: service.purpose, description: service.description, href: service.href, status,
       detail: deployed ? [...new Set(reported.filter(item => item.status !== 'HEALTHY').map(item => item.detail))].join(' ') : '' }
   })
@@ -61,6 +75,7 @@ const serviceStatuses: Record<string, { state: string; label: string }> = {
   HEALTHY: { state: 'HEALTHY', label: 'Healthy' }, DEGRADED: { state: 'DEGRADED', label: 'Degraded' },
   NOT_CONFIGURED: { state: 'NOT_CONFIGURED', label: 'Not configured' }, SIMULATED: { state: 'IDLE', label: 'Simulated' },
   VPS_REFERENCE: { state: 'IDLE', label: 'VPS reference' }, CONSOLE_ONLY: { state: 'IDLE', label: 'Manage in console' },
+  SERVING: { state: 'HEALTHY', label: 'Serving now' }, STANDBY: { state: 'IDLE', label: 'Standby' },
 }
 
 type ServiceIntegration = ReportedIntegration & { label: string; lastEventAt?: Date | null }
@@ -114,8 +129,8 @@ function ServiceChecks({ service, formatDateTime }: { service: DirectoryService;
 }
 
 /** Group by platform responsibility, then service, without replacing individual diagnostic states. */
-export function ServiceDirectory({ integrations, deployed, formatDateTime }: {
-  integrations: readonly ServiceIntegration[]; deployed: boolean; formatDateTime: (date: Date) => string
+export function ServiceDirectory({ integrations, deployed, deployment, formatDateTime }: {
+  integrations: readonly ServiceIntegration[]; deployed: boolean; deployment?: string | undefined; formatDateTime: (date: Date) => string
 }) {
   const entries: ServiceIntegration[] = [...integrations]
   for (const provider of VPS_SERVICE_CONSOLES) {
@@ -123,7 +138,7 @@ export function ServiceDirectory({ integrations, deployed, formatDateTime }: {
     for (const key of keys) {
       if (!entries.some(item => item.key === key)) entries.push({ key,
         label: checkLabels[key] ?? provider.label,
-        status: !deployed ? 'VPS_REFERENCE' : provider.integrationKeys.length ? 'UNKNOWN' : 'CONSOLE_ONLY',
+        status: !deployed ? 'VPS_REFERENCE' : tierStatus(provider.tier, deployment) ?? (provider.integrationKeys.length ? 'UNKNOWN' : 'CONSOLE_ONLY'),
         detail: provider.description })
     }
   }

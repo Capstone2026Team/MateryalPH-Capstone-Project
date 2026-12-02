@@ -12,7 +12,7 @@ void main() {
       // TODO
     });
 
-    // Safe app and commerce labels. deployment is HOSTINGER_VPS only for the staging API on the approved MateryalPH Duck DNS host pattern; OTHER responses must not be presented as VPS provider health.
+    // Safe app and commerce labels. deployment is HOSTINGER_VPS (main) only for the staging API on the approved MateryalPH Duck DNS host pattern, RAILWAY_RESERVE (reserve support) only for the staging API on the approved materyalph-api Railway host; OTHER responses must not be presented as deployed provider health.
     // BuiltMap<String, JsonObject> environment
     test('to test the property `environment`', () async {
       // TODO

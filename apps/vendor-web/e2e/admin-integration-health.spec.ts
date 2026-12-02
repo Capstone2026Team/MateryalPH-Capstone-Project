@@ -71,7 +71,7 @@ test('Platform Monitoring consoles, tasks and automatic recovery reflow across s
   })
   await page.goto('http://127.0.0.1:4174/integrations')
   await expect(page.getByRole('heading', { name: 'Platform Monitoring', exact: true })).toBeVisible()
-  await expect(page.getByLabel('Operational summary')).toContainText('VPS third-party services9')
+  await expect(page.getByLabel('Operational summary')).toContainText('Third-party services12')
   await expect(page.getByRole('list', { name: 'Queue exception counts' })).toBeVisible()
   const services = page.getByRole('group', { name: 'Services and integrations' })
   await expect(services.getByRole('note', { name: 'Service status scope' })).toHaveCount(0)
@@ -149,16 +149,17 @@ test('Platform Monitoring consoles, tasks and automatic recovery reflow across s
     await expect(row).toContainText(integration.detail)
     if (integration.environment) await expect(row).toContainText(integration.environment)
   }
-  for (const provider of ['Hostinger', 'Duck DNS', 'Backblaze B2', 'Brevo', 'Cloudinary', 'Bouncer', 'Google Cloud', 'Firebase', 'Xendit']) {
+  for (const provider of ['Hostinger', 'Duck DNS', 'Vercel', 'Railway', 'Supabase', 'Backblaze B2', 'Brevo', 'Cloudinary', 'Bouncer', 'Google Cloud', 'Firebase', 'Xendit']) {
     const consoleLink = services.getByRole('link', { name: `Open ${provider} console (new tab)`, exact: true })
     await expect(consoleLink).toHaveCount(1)
     await expect(consoleLink).toBeVisible()
     expect(await consoleLink.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44)
   }
   await expect(services.getByRole('region', { name: 'Infrastructure', exact: true })).toContainText('Hostinger')
+  await expect(services.getByRole('region', { name: 'Infrastructure', exact: true })).toContainText('Reserve support')
   await expect(services.getByRole('region', { name: 'Payments & onboarding', exact: true }).getByRole('list', { name: 'Xendit checks' }).getByRole('listitem')).toHaveCount(2)
   await expect(services.getByRole('region', { name: 'Maps & identity', exact: true }).getByRole('list', { name: 'Google Cloud checks' }).getByRole('listitem')).toHaveCount(3)
-  await expect(services.getByRole('link')).toHaveCount(10)
+  await expect(services.getByRole('link')).toHaveCount(13)
   for (const image of await services.locator('img').all()) {
     await expect.poll(() => image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   }

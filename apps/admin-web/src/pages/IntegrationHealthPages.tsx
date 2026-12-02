@@ -32,15 +32,15 @@ const taskLabel = (value: string) => humanize(value.replace(/^[^:]+:/, '').repla
 function statusSegments(items: { status: string }[]): ShareSegment[] {
   const counts = new Map<string, number>()
   items.forEach(item => counts.set(item.status, (counts.get(item.status) ?? 0) + 1))
-  return Array.from(counts, ([status, value]) => ({ key: status, label: status === 'VPS_REFERENCE' ? 'VPS reference' : status === 'CONSOLE_ONLY' ? 'Manage in console' : humanize(status), value,
-    colorVar: status === 'HEALTHY' ? '--mp-viz-success' : status === 'FAILED' ? '--mp-viz-error' : ['DEGRADED', 'OVERDUE', 'STALE'].includes(status) ? '--mp-viz-warning' : status === 'SIMULATED' ? '--mp-viz-series-5' : '--mp-viz-series-2' }))
+  return Array.from(counts, ([status, value]) => ({ key: status, label: status === 'VPS_REFERENCE' ? 'VPS reference' : status === 'CONSOLE_ONLY' ? 'Manage in console' : status === 'SERVING' ? 'Serving now' : humanize(status), value,
+    colorVar: status === 'HEALTHY' || status === 'SERVING' ? '--mp-viz-success' : status === 'FAILED' ? '--mp-viz-error' : ['DEGRADED', 'OVERDUE', 'STALE'].includes(status) ? '--mp-viz-warning' : status === 'SIMULATED' ? '--mp-viz-series-5' : '--mp-viz-series-2' }))
 }
 
 function HealthSummary({ data, services }: { data: IntegrationOverview; services: VpsServiceSnapshot[] }) {
   const queues = asRecord(data.queues)
   const tasksNeedingAttention = data.scheduledTasks.filter(task => ['FAILED', 'OVERDUE', 'NO_RUN_RECORDED'].includes(task.status)).length
   return <dl aria-label="Operational summary" className="grid grid-cols-2 gap-2 xl:grid-cols-4">
-    <KpiCard className="mp-metric-card-compact" density="compact" label="VPS third-party services" value={services.length} hint="Providers in the VPS deployment" icon={<Server size={18} aria-hidden="true" />} />
+    <KpiCard className="mp-metric-card-compact" density="compact" label="Third-party services" value={services.length} hint="Main VPS and reserve deployment providers" icon={<Server size={18} aria-hidden="true" />} />
     <KpiCard className="mp-metric-card-compact" density="compact" label="Tasks needing attention" value={tasksNeedingAttention} hint="Failed, overdue or no recorded run" icon={<Clock3 size={18} aria-hidden="true" />} />
     <KpiCard className="mp-metric-card-compact" density="compact" label="Dead-lettered deliveries" value={countText(queues.dead_letters)} hint="Eligible work recovers automatically" icon={<AlertTriangle size={18} aria-hidden="true" />} />
     <KpiCard className="mp-metric-card-compact" density="compact" label="Failed jobs" value={countText(queues.failed_jobs)} hint="Eligible work recovers automatically" icon={<Activity size={18} aria-hidden="true" />} />
@@ -95,8 +95,9 @@ export function AdminIntegrationHealthPage() {
   const analytics = asRecord(data?.analytics)
   const geo = asRecord(analytics.geo_aggregation), snapshot = asRecord(analytics.materials_snapshot), psgc = asRecord(analytics.psgc)
   const environment = asRecord(data?.environment)
-  const deployed = environment.deployment === 'HOSTINGER_VPS'
-  const services = vpsServiceSnapshot(data?.integrations ?? [], deployed)
+  const deployment = typeof environment.deployment === 'string' ? environment.deployment : undefined
+  const deployed = deployment === 'HOSTINGER_VPS' || deployment === 'RAILWAY_RESERVE'
+  const services = vpsServiceSnapshot(data?.integrations ?? [], deployed, deployment)
   const commerceLabel = text(environment.commerce)
   const canRetry = Boolean(data?.canRetry)
   return <AdminShell activeHref="/integrations"><div className="space-y-3">
@@ -111,7 +112,7 @@ export function AdminIntegrationHealthPage() {
     {data && !overview.error && view === 'overview' && <div role="group" aria-label="Platform monitoring overview" className="grid min-w-0 items-stretch gap-3 xl:grid-cols-[18rem_minmax(0,1fr)]">
         <section aria-label="Services & integrations" className="grid min-w-0 content-start gap-3 xl:col-start-2 xl:row-start-1">
           <div><h2 className="mp-card-heading">Services & integrations</h2><p className="mt-1 text-xs leading-5 text-text-secondary">Grouped by platform role. Status reflects configuration and recorded events.</p></div>
-          <ServiceDirectory integrations={data.integrations} deployed={deployed} formatDateTime={manilaDateTime} />
+          <ServiceDirectory integrations={data.integrations} deployed={deployed} deployment={deployment} formatDateTime={manilaDateTime} />
         </section>
         <aside aria-label="Platform health" className="min-w-0 xl:col-start-1 xl:row-start-1">
           <OverviewCharts data={data} services={services} onFailures={() => setView('failures')} />
